@@ -46,7 +46,7 @@ import {
 } from './models';
 import {
   makeLanternPost, makeSpotMast, makeTerrace, makeTamarisk, makeDatePalm, makeChimney, makeXemeneies,
-  makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makePottedPalm, railFenceGeometry, makeFingerpost, makePlanterPot, makeParkedBike,
+  makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makeBeachBar, makePottedPalm, railFenceGeometry, makeFingerpost, makePlanterPot, makeParkedBike,
 } from './props';
 import {
   panotTextures, sandTexture, deckTexture, plasterTexture, waterNormalTexture, signTexture, rng,
@@ -394,6 +394,87 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     boxes.push({ x0: dl.x0, x1: dl.x1, z0: dl.z0, z1: dl.z1, top: 9, kind: 'building' });
     const ch = SEAFRONT_CHIMNEY;
     place(makeChimney(ch.height), (ch.x0 + ch.x1) / 2, GROUND_Y, (ch.z0 + ch.z1) / 2);
+  }
+
+  // ---- The strip toward the port (seaward of the tracks) ---------------------------------
+  // Clubs, beach bars, two courts, apartment blocks with restaurants below, a tower and an old
+  // concrete factory, as on the real seafront past the distillery. Blocks come from the layout
+  // data; named fronts are hand-built here. Every business has a made-up name (AGENTS.md rule 6).
+  const seafrontLayout = SEAFRONT_LAYOUT.districts.find((d) => d.id === 'seafront')!;
+  const seafrontBuilder = new DirectBuilder(-6);
+  yield* buildDistrictBlocksSteps(seafrontLayout, {
+    groundY: GROUND_Y,
+    builder: seafrontBuilder,
+    wallMat: wallPlasterMat,
+    inst,
+    boxes,
+    litWindowMat,
+    darkWindowMat,
+    ironMat: ironM,
+    r,
+  });
+  /** A named shop front on a block's -z (promenade) face: glazing, an awning and a sign board. */
+  const namedFront = (x0: number, x1: number, title: string, sub: string, accent: string, tables = 0) => {
+    const w = x1 - x0, cx = (x0 + x1) / 2, fz = -6;
+    const glass = box(w - 0.6, 2.5, 0.06, shopGlassMat);
+    glass.position.set(cx, GROUND_Y + 1.35, fz - 0.03);
+    root.add(glass);
+    const frame = box(w - 0.3, 0.12, 0.1, M(0x3a3f48, 0.6));
+    frame.position.set(cx, GROUND_Y + 2.66, fz - 0.05);
+    root.add(frame);
+    const aw = box(w - 0.4, 0.06, 1.2, M(new THREE.Color(accent).getHex(), 0.8));
+    aw.position.set(cx, GROUND_Y + 3.0, fz - 0.6);
+    aw.rotation.x = -0.28;
+    root.add(aw);
+    const sign = new THREE.Mesh(
+      new THREE.BoxGeometry(w - 0.5, 0.62, 0.08),
+      new THREE.MeshStandardMaterial({ map: signTexture(title, sub, accent, { aspect: (w - 0.5) / 0.62 }), roughness: 0.6 }),
+    );
+    sign.position.set(cx, GROUND_Y + 3.62, fz - 0.06);
+    root.add(sign);
+    for (let i = 0; i < tables; i++) {
+      const tx = x0 + (w * (i + 0.5)) / tables;
+      place(makeCafeSet(new THREE.Color(accent).getHex()), tx, GROUND_Y, -7.4, r() * 3);
+      addCircle(tx, -7.4, 0.5, GROUND_Y + 0.8, 'table', false, false);
+    }
+  };
+  namedFront(100, 107, 'Club de Rem', 'Rem · Caiac', '#2a5aa8');
+  namedFront(108.5, 113.5, "L'Esplèndid", 'Bar · Platja', '#3d73c7', 2);
+  namedFront(115, 119, 'Mona Beach', 'Cocktails', '#e5487a', 2);
+  namedFront(119, 123, 'El Pescaire', 'Peix fresc', '#2f6b4f', 2);
+  namedFront(123, 127, 'La Terrasseta', 'Vermut · Tapes', '#b5700a', 2);
+  namedFront(176, 180, 'El Mico Feliç', 'Brunch · Cafè', '#8a2f2c', 2);
+  namedFront(195, 199, 'Aroma de Sal', 'Arrossos', '#4f6f7a', 2);
+  namedFront(201, 204, 'Dolcetta', 'Gelateria', '#e5487a', 1);
+  namedFront(206, 210, 'Pizzeria Vesuvi', 'Forn de llenya', '#b5700a', 2);
+  namedFront(231, 235, 'Tapes i Més', 'Bar', '#2a5aa8', 2);
+  namedFront(239, 246, 'Antiga Fàbrica', 'Futur museu del còmic', '#5a5f66');
+  // Two basketball courts between the bars and the distillery.
+  {
+    const CX0 = 129, CX1 = 137, CZ0 = -5.6, CZ1 = 3.4;
+    root.add(ground(CX0, CX1, CZ0, CZ1, GROUND_Y + 0.006, M(0x3d73c7, 0.8), 4));
+    const line = M(0xf4f1ea, 0.7);
+    const mid = box(0.08, 0.01, CZ1 - CZ0 - 0.4, line);
+    mid.position.set((CX0 + CX1) / 2, GROUND_Y + 0.012, (CZ0 + CZ1) / 2);
+    root.add(mid);
+    for (const [hx, dir] of [[CX0 + 0.5, 1], [CX1 - 0.5, -1]] as const) {
+      const hz = (CZ0 + CZ1) / 2;
+      root.add(rod(new THREE.Vector3(hx, GROUND_Y, hz), new THREE.Vector3(hx, GROUND_Y + 3.3, hz), 0.07, M(0x3a3f48, 0.5, 0.5), 8));
+      const board = box(0.06, 1.0, 1.6, M(0xf4f1ea, 0.6));
+      board.position.set(hx + dir * 0.35, GROUND_Y + 3.3, hz);
+      root.add(board);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.02, 6, 16), M(0xe86a1a, 0.5, 0.4));
+      rim.rotation.x = Math.PI / 2;
+      rim.position.set(hx + dir * 0.65, GROUND_Y + 3.05, hz);
+      root.add(rim);
+      addCircle(hx, hz, 0.12, GROUND_Y + 3.6, 'pole', true, true);
+    }
+  }
+  // Beach bars on the sand in front of the strip.
+  for (const [bx, bz, title, accent] of [[122, -30, 'Xiringuito Candela', 0xe5487a], [156, -31, 'Xiringuito Sol', 0xffb020], [226, -30, 'Xiringuito La Ona', 0x1fc9b7]] as const) {
+    const y = sandFloor(bz);
+    place(makeBeachBar(title, accent), bx, y, bz);
+    boxes.push({ x0: bx - 2.1, x1: bx + 2.1, z0: bz - 1.4, z1: bz + 1.6, top: y + 3, kind: 'building' });
   }
 
   // Steel arches and bunting over Carrer del Mar.
@@ -918,7 +999,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   }
   // Past the end of the boardwalk: masts on the open stretch on either side of the old distillery
   // (its frontage is a narrow lane, kept clear).
-  for (const x of [108, 128, 182, 194, 216, 238]) addLamp(makeSpotMast(), x, GROUND_Y, -1.5);
+  // Along the strip toward the port the masts stand on the promenade's seaward edge, clear of
+  // the buildings and terraces.
+  for (const x of [118, 130, 166, 190, 214, 238]) addLamp(makeSpotMast(), x, GROUND_Y, -9.6);
   // Extra promenade mast right beside spawn so pole whirling is an immediate first-screen hook.
   addLamp(makeSpotMast(), -24, GROUND_Y, -1.5);
   for (let x = -80; x <= EDGE.promE - 4; x += 12) {
@@ -945,6 +1028,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const glyphMat = new THREE.MeshBasicMaterial({ map: cycleGlyph, transparent: true, depthWrite: false, color: 0xdddddd });
   for (let x = -84; x <= EDGE.promE - 8; x += 28) {
     if (x > SEAFRONT_DISTILLERY.x0 - 2 && x < SEAFRONT_DISTILLERY.x1 + 2) continue;
+    if (seafrontLayout.blocks.some((b) => x > b.x0 - 1 && x < b.x1 + 1)) continue;
     const gm = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), glyphMat);
     gm.rotation.x = -Math.PI / 2;
     gm.position.set(x, GROUND_Y + 0.012, -5.7);
@@ -953,7 +1037,6 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
 
   yield 'Boardwalk pavilions: the projects, the blog and about';
   // ---- Boardwalk pavilions: the projects, the blog and about -------------------------
-  const seafrontLayout = SEAFRONT_LAYOUT.districts.find((d) => d.id === 'seafront')!;
   const pavilions = seafrontLayout.pavilions;
   const PZ0 = pavilions[0].z0, PZ1 = pavilions[0].z1;
   let catScreenMesh: THREE.Mesh | null = null;
@@ -1600,6 +1683,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   root.add(horizon);
   const townFlush = townBuilder.flushSteps(districts[2].root);
   while (!townFlush.next().done) yield 'Buildings';
+  const seaFlush = seafrontBuilder.flushSteps(districts[0].root);
+  while (!seaFlush.next().done) yield 'Buildings';
   const tSplit = performance.now();
   yield 'Instancing';
   inst.build((x, z) => districtAt(x, z).root);
@@ -1879,7 +1964,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     [[-86, 24], [-40, 23.5], [0, 24.5], [40, 23.5], [62, 23.5], [66, 21.4], [76, 21.4], [86, 24]],
     [[86, 19], [30, 19.5], [6, 23.4], [-6, 23.4], [-30, 18.6], [-86, 19]],
     [[-86, 29], [-20, 28.4], [20, 29], [86, 28.5]],
-    [[-86, -7.6], [-30, -7.4], [10, -7.7], [86, -7.5], [140, -7.6], [196, -7.5]],
+    [[-86, -7.6], [-30, -7.4], [10, -7.7], [86, -7.5], [94, -11.4], [140, -11.6], [196, -11.4]],
     // Along the pavilion fronts (not through them), clear of the blog kiosk and the pier.
     [[-8, -10.9], [14, -11], [36, -10.9]],
     [[-44, -10.9], [-32, -11], [-20.5, -10.9]],
