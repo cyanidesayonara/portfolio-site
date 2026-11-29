@@ -1,8 +1,8 @@
 /*
   Roadmap Phase D: the inland edge of the town.
 
-  - The C-31 (district `c31`, x -124..252, z 256..290): the motorway runs in a sunken trench
-    behind Dalt de la Vila and Pep Ventura, with grass verges, railings, traffic and tunnel
+  - The C-31 (district `c31`, x -228..252, z 256..290): the motorway runs in a sunken trench
+    behind Parc de Can Solei, Dalt de la Vila and Pep Ventura, with grass verges, railings, traffic and tunnel
     portals at both ends (beyond them it goes on as Ronda i Parc's trench and off the map).
   - Màgica (district `magica`, x 252..368, z 284..324): the big shopping center beyond Ronda i
     Parc at the bottom right of the map, with its name in big letters. A made-up name, like
@@ -18,7 +18,7 @@ import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
 
 /** The motorway's trench (open between the portals) and its lanes. */
-export const C31 = { x0: -124, x1: 252, z0: 264, z1: 278, floorY: -4, lanes: [266.6, 269.6, 272.4, 275.4] as const };
+export const C31 = { x0: -228, x1: 252, z0: 264, z1: 278, floorY: -4, lanes: [266.6, 269.6, 272.4, 275.4] as const };
 /** The shopping center building. */
 export const MAGICA = { x0: 262, x1: 340, z0: 292, z1: 318, height: 15 };
 
