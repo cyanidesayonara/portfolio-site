@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { barkTexture, palmTrunkTexture, herasMeshTexture, rng } from './textures';
 import { sampleGaitSpeed, gaitSpeed } from './gaitLogic';
+import { collapseRig } from './bake';
 
 // ---- Shared materials & primitives -------------------------------------------------
 const matCache = new Map<string, THREE.MeshStandardMaterial>();
@@ -336,8 +337,18 @@ export interface PersonModel {
   animate: (t: number, s: { speed: number; pose: Pose; look?: number; pull?: number; scared?: boolean }) => void;
 }
 
+/** A tapered limb segment (wider at the top), centered on its origin along y. */
+const limb = (rTop: number, rBottom: number, len: number, m: THREE.Material) =>
+  new THREE.Mesh(G(`limb${rTop},${rBottom},${len}`, () => new THREE.CylinderGeometry(rTop, rBottom, len, 9)), m);
+/** The person's torso: hips, a waist, the chest and shoulders, round to the neck (flattened front to back). */
+const torsoGeo = () => G('torsoLathe', () => new THREE.LatheGeometry([
+  new THREE.Vector2(0, -0.06), new THREE.Vector2(0.16, -0.06), new THREE.Vector2(0.15, 0.08), new THREE.Vector2(0.175, 0.28),
+  new THREE.Vector2(0.2, 0.44), new THREE.Vector2(0.18, 0.55), new THREE.Vector2(0.07, 0.62), new THREE.Vector2(0, 0.62),
+], 12));
+
 export function makePerson(look: PersonLook): PersonModel {
   const skin = M(look.skin ?? 0xf2c49e, 0.7);
+  const soleM = M(0x2a2a2e, 0.8);
   const topM = M(look.top, 0.85);
   const legM = M(look.trousers ?? 0x40455c, 0.85);
   const hairM = M(look.hair ?? 0x6b4026, 0.9);
@@ -356,8 +367,8 @@ export function makePerson(look: PersonLook): PersonModel {
   for (const s of [-1, 1]) {
     const pivot = new THREE.Group();
     pivot.position.set(0, -0.02, s * 0.09);
-    const thigh = capsule(0.068, look.shorts ? 0.3 : 0.34, look.shorts ? skin : legM);
-    thigh.position.y = look.shorts ? -0.2 : -0.22;
+    const thigh = limb(0.075, 0.058, 0.44, look.shorts ? skin : legM);
+    thigh.position.y = -0.22;
     pivot.add(thigh);
     if (look.shorts) {
       const short = capsule(0.075, 0.18, legM);
@@ -366,13 +377,18 @@ export function makePerson(look: PersonLook): PersonModel {
     }
     const knee = new THREE.Group();
     knee.position.y = -0.44;
-    const shin = capsule(0.058, 0.28, look.shorts ? skin : legM);
-    shin.position.y = -0.21;
+    const kneeCap = sphere(0.058, look.shorts ? skin : legM, 8, 6);
+    knee.add(kneeCap);
+    const shin = limb(0.058, 0.044, 0.4, look.shorts ? skin : legM);
+    shin.position.y = -0.2;
     knee.add(shin);
-    const shoe = capsule(0.055, 0.12, shoeM);
-    shoe.rotation.z = Math.PI / 2;
-    shoe.position.set(0.05, -0.42, 0);
+    // A shoe with a darker sole, longer toward the toe (+x).
+    const shoe = box(0.21, 0.075, 0.105, shoeM);
+    shoe.position.set(0.045, -0.408, 0);
     knee.add(shoe);
+    const sole = box(0.23, 0.03, 0.115, soleM);
+    sole.position.set(0.045, -0.445, 0);
+    knee.add(sole);
     pivot.add(knee);
     hips.add(pivot);
     legs.push(pivot);
@@ -382,26 +398,37 @@ export function makePerson(look: PersonLook): PersonModel {
   const torso = new THREE.Group();
   torso.position.y = 0.08;
   hips.add(torso);
-  const chest = capsule(0.17, 0.34, topM);
-  chest.position.y = 0.26;
-  chest.scale.set(0.82, 1, 1);
+  const chest = new THREE.Mesh(torsoGeo(), topM);
+  chest.scale.set(0.68, 1, 1);
   torso.add(chest);
+  for (const s of [-1, 1]) {
+    const shoulder = sphere(0.062, topM, 8, 6);
+    shoulder.position.set(0, 0.49, s * 0.19);
+    torso.add(shoulder);
+  }
 
   const arms: THREE.Group[] = [];
   for (const s of [-1, 1]) {
     const pivot = new THREE.Group();
     pivot.position.set(0, 0.5, s * 0.21);
-    const upper = capsule(0.052, 0.26, topM);
-    upper.position.y = -0.17;
+    const upper = limb(0.056, 0.046, 0.32, topM);
+    upper.position.y = -0.16;
     pivot.add(upper);
     const fore = new THREE.Group();
     fore.position.y = -0.33;
-    const lower = capsule(0.045, 0.22, skin);
+    const elbow = sphere(0.046, topM, 8, 6);
+    fore.add(elbow);
+    const lower = limb(0.044, 0.035, 0.24, skin);
     lower.position.y = -0.13;
     fore.add(lower);
-    const handM = sphere(0.05, skin);
-    handM.position.y = -0.27;
+    // A mitten hand with a thumb.
+    const handM = sphere(0.05, skin, 10, 8);
+    handM.scale.set(0.62, 1.15, 0.95);
+    handM.position.y = -0.28;
     fore.add(handM);
+    const thumb = sphere(0.02, skin, 6, 4);
+    thumb.position.set(0.03, -0.255, s * -0.03);
+    fore.add(thumb);
     fore.name = 'fore';
     pivot.add(fore);
     torso.add(pivot);
@@ -428,7 +455,8 @@ export function makePerson(look: PersonLook): PersonModel {
   if (style !== 'bald') {
     const cap = sphere(0.128, hairM);
     cap.scale.set(1.04, style === 'long' ? 1.0 : 0.86, 1.02);
-    cap.position.set(-0.018, 0.1, 0);
+    cap.position.set(-0.03, 0.1, 0);
+    cap.rotation.z = 0.12; // tipped back a little to show the forehead
     head.add(cap);
     if (style === 'long') {
       const back = capsule(0.11, 0.18, hairM);
@@ -450,7 +478,18 @@ export function makePerson(look: PersonLook): PersonModel {
     const eye = sphere(0.014, M(0x1b1b1f, 0.3));
     eye.position.set(0.11, 0.08, s * 0.042);
     head.add(eye);
+    const browM = box(0.012, 0.012, 0.042, hairM);
+    browM.position.set(0.112, 0.108, s * 0.044);
+    head.add(browM);
+    const ear = sphere(0.03, skin, 6, 4);
+    ear.scale.set(0.55, 1, 0.6);
+    ear.position.set(-0.005, 0.06, s * 0.118);
+    head.add(ear);
   }
+  const nose = sphere(0.022, skin, 6, 4);
+  nose.scale.set(1, 1.2, 0.9);
+  nose.position.set(0.122, 0.05, 0);
+  head.add(nose);
 
   let phone: THREE.Mesh | null = null;
   let phoneScreen: THREE.MeshStandardMaterial | null = null;
@@ -476,6 +515,9 @@ export function makePerson(look: PersonLook): PersonModel {
 
   group.scale.setScalar(look.height ?? 1);
   shadowed(group);
+  // One mesh per material under each joint, whoever builds the person (the phone and its screen,
+  // the ponytail pivot and the hand anchor are not plain leaves and stay as they are).
+  collapseRig(group);
 
   // Gait phase is accumulated, so speed changes never make the legs jump.
   // Ground speed is also measured from the group's local position, so a person slid or pushed

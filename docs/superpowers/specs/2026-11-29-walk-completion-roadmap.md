@@ -183,6 +183,8 @@ Goal ids stay the same so saved progress keeps working; only labels and content 
 
 ## Phase F: leash and character polish
 
+Status: steps 1-2 done (#48). Steps 3-4 done on `feat/walk-character-shapes`: people have a shaped torso (waist and shoulders), tapered limbs with knees and elbows, mitten hands with thumbs, shoes with soles, and a nose, ears and brows, the hair tipped back; every person's parts merge per joint (`collapseRig` inside `makePerson`). The Roman guardian is now a weathered marble legionary statue (muscle cuirass, belt and strip skirt, cape, crested bronze helmet over a carved face, curved shield, pilum) with its weak point as a mosaic roundel flush in the chest, and calmer animation. Steps 5-6 (baked metalness, senglars, Dimoni, castellers, dog) remain.
+
 The leash fix batch already did the following:
 
 - The rope stays solid.
