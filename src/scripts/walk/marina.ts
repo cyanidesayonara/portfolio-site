@@ -314,7 +314,9 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   addCircle(-199, -19.5, 0.14, Y + 3.2, 'pole', true, true);
 
   // Quay edge guard rails (steel posts + rail), leaving openings at both pontoons and the breakwater ramp.
-  const quayRail = (x0: number, z0: number, x1: number, z1: number, yBase = Y) => {
+  // postFloor, when given, drops each post's foot to the walkable floor below it (for rails that
+  // run level over a ramp), so posts do not float above the slope.
+  const quayRail = (x0: number, z0: number, x1: number, z1: number, yBase = Y, postFloor?: (x: number, z: number) => number) => {
     const alongX = Math.abs(x1 - x0) >= Math.abs(z1 - z0);
     const minX = Math.min(x0, x1), maxX = Math.max(x0, x1), minZ = Math.min(z0, z1), maxZ = Math.max(z0, z1);
     const len = alongX ? maxX - minX : maxZ - minZ;
@@ -324,7 +326,8 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
       const px = minX + (maxX - minX) * t, pz = minZ + (maxZ - minZ) * t;
-      builder.addBox(px - 0.04, yBase, pz - 0.04, px + 0.04, yBase + 0.9, pz + 0.04, steelDark);
+      const footY = postFloor ? Math.min(yBase, postFloor(px, pz)) : yBase;
+      builder.addBox(px - 0.04, footY, pz - 0.04, px + 0.04, yBase + 0.9, pz + 0.04, steelDark);
     }
     addBox({ x0: minX - 0.12, x1: maxX + 0.12, z0: minZ - 0.12, z1: maxZ + 0.12, top: yBase + 1.8, kind: 'rail' });
   };
@@ -351,11 +354,14 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   const buildPontoon = (P: typeof PONTOON_A) => {
     const cx = (P.x0 + P.x1) / 2;
     const w = P.x1 - P.x0;
-    // Sloped gangway bridging quay level (GROUND_Y) to pontoon level (PONTOON_Y).
+    // Sloped gangway bridging quay level (GROUND_Y) at rampZ1 down to pontoon level (PONTOON_Y) at z1.
+    // A positive rotation.x lowers the +z end, and rampZ1 (the quay end) is the +z end, so the angle
+    // is negative to keep the quay end high. The -0.05 offset (about half the plank thickness) puts
+    // the top surface on the marinaFloor slope, flush with the quay paving and the pontoon deck.
     const rLen = Math.hypot(P.rampZ1 - P.z1, Y - PONTOON_Y);
     const gangway = box(w - 0.3, 0.1, rLen, mats.deck);
-    gangway.position.set(cx, (Y + PONTOON_Y) / 2 - 0.02, (P.z1 + P.rampZ1) / 2);
-    gangway.rotation.x = Math.atan2(Y - PONTOON_Y, P.rampZ1 - P.z1);
+    gangway.position.set(cx, (Y + PONTOON_Y) / 2 - 0.05, (P.z1 + P.rampZ1) / 2);
+    gangway.rotation.x = -Math.atan2(Y - PONTOON_Y, P.rampZ1 - P.z1);
     gangway.receiveShadow = true;
     root.add(gangway);
     // Floating deck over dark buoyancy blocks.
@@ -375,15 +381,18 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   yield;
 
   // ---- Stone breakwater (Espigó), armor boulders & Harbor Lighthouse ----
-  // Sloped entry ramp connecting West Quay (GROUND_Y) to elevated breakwater (BREAKWATER_Y).
+  // Sloped entry ramp connecting West Quay (GROUND_Y) at rampZ1 up to the elevated breakwater
+  // (BREAKWATER_Y) at z1. The quay end is the +z end, so a positive rotation.x keeps it low.
+  // The slab is 0.5 m thick so its underside always sits below the lowered fill block, leaving
+  // no wedge gap visible from the sides; its top surface follows the marinaFloor slope.
   {
     const rLen = Math.hypot(BREAKWATER.rampZ1 - BREAKWATER.z1, BREAKWATER_Y - Y);
-    const ramp = box(8.0, 0.14, rLen, mats.conc);
-    ramp.position.set(-210, (Y + BREAKWATER_Y) / 2 - 0.04, (BREAKWATER.z1 + BREAKWATER.rampZ1) / 2);
-    ramp.rotation.x = -Math.atan2(BREAKWATER_Y - Y, BREAKWATER.rampZ1 - BREAKWATER.z1);
+    const ramp = box(8.0, 0.5, rLen, mats.conc);
+    ramp.position.set(-210, (Y + BREAKWATER_Y) / 2 - 0.25 + 0.01, (BREAKWATER.z1 + BREAKWATER.rampZ1) / 2);
+    ramp.rotation.x = Math.atan2(BREAKWATER_Y - Y, BREAKWATER.rampZ1 - BREAKWATER.z1);
     ramp.receiveShadow = true;
     root.add(ramp);
-    builder.addBox(BREAKWATER.x0, botY, BREAKWATER.z1, BREAKWATER.x1, BREAKWATER_Y, BREAKWATER.rampZ1, quayCol, { skipBottom: true });
+    builder.addBox(BREAKWATER.x0, botY, BREAKWATER.z1, BREAKWATER.x1, Y - 0.01, BREAKWATER.rampZ1, quayCol, { skipBottom: true });
   }
   root.add(env.ground(BREAKWATER.x0, BREAKWATER.x1, BREAKWATER.z0, BREAKWATER.z1, BREAKWATER_Y + 0.004, mats.conc, mats.concTile));
   root.add(env.ground(BREAKWATER.x1, BREAKWATER.armX1, BREAKWATER.armZ0, BREAKWATER.armZ1, BREAKWATER_Y + 0.004, mats.conc, mats.concTile));
@@ -394,7 +403,8 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   builder.addBox(BREAKWATER.x0, BREAKWATER_Y, BREAKWATER.armZ0, BREAKWATER.armX1, BREAKWATER_Y + 1.05, BREAKWATER.armZ0 + 0.65, copingCol);
   addBox({ x0: BREAKWATER.x0 - 0.1, x1: BREAKWATER.x0 + 0.7, z0: BREAKWATER.z0 - 0.1, z1: BREAKWATER.rampZ1, top: BREAKWATER_Y + 2.0, kind: 'wall' });
   addBox({ x0: BREAKWATER.x0 - 0.1, x1: BREAKWATER.armX1 + 0.1, z0: BREAKWATER.armZ0 - 0.1, z1: BREAKWATER.armZ0 + 0.7, top: BREAKWATER_Y + 2.0, kind: 'wall' });
-  quayRail(BREAKWATER.x1 - 0.05, BREAKWATER.armZ1, BREAKWATER.x1 - 0.05, BREAKWATER.rampZ1, BREAKWATER_Y);
+  // The basin-side rail stays level at breakwater height over the entry ramp; its posts reach down to the ramp.
+  quayRail(BREAKWATER.x1 - 0.05, BREAKWATER.armZ1, BREAKWATER.x1 - 0.05, BREAKWATER.rampZ1, BREAKWATER_Y, marinaFloorLocal);
   quayRail(BREAKWATER.x1, BREAKWATER.armZ1 - 0.05, BREAKWATER.armX1, BREAKWATER.armZ1 - 0.05, BREAKWATER_Y);
   quayRail(BREAKWATER.armX1 - 0.05, BREAKWATER.armZ0, BREAKWATER.armX1 - 0.05, BREAKWATER.armZ1, BREAKWATER_Y);
 
