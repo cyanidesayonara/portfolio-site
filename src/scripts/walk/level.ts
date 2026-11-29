@@ -36,7 +36,7 @@ import { FABRICA, inFabricaPipica, makeFabricaDistrict } from './fabrica';
 import { FABRICA_BOUNDS, RAMBLA_EAST, clampFabrica } from './fabricaGeom';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, buildDistrictStandin } from './layout';
 import { makeMetroEntrance } from './metro';
-import { ColliderGrid, inBounds, type District } from './world';
+import { ColliderGrid, inBounds, makeFollowerDistrict, type District } from './world';
 import {
   M, box, cyl, rod, shadowed,
   makeBench, makeBollard, makeBin, makeContainers, makeKiosk, makeBeachUmbrella, makeTowel,
@@ -261,6 +261,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const deckMap = deckTexture();
   const deckMat = new THREE.MeshStandardMaterial({ map: deckMap, bumpMap: lumaBumpTexture(deckMap, 2.0), bumpScale: 0.45, roughness: 0.85, color: 0xb9ab9a });
   wetMats.push(slabMat, flagMat, panotMat, concMat);
+  // Walkable ground never dissolves near the camera (fade.ts): there is nothing below it but the sky.
+  for (const gm of [slabMat, flagMat, panotMat, concMat, sandMat, deckMat]) gm.userData.noFade = true;
   const plaster = plasterTexture();
   const plasterBump = lumaBumpTexture(plaster, 1.7);
   yield 'Ground';
@@ -714,10 +716,13 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
 
   // ---- Metro entrances where the real L2 stations are (metro.ts): off Carrer Major, in the square on
   // Carrer del Progrés, and by the tram stop in Canal i Galeria. Their districts lay the paving around them.
+  // The groups stay out of `root` here so the resident split below never hands them to the seafront;
+  // they stream with their host district instead (see the metro wrappers after the districts).
+  const metroGroups: { id: string; cx: number; cz: number; group: THREE.Group }[] = [];
   const metroArrivals: Record<string, { label: string; dog: { x: number; z: number }; human: { x: number; z: number }; heading: number }> = {};
   for (const def of SEAFRONT_LAYOUT.metros) {
     const metro = makeMetroEntrance(def, GROUND_Y);
-    root.add(metro.group);
+    metroGroups.push({ id: def.id, cx: (def.x0 + def.x1) / 2, cz: (def.z0 + def.z1) / 2, group: metro.group });
     boxes.push({ ...metro.rail, kind: 'rail' });
     addCircle(metro.totem.x, metro.totem.z, metro.totem.r, metro.totem.top, 'pole', true, true);
     stops0.push({ id: 'metro', station: def.id, label: 'Metro', kind: 'Metro L2', href: '/?via=metro', color: def.lineColor, x: metro.head.x, z: metro.head.z, r: 2.2 });
@@ -795,6 +800,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   tFloor.rotation.x = -Math.PI / 2;
   tFloor.position.set(0, CUT.floor + 0.005, tMid);
   tFloor.receiveShadow = true;
+  (tFloor.material as THREE.MeshStandardMaterial).userData.noFade = true;
   tunnel.add(tFloor);
   wetMats.push(tFloor.material as THREE.MeshStandardMaterial);
   const panelTex = wallPanelTexture();
@@ -1296,6 +1302,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const deckTex2 = deckTexture();
   deckTex2.rotation = Math.PI / 2; // planks laid crosswise
   const pierDeckMat = new THREE.MeshStandardMaterial({ map: deckTex2, roughness: 0.85, color: 0xb0a89c });
+  pierDeckMat.userData.noFade = true;
   const pierDeck = ground(PIER.x0 + 0.4, PIER.x1 - 0.4, PIER.end, PIER.root + 0.4, 0, pierDeckMat, 3, 1, 40, (_x, z) => pierDeckY(z) + 0.01);
   root.add(pierDeck);
   for (const sx of [PIER.x0 + 0.2, PIER.x1 - 0.2]) {
@@ -1440,6 +1447,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     if (o.userData.always || (o as THREE.Light).isLight) { horizon.add(o); continue; }
     bb.setFromObject(o);
     if (bb.isEmpty()) bc.copy(o.position); else bb.getCenter(bc);
+    if (import.meta.env.DEV && !districts.some((d) => inBounds(d.bounds, bc.x, bc.z))) {
+      console.warn(`[walk] resident object "${o.name || o.type}" at (${bc.x.toFixed(1)}, ${bc.z.toFixed(1)}) lies outside the resident districts; it falls back to the seafront and hides with it.`);
+    }
     districtAt(bc.x, bc.z).root.add(o);
   }
   for (const d of districts) { d.root.name = d.id; root.add(d.root); }
@@ -1577,6 +1587,18 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   fountains.push({ ...SANTPAU.drink });
   districts.push(santpau);
   root.add(santpau.root);
+  // Metro entrances stream with the district whose paving they sit in (plaza, progres, gorg), so the
+  // stairwell shows exactly when the paving around it does. Each keeps its own world-space group,
+  // never the host's root: hosts clear and dispose their root on unload, and gorg's root is shifted
+  // by GORG_DX. Appended last, so `districtAt()` still returns the real host (floor, surface,
+  // labels, goal areas, collider tags).
+  for (const { id, cx, cz, group } of metroGroups) {
+    const host = districtAt(cx, cz);
+    const md = makeFollowerDistrict(`metro-${id}`, host, group, () => bakeSteps(group, host.bounds.z0));
+    group.name = md.id;
+    root.add(group);
+    districts.push(md);
+  }
   // The shopping center just inland of the highway beyond Ronda i Parc: a big pale box with a glass
   // band and a generic sign, always in view on the skyline from the +x side.
   {

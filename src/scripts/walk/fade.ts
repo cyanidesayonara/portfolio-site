@@ -3,6 +3,10 @@
   brushing the camera itself) dissolves with an ordered dither, so lampposts,
   palms, awnings and walls never hide her. Shadows are unaffected (the depth
   pass is untouched). Update `fadeUniforms` every frame.
+
+  Opt out per mesh (`mesh.userData.noFade`) or per material
+  (`material.userData.noFade`). Walkable ground materials opt out: dissolving
+  them near the camera would show the sky through the paving.
 */
 import * as THREE from 'three';
 
@@ -20,7 +24,7 @@ export function applyNearFade(root: THREE.Object3D) {
     if (!mesh.isMesh || o.userData.noFade) return;
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const m of mats) {
-      if (!m || patched.has(m) || !(m as THREE.MeshStandardMaterial).isMeshStandardMaterial) continue;
+      if (!m || patched.has(m) || m.userData.noFade || !(m as THREE.MeshStandardMaterial).isMeshStandardMaterial) continue;
       patched.add(m);
       const prev = m.onBeforeCompile;
       m.onBeforeCompile = (shader, renderer) => {

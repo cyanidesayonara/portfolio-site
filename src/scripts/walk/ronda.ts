@@ -9,7 +9,6 @@
 */
 import * as THREE from 'three';
 import {
-  M,
   makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeHeras,
 } from './models';
 import { makeLanternPost, makeFingerpost } from './props';
@@ -94,6 +93,16 @@ export interface RondaEnv {
   r: () => number;
 }
 
+let lawnMat: THREE.MeshStandardMaterial | undefined;
+/** The park lawn's material: created once and reused across rebuilds; walkable ground, so it never fades. */
+function rondaLawnMat() {
+  if (!lawnMat) {
+    lawnMat = new THREE.MeshStandardMaterial({ color: 0x6a8f52, roughness: 0.95 });
+    lawnMat.userData.noFade = true;
+  }
+  return lawnMat;
+}
+
 /** Ronda i Parc as a streamable inland overpass district. */
 export function makeRondaDistrict(env: RondaEnv): District {
   const d: District = {
@@ -154,9 +163,11 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   root.add(env.ground(-104, -92, 108, 196, Y + 0.002, mats.panot, mats.panotTile));
   root.add(env.ground(-296, -92, 196, 240, Y + 0.002, mats.panot, mats.panotTile));
   // Green park lawn north of the trench (visual mesh; friction stays paving).
+  // Its own material (not the cached M() one, which props share) so it can opt out of the
+  // see-through fade, and kept out of the bake so it does not fall back onto the shared vertex-color material.
   {
-    const grassMat = M(0x6a8f52, 0.95);
-    const lawn = env.ground(-218, -112, T.z1 + 0.2, 192, Y + 0.006, grassMat, 8);
+    const lawn = env.ground(-218, -112, T.z1 + 0.2, 192, Y + 0.006, rondaLawnMat(), 8);
+    lawn.userData.baked = true;
     root.add(lawn);
   }
   // Pipica 6 sand + skate pad concrete.

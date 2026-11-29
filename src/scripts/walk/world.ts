@@ -39,6 +39,25 @@ export interface District {
   unload?: () => void;
 }
 
+/**
+ * A resident group that streams with a host district without living in the host's root
+ * (hosts clear and dispose their root on unload, and some shift it into a local frame).
+ * It shares the host's bounds and starting state, so the Streamer switches both in step,
+ * and its `built` follows the host, so it shows exactly when the host does. It has no
+ * build or unload, so it is never torn down. Add it after its host, so a lookup by
+ * position still finds the host first.
+ */
+export function makeFollowerDistrict(id: string, host: District, root: THREE.Group, bake?: District['bake']): District {
+  return {
+    id, label: host.label, bounds: host.bounds, root,
+    floor: host.floor, surface: host.surface,
+    get built() { return host.built; },
+    set built(_v: boolean) { /* follows the host */ },
+    baked: !bake, state: host.state,
+    bake,
+  };
+}
+
 /** Distance from a point to a district's bounds (0 inside). */
 export const distToBounds = (b: Bounds, x: number, z: number) =>
   Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1));
@@ -59,7 +78,13 @@ export class Streamer {
   /** Work log for the perf readout and tests. */
   readonly stats = { built: 0, baked: 0, unloaded: 0, lastSliceMs: 0, maxSliceMs: 0, maxStepMs: 0, maxStepKind: '' };
 
-  constructor(readonly districts: District[], private grid: ColliderGrid) {}
+  // Plain fields rather than parameter properties, so node's type stripping can load this file in tests.
+  readonly districts: District[];
+  private grid: ColliderGrid;
+  constructor(districts: District[], grid: ColliderGrid) {
+    this.districts = districts;
+    this.grid = grid;
+  }
 
   private nextJob(x: number, z: number) {
     let best: District | null = null, bestD = Infinity, kind: 'build' | 'bake' = 'bake';
@@ -143,7 +168,8 @@ export class ColliderGrid {
   private outBoxes: BoxCollider[] = [];
   private outCircles: CircleCollider[] = [];
 
-  constructor(readonly size = 8) {}
+  readonly size: number;
+  constructor(size = 8) { this.size = size; }
 
   private key(ix: number, iz: number) { return (ix + 32768) * 65536 + (iz + 32768); }
   private cell(ix: number, iz: number, make: true): Cell;
