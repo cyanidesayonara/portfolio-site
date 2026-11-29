@@ -31,7 +31,7 @@ export const PLAZA = {
   /** The middle of the square: NPCs are hidden and paused when Millie is far from it. */
   center: { x: 0, z: 128 },
   square: { x0: -20, x1: 20, z0: 101, z1: 139 },
-  street: { x0: -62, x1: 62, z0: 155, z1: 161 },
+  street: { x0: -65, x1: 62, z0: 155, z1: 161 },
   /** Plaça de Pompeu Fabra: the square off Carrer Major's north side with the metro entrance (`metro` in the layout data). */
   metroSquare: { x0: 14, x1: 48, z0: 161, z1: 200 },
   fountain: { x: 0, z: 114, r: 2.7 },
@@ -126,7 +126,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
 
   // ---- Ground: flagstones on the square, panots elsewhere, sand in the pipicà ----
   root.add(env.ground(-20, 20, 101, 139, Y + 0.002, mats.flag, mats.flagTile));
-  root.add(env.ground(-62, 62, 139, 161, Y, mats.panot, mats.panotTile));
+  root.add(env.ground(-65, 62, 139, 161, Y, mats.panot, mats.panotTile));
   // The way up to Dalt de la Vila, through the north side of Carrer Major at the foot of the climb.
   root.add(env.ground(HILL_DX - 3.2, HILL_DX + 3.2, 161, 173.2, Y + 0.001, mats.panot, mats.panotTile));
   // Plaça de Pompeu Fabra: the metro square off Carrer Major's north side, running back to the
@@ -183,6 +183,63 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
       place(lamp.group, lx, Y, lz);
       addCircle(lx, lz, lamp.radius, Y + 9, 'lamp', true, true);
     }
+  }
+  // ---- Baetulo: an excavated corner of the Roman town on Carrer Major's north side ----
+  // A fenced dig below street level with the stubs of house walls, a patch of mosaic floor and a
+  // few broken columns, seen over the railing from the street (the real town keeps its Roman
+  // remains on view around the museum, at the foot of Dalt de la Vila).
+  {
+    const R = { x0: -40, x1: -20, z0: 161.4, z1: 173 };
+    const pitY = Y - 0.6;
+    root.add(env.ground(R.x0, R.x1, R.z0, R.z1, pitY, M(0xb59a74, 0.95), 4));
+    const stone = M(0xcdbb9a, 0.9), dark = M(0x9a8a70, 0.9);
+    // The pit's sides: the street's retaining kerb and walls up to street level on the other three.
+    for (const [x0, z0, x1, z1] of [[R.x0, R.z0, R.x0 + 0.3, R.z1], [R.x1 - 0.3, R.z0, R.x1, R.z1], [R.x0, R.z1 - 0.3, R.x1, R.z1]]) {
+      const w = box(x1 - x0, 0.62, z1 - z0, dark);
+      w.position.set((x0 + x1) / 2, pitY + 0.31, (z0 + z1) / 2);
+      root.add(w);
+    }
+    const kerb = box(R.x1 - R.x0, 0.62, 0.3, stone);
+    kerb.position.set((R.x0 + R.x1) / 2, pitY + 0.31, R.z0 + 0.15);
+    root.add(kerb);
+    // Room walls (low stubs) of a house around a small courtyard.
+    for (const [x0, z0, x1, z1] of [[-38, 163, -22, 163.4], [-38, 163, -37.6, 171], [-22.4, 163, -22, 171], [-38, 170.6, -22, 171], [-30.2, 163, -29.8, 167.5], [-38, 167.3, -33, 167.7], [-26, 167.3, -22, 167.7]]) {
+      const w = box(x1 - x0, 0.7, z1 - z0, stone);
+      w.position.set((x0 + x1) / 2, pitY + 0.35, (z0 + z1) / 2);
+      root.add(w);
+    }
+    // A patch of mosaic floor in one room.
+    const tess = [0xe8dcc0, 0x2a2a2e, 0xb3452f, 0xd9c79a];
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) {
+      const t = box(0.9, 0.04, 0.9, M(tess[(i + j * 3) % tess.length], 0.7));
+      t.position.set(-36.9 + i * 1.0, pitY + 0.03, 164.1 + j * 0.8);
+      root.add(t);
+    }
+    // Broken columns along the courtyard.
+    for (const [cx, h] of [[-28, 1.6], [-25.5, 0.9], [-23.6, 2.1]] as const) {
+      const c = cyl(0.26, 0.3, h, stone, 12);
+      c.position.set(cx, pitY + h / 2, 169);
+      root.add(c);
+      const base = box(0.75, 0.2, 0.75, dark);
+      base.position.set(cx, pitY + 0.1, 169);
+      root.add(base);
+    }
+    // Railing along the street, and the sign.
+    const rail = M(0x3a3f48, 0.5, 0.5);
+    const top = box(R.x1 - R.x0, 0.05, 0.05, rail);
+    top.position.set((R.x0 + R.x1) / 2, Y + 1.0, R.z0 + 0.05);
+    root.add(top);
+    for (let x = R.x0; x <= R.x1 + 0.01; x += 2) {
+      const post = box(0.05, 1.0, 0.05, rail);
+      post.position.set(x, Y + 0.5, R.z0 + 0.05);
+      root.add(post);
+    }
+    addBox({ x0: R.x0, x1: R.x1, z0: R.z0 - 0.15, z1: R.z0 + 0.25, top: Y + 1.6, kind: 'rail' });
+    const sign = new THREE.Mesh(
+      new THREE.BoxGeometry(3.4, 0.6, 0.06),
+      new THREE.MeshStandardMaterial({ map: signTexture('Baetulo', 'Ruïnes romanes', '#c97b4a', { aspect: 3.4 / 0.6 }), roughness: 0.6 }),
+    );
+    place(sign, -30, Y + 1.5, R.z0 + 0.08);
   }
   root.add(env.ground(-41, -20, 101, 139, Y - 0.001, mats.panot, mats.panotTile));
   root.add(env.ground(20, 41, 101, 139, Y - 0.001, mats.panot, mats.panotTile));

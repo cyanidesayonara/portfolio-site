@@ -268,6 +268,9 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
 
   // Base terrace, lower sloped street, mid terrace, upper ramp, square, pipicà sand.
   root.add(env.ground(-22, 22, 173, 178, BASE_Y + 0.002, mats.panot, mats.panotTile));
+  // The strip east of the hill's blocks, up to the town's blocks (world x -20..-6 since the hill
+  // moved to its real place with HILL_DX -62).
+  root.add(env.ground(42, 56, 173, 254, BASE_Y + 0.002, mats.panot, mats.panotTile));
   root.add(env.ground(HL.climb.x0, HL.climb.x1, HL.climb.z0, HL.climb.z1, 0, mats.flag, mats.flagTile, 2, 18, (x, z) => hillFloorLocal(x, z) + 0.01));
   root.add(env.ground(-26, 26, 196, 204, MID_Y + 0.002, mats.panot, mats.panotTile));
   root.add(env.ground(HL.rampTop.x0, HL.rampTop.x1, HL.rampTop.z0, HL.rampTop.z1, 0, mats.flag, mats.flagTile, 2, 14, (x, z) => hillFloorLocal(x, z) + 0.01));

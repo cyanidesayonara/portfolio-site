@@ -9,7 +9,7 @@
 */
 
 /** World x = hill-local x + HILL_DX. */
-export const HILL_DX = -48;
+export const HILL_DX = -62;
 
 const X_KEYS = new Set(['x', 'x0', 'x1', 'minX', 'maxX']);
 
