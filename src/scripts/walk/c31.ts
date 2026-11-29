@@ -1,0 +1,162 @@
+/*
+  Roadmap Phase D: the inland edge of the town.
+
+  - The C-31 (district `c31`, x -124..252, z 256..290): the motorway runs in a sunken trench
+    behind Dalt de la Vila and Pep Ventura, with grass verges, railings, traffic and tunnel
+    portals at both ends (beyond them it goes on as Ronda i Parc's trench and off the map).
+  - Màgica (district `magica`, x 252..368, z 284..324): the big shopping center beyond Ronda i
+    Parc at the bottom right of the map, with its name in big letters. A made-up name, like
+    every business in the game (AGENTS.md rule 6).
+
+  Both are scenery seen from the hilltop, Pep Ventura and Ronda i Parc; nobody walks in them.
+*/
+import * as THREE from 'three';
+import { M, box, cyl } from './models';
+import { makeLetterSign, makePottedPalm } from './props';
+import { makeCar } from './rondaLife';
+import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
+import type { District } from './world';
+
+/** The motorway's trench (open between the portals) and its lanes. */
+export const C31 = { x0: -124, x1: 252, z0: 264, z1: 278, floorY: -4, lanes: [266.6, 269.6, 272.4, 275.4] as const };
+/** The shopping center building. */
+export const MAGICA = { x0: 262, x1: 340, z0: 292, z1: 318, height: 15 };
+
+type Car = { mesh: THREE.Object3D; x: number; z: number; dir: number; speed: number };
+/** The motorway's traffic while the district is built (rebuilt with it). */
+const cars: Car[] = [];
+
+/** Move the C-31 traffic along its lanes, wrapping at the portals. */
+export function updateC31(dt: number) {
+  for (const c of cars) {
+    c.x += c.dir * c.speed * dt;
+    if (c.dir > 0 && c.x > C31.x1 - 2) c.x = C31.x0 + 2;
+    if (c.dir < 0 && c.x < C31.x0 + 2) c.x = C31.x1 - 2;
+    c.mesh.position.set(c.x, C31.floorY + 0.05, c.z);
+  }
+}
+
+export function makeC31District(env: Omit<BlocksEnv, 'extra'>): District {
+  const Y = env.groundY;
+  return makeBlocksDistrict({
+    ...env,
+    *extra(root) {
+      const T = C31;
+      const conc = M(0xb9b4aa, 0.9), wallCol = M(0xa8a398, 0.9), asphalt = M(0x4a4640, 0.95), line = M(0xd8d0c0, 0.8);
+      const grass = M(0x6f9154, 0.95);
+      // Verges on both sides, and the trench floor and walls.
+      root.add(env.ground(T.x0, T.x1, 254, T.z0, Y + 0.002, grass, 4));
+      root.add(env.ground(T.x0, T.x1, T.z1, 290, Y + 0.002, grass, 4));
+      // Beyond the motorway the town goes on inland (off the map): a row of plain blocks on a
+      // street, so the edge of the world is a skyline rather than sky.
+      root.add(env.ground(T.x0, T.x1, 290, 330, Y, M(0x9a958a, 0.95), 6));
+      const far = [0xe3d6bd, 0xd9c7a6, 0xe8e2d4, 0xcdbf9f];
+      for (let x = T.x0 + 2, i = 0; x < T.x1 - 10; x += 24, i++) {
+        const h = 12 + ((i * 7) % 4) * 4;
+        const blk = box(20, h, 18, M(far[i % far.length], 0.9));
+        blk.position.set(x + 10, Y + h / 2, 306);
+        root.add(blk);
+      }
+      root.add(env.ground(T.x0, T.x1, T.z0, T.z1, T.floorY, asphalt, 6));
+      for (const lz of [268.1, 271, 273.9]) {
+        const l = box(T.x1 - T.x0 - 4, 0.02, lz === 271 ? 0.16 : 0.08, line);
+        l.position.set((T.x0 + T.x1) / 2, T.floorY + 0.02, lz);
+        root.add(l);
+      }
+      for (const wz of [T.z0, T.z1]) {
+        const w = box(T.x1 - T.x0, Y - T.floorY + 0.1, 0.5, wallCol);
+        w.position.set((T.x0 + T.x1) / 2, (Y + T.floorY) / 2, wz);
+        root.add(w);
+        // Railing along the lip.
+        const top = box(T.x1 - T.x0, 0.06, 0.06, M(0x3a3f48, 0.5, 0.5));
+        top.position.set((T.x0 + T.x1) / 2, Y + 1.0, wz + (wz === T.z0 ? -0.35 : 0.35));
+        root.add(top);
+        for (let x = T.x0; x <= T.x1; x += 4) {
+          const post = box(0.06, 1.0, 0.06, M(0x3a3f48, 0.5, 0.5));
+          post.position.set(x, Y + 0.5, wz + (wz === T.z0 ? -0.35 : 0.35));
+          root.add(post);
+        }
+      }
+      yield;
+      // Tunnel portals at both ends: a concrete frame over a dark mouth.
+      for (const [px, dir] of [[T.x0, -1], [T.x1, 1]] as const) {
+        const mouth = box(0.4, Y - T.floorY + 0.2, T.z1 - T.z0, M(0x14161a, 0.95));
+        mouth.position.set(px + dir * 0.4, (Y + T.floorY) / 2, (T.z0 + T.z1) / 2);
+        root.add(mouth);
+        const lintel = box(2.4, 2.2, T.z1 - T.z0 + 2, conc);
+        lintel.position.set(px + dir * 1.2, Y + 1.0, (T.z0 + T.z1) / 2);
+        root.add(lintel);
+        const sign = box(0.1, 0.9, 3.4, M(0x2a5aa8, 0.5));
+        sign.position.set(px - dir * 0.05, Y + 1.4, (T.z0 + T.z1) / 2);
+        root.add(sign);
+      }
+      // Lamp masts along the verges.
+      for (let x = T.x0 + 12; x < T.x1 - 6; x += 32) {
+        for (const z of [T.z0 - 1.2, T.z1 + 1.2]) {
+          const mast = cyl(0.09, 0.12, 9, M(0x8a8f96, 0.4, 0.6), 6);
+          mast.position.set(x, Y + 4.5, z);
+          root.add(mast);
+          const arm = box(0.12, 0.12, 2.4, M(0x8a8f96, 0.4, 0.6));
+          arm.position.set(x, Y + 8.9, z + (z < T.z0 ? 1.1 : -1.1));
+          root.add(arm);
+        }
+      }
+      yield;
+      // Traffic: two lanes each way.
+      cars.length = 0;
+      const plan: [number, number, number, 'car' | 'bus'][] = [
+        [0, 1, 14, 'car'], [0, 1, 12.5, 'car'], [1, 1, 10, 'bus'], [2, -1, 13, 'car'], [2, -1, 11.5, 'car'], [3, -1, 9.5, 'bus'], [1, 1, 12, 'car'], [3, -1, 13.5, 'car'],
+      ];
+      plan.forEach(([lane, dir, speed, kind], i) => {
+        const mesh = makeCar(kind);
+        mesh.userData.dynamic = true;
+        mesh.rotation.y = dir > 0 ? -Math.PI / 2 : Math.PI / 2;
+        root.add(mesh);
+        const x = T.x0 + 8 + ((i * 47) % (T.x1 - T.x0 - 16));
+        cars.push({ mesh, x, z: T.lanes[lane], dir, speed });
+      });
+      updateC31(0);
+    },
+  });
+}
+
+export function makeMagicaDistrict(env: Omit<BlocksEnv, 'extra'>): District {
+  const Y = env.groundY;
+  return makeBlocksDistrict({
+    ...env,
+    *extra(root) {
+      const B = MAGICA;
+      const white = M(0xeceae4, 0.7), band = M(0x2c3850, 0.25, 0.4), red = M(0xd8342c, 0.6), conc = M(0xb9b4aa, 0.9);
+      // The forecourt toward Ronda i Parc, and the ground around the building.
+      root.add(env.ground(252, 368, 284, 324, Y + 0.002, env.mats.panot, env.mats.panotTile));
+      // The building: a long white box with a dark glass band, a red entrance volume and a cinema block.
+      const body = box(B.x1 - B.x0, B.height, B.z1 - B.z0, white);
+      body.position.set((B.x0 + B.x1) / 2, Y + B.height / 2, (B.z0 + B.z1) / 2);
+      root.add(body);
+      const glass = box(B.x1 - B.x0 + 0.2, 3, B.z1 - B.z0 + 0.2, band);
+      glass.position.set((B.x0 + B.x1) / 2, Y + 4.2, (B.z0 + B.z1) / 2);
+      root.add(glass);
+      const entry = box(14, B.height + 3, 4, red);
+      entry.position.set(300, Y + (B.height + 3) / 2, B.z0 - 1.5);
+      root.add(entry);
+      const doors = box(8, 3.2, 0.1, band);
+      doors.position.set(300, Y + 1.6, B.z0 - 3.55);
+      root.add(doors);
+      const cinema = box(18, B.height + 6, 18, conc);
+      cinema.position.set(B.x1 - 10, Y + (B.height + 6) / 2, (B.z0 + B.z1) / 2 + 2);
+      root.add(cinema);
+      // The name in big letters over the entrance, facing Ronda i Parc.
+      const letters = makeLetterSign([{ text: 'MÀGICA' }], { color: 0xffffff, height: 3.2, depth: 0.5 });
+      letters.mesh.position.set(300, Y + B.height - 1.5, B.z0 - 3.8);
+      letters.mesh.rotation.y = Math.PI; // face Ronda i Parc (-z), reading left to right from there
+      root.add(letters.mesh);
+      yield;
+      // Palms in planters along the forecourt.
+      for (let i = 0; i < 6; i++) {
+        const palm = makePottedPalm(900 + i);
+        palm.position.set(272 + i * 11, Y, 287.5);
+        root.add(palm);
+      }
+    },
+  });
+}
