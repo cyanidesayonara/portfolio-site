@@ -35,7 +35,7 @@ import { PLAZA } from './plaza';
 import { boneSpots, mapPlaceMarks, poiPos } from './placements';
 import { createMarinaLife, type MarinaItem } from './marinaLife';
 import { MARINA } from './marina';
-import { MARINA_DX, GORG_DX, RONDA_DX } from './marinaOffset';
+import { MARINA_DX, GORG_DX, RONDA_DX, RONDA_DZ } from './marinaOffset';
 import { localFrame } from './localFrame';
 import { createGorgLife, type GorgItem } from './gorgLife';
 import { GORG } from './gorg';
@@ -467,7 +467,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     },
   });
   // Ronda i Parc: sunken highway trench, overpass, skate park, pipica 6 & delivery scooters.
-  const rondaFrame = localFrame(scene, RONDA_DX);
+  const rondaFrame = localFrame(scene, RONDA_DX, RONDA_DZ);
   ronda = createRondaLife({
     scene: rondaFrame.scene, hud, audio: rondaFrame.audio(audio), telegraphs: rondaFrame.telegraphs(telegraphs), feel,
     dog: rondaFrame.view(dog), addBones, completeGoal, bumpGoal, burst: rondaFrame.burst(burst),
@@ -988,7 +988,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       if (plaza.drop(fx, fz)) return;
       if (marina.drop(fx - MARINA_DX, fz)) return;
       if (gorg.drop(fx - GORG_DX, fz)) return;
-      if (ronda.drop(fx - RONDA_DX, fz)) return;
+      if (ronda.drop(fx - RONDA_DX, fz - RONDA_DZ)) return;
       if (fabrica.drop(fx, fz)) return;
       if (santpau.drop(fx, fz)) return;
       if (dog.carrying === 'questBall') {
@@ -2879,7 +2879,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     for (const b of hill.bubbles()) place(b.id, b.x, b.y, b.z);
     for (const b of marina.bubbles()) place(b.id, b.x + MARINA_DX, b.y, b.z);
     for (const b of gorg.bubbles()) place(b.id, b.x + GORG_DX, b.y, b.z);
-    for (const b of ronda.bubbles()) place(b.id, b.x + RONDA_DX, b.y, b.z);
+    for (const b of ronda.bubbles()) place(b.id, b.x + RONDA_DX, b.y, b.z + RONDA_DZ);
     for (const b of fabrica.bubbles()) place(b.id, b.x, b.y, b.z);
     for (const b of santpau.bubbles()) place(b.id, b.x, b.y, b.z);
 

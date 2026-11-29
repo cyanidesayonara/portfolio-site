@@ -26,7 +26,7 @@ import { MARINA, inMarinaPipica, makeMarinaDistrict, BREAKWATER_Y } from './mari
 import { GORG, inGorgPipica, makeGorgDistrict } from './gorg';
 import { RONDA, inRondaPipica, makeRondaDistrict } from './ronda';
 import { MARINA_CLAMP } from './marinaGeom';
-import { GORG_DX } from './marinaOffset';
+import { GORG_DX, RONDA_DZ } from './marinaOffset';
 import { SANTPAU, inSantPauPipica, makeSantPauDistrict } from './santpau';
 import { HILL_DX } from './hillOffset';
 import { GORG_CLAMP } from './gorgGeom';
@@ -36,6 +36,7 @@ import { FABRICA_BOUNDS, RAMBLA_EAST, clampFabrica } from './fabricaGeom';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, buildDistrictStandin } from './layout';
 import { makeMetroEntrance } from './metro';
 import { PEP_VENTURA, clampPepVentura, inPepVentura, makePepVenturaDistrict } from './pepVentura';
+import { GORG_NORD, clampGorgNord, makeGorgNordDistrict } from './gorgNord';
 import { apronHalfW, clampToRing, onApron, onPier as onPierAt, onPierDeck, onPierRing, pierDeckY as pierDeckYAt } from './pierGeom';
 import { ColliderGrid, inBounds, makeFollowerDistrict, type District } from './world';
 import {
@@ -1803,6 +1804,18 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   });
   districts.push(progres);
   root.add(progres.root);
+  // Rambla del Gorg (gorgNord.ts): from the gap in Gorg's north fence up to the Gorg metro square
+  // and on to Ronda i Parc, in the band Ronda freed when it moved inland (RONDA_DZ).
+  const gnGlass = makeLanternPost().glass;
+  lampGlass.push(gnGlass);
+  const gorgNord = makeGorgNordDistrict({
+    groundY: GROUND_Y, grid, layout: layoutById.get('gorgnord')!, ground, newInstancer: () => new Instancer(), r,
+    mats: { panot: panotMat, panotTile: panot.tileMeters, wall: wallPlasterMat, litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM },
+    metros: SEAFRONT_LAYOUT.metros.filter((m) => m.id === 'gorg'),
+    lampGlass: gnGlass,
+  });
+  districts.push(gorgNord);
+  root.add(gorgNord.root);
   // Sant Pau i Prim (santpau.ts): the old streets northeast of Carrer del Mar, off the Rambla,
   // with the Placeta and the eighth pipicà.
   const santpauGlass = makeLanternPost().glass;
@@ -1829,8 +1842,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     root.add(group);
     districts.push(md);
   }
-  // The shopping center just inland of the highway beyond Ronda i Parc: a big pale box with a glass
-  // band and a generic sign, always in view on the skyline from the +x side.
+  // The shopping center just inland of the highway beyond Ronda i Parc (which moved inland with
+  // RONDA_DZ): a big pale box with a glass band and a generic sign, on the skyline from the +x side.
   {
     const mall = new THREE.Group();
     const body = box(56, 13, 28, M(0xd9d6ce, 0.8));
@@ -1843,7 +1856,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     sign.position.set(-14, 11.6, -14.2);
     mall.add(body, band, cap, sign);
     shadowed(mall);
-    place(mall, 324, GROUND_Y, 214);
+    place(mall, 324, GROUND_Y, 300);
   }
   bowls.push({ ...FABRICA.bowl });
   fountains.push({ ...FABRICA.drink });
@@ -1892,9 +1905,17 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       p.z = Math.max(GORG_CLAMP.z0, Math.min(GORG_CLAMP.z1, p.z));
       return;
     }
-    if (p.x > RONDA.minX - 0.4 && p.z >= RONDA_CLAMP.enterZ0 && p.z <= RONDA_CLAMP.enterZ1) {
+    // Rambla del Gorg, between Gorg and Ronda: up the rambla to the metro square and on. The
+    // whole band is handled here (blocks and Gorg's fence keep walkers to the rambla anyway).
+    if (p.x > GORG.minX - 0.4 && p.z > GORG_CLAMP.enterZ1 && p.z <= RONDA_CLAMP.enterZ0 + RONDA_DZ + 2) {
+      const c = clampGorgNord(p.x, p.z);
+      p.x = c.x; p.z = c.z;
+      return;
+    }
+    // Ronda i Parc, inland of Rambla del Gorg (its frame is shifted inland by RONDA_DZ).
+    if (p.x > RONDA.minX - 0.4 && p.z > RONDA_CLAMP.enterZ0 + RONDA_DZ && p.z <= RONDA_CLAMP.enterZ1 + RONDA_DZ) {
       p.x = Math.max(RONDA_CLAMP.x0 + GORG_DX, Math.min(RONDA_CLAMP.x1 + GORG_DX, p.x));
-      p.z = Math.max(RONDA_CLAMP.z0, Math.min(RONDA_CLAMP.z1, p.z));
+      p.z = Math.max(RONDA_CLAMP.z0 + RONDA_DZ, Math.min(RONDA_CLAMP.z1 + RONDA_DZ, p.z));
       return;
     }
     // Pep Ventura: up Carrer de la República Argentina from the Rambla to the metro square.
@@ -1988,6 +2009,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     ...FABRICA.pedPaths,
     ...SANTPAU.pedPaths,
     ...PEP_VENTURA.pedPaths,
+    ...GORG_NORD.pedPaths,
   ];
 
   return {

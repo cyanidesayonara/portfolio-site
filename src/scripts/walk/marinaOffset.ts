@@ -7,7 +7,7 @@
 
   Kept free of Three.js imports so node --test can use it.
 */
-export { shiftX } from './hillOffset.ts';
+export { shiftX, shiftXZ } from './hillOffset.ts';
 
 /** World x = marina-local x + MARINA_DX. */
 export const MARINA_DX = 472;
@@ -18,3 +18,9 @@ export const MARINA_DX = 472;
  */
 export const GORG_DX = MARINA_DX;
 export const RONDA_DX = MARINA_DX;
+/**
+ * Ronda i Parc (the C-31 stand-in) sits further inland than its frame: world z = local z +
+ * RONDA_DZ. Moving it inland (roadmap Phase C) freed the band north of Gorg for Rambla del
+ * Gorg and the Gorg metro square, on the same inland line as the other stations.
+ */
+export const RONDA_DZ = 88;

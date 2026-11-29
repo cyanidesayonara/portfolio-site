@@ -17,6 +17,27 @@ const X_KEYS = new Set(['x', 'x0', 'x1', 'minX', 'maxX']);
  * A deep copy of `v` with every x shifted by `dx`: numeric fields named x, x0, x1, minX
  * or maxX, and two-number arrays, which are read as [x, z] points.
  */
+const Z_KEYS = new Set(['z', 'z0', 'z1', 'minZ', 'maxZ', 'gateZ0', 'gateZ1', 'rampZ', 'rampZ1']);
+
+/**
+ * Like shiftX, and every z shifted by `dz` too: numeric fields named z, z0, z1, minZ, maxZ,
+ * gateZ0, gateZ1, rampZ or rampZ1, and the second number of each [x, z] point.
+ */
+export function shiftXZ<T>(v: T, dx: number, dz: number): T {
+  if (Array.isArray(v)) {
+    if (v.length === 2 && typeof v[0] === 'number' && typeof v[1] === 'number') return [v[0] + dx, v[1] + dz] as T;
+    return v.map((e) => shiftXZ(e, dx, dz)) as T;
+  }
+  if (v && typeof v === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, e] of Object.entries(v as Record<string, unknown>)) {
+      out[k] = typeof e === 'number' ? (X_KEYS.has(k) ? e + dx : Z_KEYS.has(k) ? e + dz : e) : shiftXZ(e, dx, dz);
+    }
+    return out as T;
+  }
+  return v;
+}
+
 export function shiftX<T>(v: T, dx: number): T {
   if (Array.isArray(v)) {
     if (v.length === 2 && typeof v[0] === 'number' && typeof v[1] === 'number') return [v[0] + dx, v[1]] as T;
