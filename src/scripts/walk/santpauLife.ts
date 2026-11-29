@@ -1,7 +1,7 @@
 /*
   Sant Pau i Prim at runtime: the neighbor's blown-away bedsheet, the accordion player in
   the Placeta, the knife sharpener's whistle on Carrer de Prim, the eighth pipicà's
-  resident dog, and runaway butane bottles rolling down Carrer de Sant Pau.
+  resident dog, and storm runoff surging down Carrer de Sant Pau's gutters when the drains overflow.
 */
 import * as THREE from 'three';
 import { makePerson, makeDog, M, box, cyl, shadowed } from './models';
@@ -51,18 +51,27 @@ const angLerp = (a: number, b: number, t: number) => {
   return a + d * t;
 };
 
-/** An orange butane bottle lying on its side, rolling along its axis. */
-function makeButaneBottle() {
+/**
+ * A surge of storm runoff racing down a gutter: a low tongue of water with a foamy front (it
+ * runs toward -z). The holder wobbles as it runs.
+ */
+function makeRunoffSurge() {
   const g = new THREE.Group();
   const holder = new THREE.Group();
-  const body = cyl(0.16, 0.16, 0.62, M(0xe8741e, 0.45), 12);
-  body.rotation.z = Math.PI / 2;
-  const valve = cyl(0.05, 0.05, 0.1, M(0x2a2f3d, 0.5, 0.4), 8);
-  valve.rotation.z = Math.PI / 2;
-  valve.position.x = 0.36;
-  holder.add(body, valve);
+  const water = new THREE.MeshStandardMaterial({ color: 0x5f9fc8, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.78 });
+  const body = box(0.9, 0.18, 2.6, water);
+  body.position.set(0, 0.09, 1.1);
+  const front = cyl(0.2, 0.2, 0.9, water, 10);
+  front.rotation.z = Math.PI / 2;
+  front.position.set(0, 0.16, -0.2);
+  holder.add(body, front);
+  const foamM = M(0xf4f6f8, 0.6);
+  for (let i = 0; i < 5; i++) {
+    const foam = cyl(0.1, 0.12, 0.08, foamM, 8);
+    foam.position.set(-0.36 + i * 0.18, 0.34, -0.22 + (i % 2) * 0.08);
+    holder.add(foam);
+  }
   g.add(holder);
-  shadowed(g);
   g.visible = false;
   return { group: g, holder };
 }
@@ -152,7 +161,7 @@ export function createSantPauLife(ctx: SantPauCtx) {
 
   const bottles = new BottleRushState();
   const bottleMeshes = BOTTLE_LANES.map(() => {
-    const m = makeButaneBottle();
+    const m = makeRunoffSurge();
     scene.add(m.group);
     return m;
   });
@@ -160,8 +169,8 @@ export function createSantPauLife(ctx: SantPauCtx) {
   const startRush = (why: 'walk' | 'bark') => {
     bottles.start(dog.x);
     hud.shout('BOTTLES LOOSE!', 'loud');
-    ctx.humanSay(why === 'walk' ? 'The butane van just dropped its whole load!' : 'Millie, watch the bottles!', 2.2, 'loud');
-    hud.toast('Runaway butane bottles', 'They roll down both gutters. Keep to the middle of the street!', '#e8741e', 4);
+    ctx.humanSay(why === 'walk' ? 'The drains up the street are overflowing!' : 'Millie, the water!', 2.2, 'loud');
+    hud.toast('Storm runoff', 'Water is pouring down both gutters. Keep to the middle of the street!', '#3d8fc8', 4);
     audio.whoosh(0.8);
     ctx.feel.kick(0.22);
   };
@@ -246,7 +255,7 @@ export function createSantPauLife(ctx: SantPauCtx) {
     playmateM.group.rotation.y = -playmate.heading;
     playmateM.animate(time + 3, { speed: psp, dig: false, peeing: false, wag: 0.9, air: false });
 
-    // Chase: the first walk up Carrer de Sant Pau sets the bottles loose; after that, bark to start it.
+    // Chase: the first walk up Carrer de Sant Pau meets the runoff; after that, bark at the gurgling drain to start it.
     if (!autoRushUsed && !bottles.survivedOnce && bottles.canTrigger(dog, !(ctx.canStartThreat?.() ?? true))) {
       autoRushUsed = true;
       startRush('walk');
@@ -254,32 +263,32 @@ export function createSantPauLife(ctx: SantPauCtx) {
     const ev = bottles.step(dt, dog);
     if (ev.startedRush) {
       audio.click();
-      hud.shout('HERE THEY ROLL!', 'loud');
+      hud.shout('HERE IT COMES!', 'loud');
     }
     if (ev.nextWave) {
-      hud.shout('MORE BOTTLES!', 'loud');
+      hud.shout('ANOTHER SURGE!', 'loud');
       audio.whoosh(0.9);
     }
     if (ev.hit) {
       const dx = dog.x - ev.hit.x;
       ctx.onHitDog?.((Math.abs(dx) > 0.15 ? Math.sign(dx) : 1) * 5.0, -3.6, 2.0);
-      hud.flash('rgba(232, 116, 30, 0.34)');
+      hud.flash('rgba(95, 159, 200, 0.4)');
       audio.whine();
       audio.stumble();
       ctx.feel.kick(0.34);
       ctx.feel.hitstop(0.08);
-      ctx.burst(dog.x, dog.y + 0.45, dog.z, 0xe8741e, 14, 2.6, 2.4, 0.55, 5);
-      hud.shout('BOTTLE BUMP!', 'bad');
+      ctx.burst(dog.x, dog.y + 0.45, dog.z, 0x9fd0ee, 18, 2.8, 2.8, 0.6, 5);
+      hud.shout('SPLASHED!', 'bad');
     }
-    if (ev.leftStreet) hud.shout('THE BOTTLES ROLL ON WITHOUT YOU', 'bad');
+    if (ev.leftStreet) hud.shout('THE WATER RUNS ON WITHOUT YOU', 'bad');
     if (ev.survived) {
-      hud.shout('DODGED THE BOTTLES! +6', 'good');
+      hud.shout('STAYED DRY! +6', 'good');
       audio.goal();
       ctx.feel.kick(0.2);
       ctx.addBones(6);
       ctx.onDone?.('santpau:bottles');
       ctx.completeGoal('santpau_bottles');
-      ctx.humanSay('Who stacks butane bottles at the top of a hill?', 2.2, 'win');
+      ctx.humanSay('Dry paws. Well, almost. Someone should clear those drains.', 2.2, 'win');
     }
     if (bottles.active) {
       for (let i = 0; i < bottles.bottles.length; i++) {
@@ -287,17 +296,17 @@ export function createSantPauLife(ctx: SantPauCtx) {
         const bm = bottleMeshes[i];
         if (bottles.phase === 'warning') {
           const fill = clamp(bottles.t / Math.max(0.01, bottles.warnDur) - b.delay * 0.25, 0.08, 1);
-          ctx.telegraphs.lane(b.x, BOTTLE_START_Z - 1, b.x, BOTTLE_END_Z, Y + 0.05, 1.3, fill, 0xff8a2a);
+          ctx.telegraphs.lane(b.x, BOTTLE_START_Z - 1, b.x, BOTTLE_END_Z, Y + 0.05, 1.3, fill, 0x3d8fc8);
           bm.group.visible = true;
-          bm.group.position.set(b.x, Y + 0.16, BOTTLE_START_Z);
-          bm.group.rotation.set(0, Math.PI / 2, 0);
-          bm.holder.rotation.x = Math.sin(time * 14 + i) * 0.1;
+          bm.group.position.set(b.x, Y, BOTTLE_START_Z);
+          bm.group.rotation.set(0, 0, 0);
+          bm.holder.scale.set(1, 0.4 + 0.6 * fill, 0.3 + 0.7 * fill);
         } else if (b.active && !b.passed) {
-          ctx.telegraphs.lane(b.x, b.z, b.x, BOTTLE_END_Z, Y + 0.05, 1.2, 0.9, 0xff6a1a);
+          ctx.telegraphs.lane(b.x, b.z, b.x, BOTTLE_END_Z, Y + 0.05, 1.2, 0.9, 0x2a7ab8);
           bm.group.visible = true;
-          bm.group.position.set(b.x, Y + 0.16, b.z);
-          bm.group.rotation.set(0, Math.PI / 2, 0);
-          bm.holder.rotation.x = -b.roll;
+          bm.group.position.set(b.x, Y, b.z);
+          bm.group.rotation.set(0, 0, 0);
+          bm.holder.scale.set(1, 1 + Math.sin(b.roll * 0.35) * 0.15, 1);
         } else {
           bm.group.visible = false;
         }
@@ -362,13 +371,13 @@ export function createSantPauLife(ctx: SantPauCtx) {
   const barkPrompt = (): string | null => {
     if (!quests.esmolet && sharpener.whistling && dist(dog, SANTPAU.esmolet) < ESMOLET_BARK_R) return 'Bark with the knife sharpener';
     if (!bottles.active && bottles.cooldown <= 0 && (ctx.canStartThreat?.() ?? true) && inStreetTrigger()) {
-      return bottles.survivedOnce ? 'Rattle the bottles again' : 'Rattle the butane bottles';
+      return bottles.survivedOnce ? 'Bark at the gurgling drain again' : 'Bark at the gurgling drain';
     }
     return null;
   };
 
   const banner = (): string | null => (
-    bottles.active ? `Runaway butane bottles (${bottles.wave}/${bottles.maxWaves}): keep to the middle of the street!` : null
+    bottles.active ? `Storm runoff (${bottles.wave}/${bottles.maxWaves}): keep to the middle of the street!` : null
   );
 
   const reset = () => {

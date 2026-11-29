@@ -1,7 +1,8 @@
 /*
   La Fàbrica at runtime: the baker's lost bread bag, the kid's ball herded across
   the avenue, the Ferreteria's roller shutter, the chimney sniff, the seventh
-  pipicà's resident dog, and runaway recycling bins rolling down the avenue.
+  pipicà's resident dog, and the morning delivery rush: workers running hand trucks of crates
+  down the avenue.
 */
 import * as THREE from 'three';
 import { makePerson, makeDog, M, box, cyl, sphere, shadowed } from './models';
@@ -50,24 +51,42 @@ const angLerp = (a: number, b: number, t: number) => {
 };
 
 /** A green wheelie recycling container that tumbles end over end. */
-function makeRecyclingBin() {
+/**
+ * A delivery worker in a hi-vis vest running a hand truck stacked with crates down the avenue
+ * (the morning delivery rush). Faces -z, the way the rush runs; the worker is animated.
+ */
+function makeDeliveryTrolley() {
   const g = new THREE.Group();
-  const body = box(0.9, 1.15, 0.85, M(0x2f7d3a, 0.6));
-  const lid = box(0.96, 0.1, 0.92, M(0x24612d, 0.55));
-  lid.position.y = 0.62;
-  const stripe = box(0.92, 0.12, 0.87, M(0xf2ede0, 0.6));
-  stripe.position.y = 0.2;
-  g.add(body, lid, stripe);
-  for (const wx of [-0.32, 0.32]) {
-    const wh = cyl(0.13, 0.13, 0.08, M(0x22262e, 0.8), 8);
-    wh.rotation.z = Math.PI / 2;
-    wh.position.set(wx, -0.5, 0.36);
-    g.add(wh);
+  const worker = makePerson({ top: 0xff8a1a, trousers: 0x2a2f3d, hair: 0x2a1d14, hairStyle: 'short', shoes: 0x2a2f3d, prop: 'none' });
+  worker.group.rotation.y = Math.PI / 2; // the model faces +x; turn it to face -z
+  worker.group.position.z = 0.55;
+  g.add(worker.group);
+  const truck = new THREE.Group();
+  truck.position.z = -0.35;
+  truck.rotation.x = -0.35; // tipped back onto its wheels
+  const frameM = M(0x3a3f48, 0.5, 0.5);
+  for (const s of [-1, 1]) {
+    const rail = box(0.04, 1.2, 0.04, frameM);
+    rail.position.set(s * 0.22, 0.6, 0.1);
+    truck.add(rail);
+    const wheel = cyl(0.12, 0.12, 0.06, M(0x22262e, 0.8), 8);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(s * 0.26, 0.12, 0.12);
+    truck.add(wheel);
   }
+  const plate = box(0.5, 0.03, 0.22, frameM);
+  plate.position.set(0, 0.03, -0.05);
+  truck.add(plate);
+  const crateCols = [0x2f7d3a, 0x3d73c7, 0xb5700a];
+  for (let i = 0; i < 3; i++) {
+    const crate = box(0.46, 0.3, 0.34, M(crateCols[i], 0.7));
+    crate.position.set(0, 0.2 + i * 0.32, -0.08);
+    truck.add(crate);
+  }
+  g.add(truck);
   shadowed(g);
-  collapseRig(g);
   g.visible = false;
-  return g;
+  return { group: g, worker };
 }
 
 function makeBreadBag() {
@@ -175,18 +194,19 @@ export function createFabricaLife(ctx: FabricaCtx) {
   add(shutterM.group);
 
   const binRush = new BinRushState();
-  const binMeshes = BIN_LANES.map(() => {
-    const m = makeRecyclingBin();
-    scene.add(m);
+  const trolleys = BIN_LANES.map(() => {
+    const m = makeDeliveryTrolley();
+    scene.add(m.group);
     return m;
   });
+  const binMeshes = trolleys.map((t) => t.group);
   let autoRushUsed = false;
 
   const startRush = (why: 'walk' | 'bark') => {
     binRush.start(dog.x);
-    hud.shout('BINS LOOSE!', 'loud');
-    ctx.humanSay(why === 'walk' ? 'That gust just knocked the bins loose!' : 'Millie, the bins!', 2.2, 'loud');
-    hud.toast('Runaway bins', 'Duck into the tree line down the middle and let them roll past!', '#ff6b5a', 4);
+    hud.shout('DELIVERY RUSH!', 'loud');
+    ctx.humanSay(why === 'walk' ? 'Here come the morning deliveries!' : 'Millie, the trolleys!', 2.2, 'loud');
+    hud.toast('Delivery rush', 'Hand trucks are coming down the avenue at full tilt. Duck into the tree line down the middle!', '#ff6b5a', 4);
     audio.whoosh(0.8);
     ctx.feel.kick(0.22);
   };
@@ -285,7 +305,7 @@ export function createFabricaLife(ctx: FabricaCtx) {
     playmateM.group.rotation.y = -playmate.heading;
     playmateM.animate(time + 3, { speed: psp, dig: false, peeing: false, wag: 0.9, air: false });
 
-    // Chase: the first walk up the avenue sets the bins loose; after that, bark to rattle them again.
+    // Chase: the first walk up the avenue meets the delivery rush; after that, bark at the van to start it again.
     if (!autoRushUsed && !binRush.survivedOnce && binRush.canTrigger(dog, !(ctx.canStartThreat?.() ?? true))) {
       autoRushUsed = true;
       startRush('walk');
@@ -293,10 +313,10 @@ export function createFabricaLife(ctx: FabricaCtx) {
     const ev = binRush.step(dt, dog);
     if (ev.startedRush) {
       audio.click();
-      hud.shout('HERE THEY ROLL!', 'loud');
+      hud.shout('HERE THEY COME!', 'loud');
     }
     if (ev.nextWave) {
-      hud.shout('SECOND GUST!', 'loud');
+      hud.shout('SECOND DELIVERY!', 'loud');
       audio.whoosh(0.9);
     }
     if (ev.hit) {
@@ -307,18 +327,18 @@ export function createFabricaLife(ctx: FabricaCtx) {
       audio.stumble();
       ctx.feel.kick(0.34);
       ctx.feel.hitstop(0.08);
-      ctx.burst(dog.x, dog.y + 0.45, dog.z, 0x2f7d3a, 14, 2.6, 2.4, 0.55, 5);
-      hud.shout('BIN BUMP!', 'bad');
+      ctx.burst(dog.x, dog.y + 0.45, dog.z, 0xb5700a, 14, 2.6, 2.4, 0.55, 5);
+      hud.shout('TROLLEY BUMP!', 'bad');
     }
-    if (ev.leftAvenue) hud.shout('THE BINS ROLL ON WITHOUT YOU', 'bad');
+    if (ev.leftAvenue) hud.shout('THE DELIVERIES RUSH ON WITHOUT YOU', 'bad');
     if (ev.survived) {
-      hud.shout('DODGED THE BINS! +6', 'good');
+      hud.shout('DODGED THE DELIVERIES! +6', 'good');
       audio.goal();
       ctx.feel.kick(0.2);
       ctx.addBones(6);
       ctx.onDone?.('fabrica:bins');
       ctx.completeGoal('fabrica_bins');
-      ctx.humanSay('Who leaves bins unlocked on a windy day?', 2.0, 'win');
+      ctx.humanSay('Everyone is in a hurry at delivery time.', 2.0, 'win');
     }
 
     if (binRush.active) {
@@ -329,13 +349,15 @@ export function createFabricaLife(ctx: FabricaCtx) {
           const fill = clamp(binRush.t / Math.max(0.01, binRush.warnDur) - b.delay * 0.25, 0.08, 1);
           ctx.telegraphs.lane(b.x, BIN_START_Z - 1, b.x, 40, Y + 0.05, 1.7, fill, 0xff5a36);
           bm.visible = true;
-          bm.position.set(b.x, Y + 0.62, BIN_START_Z);
-          bm.rotation.set(Math.sin(time * 14 + i) * 0.08, 0, 0);
+          bm.position.set(b.x, Y, BIN_START_Z);
+          bm.rotation.set(0, Math.sin(time * 3 + i) * 0.1, 0);
+          trolleys[i].worker.animate(time, { speed: 0, pose: 'stand' });
         } else if (b.active && !b.passed) {
           ctx.telegraphs.lane(b.x, b.z, b.x, 40, Y + 0.05, 1.6, 0.9, 0xff3b2f);
           bm.visible = true;
-          bm.position.set(b.x, Y + 0.62, b.z);
-          bm.rotation.set(-b.roll, 0, 0);
+          bm.position.set(b.x, Y, b.z);
+          bm.rotation.set(0, 0, 0);
+          trolleys[i].worker.animate(time, { speed: b.speed, pose: 'walk' });
         } else {
           bm.visible = false;
         }
@@ -403,14 +425,14 @@ export function createFabricaLife(ctx: FabricaCtx) {
       !binRush.active && binRush.cooldown <= 0 && (ctx.canStartThreat?.() ?? true)
       && dog.x >= FABRICA_AVENUE.x0 && dog.x <= FABRICA_AVENUE.x1 && dog.z >= BIN_TRIGGER.z0 - 10 && dog.z <= BIN_TRIGGER.z1
     ) {
-      return binRush.survivedOnce ? 'Rattle the bins again' : 'Rattle the bins';
+      return binRush.survivedOnce ? 'Bark at the delivery van again' : 'Bark at the delivery van';
     }
     return null;
   };
 
   const banner = (): string | null => (
     binRush.active
-      ? `Runaway bins (gust ${binRush.wave}/${binRush.maxWaves}): duck into the tree line!`
+      ? `Delivery rush (${binRush.wave}/${binRush.maxWaves}): duck into the tree line!`
       : null
   );
 
