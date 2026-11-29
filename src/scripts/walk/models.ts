@@ -1362,7 +1362,7 @@ export function mergeIntoMesh(g: THREE.Object3D, mat: THREE.Material) {
 }
 
 /**
- * The bronze Anís del Mono monkey (Susana Ruiz Blanch, 2012) at the root of the old pier: seated
+ * The bronze monkey statue (Susana Ruiz Blanch, 2012) at the root of the old pier: seated
  * on one end of a plain concrete block, facing +z, a long-limbed monkey with a bearded, human
  * face, looking at the anise bottle raised in his left hand; the other end of the block is free
  * for a visitor to sit beside him. The bronze is one merged mesh with its own metallic material.
