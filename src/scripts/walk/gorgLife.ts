@@ -85,6 +85,7 @@ function makeTram() {
   return g;
 }
 
+/** One shopping trolley (handle at +z), nested into a train by makeTrolleyTrain. */
 function makeCart() {
   const g = new THREE.Group();
   const wire = M(0xc8d0da, 0.3, 0.78);
@@ -218,11 +219,25 @@ export function createGorgLife(ctx: GorgCtx) {
   };
 
   const cartRush = new CartRushState();
-  const cartMeshes = CART_LANES.map(() => {
-    const m = makeCart();
-    scene.add(m);
-    return m;
+  // A supermarket worker pushing a long train of nested trolleys back across the esplanade at a
+  // jog: three trolleys in a row (the front one leads) and the worker behind them.
+  const trains = CART_LANES.map(() => {
+    const g = new THREE.Group();
+    for (let k = 0; k < 3; k++) {
+      const c = makeCart();
+      c.visible = true; // the train group shows and hides them together
+      c.position.z = k * 0.62;
+      g.add(c);
+    }
+    const worker = makePerson({ top: 0x2a7a4a, trousers: 0x2a2f3d, hair: 0x5b3a29, hairStyle: 'short', shoes: 0xf4f1ea, prop: 'none' });
+    worker.group.rotation.y = Math.PI / 2; // face -z, behind the last trolley
+    worker.group.position.z = 2.2;
+    g.add(worker.group);
+    g.visible = false;
+    scene.add(g);
+    return { group: g, worker };
   });
+  const cartMeshes = trains.map((t) => t.group);
 
   const shootBasketball = () => {
     const dx = GORG.hoopPos.x - bball.x;
@@ -344,22 +359,22 @@ export function createGorgLife(ctx: GorgCtx) {
     playmateM.group.rotation.y = -playmate.heading;
     playmateM.animate(time + 3, { speed: psp, dig: false, peeing: false, wag: 0.9, air: false });
 
-    // Chase: Runaway Shopping Carts down the Galeria esplanade.
+    // Chase: a trolley train pushed down the Galeria esplanade.
     if (!cartRush.active && cartRush.canTrigger(dog, !(ctx.canStartThreat?.() ?? true))) {
       cartRush.start(dog.x);
-      hud.shout('CARTS LOOSE!', 'loud');
-      ctx.humanSay('Whoa — runaway shopping carts!', 2.2, 'loud');
-      hud.toast('Runaway carts', 'Sidestep between red lanes or dash south/east to the green zone!', '#ff6b5a', 4);
+      hud.shout('TROLLEY TRAIN!', 'loud');
+      ctx.humanSay('Watch out, the trolleys are coming through!', 2.2, 'loud');
+      hud.toast('Trolley train', 'The supermarket is bringing its trolleys back. Sidestep between the red lanes or dash south or east to the green zone!', '#ff6b5a', 4);
       audio.honk({ x: -183, z: 80 });
       ctx.feel.kick(0.22);
     }
     const cev = cartRush.step(dt, dog);
     if (cev.startedRush) {
       audio.click();
-      hud.shout('HERE THEY ROLL!', 'loud');
+      hud.shout('COMING THROUGH!', 'loud');
     }
     if (cev.nextWave) {
-      hud.shout('SECOND AISLE!', 'loud');
+      hud.shout('ANOTHER TRAIN!', 'loud');
       audio.click();
     }
     if (cev.hit) {
@@ -371,16 +386,16 @@ export function createGorgLife(ctx: GorgCtx) {
       ctx.feel.kick(0.36);
       ctx.feel.hitstop(0.08);
       ctx.burst(dog.x, dog.y + 0.45, dog.z, 0xc8d0da, 14, 2.6, 2.4, 0.55, 5);
-      hud.shout('CART BUMP!', 'bad');
+      hud.shout('TROLLEY BUMP!', 'bad');
     }
     if (cev.escaped) {
-      hud.shout('OUTRAN THE CARTS! +6', 'good');
+      hud.shout('DODGED THE TROLLEYS! +6', 'good');
       audio.goal();
       ctx.feel.kick(0.2);
       ctx.addBones(6);
       ctx.onDone?.('gorg:carts');
       ctx.completeGoal('gorg_carts');
-      ctx.humanSay('Wait till we tell the grocer about that!', 2.0, 'win');
+      ctx.humanSay('Those trolley trains never stop for anyone.', 2.0, 'win');
     }
 
     if (cartRush.active) {
@@ -394,12 +409,14 @@ export function createGorgLife(ctx: GorgCtx) {
           ctx.telegraphs.lane(st.x, 84.0, st.x, 42.0, Y + 0.05, 1.85, fill, 0xff5a36);
           cm.visible = true;
           cm.position.set(st.x, Y, 84.5);
-          cm.rotation.y = Math.sin(time * 12 + i) * 0.06;
+          cm.rotation.y = Math.sin(time * 3 + i) * 0.03;
+          trains[i].worker.animate(time, { speed: 0, pose: 'stand' });
         } else if (st.active && !st.passed) {
           ctx.telegraphs.lane(st.x, st.z, st.x, 42.0, Y + 0.05, 1.8, 0.92, 0xff3b2f);
           cm.visible = true;
           cm.position.set(st.x, Y, st.z);
-          cm.rotation.y = Math.sin(time * 18 + i) * 0.04;
+          cm.rotation.y = Math.sin(time * 6 + i) * 0.02;
+          trains[i].worker.animate(time, { speed: st.speed ?? 5, pose: 'walk' });
         } else {
           cm.visible = false;
         }
@@ -467,14 +484,14 @@ export function createGorgLife(ctx: GorgCtx) {
     if (!quests.hoop && !bball.shooting && dist(dog, bball) < 2.4) return 'Shoot basketball!';
     if (!quests.tram && dist(dog, GORG.commuter) < 6.0 && Math.abs(tram.x - GORG_TRAM.stopX) < 16) return 'Greet the tram';
     if (!cartRush.active && cartRush.cooldown <= 0 && (ctx.canStartThreat?.() ?? true) && dog.x >= -188 && dog.x <= -177 && dog.z >= 44 && dog.z <= 84) {
-      return cartRush.survivedOnce ? 'Rattle the carts again' : 'Startle the shopping carts';
+      return cartRush.survivedOnce ? 'Bark at the trolley bay again' : 'Bark at the trolley bay';
     }
     return null;
   };
 
   const banner = (): string | null => (
     cartRush.active
-      ? `Runaway carts (wave ${cartRush.wave}/${cartRush.maxWaves}) — sidestep or reach the green zone!`
+      ? `Trolley train (${cartRush.wave}/${cartRush.maxWaves}): sidestep or reach the green zone!`
       : null
   );
 

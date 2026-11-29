@@ -66,11 +66,11 @@ For the next agent picking up the 3D "Path of Leash Resistance" walk on Santtu's
 | `c31.ts` | Roadmap Phase D: the inland edge. `c31` (x -228..252, z 256..290) is the C-31 in a sunken trench behind Parc de Can Solei, Dalt de la Vila and Pep Ventura, with tunnel portals, traffic (`updateC31()` from game3d), railings, masts and a skyline of plain blocks beyond. `magica` (x 252..368, z 284..324) is the shopping center beyond Ronda i Parc, "Màgica" in big letters (made-up name). Scenery only. |
 | `pierGeom.ts`, `letterBlocks.ts` | Completion roadmap Phase A. The old pier (Pont del Petroli) where it really is, about 14 m southwest of the old anise distillery (Fàbrica del Mono) (`pier` in `data/seafront.json`, axis x 176): a paved apron funnels from the boardwalk to the open gate between low retaining walls, the timber deck on concrete bents with stainless rails climbs to its height, and the rebuilt ring platform (`ring`) sits at the end with the weather mast (the night beacon). `pierGeom.ts` holds the walkable shapes and `clampToRing()`; `level.ts` uses them for floor, surface and clamp, and `level.onPier()` for the human's beach test. The bronze monkey sits on his block beside the apron with the bottle in his left hand (`makeMonkeyStatue()`, one merged metallic mesh). `letterBlocks.ts` turns canvas text into merged 3D letters (`makeLetterSign()` in `props.ts`) for the "Port Badalona" sign on the square at the port's corner (`marina.ts`), with potted palms (`makePottedPalm()`), the La Barca Torta restaurant, and Hotel Marinada closing the promenade (`level.ts`). |
 | `marinaGeom.ts`, `marina.ts`, `marinaLife.ts`, `marinaOffset.ts`, `localFrame.ts` | Phase 6, moved in re-orientation step 3: El Port at the +x end of the beach (`x 258..368`), like the real port southwest of the old pier. The breakwater's root meets the end of the beach and promenade; the canal opens beside it; the quay there is Moll de Llevant (El Mico's arena); the far end is closed for now. Everything is written in the marina's local frame and shifted by `MARINA_DX` (`marinaOffset.ts`): `MARINA`, `marinaFloor()`, `marinaSurface()` and `inMarinaPipica()` are world coordinates, `MARINA_LOCAL` and `marinaGeom.ts` are local, and game3d runs `marinaLife.ts` (with the Mico boss and the wake chase) through `localFrame()` views. Stone quays, canal footbridge, pontoons, breakwater lighthouse (Far del Port), fourth pipicà; buoy / gull / playmate quests, El Mico de Bronze boss (`micoLogic.ts`, `micoBoss.ts`), Harbor Boat Wake Surge chase (`wakeLogic.ts`). |
-| `gorgGeom.ts`, `gorg.ts`, `gorgLogic.ts`, `gorgLife.ts` | Phase 7, moved in re-orientation step 4: Canal i Galeria inland of the port (`x 252..368`, `z 14..108`), sharing the port's frame (`GORG_DX = MARINA_DX`), so its canal runs straight on from the port canal. The extended Rambla enters at its west edge; the tram line ends at Parada Canal, at a buffer stop east of the canal, and runs on under the east fence; the far east edge is closed. Same local-frame pattern as the marina (`GORG` world, `GORG_LOCAL` and `gorgGeom.ts` local, runtime through `localFrame()`). Turquoise canal & twin bridges, tramway (Parada Canal), Galeria del Canal arcade, Pista streetball + Pavelló, fifth pipicà (Nala), bag/hoop/tram quests, Runaway Shopping Carts chase (`CartRushState`), (the Gorg metro entrance moved to its own square on Rambla del Gorg). |
-| `fabricaGeom.ts`, `fabrica.ts`, `fabricaLogic.ts`, `fabricaLife.ts` | Phase 9: La Fàbrica past the Rambla's +x end (`x: 96 .. 176`, `z: 33.5 .. 104`): Avinguda de la Fàbrica, chimney square, seventh pipicà, bread/ball/shutter quests (`ShutterState`), runaway recycling bins chase (`BinRushState`; the tree line down the middle is the refuge). Blocks can set `groundFloorSkip` ranges in `data/seafront.json` to keep generated shop fronts off hand-built ones. |
+| `gorgGeom.ts`, `gorg.ts`, `gorgLogic.ts`, `gorgLife.ts` | Phase 7, moved in re-orientation step 4: Canal i Galeria inland of the port (`x 252..368`, `z 14..108`), sharing the port's frame (`GORG_DX = MARINA_DX`), so its canal runs straight on from the port canal. The extended Rambla enters at its west edge; the tram line ends at Parada Canal, at a buffer stop east of the canal, and runs on under the east fence; the far east edge is closed. Same local-frame pattern as the marina (`GORG` world, `GORG_LOCAL` and `gorgGeom.ts` local, runtime through `localFrame()`). Turquoise canal & twin bridges, tramway (Parada Canal), Galeria del Canal arcade, Pista streetball + Pavelló, fifth pipicà (Nala), bag/hoop/tram quests, trolley train chase (a worker pushing nested trolleys, `CartRushState`), (the Gorg metro entrance moved to its own square on Rambla del Gorg). |
+| `fabricaGeom.ts`, `fabrica.ts`, `fabricaLogic.ts`, `fabricaLife.ts` | Phase 9: La Fàbrica past the Rambla's +x end (`x: 96 .. 176`, `z: 33.5 .. 104`): Avinguda de la Fàbrica, chimney square, seventh pipicà, bread/ball/shutter quests (`ShutterState`), delivery rush chase (workers running hand trucks of crates, `BinRushState`; the tree line down the middle is the refuge). Blocks can set `groundFloorSkip` ranges in `data/seafront.json` to keep generated shop fronts off hand-built ones. |
 | `gorgNordGeom.ts`, `gorgNord.ts`, `squareClamp.ts` | Roadmap Phase C: Rambla del Gorg (`gorgnord`, `x 252..368`, `z 108..196`), the band Ronda freed when it moved inland. A tree-lined rambla runs from the gap in Gorg's north fence to the Gorg metro square (x 284..332, z 152..190; the well is on the same inland line as Pompeu Fabra and Pep Ventura) and on to Ronda. Built on `blocksDistrict.ts`; `squareClamp.ts` is the street-up-to-a-square clamp shared with Pep Ventura. |
-| `rondaGeom.ts`, `ronda.ts`, `rondaLogic.ts`, `rondaLife.ts` | Phase 8, moved in re-orientation step 4: Ronda i Parc inland of Rambla del Gorg (`x 252..368`, `z 196..284`), in the port's frame like Gorg but shifted inland by `RONDA_DZ` (88; `localFrame(scene, dx, dz)` and `shiftXZ()` carry the z offset). Sunken highway trench with ambient traffic, Pont de vianants overpass, urban park + skate ramp, sixth pipicà, deck/bridge/fetch quests, runaway delivery scooters chase (`ScooterRushState`). The shopping center stands beyond it (a resident box in `level.ts`). |
-| `santpauGeom.ts`, `santpau.ts`, `santpauLogic.ts`, `santpauLife.ts` | Phase 10 (re-orientation step 5b): Sant Pau i Prim on the Montgat side (`x -204..-104`, `z 34..172`), built on `blocksDistrict.ts` with an `extra` step: Carrer de Sant Pau and Carrer de Prim inland from the Rambla, the side street and the Placeta with the eighth pipicà, washing lines, lamps. Runtime: the neighbor's bedsheet (carry it back), the accordion player (sit still by him, `ListenState`), the knife sharpener's whistle (bark while he whistles, `EsmoletState`), and runaway butane bottles down Carrer de Sant Pau's gutters (`BottleRushState`; the middle of the street is safe). Goal area `santpau` with three goals. |
+| `rondaGeom.ts`, `ronda.ts`, `rondaLogic.ts`, `rondaLife.ts` | Phase 8, moved in re-orientation step 4: Ronda i Parc inland of Rambla del Gorg (`x 252..368`, `z 196..284`), in the port's frame like Gorg but shifted inland by `RONDA_DZ` (88; `localFrame(scene, dx, dz)` and `shiftXZ()` carry the z offset). Sunken highway trench with ambient traffic, Pont de vianants overpass, urban park + skate ramp, sixth pipicà, deck/bridge/fetch quests, delivery riders chase (`ScooterRushState`). The shopping center stands beyond it (a resident box in `level.ts`). |
+| `santpauGeom.ts`, `santpau.ts`, `santpauLogic.ts`, `santpauLife.ts` | Phase 10 (re-orientation step 5b): Sant Pau i Prim on the Montgat side (`x -204..-104`, `z 34..172`), built on `blocksDistrict.ts` with an `extra` step: Carrer de Sant Pau and Carrer de Prim inland from the Rambla, the side street and the Placeta with the eighth pipicà, washing lines, lamps. Runtime: the neighbor's bedsheet (carry it back), the accordion player (sit still by him, `ListenState`), the knife sharpener's whistle (bark while he whistles, `EsmoletState`), and storm runoff surging down Carrer de Sant Pau's gutters (`BottleRushState`; the middle of the street is safe). Goal area `santpau` with three goals. |
 | `telegraph.ts`, `hud.ts` (boss bar) | Shared telegraph pool / feel state for boss and chase telegraphs. `Hud.setBoss` shows a boss bar; call sites guard `setBoss(null)` with a `wasBossBarOn` flag so dormant bosses never clear another boss's bar. |
 | `dimoniLogic.ts`, `dimoniBoss.ts` | Boss #2: El Dimoni Gegant on the beach. |
 | `castellersLogic.ts`, `castellers.ts` | Interactive Plaça Castellers tower on Plaça del Mercat. |
@@ -112,6 +112,46 @@ Squeezing distances (roughly a quarter scale) and skipping side streets is fine.
 - **Hill (Phase 4):** ~54k triangles of its own; 724 draw calls looking inland from the north passage (plaza and hill both live), ~408 on the church square, 141 from the pier end with the hill unloaded. Longest streaming step ~7.3 ms (`bake hill`), longest slice ~11 ms (one step over the 4 ms budget); it builds within ~24 streamer updates. Unloading drops ~100 geometries.
 - **Plaza streaming:** 30 build steps, longest ~2.7 ms cold (plane trees share one bark material and sign textures are spread over steps); it streams in during the first seconds of play, not during the loading screen.
 - **Godot:** if the town outgrows the web, the plan is to move PoLR 2 there; keep layout data portable for that.
+
+## Where things stand (handover, 2026-11-29)
+
+The re-orientation (#36, #38-#44) and most of the completion roadmap (`docs/superpowers/specs/2026-11-29-walk-completion-roadmap.md`) are merged and live. Santtu is taking a break here; pick up from this list.
+
+**Merged since the re-orientation:**
+- #45: the feedback bug batch and the roadmap.
+- #46: the old pier with its ring and the monkey statue, the Port Badalona corner and the hotel.
+- #47: made-up business names.
+- #48: livelier people.
+- #49: the seafront strip toward the port.
+- #50-#52: the metro squares. Pep Ventura, Pompeu Fabra, and Gorg, with Ronda moved inland by `RONDA_DZ`.
+- #53: the hill at `HILL_DX` -62, and the Baetulo dig.
+- #54: the C-31 and Màgica.
+- #55: the Montgat side, Avinguda del President Companys and Parc de Can Solei.
+- #56, #57: character shapes, the marble guardian, shiny baked metal, the boars, dogs and El Dimoni.
+- #58: the four realistic lane chases.
+
+**Rules that changed:**
+- AGENTS.md rule 6: real public place names and landmarks are fine where they really are. Businesses get made-up, parody names. The Home door stays generic.
+
+**Still open, in Santtu's order:**
+1. **Phase E, the rest of the quests.** Each keeps its goal id.
+   - El Mico's boss becomes a port kickabout with the kids.
+   - The Roman guardian fight stays, or becomes a school trip at the museum.
+   - The boat wake becomes a Llevant swell over the breakwater.
+   - The castellers and the senglars get relabels.
+2. **Santtu's notes on the port and the strip** (in the roadmap):
+   - Move the Port Badalona letters behind the potted palms.
+   - Add a street and a footpath between the strip's buildings and the railway.
+   - Add Plaça del Pati de Vela, with a grassy incline, the statue on its plinth and a small red footbridge over the tracks.
+3. **Optional fill.** The inland blocks around Gorg, Pep Ventura and Coll i Pujol, and Sant Roc on the horizon. The castellers are also unchanged.
+4. **The big rework.** Stretch the map so every area has room, with buildings you can walk around and streets on both sides of the tracks. Re-architect it from what this version taught, and let that feed PoLR 2.
+
+**Known issues:**
+- The leash lies in loops for a moment after a teleport or a metro arrival. A real fix needs simulated rope height.
+- Some wide, high views go over the 770 draw-call budget: looking down Carrer del Mar or from the hill. Spawn sits around 590-630.
+- The streets between the new blocks (Pep Ventura, Rambla del Gorg) are scenery, not walkable.
+- The C-31 and Màgica are scenery only.
+- Nothing has been tested on real phones yet.
 
 ## Next up
 

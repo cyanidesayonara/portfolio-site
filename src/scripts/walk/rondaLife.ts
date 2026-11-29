@@ -4,7 +4,7 @@
   and runaway delivery scooters on the overpass approaches.
 */
 import * as THREE from 'three';
-import { makePerson, makeDog, M, box, cyl, sphere, shadowed } from './models';
+import { makePerson, makeDog, M, box, cyl, sphere, shadowed, type PersonModel } from './models';
 import { collapseRig } from './bake';
 // Runs in Ronda's local frame (game3d.ts passes localFrame views): local anchors and predicates.
 import { RONDA_LOCAL as RONDA } from './ronda';
@@ -87,9 +87,15 @@ function makeScooter() {
   stem.position.set(0.38, 0.6, 0);
   const bar = box(0.08, 0.06, 0.55, accent);
   bar.position.set(0.38, 1.02, 0);
-  const boxCargo = box(0.42, 0.38, 0.36, accent);
-  boxCargo.position.set(-0.28, 0.45, 0);
-  g.add(deck, stem, bar, boxCargo);
+  g.add(deck, stem, bar);
+  // The delivery rider standing on the deck with a cube backpack (the model faces +x like the scooter).
+  const rider = makePerson({ top: 0x2a2f3d, trousers: 0x2a2f3d, hair: 0x1a1a1a, hairStyle: 'short', shoes: 0xf4f1ea, prop: 'none' });
+  rider.group.position.set(-0.05, 0.22, 0);
+  g.add(rider.group);
+  const boxCargo = box(0.36, 0.4, 0.4, accent);
+  boxCargo.position.set(-0.34, 1.45, 0);
+  g.add(boxCargo);
+  g.userData.rider = rider;
   for (const wx of [-0.38, 0.38]) {
     const wh = cyl(0.12, 0.12, 0.06, wheelM, 8);
     wh.rotation.z = Math.PI / 2;
@@ -431,12 +437,14 @@ export function createRondaLife(ctx: RondaCtx) {
           ctx.telegraphs.lane(st.x, 128.0, st.x, 152.0, Y + 0.05, 1.85, fill, 0xff5a36);
           sm.visible = true;
           sm.position.set(st.x, Y, 128.5);
-          sm.rotation.y = Math.sin(time * 12 + i) * 0.06;
+          sm.rotation.y = -Math.PI / 2 + Math.sin(time * 12 + i) * 0.06;
+          (sm.userData.rider as PersonModel).animate(time, { speed: 0, pose: 'scoot' });
         } else if (st.active && !st.passed) {
           ctx.telegraphs.lane(st.x, st.z, st.x, 152.0, Y + 0.05, 1.8, 0.92, 0xff3b2f);
           sm.visible = true;
           sm.position.set(st.x, Y, st.z);
-          sm.rotation.y = 0;
+          sm.rotation.y = -Math.PI / 2; // the model faces +x; the rush runs along +z
+          (sm.userData.rider as PersonModel).animate(time, { speed: 0, pose: 'scoot' });
         } else {
           sm.visible = false;
         }
