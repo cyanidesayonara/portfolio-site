@@ -8,9 +8,9 @@
   "ramps": [-184, -152, -120, -64, -40, -23, 6, 21, 34, 46, 64, 112, 136, 188, 214, 240],
   "tracks": [7.2, 10.8],
   "metros": [
-    { "id": "plaza", "label": "Plaça del Mercat", "x0": 35, "x1": 40.6, "z0": 166.8, "z1": 169.2, "depth": 3, "line": "L2", "lineColor": "#9b2d8f" },
-    { "id": "progres", "label": "Carrer del Progrés", "x0": 211, "x1": 216.6, "z0": 39, "z1": 41.4, "depth": 3, "line": "L2", "lineColor": "#9b2d8f" },
-    { "id": "gorg", "label": "Canal i Galeria", "x0": 344, "x1": 349.6, "z0": 26, "z1": 28.4, "depth": 3, "line": "L2", "lineColor": "#9b2d8f" }
+    { "id": "plaza", "label": "Pompeu Fabra", "x0": 35, "x1": 40.6, "z0": 166.8, "z1": 169.2, "depth": 3, "line": "L2", "lineColor": "#9b2d8f" },
+    { "id": "progres", "label": "Pep Ventura", "x0": 211, "x1": 216.6, "z0": 166.8, "z1": 169.2, "depth": 3, "line": "L2", "lineColor": "#9b2d8f" },
+    { "id": "gorg", "label": "Gorg", "x0": 344, "x1": 349.6, "z0": 26, "z1": 28.4, "depth": 3, "line": "L2", "lineColor": "#9b2d8f" }
   ],
   "zones": [
     { "id": "sea", "x0": -228, "x1": 380, "z0": -134, "z1": -58, "mapColor": "#2d6a92" },
@@ -75,9 +75,10 @@
     { "id": "santpauStreets", "x0": -170, "x1": -118, "z0": 34, "z1": 126, "mapColor": "#bdb19e" },
     { "id": "santpauPlaceta", "x0": -162, "x1": -126, "z0": 60, "z1": 77, "mapColor": "#cfc3ad" },
     { "id": "pipica8", "x0": -160, "x1": -148, "z0": 62, "z1": 74, "mapColor": "#9bc46a" },
-    { "id": "progresSquare", "x0": 206, "x1": 220, "z0": 34, "z1": 46, "mapColor": "#bdb19e" },
     { "id": "progresFill", "x0": 176, "x1": 252, "z0": 34, "z1": 196, "mapColor": "#62584c" },
-    { "id": "metroProgres", "x0": 211, "x1": 216.6, "z0": 39, "z1": 41.4, "mapColor": "#9b2d8f" },
+    { "id": "pepVenturaStreet", "x0": 209, "x1": 217, "z0": 34, "z1": 156, "mapColor": "#bdb19e" },
+    { "id": "pepVenturaSquare", "x0": 198, "x1": 228, "z0": 156, "z1": 186, "mapColor": "#bdb19e" },
+    { "id": "metroProgres", "x0": 211, "x1": 216.6, "z0": 166.8, "z1": 169.2, "mapColor": "#9b2d8f" },
     { "id": "metroGorg", "x0": 344, "x1": 349.6, "z0": 26, "z1": 28.4, "mapColor": "#9b2d8f" },
     { "id": "pipica7", "x0": 150, "x1": 164, "z0": 62, "z1": 74, "mapColor": "#9bc46a" }
   ],
@@ -359,27 +360,34 @@
     },
     {
       "id": "progres",
-      "label": "Carrer del Progrés",
+      "label": "Pep Ventura",
       "bounds": { "x0": 176, "x1": 252, "z0": 34, "z1": 196 },
       "streets": [
-        { "id": "progres-square", "name": "Plaça del Metro", "width": 14, "surface": "paving", "points": [[213, 34], [213, 46]] },
-        { "id": "progres-cross-a", "name": "Side street", "width": 6, "surface": "paving", "points": [[176, 63], [252, 63]] },
+        { "id": "rep-argentina-a", "name": "Carrer de la República Argentina", "width": 8, "surface": "paving", "points": [[213, 34], [213, 60]] },
+        { "id": "progres-cross-a", "name": "Carrer del Progrés", "width": 6, "surface": "paving", "points": [[176, 63], [252, 63]] },
+        { "id": "rep-argentina-b", "name": "Carrer de la República Argentina", "width": 8, "surface": "paving", "points": [[213, 66], [213, 104]] },
         { "id": "progres-alley-a", "name": "Passatge", "width": 6, "surface": "paving", "points": [[176, 107], [252, 107]] },
-        { "id": "progres-alley-b", "name": "Passatge", "width": 6, "surface": "paving", "points": [[176, 153], [252, 153]] }
+        { "id": "rep-argentina-c", "name": "Carrer de la República Argentina", "width": 8, "surface": "paving", "points": [[213, 110], [213, 150]] },
+        { "id": "progres-alley-b", "name": "Passatge", "width": 6, "surface": "paving", "points": [[176, 153], [252, 153]] },
+        { "id": "paisos-catalans", "name": "Plaça dels Països Catalans", "width": 30, "surface": "paving", "points": [[213, 156], [213, 186]] }
       ],
       "blocks": [
-        { "x0": 176, "x1": 206, "z0": 34, "z1": 60, "floors": 5, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "+x"], "groundFloor": true },
-        { "x0": 206, "x1": 220, "z0": 46, "z1": 60, "floors": 4, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-z"], "groundFloor": true },
-        { "x0": 220, "x1": 252, "z0": 34, "z1": 60, "floors": 5, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "rambla", "faces": ["-z", "-x"], "groundFloor": true },
-        { "x0": 176, "x1": 252, "z0": 66, "z1": 104, "floors": 6, "color": "#eadcc0", "roofColor": "#b88566", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-z"], "groundFloor": false },
-        { "x0": 176, "x1": 252, "z0": 110, "z1": 150, "floors": 6, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": [], "groundFloor": false },
-        { "x0": 176, "x1": 252, "z0": 156, "z1": 196, "floors": 7, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": [], "groundFloor": false }
+        { "x0": 176, "x1": 209, "z0": 34, "z1": 60, "floors": 5, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "+x", "+z"], "groundFloor": true },
+        { "x0": 217, "x1": 252, "z0": 34, "z1": 60, "floors": 5, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "rambla", "faces": ["-z", "-x", "+z"], "groundFloor": true },
+        { "x0": 176, "x1": 209, "z0": 66, "z1": 104, "floors": 6, "color": "#eadcc0", "roofColor": "#b88566", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-z", "+x"], "groundFloor": true },
+        { "x0": 217, "x1": 252, "z0": 66, "z1": 104, "floors": 6, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "-x"], "groundFloor": true },
+        { "x0": 176, "x1": 209, "z0": 110, "z1": 150, "floors": 6, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["+x"], "groundFloor": true },
+        { "x0": 217, "x1": 252, "z0": 110, "z1": 150, "floors": 6, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x"], "groundFloor": true },
+        { "x0": 176, "x1": 198, "z0": 156, "z1": 196, "floors": 7, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x"], "groundFloor": true },
+        { "x0": 228, "x1": 252, "z0": 156, "z1": 196, "floors": 7, "color": "#eadcc0", "roofColor": "#b88566", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x"], "groundFloor": true },
+        { "x0": 198, "x1": 228, "z0": 186, "z1": 196, "floors": 7, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z"], "groundFloor": true }
       ],
       "pavilions": [],
       "landmarks": [],
       "pois": [
-        { "id": "progres", "kind": "street", "label": "Carrer del Progrés", "x": 213, "z": 63, "color": "#f4f1ea" },
-        { "id": "metro", "kind": "metro", "label": "Metro", "x": 213.8, "z": 40.2, "color": "#9b2d8f" }
+        { "id": "progres", "kind": "street", "label": "Carrer del Progrés", "x": 196, "z": 63, "color": "#f4f1ea" },
+        { "id": "paisos-catalans", "kind": "place", "label": "Pl. dels Països Catalans", "x": 213, "z": 176, "color": "#f4f1ea" },
+        { "id": "metro", "kind": "metro", "label": "Metro", "x": 213.8, "z": 168, "color": "#9b2d8f" }
       ]
     },
     {

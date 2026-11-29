@@ -27,7 +27,6 @@ import { GORG, inGorgPipica, makeGorgDistrict } from './gorg';
 import { RONDA, inRondaPipica, makeRondaDistrict } from './ronda';
 import { MARINA_CLAMP } from './marinaGeom';
 import { GORG_DX } from './marinaOffset';
-import { makeBlocksDistrict } from './blocksDistrict';
 import { SANTPAU, inSantPauPipica, makeSantPauDistrict } from './santpau';
 import { HILL_DX } from './hillOffset';
 import { GORG_CLAMP } from './gorgGeom';
@@ -36,6 +35,7 @@ import { FABRICA, inFabricaPipica, makeFabricaDistrict } from './fabrica';
 import { FABRICA_BOUNDS, RAMBLA_EAST, clampFabrica } from './fabricaGeom';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, buildDistrictStandin } from './layout';
 import { makeMetroEntrance } from './metro';
+import { PEP_VENTURA, clampPepVentura, inPepVentura, makePepVenturaDistrict } from './pepVentura';
 import { apronHalfW, clampToRing, onApron, onPier as onPierAt, onPierDeck, onPierRing, pierDeckY as pierDeckYAt } from './pierGeom';
 import { ColliderGrid, inBounds, makeFollowerDistrict, type District } from './world';
 import {
@@ -102,8 +102,6 @@ const RAMPS = SEAFRONT_LAYOUT.ramps;
 /** Sant Pau i Prim, the old streets on the Montgat side (blocksDistrict.ts), and where its streets end inland. */
 const SANTPAU_BOUNDS = SEAFRONT_LAYOUT.districts.find((d) => d.id === 'santpau')!.bounds;
 const SANTPAU_STREET_END = 125.6;
-/** The small square off the Rambla on Carrer del Progrés, with its metro entrance. */
-const PROGRES_SQUARE = SEAFRONT_LAYOUT.zones.find((z) => z.id === 'progresSquare')!;
 const PIER = SEAFRONT_LAYOUT.pier;
 /** The pier's center line. */
 const PIER_X = (PIER.x0 + PIER.x1) / 2;
@@ -1793,12 +1791,15 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   });
   districts.push(fabrica);
   root.add(fabrica.root);
-  // Carrer del Progrés: the streets between La Fàbrica and Canal i Galeria, blocks only for now,
-  // with the second metro entrance in a square off the Rambla (blocksDistrict.ts).
-  const progres = makeBlocksDistrict({
+  // Pep Ventura (id progres): Carrer de la República Argentina from the Rambla up to Plaça dels
+  // Països Catalans and its metro entrance, between La Fàbrica and Canal i Galeria (pepVentura.ts).
+  const pvGlass = makeLanternPost().glass;
+  lampGlass.push(pvGlass);
+  const progres = makePepVenturaDistrict({
     groundY: GROUND_Y, grid, layout: layoutById.get('progres')!, ground, newInstancer: () => new Instancer(), r,
     mats: { panot: panotMat, panotTile: panot.tileMeters, wall: wallPlasterMat, litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM },
     metros: SEAFRONT_LAYOUT.metros.filter((m) => m.id === 'progres'),
+    lampGlass: pvGlass,
   });
   districts.push(progres);
   root.add(progres.root);
@@ -1896,10 +1897,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       p.z = Math.max(RONDA_CLAMP.z0, Math.min(RONDA_CLAMP.z1, p.z));
       return;
     }
-    // The metro square on Carrer del Progrés, off the Rambla.
-    if (p.z > RAMBLA_EAST.z1 && p.x > PROGRES_SQUARE.x0 && p.x < PROGRES_SQUARE.x1) {
-      p.x = Math.max(PROGRES_SQUARE.x0 + 0.4, Math.min(PROGRES_SQUARE.x1 - 0.4, p.x));
-      p.z = Math.min(p.z, PROGRES_SQUARE.z1 - 0.4);
+    // Pep Ventura: up Carrer de la República Argentina from the Rambla to the metro square.
+    if (inPepVentura(p.x, p.z)) {
+      const c = clampPepVentura(p.x, p.z);
+      p.x = c.x; p.z = c.z;
       return;
     }
     // La Fàbrica: the avenue and the chimney square inland of the Rambla's +x end.
@@ -1978,6 +1979,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     ...RONDA.pedPaths,
     ...FABRICA.pedPaths,
     ...SANTPAU.pedPaths,
+    ...PEP_VENTURA.pedPaths,
   ];
 
   return {

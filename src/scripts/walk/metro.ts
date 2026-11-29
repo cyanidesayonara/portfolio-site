@@ -2,8 +2,9 @@
   The metro entrance on the Rambla: an open stairwell in the pavement, going
   down toward +x to a lit landing, with stainless railings and glass on three
   sides and a totem by its head (a red diamond with an M, and the line badge).
-  Modeled on an underground L2-style station entrance. Like the rest of the
-  level it never names the real station: the signs just say Metro.
+  Modeled on an underground L2-style station entrance. The signs just say
+  Metro; the station picker uses the real station names (Pompeu Fabra, Pep
+  Ventura, Gorg), which are public place names (AGENTS.md rule 6).
 
   The stairs are scenery: a railing collider keeps Millie at the head, and
   the ride down is a cutscene (`playDepartureDoors(..., 'metro')` in transit.ts) that
