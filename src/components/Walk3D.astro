@@ -1029,7 +1029,7 @@ const fallbackLinks = [
   .stage :global(.bubble::after) {
     content: '';
     position: absolute;
-    left: 10px;
+    left: var(--tail, 10px);
     bottom: -8px;
     border: 5.5px solid transparent;
     border-top: 9px solid #faf7ed;
