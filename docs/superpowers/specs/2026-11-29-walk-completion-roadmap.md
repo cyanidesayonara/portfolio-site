@@ -36,6 +36,8 @@ These items from the feedback are fixed on `fix/walk-feedback-batch1`:
 
 ## Phase A: the old pier and the monkey (Pont del Petroli)
 
+Status: done on `feat/walk-pier-port` (pier at x 176 with the apron, gate, bents and ring, the monkey on his block, the "Port Badalona" square and sign, Hotel Marina Badalona, Trafalgar del Mar, and the distillery's "Anís del Mono" sign).
+
 What the real pier is like:
 
 - Built in 1965 for oil tankers.

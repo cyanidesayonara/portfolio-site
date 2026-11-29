@@ -100,13 +100,15 @@ describe('real-town orientation (+x is southwest, toward the city)', () => {
     assert.ok(layout.pier.x1 <= seafront.bounds.x1);
   });
 
-  it('puts the old distillery between the tracks and the promenade, at the pier root', () => {
+  it('puts the old distillery between the tracks and the promenade, near the pier root', () => {
     const d = lm('distillery');
     const c = lm('chimney');
     assert.ok(d && c);
     assert.ok(d.z1 <= 4 && d.z0 > -10, 'seaward of the tracks, inland of the boardwalk');
     assert.ok(d.x0 > station.x, 'southwest of the station');
-    assert.ok(Math.abs(layout.pier.x0 - d.x1) < 10, 'beside the pier root');
+    // The real pier's axis is about 55 m southwest of the factory's end wall (about 14 game m).
+    const pierX = (layout.pier.x0 + layout.pier.x1) / 2;
+    assert.ok(pierX - d.x1 > 10 && pierX - d.x1 < 18, 'just southwest of the distillery, as in the real town');
     assert.ok(c.x0 >= d.x0 && c.x1 <= d.x1 && c.z0 >= d.z0 && c.z1 <= d.z1, 'chimney inside the distillery');
     assert.ok(!byId.get('town')!.pois.some((p) => p.id === 'distillery'));
   });

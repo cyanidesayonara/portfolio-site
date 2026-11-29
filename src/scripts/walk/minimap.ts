@@ -62,6 +62,15 @@ export class Minimap {
     };
     // Zones from the layout data (sea, beach, boardwalk, promenade, rail, Rambla, town, pipicà, underpass, pier).
     for (const z of level.layout.zones) {
+      if (z.shape === 'ring') {
+        const rOut = Math.min(z.x1 - z.x0, z.z1 - z.z0) / 2, rIn = z.rIn ?? 0;
+        g.strokeStyle = z.mapColor;
+        g.lineWidth = (rOut - rIn) * PPM;
+        g.beginPath();
+        g.arc(((z.x0 + z.x1) / 2 - X0) * PPM, ((z.z0 + z.z1) / 2 - Z0) * PPM, ((rOut + rIn) / 2) * PPM, 0, Math.PI * 2);
+        g.stroke();
+        continue;
+      }
       R(z.x0, z.z0, z.x1, z.z1, z.mapColor);
       if (z.id === 'rail') for (const tz of level.layout.tracks) R(X0, tz - 0.4, X1, tz + 0.4, C.track);
     }

@@ -1325,32 +1325,130 @@ export function makeBird(kind: 'gull' | 'pigeon') {
 }
 
 // ---- Landmarks ---------------------------------------------------------------------
-/** A bronze monkey on a plinth, for the end of the pier. */
+/**
+ * Merge every mesh under a group (already posed) into one mesh with the given material, so a
+ * statue keeps its own metallic material as a single draw call. The mesh is marked baked so the
+ * level's bake leaves it (and its sheen) alone.
+ */
+export function mergeIntoMesh(g: THREE.Object3D, mat: THREE.Material) {
+  g.updateMatrixWorld(true);
+  const inv = g.matrixWorld.clone().invert();
+  const parts: THREE.BufferGeometry[] = [];
+  g.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    let geo = m.geometry.clone();
+    if (geo.index) geo = geo.toNonIndexed();
+    geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+    parts.push(geo);
+  });
+  let n = 0;
+  for (const p of parts) n += p.attributes.position.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+  let o = 0;
+  for (const p of parts) {
+    pos.set(p.attributes.position.array as Float32Array, o * 3);
+    nor.set(p.attributes.normal.array as Float32Array, o * 3);
+    o += p.attributes.position.count;
+    p.dispose();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  geo.computeBoundingSphere();
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.userData.baked = true;
+  return mesh;
+}
+
+/**
+ * The bronze Anís del Mono monkey (Susana Ruiz Blanch, 2012) at the root of the old pier: seated
+ * on one end of a plain concrete block, facing +z, a long-limbed monkey with a bearded, human
+ * face, looking at the anise bottle raised in his left hand; the other end of the block is free
+ * for a visitor to sit beside him. The bronze is one merged mesh with its own metallic material.
+ */
 export function makeMonkeyStatue() {
   const g = new THREE.Group();
-  const bronze = M(0x7a5a32, 0.35, 0.75);
-  const plinth = box(1.4, 1.0, 1.4, M(0xb9b1a0, 0.8));
-  plinth.position.y = 0.5;
-  g.add(plinth);
-  const body = sphere(0.45, bronze);
-  body.scale.set(0.9, 1.2, 0.85);
-  body.position.y = 1.55;
-  g.add(body);
-  const head = sphere(0.3, bronze);
-  head.position.set(0.1, 2.25, 0);
-  g.add(head);
-  const face = sphere(0.18, M(0x9a7a48, 0.35, 0.7));
-  face.scale.set(0.6, 0.9, 1);
-  face.position.set(0.32, 2.2, 0);
-  g.add(face);
-  for (const s of [-1, 1]) {
-    const ear = sphere(0.09, bronze);
-    ear.position.set(0.05, 2.32, s * 0.3);
-    g.add(ear);
-    g.add(rod(V(0.1, 1.85, s * 0.35), V(0.45, 1.3, s * 0.25), 0.07, bronze));
-    g.add(rod(V(-0.05, 1.15, s * 0.22), V(0.45, 1.05, s * 0.3), 0.09, bronze));
+  const block = box(1.7, 0.45, 0.72, M(0xbdb6a8, 0.9));
+  block.position.y = 0.225;
+  g.add(block);
+  const b = new THREE.Group(); // bronze parts, merged below
+  const k = M(0x000000); // placeholder material; only the geometry is kept
+  const ball = (r: number, p: THREE.Vector3, sx = 1, sy = 1, sz = 1) => {
+    const s = sphere(r, k, 12, 9);
+    s.scale.set(sx, sy, sz);
+    s.position.copy(p);
+    b.add(s);
+    return s;
+  };
+  const limb = (a: THREE.Vector3, c: THREE.Vector3, r0: number, r1: number) => {
+    const len = a.distanceTo(c);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len, 9, 1), k);
+    m.position.copy(a).add(c).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.clone().sub(a).normalize());
+    b.add(m);
+    ball(r1, c);
+  };
+  // He sits on the -x end (his right, facing +z); his left is +x.
+  const sx = -0.42, seat = 0.45;
+  ball(0.19, V(sx, seat + 0.12, -0.04), 1.1, 0.8, 1);
+  // A rounded, slightly hunched trunk and a soft belly.
+  ball(0.2, V(sx, seat + 0.32, -0.02), 1, 1.25, 0.9);
+  ball(0.15, V(sx, seat + 0.24, 0.07), 1, 1, 0.9);
+  ball(0.19, V(sx + 0.01, seat + 0.5, 0.0), 1.15, 0.9, 0.85);
+  // Head tilted toward the bottle: a monkey's skull and ears with a human, bearded face.
+  const head = new THREE.Group();
+  head.position.set(sx + 0.06, seat + 0.74, 0.07);
+  head.rotation.set(0.3, 0.5, -0.2);
+  b.add(head);
+  const hball = (r: number, x: number, y: number, z: number, s: [number, number, number]) => {
+    const m = sphere(r, k, 12, 9);
+    m.scale.set(...s);
+    m.position.set(x, y, z);
+    head.add(m);
+  };
+  hball(0.14, 0, 0, 0, [1, 1.05, 0.95]);
+  hball(0.1, 0, 0.05, 0.08, [1.2, 0.4, 0.7]); // heavy brow
+  hball(0.09, 0, -0.05, 0.1, [1.05, 0.75, 0.8]); // muzzle
+  hball(0.035, 0, 0.0, 0.17, [0.9, 1, 1]); // nose
+  hball(0.1, 0, -0.12, 0.06, [1.0, 0.85, 0.75]); // beard
+  for (const s of [-1, 1]) hball(0.06, s * 0.15, 0.02, -0.01, [0.45, 1, 1]); // ears
+  // Legs: thighs forward along the block, shins hanging over its front edge, long feet.
+  for (const side of [-1, 1]) {
+    const hip = V(sx + side * 0.1, seat + 0.1, 0.0);
+    const knee = V(sx + side * 0.14, seat + 0.13, 0.3);
+    const ankle = V(sx + side * 0.15, seat - 0.2, 0.4);
+    limb(hip, knee, 0.085, 0.07);
+    limb(knee, ankle, 0.065, 0.05);
+    ball(0.06, V(ankle.x, ankle.y - 0.03, ankle.z + 0.07), 0.9, 0.55, 1.9);
   }
-  g.add(rod(V(-0.35, 1.2, 0), V(-0.8, 1.6, 0.2), 0.05, bronze));
+  // Right arm: long, resting on the right knee.
+  const rSh = V(sx - 0.19, seat + 0.52, 0.0), rEl = V(sx - 0.27, seat + 0.28, 0.18), rHa = V(sx - 0.16, seat + 0.19, 0.31);
+  ball(0.07, rSh);
+  limb(rSh, rEl, 0.06, 0.05);
+  limb(rEl, rHa, 0.05, 0.04);
+  ball(0.055, rHa, 1.2, 0.8, 1.2);
+  // Left arm: raised, holding the bottle up where he can look at it.
+  const lSh = V(sx + 0.2, seat + 0.52, 0.0), lEl = V(sx + 0.36, seat + 0.45, 0.19), lHa = V(sx + 0.28, seat + 0.7, 0.26);
+  ball(0.07, lSh);
+  limb(lSh, lEl, 0.06, 0.05);
+  limb(lEl, lHa, 0.05, 0.04);
+  ball(0.055, lHa, 1.1, 1.1, 1.1);
+  const bottle = new THREE.Group();
+  bottle.position.copy(lHa);
+  bottle.rotation.z = 0.35;
+  const body = cyl(0.045, 0.05, 0.17, k, 8);
+  body.position.y = 0.07;
+  bottle.add(body);
+  const neck = cyl(0.016, 0.03, 0.08, k, 8);
+  neck.position.y = 0.19;
+  bottle.add(neck);
+  b.add(bottle);
+  // Tail curling down behind the block.
+  const tail = [V(sx, seat + 0.08, -0.19), V(sx + 0.05, seat - 0.02, -0.38), V(sx + 0.16, seat - 0.2, -0.43), V(sx + 0.28, seat - 0.24, -0.37), V(sx + 0.32, seat - 0.12, -0.34)];
+  for (let i = 0; i < tail.length - 1; i++) limb(tail[i], tail[i + 1], 0.032 - i * 0.004, 0.028 - i * 0.004);
+  const bronze = new THREE.MeshStandardMaterial({ color: 0x7a5530, roughness: 0.38, metalness: 0.75 });
+  g.add(mergeIntoMesh(b, bronze));
   shadowed(g);
   return g;
 }

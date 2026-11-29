@@ -29,6 +29,9 @@ export interface ZoneDef {
   z0: number;
   z1: number;
   mapColor: string;
+  /** A ring (annulus) inscribed in the rectangle instead of the rectangle itself, with this inner radius. */
+  shape?: 'ring';
+  rIn?: number;
 }
 
 export interface StreetDef {
@@ -118,7 +121,14 @@ export interface TownLayout {
   pipica5?: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
   pipica6?: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
   pipica7?: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
-  pier: { x0: number; x1: number; root: number; rise: number; end: number; high: number };
+  /**
+   * The old pier (Pont del Petroli): an apron from the boardwalk (z = apron) narrowing to the gate
+   * at root, the deck rising to high by rise and running out to end, then the ring platform.
+   */
+  pier: {
+    x0: number; x1: number; apron: number; root: number; rise: number; end: number; high: number;
+    ring: { cz: number; rOut: number; rIn: number };
+  };
   ramps: number[];
   tracks: number[];
   /** The metro entrance: an open stairwell on the Rambla going down toward +x from its head at x0. */
