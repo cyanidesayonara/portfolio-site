@@ -174,7 +174,8 @@ export function createDimoniBoss(ctx: DimoniBossCtx) {
     // Active fight visuals & telegraphs.
     ctx.dimoni.glow.intensity = 6 + state.phase * 2.2 + Math.sin(time * 18) * 2.4;
     ctx.dimoni.figure.rotation.y = Math.sin(time * (4 + state.phase)) * 0.2;
-    ctx.dimoni.figure.position.y = 1.3 + Math.abs(Math.sin(time * 6)) * 0.14;
+    // A menacing sway rather than a hop.
+    ctx.dimoni.figure.position.y = 1.3 + Math.sin(time * 3) * 0.06;
 
     if (Math.random() < dt * 24) {
       ctx.burst(
