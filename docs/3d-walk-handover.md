@@ -113,6 +113,46 @@ Squeezing distances (roughly a quarter scale) and skipping side streets is fine.
 - **Plaza streaming:** 30 build steps, longest ~2.7 ms cold (plane trees share one bark material and sign textures are spread over steps); it streams in during the first seconds of play, not during the loading screen.
 - **Godot:** if the town outgrows the web, the plan is to move PoLR 2 there; keep layout data portable for that.
 
+## Where things stand (handover, 2026-11-29)
+
+The re-orientation (#36, #38-#44) and most of the completion roadmap (`docs/superpowers/specs/2026-11-29-walk-completion-roadmap.md`) are merged and live. Santtu is taking a break here; pick up from this list.
+
+**Merged since the re-orientation:**
+- #45: the feedback bug batch and the roadmap.
+- #46: the old pier with its ring and the monkey statue, the Port Badalona corner and the hotel.
+- #47: made-up business names.
+- #48: livelier people.
+- #49: the seafront strip toward the port.
+- #50-#52: the metro squares. Pep Ventura, Pompeu Fabra, and Gorg, with Ronda moved inland by `RONDA_DZ`.
+- #53: the hill at `HILL_DX` -62, and the Baetulo dig.
+- #54: the C-31 and Màgica.
+- #55: the Montgat side, Avinguda del President Companys and Parc de Can Solei.
+- #56, #57: character shapes, the marble guardian, shiny baked metal, the boars, dogs and El Dimoni.
+- #58: the four realistic lane chases.
+
+**Rules that changed:**
+- AGENTS.md rule 6: real public place names and landmarks are fine where they really are. Businesses get made-up, parody names. The Home door stays generic.
+
+**Still open, in Santtu's order:**
+1. **Phase E, the rest of the quests.** Each keeps its goal id.
+   - El Mico's boss becomes a port kickabout with the kids.
+   - The Roman guardian fight stays, or becomes a school trip at the museum.
+   - The boat wake becomes a Llevant swell over the breakwater.
+   - The castellers and the senglars get relabels.
+2. **Santtu's notes on the port and the strip** (in the roadmap):
+   - Move the Port Badalona letters behind the potted palms.
+   - Add a street and a footpath between the strip's buildings and the railway.
+   - Add Plaça del Pati de Vela, with a grassy incline, the statue on its plinth and a small red footbridge over the tracks.
+3. **Optional fill.** The inland blocks around Gorg, Pep Ventura and Coll i Pujol, and Sant Roc on the horizon. The castellers are also unchanged.
+4. **The big rework.** Stretch the map so every area has room, with buildings you can walk around and streets on both sides of the tracks. Re-architect it from what this version taught, and let that feed PoLR 2.
+
+**Known issues:**
+- The leash lies in loops for a moment after a teleport or a metro arrival. A real fix needs simulated rope height.
+- Some wide, high views go over the 770 draw-call budget: looking down Carrer del Mar or from the hill. Spawn sits around 590-630.
+- The streets between the new blocks (Pep Ventura, Rambla del Gorg) are scenery, not walkable.
+- The C-31 and Màgica are scenery only.
+- Nothing has been tested on real phones yet.
+
 ## Next up
 
 0. **Re-orient the map to match the real town (redesign, Santtu 2026-11-28):** the goal is a miniaturized but still recognizable version of the real town. The sea is -z and the default camera faces it, so +x is southwest (toward Barcelona) and -x is northeast (toward Montgat). The port/marina, Gorg and the old oil pier lie southwest of the station along the tracks, so they belong on the +x side; today Marina, Gorg and Ronda are on -x, which is backwards. Plan the overall layout from a real map before adding more districts. La Fàbrica (Phase 9) is named neutrally and fits the +x side. The agreed plan is `docs/superpowers/specs/2026-11-28-walk-reorientation-design.md` (PR #36). Step 0 (prep, no visible change) routes the seams, minimap markers, bones and safety clamps through `level.ts` `EDGE`, `placements.ts` and the district `*_CLAMP` constants; step 1 moves the old pier to x 165..169 (with the bronze monkey and the fish bucket), the old distillery and its chimney between the tracks and the promenade beside it (`seafront` landmarks), flips the horizon, and runs the promenade, boardwalk, beach and railway on to an end rail and rock groin at x 200. Step 2 moves Dalt de la Vila 48 m toward -x (`HILL_DX`, as far as it can go while Gorg and Ronda still sit at x <= -104; roadmap Phase D later moved it on to -62, its real place), reopens Carrer Major's north side at the foot of the climb (x -51..-45), fills the freed slot behind Carrer Major with plain blocks, and moves the metro entrance to a square there. Until step 4, the hill stays a stand-in (not unloaded) from Gorg and Ronda. Step 3 moves the port to the +x end of the beach (`MARINA_DX = 472`): the beach, promenade, boardwalk and railway run on to it, and the promenade's old -x end is closed by a rail. Step 4 moves Canal i Galeria and Ronda i Parc inland of the port, runs the Rambla on to them, closes its -x end, fills the gap with Carrer del Progrés (blocks only), adds the shopping center beyond Ronda, and adds the second and third metro entrances with the station menu. Step 5a runs the Rambla, the promenade, the beach and the railway on northeast toward Montgat to end rails at x -204 (rock groin at -194), and adds Sant Pau i Prim (`santpau`, blocks only via `blocksDistrict.ts`): Carrer de Sant Pau and Carrer de Prim inland from the Rambla with a side street between them. Step 5b gives Sant Pau i Prim its Placeta, the eighth pipicà, three quests and the butane bottle chase (Phase 10). Still open: moving the hill further toward -x (`HILL_DX`), and Carrer del Progrés / the beach toward Montgat have no quests of their own yet.
