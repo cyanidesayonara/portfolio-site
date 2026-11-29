@@ -83,8 +83,11 @@
     { "id": "gorgRambla", "x0": 296, "x1": 320, "z0": 106, "z1": 152, "mapColor": "#bdb19e" },
     { "id": "gorgSquare", "x0": 284, "x1": 332, "z0": 152, "z1": 190, "mapColor": "#bdb19e" },
     { "id": "gorgLink", "x0": 296, "x1": 320, "z0": 190, "z1": 196, "mapColor": "#bdb19e" },
-    { "id": "c31Verge", "x0": -124, "x1": 252, "z0": 256, "z1": 290, "mapColor": "#7a9a5e" },
-    { "id": "c31", "x0": -124, "x1": 252, "z0": 264, "z1": 278, "mapColor": "#5a564c" },
+    { "id": "canSoleiPark", "x0": -228, "x1": -110, "z0": 182, "z1": 254, "mapColor": "#7a9a5e" },
+    { "id": "companys", "x0": -228, "x1": -110, "z0": 172, "z1": 182, "mapColor": "#bdb19e" },
+    { "id": "canSoleiPond", "x0": -196, "x1": -174, "z0": 192, "z1": 208, "mapColor": "#2d6a92" },
+    { "id": "c31Verge", "x0": -228, "x1": 252, "z0": 256, "z1": 290, "mapColor": "#7a9a5e" },
+    { "id": "c31", "x0": -228, "x1": 252, "z0": 264, "z1": 278, "mapColor": "#5a564c" },
     { "id": "magicaGround", "x0": 252, "x1": 368, "z0": 284, "z1": 324, "mapColor": "#cfc9bb" },
     { "id": "magica", "x0": 262, "x1": 340, "z0": 292, "z1": 318, "mapColor": "#d8342c" },
     { "id": "metroGorg", "x0": 305.2, "x1": 310.8, "z0": 166.8, "z1": 169.2, "mapColor": "#9b2d8f" },
@@ -344,9 +347,26 @@
       ]
     },
     {
+      "id": "cansolei",
+      "label": "Parc de Can Solei",
+      "bounds": { "x0": -228, "x1": -110, "z0": 172, "z1": 256 },
+      "streets": [
+        { "id": "companys", "name": "Avinguda del President Companys", "width": 10, "surface": "paving", "points": [[-228, 177], [-110, 177]] }
+      ],
+      "blocks": [],
+      "pavilions": [],
+      "landmarks": [],
+      "pois": [
+        { "id": "companys", "kind": "street", "label": "Av. del President Companys", "x": -170, "z": 177, "color": "#f4f1ea" },
+        { "id": "park", "kind": "place", "label": "Parc de Can Solei", "x": -150, "z": 210, "color": "#8bcb3c" },
+        { "id": "villa", "kind": "landmark", "label": "Ca l'Arnús", "x": -161, "z": 236, "color": "#e0b878" },
+        { "id": "masia", "kind": "landmark", "label": "Can Solei", "x": -205, "z": 239, "color": "#f1ece0" }
+      ]
+    },
+    {
       "id": "c31",
       "label": "C-31",
-      "bounds": { "x0": -124, "x1": 252, "z0": 256, "z1": 290 },
+      "bounds": { "x0": -228, "x1": 252, "z0": 256, "z1": 290 },
       "streets": [],
       "blocks": [],
       "pavilions": [],
@@ -396,6 +416,7 @@
       "bounds": { "x0": -204, "x1": -104, "z0": 34, "z1": 172 },
       "streets": [
         { "id": "sant-pau", "name": "Carrer de Sant Pau", "width": 8, "surface": "paving", "points": [[-122, 34], [-122, 126]] },
+        { "id": "sant-pau-b", "name": "Carrer de Sant Pau", "width": 8, "surface": "paving", "points": [[-122, 126], [-122, 172]] },
         { "id": "prim", "name": "Carrer de Prim", "width": 8, "surface": "paving", "points": [[-166, 34], [-166, 126]] },
         { "id": "santpau-cross", "name": "Side street", "width": 6, "surface": "paving", "points": [[-170, 80], [-118, 80]] }
       ],
@@ -405,7 +426,8 @@
         { "x0": -162, "x1": -126, "z0": 34, "z1": 60, "floors": 3, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-x", "+x", "-z", "+z"], "groundFloor": true },
         { "x0": -162, "x1": -126, "z0": 83, "z1": 126, "floors": 3, "color": "#eadcc0", "roofColor": "#b88566", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x", "+x", "-z"], "groundFloor": true },
         { "x0": -204, "x1": -170, "z0": 34, "z1": 126, "floors": 4, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-z"], "groundFloor": true },
-        { "x0": -204, "x1": -104, "z0": 126, "z1": 172, "floors": 4, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-z"], "groundFloor": false }
+        { "x0": -118, "x1": -104, "z0": 126, "z1": 172, "floors": 4, "color": "#e3c79a", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x", "+z"], "groundFloor": true },
+        { "x0": -204, "x1": -126, "z0": 126, "z1": 172, "floors": 4, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-z", "+x", "+z"], "groundFloor": false }
       ],
       "pavilions": [],
       "landmarks": [],

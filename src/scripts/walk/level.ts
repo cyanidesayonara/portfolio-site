@@ -38,6 +38,7 @@ import { makeMetroEntrance } from './metro';
 import { PEP_VENTURA, clampPepVentura, inPepVentura, makePepVenturaDistrict } from './pepVentura';
 import { GORG_NORD, clampGorgNord, makeGorgNordDistrict } from './gorgNord';
 import { makeC31District, makeMagicaDistrict } from './c31';
+import { CAN_SOLEI, clampCanSolei, inCanSolei, inSantPauPassage, makeCanSoleiDistrict } from './canSolei';
 import { apronHalfW, clampToRing, onApron, onPier as onPierAt, onPierDeck, onPierRing, pierDeckY as pierDeckYAt } from './pierGeom';
 import { ColliderGrid, inBounds, makeFollowerDistrict, type District } from './world';
 import {
@@ -1820,6 +1821,16 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // The inland edge (c31.ts): the C-31 motorway in its trench behind the hill and Pep Ventura, and
   // Màgica, the shopping center beyond Ronda i Parc. Scenery: nobody walks there.
   const blocksMats = { panot: panotMat, panotTile: panot.tileMeters, wall: wallPlasterMat, litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM };
+  // Behind Sant Pau i Prim: Avinguda del President Companys and Parc de Can Solei i Ca l'Arnús.
+  const csGlass = makeLanternPost().glass;
+  lampGlass.push(csGlass);
+  const canSolei = makeCanSoleiDistrict({
+    groundY: GROUND_Y, grid, layout: layoutById.get('cansolei')!, ground, newInstancer: () => new Instancer(), r,
+    mats: { panot: panotMat, panotTile: panot.tileMeters, wall: wallPlasterMat, litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM },
+    lampGlass: csGlass, water: waterMat,
+  });
+  districts.push(canSolei);
+  root.add(canSolei.root);
   for (const make of [makeC31District, makeMagicaDistrict]) {
     const id = make === makeC31District ? 'c31' : 'magica';
     const d = make({ groundY: GROUND_Y, grid, layout: layoutById.get(id)!, ground, newInstancer: () => new Instancer(), r, mats: blocksMats });
@@ -1932,9 +1943,15 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     // Carrer del Mar and its side streets; beyond it the plaza, Carrer Major, and Dalt de la Vila.
     // Sant Pau i Prim: the old streets off the Rambla's -x stretch (blocks keep Millie on the streets).
+    // Behind it, past the passage on Carrer de Sant Pau's line: the avenue and Parc de Can Solei.
+    if (inCanSolei(p.x, p.z)) {
+      const c = clampCanSolei(p.x, p.z);
+      p.x = c.x; p.z = c.z;
+      return;
+    }
     if (p.x < SANTPAU_BOUNDS.x1 && p.z > 33.6 && p.z < HILL.z0) {
       p.x = Math.max(SANTPAU_BOUNDS.x0 + 0.4, p.x);
-      p.z = Math.min(p.z, SANTPAU_STREET_END);
+      p.z = Math.min(p.z, inSantPauPassage(p.x) ? SANTPAU_BOUNDS.z1 : SANTPAU_STREET_END);
       return;
     }
     if (p.z > 34 && p.z < PLAZA.z0) { p.x = Math.max(-33.6, Math.min(33.6, p.x)); return; }
@@ -2004,6 +2021,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     ...SANTPAU.pedPaths,
     ...PEP_VENTURA.pedPaths,
     ...GORG_NORD.pedPaths,
+    ...CAN_SOLEI.pedPaths,
   ];
 
   return {
