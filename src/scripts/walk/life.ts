@@ -96,7 +96,7 @@ export function createLife(ctx: LifeCtx) {
     { name: 'Bimba', look: { fur: 0x9a9a9a, dark: 0x5a5a5a, muzzle: 0xd8d8d8, paws: 0xf0f0f0, collar: 0x3d73c7, scale: 0.72, ears: 'prick' }, path: [[0.6, 38], [0.4, 62], [0.6, 84]] },
   ];
   const walkers = DOGS.map((def, k) => {
-    const p = anyone({ prop: Math.random() < 0.4 ? 'phone' : 'none' });
+    const p = anyone({ prop: Math.random() < 0.4 ? 'phone' : 'none', leash: true });
     const d = makeDog(def.look);
     scene.add(collapseRig(d.group));
     const line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(8 * 3), 3)), new THREE.LineBasicMaterial({ color: def.look.collar }));

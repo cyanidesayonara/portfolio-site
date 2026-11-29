@@ -92,13 +92,15 @@ const tmpPos = new THREE.Vector3();
 /**
  * Merge every static mesh under `root` (marked-dynamic subtrees are left alone).
  * `originZ` starts the chunk grid at a district's edge, so districts don't leave sliver chunks.
+ * `chunk` false merges by material only: for a small rig part, which would otherwise split into
+ * up to four meshes where it straddles a chunk line (x or z = 0 when it is baked unplaced).
  *
  * A generator, so the work can be spread over frames: it yields every few meshes
  * and every merged bucket. The scene only changes at the very end, in one step
  * (victims out, merged meshes in), so a half-done bake never shows. The return
  * value is the number of meshes merged.
  */
-export function* bakeSteps(root: THREE.Object3D, originZ = 0): Generator<void, number, void> {
+export function* bakeSteps(root: THREE.Object3D, originZ = 0, chunk = true): Generator<void, number, void> {
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
   const buckets = new Map<string, Bucket>();
@@ -114,7 +116,7 @@ export function* bakeSteps(root: THREE.Object3D, originZ = 0): Generator<void, n
   for (const o of found) {
     // Chunk by position so off-screen parts of the level still get culled.
     o.getWorldPosition(tmpPos);
-    const key = `${bucketKey(o)}|${Math.floor(tmpPos.x / CHUNK)},${Math.floor((tmpPos.z - originZ) / CHUNK)}`;
+    const key = chunk ? `${bucketKey(o)}|${Math.floor(tmpPos.x / CHUNK)},${Math.floor((tmpPos.z - originZ) / CHUNK)}` : bucketKey(o);
     const mat = o.material as THREE.MeshStandardMaterial;
     const vc = key.startsWith('vc');
     let b = buckets.get(key);
@@ -158,8 +160,8 @@ export function drain<R>(g: Generator<unknown, R, void>): R {
 }
 
 /** Bake all at once (small things: statics, horizon). */
-export function bakeStatic(root: THREE.Object3D, originZ = 0) {
-  return drain(bakeSteps(root, originZ));
+export function bakeStatic(root: THREE.Object3D, originZ = 0, chunk = true) {
+  return drain(bakeSteps(root, originZ, chunk));
 }
 
 /** Inside an animated model: merge the leaf meshes directly under each joint. */

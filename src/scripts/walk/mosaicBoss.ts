@@ -63,7 +63,7 @@ function buildMedallion() {
   }
 
   shadowed(g);
-  bakeStatic(g);
+  bakeStatic(g, 0, false);
   return g;
 }
 
@@ -127,7 +127,7 @@ function buildMosaicRig() {
   torsoMesh.add(crestTrim);
 
   shadowed(torsoMesh);
-  bakeStatic(torsoMesh);
+  bakeStatic(torsoMesh, 0, false);
   torsoPivot.add(torsoMesh);
 
   // Glowing tessera core inside the chest aperture.
@@ -148,7 +148,7 @@ function buildMosaicRig() {
   shieldRim.position.set(-0.28, -0.25, 0.72);
   shieldArm.add(shieldPlate, shieldBoss, shieldRim);
   shadowed(shieldArm);
-  bakeStatic(shieldArm);
+  bakeStatic(shieldArm, 0, false);
   torsoPivot.add(shieldArm);
 
   // Right arm: carved marble column mace.
@@ -163,7 +163,7 @@ function buildMosaicRig() {
   band.rotation.x = Math.PI * 0.35;
   spearArm.add(club, band);
   shadowed(spearArm);
-  bakeStatic(spearArm);
+  bakeStatic(spearArm, 0, false);
   torsoPivot.add(spearArm);
 
   // Pillar legs.
@@ -177,7 +177,7 @@ function buildMosaicRig() {
     sandal.position.set(0, -0.92, 0.08);
     leg.add(pillar, sandal);
     shadowed(leg);
-    bakeStatic(leg);
+    bakeStatic(leg, 0, false);
     root.add(leg);
     legs.push(leg);
   }

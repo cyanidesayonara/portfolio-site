@@ -17,7 +17,7 @@
 */
 import * as THREE from 'three';
 import type { Obstacle } from './leash';
-import { bakeStatic, bakeSteps, drain } from './bake';
+import { bakeStatic, bakeSteps, collapseRig, drain } from './bake';
 import { DirectBuilder } from './meshbuilder';
 import { makeCitySkyline, makeInlandHills } from './horizon';
 import { PLAZA, inPlazaPipica, makePlazaDistrict } from './plaza';
@@ -1251,6 +1251,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // El Dimoni on its woodpile, behind a crowd-control fence.
   const dimoni = makeDimoni();
   dimoni.figure.userData.dynamic = true;
+  collapseRig(dimoni.figure); // its parts never move on their own: one mesh per material
   dimoni.group.scale.setScalar(1.6);
   place(dimoni.group, 24, sandFloor(-38), -38, -0.3);
   addCircle(24, -38, 3.6, SAND_Y + 8, 'dimoni', false, false);

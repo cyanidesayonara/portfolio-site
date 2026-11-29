@@ -300,8 +300,21 @@ export interface PersonLook {
   height?: number;
   prop?: 'phone' | 'coffee' | 'bag' | 'none';
   shorts?: boolean;
+  /** Holds a dog's leash in the left hand (the left arm stays forward instead of swinging). */
+  leash?: boolean;
 }
-export const HUMAN_LOOK: PersonLook = { top: 0xb85c70, trousers: 0x40455c, skin: 0xf2c49e, hair: 0x6b4026, hairStyle: 'ponytail', shoes: 0xf2ede0, height: 1, prop: 'phone' };
+export const HUMAN_LOOK: PersonLook = { top: 0xb85c70, trousers: 0x40455c, skin: 0xf2c49e, hair: 0x6b4026, hairStyle: 'ponytail', shoes: 0xf2ede0, height: 1, prop: 'phone', leash: true };
+
+/** Where people glance when it is close by (Millie, in world coordinates); the game sets it each frame. */
+const attention = { x: 0, z: 0, on: false };
+export function setAttention(x: number, z: number) {
+  attention.x = x;
+  attention.z = z;
+  attention.on = true;
+}
+/** Poses in which a person is free to turn their head toward Millie. */
+const GLANCE_POSES = new Set<Pose>(['walk', 'stand', 'sit', 'fish']);
+const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 export const NPC_TOPS = [0x4c6185, 0x9e4c47, 0x667a5c, 0xc7bda8, 0x3d3d45, 0xb28f4c, 0x855c85, 0x1fc9b7, 0xe5487a];
 export const NPC_HAIRS = [0x2a1d14, 0x6b4026, 0x1a1a1a, 0xb08850, 0x8a8a8a, 0x5b3a29];
 export const NPC_SKINS = [0xf2c49e, 0xe0ac7e, 0xc68a5e, 0x8d5a3b, 0xf5d2b5];
@@ -471,10 +484,22 @@ export function makePerson(look: PersonLook): PersonModel {
   // it is animated once, at t = 0. People inside a moving parent keep a static local position.
   let lastT = Number.NaN, walkF = Math.random() * 6;
   let px = Number.NaN, pz = Number.NaN, vMeas = 0;
+  const lf = arms[0].getObjectByName('fore') as THREE.Group;
+  const rf = arms[1].getObjectByName('fore') as THREE.Group;
+  // Pose changes (and starting or stopping) blend over a short window instead of snapping.
+  const joints: THREE.Object3D[] = [hips, torso, head, ...legs, ...knees, ...arms, lf, rf];
+  const prevRot = joints.map(() => new THREE.Euler());
+  let prevHipsY = 0.92, lastPose: Pose | null = null, wasMoving = false, blendT = 1;
+  // Idle life: each person breathes, shifts weight and looks around on their own rhythm.
+  const seed = Math.random() * 100, lookSide = Math.random() < 0.5 ? -1 : 1;
+  let headYaw = 0;
+  const leashed = look.leash ?? false;
   const animate: PersonModel['animate'] = (t, s) => {
     const rawDt = t - lastT;
     const dtA = Number.isFinite(lastT) ? Math.max(0, Math.min(0.1, rawDt)) : 0;
     lastT = t;
+    joints.forEach((j, i) => prevRot[i].copy(j.rotation));
+    prevHipsY = hips.position.y;
     const gx = group.position.x, gz = group.position.z;
     vMeas = Number.isFinite(px) ? sampleGaitSpeed(vMeas, Math.hypot(gx - px, gz - pz), rawDt) : 0;
     px = gx; pz = gz;
@@ -485,8 +510,10 @@ export function makePerson(look: PersonLook): PersonModel {
     const moveF = Math.min(1, v / 2.2);
     const moving = v > 0.15;
     const pull = s.pull ?? 0;
-    const lf = arms[0].getObjectByName('fore') as THREE.Group;
-    const rf = arms[1].getObjectByName('fore') as THREE.Group;
+    if (s.pose !== lastPose || moving !== wasMoving) blendT = 0;
+    lastPose = s.pose;
+    wasMoving = moving;
+    blendT += dtA;
     if (phone) phone.visible = s.pose !== 'swim';
     hips.position.y = 0.92;
     hips.rotation.set(0, 0, 0);
@@ -608,16 +635,24 @@ export function makePerson(look: PersonLook): PersonModel {
         });
         hips.position.y = 0.92 + Math.abs(Math.cos(walkF)) * (0.025 + run * 0.05) * Math.min(1, v) - run * 0.03 - pull * 0.05;
         hips.rotation.y = moving ? Math.sin(walkF) * 0.08 * moveF : 0;
-        hips.rotation.x = moving ? Math.cos(walkF) * 0.025 * moveF : 0;
-        torso.position.y = 0.08 + (!moving ? Math.sin(t * 2.1) * 0.01 : 0);
+        hips.rotation.x = moving ? Math.cos(walkF) * 0.025 * moveF : Math.sin(t * 0.45 + seed) * 0.035;
+        torso.position.y = 0.08 + (!moving ? Math.sin(t * 1.7 + seed) * 0.007 : 0);
+        if (!moving) torso.rotation.x = -hips.rotation.x * 0.6;
         // Running leans in; being dragged leans back against the leash.
         torso.rotation.y = moving ? -Math.sin(walkF) * 0.12 * moveF : 0;
         torso.rotation.z = -run * 0.18 * (1 - pull) + pull * 0.32 + Math.sin(walkF * 2) * 0.02 * Math.min(1, v) - (s.scared ? 0.14 : 0);
         hips.rotation.z = pull * 0.12;
         head.rotation.z = -pull * 0.12;
-        // Leash arm: swings while walking, reaches out toward the dog when pulled.
-        arms[0].rotation.set(0, 0, 0.55 + Math.sin(walkF) * amp * 0.25 * (1 - pull) + pull * 0.85 + (s.scared ? 0.28 : 0));
-        lf.rotation.z = 0.5 * (1 - pull) + 0.1;
+        // Arms swing against the legs (left arm with the right leg). A leash hand stays forward,
+        // swinging a little, and reaches out toward the dog when pulled.
+        const swing = Math.sin(walkF) * amp;
+        if (leashed) {
+          arms[0].rotation.set(0, 0, 0.55 - swing * 0.25 * (1 - pull) + pull * 0.85 + (s.scared ? 0.28 : 0));
+          lf.rotation.z = 0.5 * (1 - pull) + 0.1;
+        } else {
+          arms[0].rotation.set(0.07, 0, -swing * (0.6 + run * 0.5) * (1 - pull * 0.6) + (s.scared ? 0.35 : 0));
+          lf.rotation.z = 0.2 + run * 1.1 + Math.max(0, -swing) * 0.5 + (s.scared ? 0.3 : 0);
+        }
         if (s.pose === 'selfie') {
           arms[1].rotation.set(0.15, 0.2, 1.35);
           rf.rotation.set(0, 0, 0.55);
@@ -627,13 +662,38 @@ export function makePerson(look: PersonLook): PersonModel {
           rf.rotation.set(0, 0, 1.6);
           head.rotation.z = s.pose === 'phone' ? -0.45 : -0.25;
         } else {
-          arms[1].rotation.set(0, 0, -Math.sin(walkF) * amp * (0.6 + run * 0.5) * (1 - pull * 0.6) - pull * 0.5 + (s.scared ? 0.35 : 0));
-          rf.rotation.z = 0.25 + run * 1.1 + pull * 0.6 + (s.scared ? 0.3 : 0);
+          arms[1].rotation.set(-0.07, 0, swing * (0.6 + run * 0.5) * (1 - pull * 0.6) - pull * 0.5 + (s.scared ? 0.35 : 0));
+          rf.rotation.z = 0.2 + run * 1.1 + Math.max(0, swing) * 0.5 + pull * 0.6 + (s.scared ? 0.3 : 0);
         }
       }
     }
-    if (s.look !== undefined) head.rotation.y = s.look;
+    // Head: an explicit look wins; otherwise glance at Millie when she is close, and now and
+    // then look around while standing.
+    let yaw = 0;
+    if (s.look !== undefined) yaw = s.look;
+    else {
+      const m = group.matrixWorld.elements;
+      const dx = attention.x - m[12], dz = attention.z - m[14];
+      const d = Math.hypot(dx, dz);
+      if (attention.on && GLANCE_POSES.has(s.pose) && d > 0.6 && d < 5.5) {
+        yaw = Math.max(-1.0, Math.min(1.0, wrapAngle(Math.atan2(-dz, dx) - Math.atan2(-m[2], m[0]))));
+      } else if (!moving && GLANCE_POSES.has(s.pose)) {
+        const ph = (t + seed) % 7;
+        if (ph < 1.6) yaw = Math.sin((ph / 1.6) * Math.PI) * 0.5 * lookSide;
+      }
+    }
+    headYaw += (yaw - headYaw) * (dtA > 0 ? Math.min(1, dtA * 4) : 1);
+    head.rotation.y = s.look !== undefined ? s.look : headYaw;
     if (ponytail) ponytail.rotation.x = Math.sin(walkF) * 0.25 * Math.min(1, v + 0.2);
+    // Blend from the last frame's pose for a moment after a pose change.
+    if (blendT < 0.35 && dtA > 0) {
+      const k = Math.min(1, dtA * 12);
+      joints.forEach((j, i) => {
+        const p = prevRot[i], r = j.rotation;
+        r.set(p.x + (r.x - p.x) * k, p.y + (r.y - p.y) * k, p.z + (r.z - p.z) * k);
+      });
+      hips.position.y = prevHipsY + (hips.position.y - prevHipsY) * k;
+    }
   };
 
   return { group, hips, torso, head, legs, arms, hand, phone, phoneScreen, ponytail, animate };

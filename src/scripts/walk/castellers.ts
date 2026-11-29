@@ -104,7 +104,7 @@ export function createCastellers(ctx: CastellersCtx) {
       t.add(pad);
     }
     shadowed(t);
-    bakeStatic(t);
+    bakeStatic(t, 0, false);
     root.add(t);
     return t;
   });
