@@ -197,7 +197,16 @@ export function makeArch(width: number, signTex: THREE.Texture) {
   const curve = new THREE.QuadraticBezierCurve3(V(-width / 2, 5.6, 0), V(0, 7.2, 0), V(width / 2, 5.6, 0));
   g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.06, 6), steel));
   const face = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.5 });
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.08, 24), [M(0x2a5aa8, 0.5), face, face]);
+  // The bottom cap (seaward after the rotation below) lays its UVs out rotated 180 degrees
+  // relative to the top cap, so give it a half-turned copy of the texture to read upright.
+  const back = signTex.clone();
+  back.center.set(0.5, 0.5);
+  back.rotation = Math.PI;
+  back.needsUpdate = true;
+  // The clone shares the canvas; redraws (fonts loading) need to reach it too.
+  document.fonts?.ready.then(() => { back.needsUpdate = true; }).catch(() => {});
+  const faceBack = new THREE.MeshStandardMaterial({ map: back, roughness: 0.5 });
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.08, 24), [M(0x2a5aa8, 0.5), face, faceBack]);
   // Spin the cap's texture upright, then stand the disc up to face the street.
   disc.rotation.set(Math.PI / 2, Math.PI / 2, 0);
   disc.position.set(0, 6.0, 0);
@@ -384,7 +393,9 @@ export function makeDevil(): { person: PersonModel; spark: THREE.Object3D } {
 
 /**
  * A fingerpost: a steel pole with arrow-tipped arms. Each arm points along
- * `angle` (world radians, atan2(dz, dx)) and reads correctly from both sides.
+ * `angle` (world radians, atan2(dz, dx)) and reads correctly from both sides:
+ * BoxGeometry already lays out the back (-z) face's UVs left to right for a
+ * viewer behind the board, so both faces share one unflipped texture.
  */
 export function makeFingerpost(arms: { title: string; sub?: string; color: string; angle: number }[]) {
   const g = new THREE.Group();
@@ -394,20 +405,19 @@ export function makeFingerpost(arms: { title: string; sub?: string; color: strin
   const cap = sphere(0.08, steel);
   cap.position.y = h;
   g.add(cap);
-  const edge = M(0xf4f1ea, 0.6);
   arms.forEach((a, i) => {
     const len = 1.9, tall = 0.36;
     const front = signTexture(a.title, a.sub ?? '', a.color, { aspect: len / tall });
-    const back = front.clone();
-    back.repeat.x = -1;
-    back.offset.x = 1;
-    back.needsUpdate = true;
-    // The cloned texture shares the canvas; redraws (fonts loading) need to reach it too.
-    document.fonts?.ready.then(() => { back.needsUpdate = true; }).catch(() => {});
     const mf = new THREE.MeshStandardMaterial({ map: front, roughness: 0.6 });
-    const mb = new THREE.MeshStandardMaterial({ map: back, roughness: 0.6 });
     const arm = new THREE.Group();
-    const board = new THREE.Mesh(new THREE.BoxGeometry(len, tall, 0.05), [edge, edge, edge, edge, mf, mb]);
+    // One material for the whole board keeps it to a single draw call and lets bakeStatic merge it.
+    // Pin the thin edge faces (px, nx, py, ny = vertices 0..15) to one cream texel just inside
+    // the accent border (canvas y of about 14 px), matching the old plain cream edges.
+    const geo = new THREE.BoxGeometry(len, tall, 0.05);
+    const uv = geo.attributes.uv as THREE.BufferAttribute;
+    for (let v = 0; v < 16; v++) uv.setXY(v, 0.5, 0.91);
+    geo.clearGroups();
+    const board = new THREE.Mesh(geo, mf);
     board.position.x = 0.1 + len / 2;
     arm.add(board);
     const tipShape = new THREE.Shape();
