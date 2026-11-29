@@ -239,7 +239,7 @@
       "landmarks": [
         { "id": "museu", "label": "Museu", "x0": -32, "x1": -18, "z0": 196, "z1": 210, "height": 9.5, "baseY": 5.08, "color": "#dfc8a2", "roofColor": "#a85c42" },
         { "id": "church", "label": "Església", "x0": -58, "x1": -38, "z0": 232, "z1": 246, "height": 14, "baseY": 10.38, "alwaysVisible": true, "color": "#d2a66a", "roofColor": "#b2563a" },
-        { "id": "belltower", "label": "Campanar", "x0": -43, "x1": -37.5, "z0": 232, "z1": 237.5, "height": 25, "baseY": 10.38, "alwaysVisible": true, "color": "#dfd3ba", "roofColor": "#a33c2e" }
+        { "id": "belltower", "label": "Campanar", "x0": -43, "x1": -37.5, "z0": 231.7, "z1": 237.5, "height": 25, "baseY": 10.38, "alwaysVisible": true, "color": "#dfd3ba", "roofColor": "#a33c2e" }
       ],
       "pois": [
         { "id": "museu", "kind": "landmark", "label": "Museu", "x": -25, "z": 203, "color": "#ffb020" },

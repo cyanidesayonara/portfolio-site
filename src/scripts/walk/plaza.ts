@@ -239,7 +239,8 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     place(new THREE.Mesh(bushGeo, bushMat), px, Y + 0.62, pz);
     addBox({ x0: px - 0.35, x1: px + 0.35, z0: pz - 0.35, z1: pz + 0.35, top: Y + 1.0, kind: 'planter' });
   }
-  for (const x of [MK.x0, MK.x1 - 0.5]) builder.addBox(x, Y, MK.z0 - 0.15, x + 0.5, Y + 8.4, MK.z0 + 0.2, stone);
+  // Corner piers stop at the hall front so their sides never share the hall side planes (z-fighting).
+  for (const x of [MK.x0, MK.x1 - 0.5]) builder.addBox(x, Y, MK.z0 - 0.15, x + 0.5, Y + 8.4, MK.z0, stone);
   addBox({ x0: MK.x0, x1: MK.x1, z0: MK.z0, z1: MK.z1, top: Y + 12, kind: 'building' });
   // MERCAT sign on the front of the porch fascia, in front of the arches.
   const sign = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.9, 0.08), new THREE.MeshStandardMaterial({ map: signTexture('MERCAT', 'Market hall', '#e5487a', { aspect: 6 }), roughness: 0.7 }));
