@@ -12,15 +12,25 @@
 import * as THREE from 'three';
 
 const vcCache = new Map<string, THREE.MeshStandardMaterial>();
-export function vcMaterial(side: THREE.Side, flat: boolean) {
-  const key = `${side}|${flat}`;
+/**
+ * The shared vertex-colored material for merged plain-colored parts. Clearly metallic parts
+ * (bronze, steel, gold) get their own shiny variant, so a bake does not turn them matte.
+ */
+export function vcMaterial(side: THREE.Side, flat: boolean, metal = false) {
+  const key = `${side}|${flat}|${metal}`;
   let m = vcCache.get(key);
   if (!m) {
-    m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.08, side, flatShading: flat });
+    m = metal
+      ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.78, side, flatShading: flat })
+      : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.08, side, flatShading: flat });
     vcCache.set(key, m);
   }
   return m;
 }
+
+/** Plain-colored parts at or above this metalness bake onto the shiny vertex-colored material. */
+const METAL = 0.6;
+const isMetal = (mat: THREE.MeshStandardMaterial) => (mat.metalness ?? 0) >= METAL;
 
 const mergeable = (o: THREE.Object3D): o is THREE.Mesh => {
   const m = o as THREE.Mesh;
@@ -37,7 +47,7 @@ interface Bucket { mat: THREE.Material; parts: THREE.BufferGeometry[]; cast: boo
 function bucketKey(mesh: THREE.Mesh) {
   const mat = mesh.material as THREE.MeshStandardMaterial;
   const textured = !!(mat.map || mat.normalMap || mat.bumpMap);
-  const base = textured ? `tex|${mat.uuid}` : `vc|${mat.side}|${mat.flatShading}`;
+  const base = textured ? `tex|${mat.uuid}` : `vc|${mat.side}|${mat.flatShading}|${isMetal(mat)}`;
   return `${base}|${mesh.castShadow}|${mesh.receiveShadow}`;
 }
 
@@ -120,7 +130,7 @@ export function* bakeSteps(root: THREE.Object3D, originZ = 0, chunk = true): Gen
     const mat = o.material as THREE.MeshStandardMaterial;
     const vc = key.startsWith('vc');
     let b = buckets.get(key);
-    if (!b) { b = { mat: vc ? vcMaterial(mat.side, !!mat.flatShading) : mat, parts: [], cast: o.castShadow, receive: o.receiveShadow }; buckets.set(key, b); }
+    if (!b) { b = { mat: vc ? vcMaterial(mat.side, !!mat.flatShading, isMetal(mat)) : mat, parts: [], cast: o.castShadow, receive: o.receiveShadow }; buckets.set(key, b); }
     b.parts.push(prepared(o, new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), vc));
     victims.push(o);
     if (++n % 8 === 0) yield;
@@ -176,7 +186,7 @@ export function collapseRig(root: THREE.Object3D) {
         const mat = m.material as THREE.MeshStandardMaterial;
         const vc = key.startsWith('vc');
         let b = buckets.get(key);
-        if (!b) { b = { mat: vc ? vcMaterial(mat.side, !!mat.flatShading) : mat, parts: [], cast: m.castShadow, receive: m.receiveShadow }; buckets.set(key, b); }
+        if (!b) { b = { mat: vc ? vcMaterial(mat.side, !!mat.flatShading, isMetal(mat)) : mat, parts: [], cast: m.castShadow, receive: m.receiveShadow }; buckets.set(key, b); }
         b.parts.push(prepared(m, m.matrix, vc));
         node.remove(m);
       }

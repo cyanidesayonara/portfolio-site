@@ -142,12 +142,16 @@ export function makeDog(look: DogLook = MILLIE): DogModel {
   const skull = sphere(0.125, fur);
   skull.scale.set(1.1, 0.95, 0.92);
   head.add(skull);
-  const snout = capsule(0.062, 0.09, muzzle);
-  snout.rotation.z = Math.PI / 2;
-  snout.position.set(0.13, -0.035, 0);
+  // A snout that narrows toward the nose.
+  const snout = new THREE.Mesh(G('dogSnout', () => new THREE.CylinderGeometry(0.048, 0.066, 0.13, 10)), muzzle);
+  snout.rotation.z = -Math.PI / 2;
+  snout.position.set(0.12, -0.035, 0);
   head.add(snout);
+  const snoutTip = sphere(0.048, muzzle, 8, 6);
+  snoutTip.position.set(0.18, -0.035, 0);
+  head.add(snoutTip);
   const nose = sphere(0.03, M(0x0c0c0e, 0.4));
-  nose.position.set(0.215, -0.02, 0);
+  nose.position.set(0.225, -0.02, 0);
   head.add(nose);
   for (const s of [-1, 1]) {
     const eye = sphere(0.018, M(0x0a0a0a, 0.2));
@@ -193,12 +197,18 @@ export function makeDog(look: DogLook = MILLIE): DogModel {
   for (const [lx, lz] of [[0.18, -0.09], [0.18, 0.09], [-0.22, -0.09], [-0.22, 0.09]]) {
     const pivot = new THREE.Group();
     pivot.position.set(lx, 0.38, lz);
-    const leg = capsule(0.05, 0.22, fur);
-    leg.position.y = -0.17;
-    pivot.add(leg);
-    const paw = sphere(0.055, paws);
-    paw.scale.set(1.3, 0.7, 1);
-    paw.position.set(0.02, -0.34, 0);
+    // Front legs bend at an elbow behind the leg, hind legs at a hock: two tapered segments
+    // with a joint between them, on the same pivot (the gait swings the whole leg).
+    const front = lx > 0;
+    const joint = front ? V(-0.015, -0.17, 0) : V(-0.045, -0.19, 0);
+    pivot.add(rod(V(0, 0.02, 0), joint, front ? 0.055 : 0.062, fur, 8));
+    const jointBall = sphere(front ? 0.045 : 0.05, fur, 8, 6);
+    jointBall.position.copy(joint);
+    pivot.add(jointBall);
+    pivot.add(rod(joint, V(0.015, -0.31, 0), 0.04, fur, 8));
+    const paw = sphere(0.052, paws, 10, 6);
+    paw.scale.set(1.45, 0.62, 1.05);
+    paw.position.set(0.03, -0.345, 0);
     pivot.add(paw);
     body.add(pivot);
     legs.push(pivot);
@@ -1568,8 +1578,11 @@ export function makeDimoni() {
   const figure = new THREE.Group();
   figure.position.y = 1.3;
   g.add(figure);
-  const body = capsule(0.7, 1.4, red);
-  body.position.y = 1.4;
+  // A pear-shaped body: a big round belly narrowing to the shoulders.
+  const body = new THREE.Mesh(new THREE.LatheGeometry([
+    new THREE.Vector2(0, 0.2), new THREE.Vector2(0.55, 0.3), new THREE.Vector2(0.85, 0.9), new THREE.Vector2(0.82, 1.6),
+    new THREE.Vector2(0.62, 2.2), new THREE.Vector2(0.4, 2.55), new THREE.Vector2(0, 2.6),
+  ], 14), red);
   figure.add(body);
   const belly = sphere(0.55, M(0xe8a23a, 0.6));
   belly.position.set(0.35, 1.2, 0);
@@ -1579,10 +1592,14 @@ export function makeDimoni() {
   head.position.y = 3.0;
   figure.add(head);
   for (const s of [-1, 1]) {
-    const horn = cyl(0.0, 0.16, 0.7, gold, 8);
-    horn.position.set(0, 3.6, s * 0.35);
-    horn.rotation.x = s * -0.5;
-    figure.add(horn);
+    // Horns curving up and out from the head, in tapering segments.
+    let prev = V(0, 3.45, s * 0.32);
+    for (let i = 1; i <= 4; i++) {
+      const t = i / 4;
+      const p = V(-0.05 * t, 3.45 + Math.sin(t * 1.4) * 0.55, s * (0.32 + t * 0.42));
+      figure.add(rod(prev, p, 0.15 * (1 - t) + 0.03, gold, 8));
+      prev = p;
+    }
     const eye = sphere(0.1, M(0xffffff, 0.3));
     eye.position.set(0.5, 3.15, s * 0.2);
     figure.add(eye);
@@ -1591,10 +1608,41 @@ export function makeDimoni() {
     figure.add(pupil);
     const arm = rod(V(0, 2.1, s * 0.7), V(0.5, 2.9, s * 1.4), 0.17, red);
     figure.add(arm);
+    // A clawed hand at the end of each arm (the right one grips the fork).
+    const hand = sphere(0.2, red, 10, 8);
+    hand.position.set(0.55, 2.95, s * 1.42);
+    figure.add(hand);
+    for (let c = -1; c <= 1; c++) {
+      const claw = cyl(0.0, 0.05, 0.18, dark, 6);
+      claw.position.set(0.72, 2.95 + c * 0.09, s * 1.42);
+      claw.rotation.z = -Math.PI / 2;
+      figure.add(claw);
+    }
   }
-  const grin = box(0.1, 0.12, 0.5, dark);
+  // A wide grin with a row of teeth.
+  const grin = box(0.1, 0.16, 0.56, dark);
   grin.position.set(0.55, 2.8, 0);
   figure.add(grin);
+  for (let i = 0; i < 5; i++) {
+    const tooth = cyl(0.0, 0.045, 0.1, M(0xf4efe2, 0.5), 5);
+    tooth.position.set(0.6, 2.84, -0.2 + i * 0.1);
+    tooth.rotation.x = Math.PI;
+    figure.add(tooth);
+  }
+  // A tail curling out behind, ending in an arrowhead.
+  {
+    let prev = V(-0.75, 1.0, 0);
+    for (let i = 1; i <= 5; i++) {
+      const t = i / 5;
+      const p = V(-0.75 - t * 0.9, 1.0 + Math.sin(t * 2.6) * 0.7, Math.sin(t * 3.2) * 0.3);
+      figure.add(rod(prev, p, 0.07, red, 6));
+      prev = p;
+    }
+    const tip = cyl(0.0, 0.2, 0.32, dark, 4);
+    tip.position.copy(prev).add(V(-0.12, 0.08, 0));
+    tip.rotation.z = Math.PI / 2 + 0.4;
+    figure.add(tip);
+  }
   // A pitchfork.
   figure.add(rod(V(0.6, 0.4, 1.4), V(0.6, 4.2, 1.4), 0.05, dark));
   for (const dz of [-0.2, 0, 0.2]) {

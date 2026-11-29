@@ -40,17 +40,26 @@ function makeBoar() {
   const eye = M(0xffb020, 0.35);
 
   const body = new THREE.Group();
-  const torso = box(0.68, 0.62, 1.18, coat);
-  torso.position.set(0, 0.62, 0);
+  // A barrel body, heavier at the shoulders, with a bristly mane along the spine.
+  const torso = sphere(0.5, coat, 14, 10);
+  torso.scale.set(0.68, 0.62, 1.18);
+  torso.position.set(0, 0.62, 0.05);
   body.add(torso);
+  const hump = sphere(0.42, coat, 12, 8);
+  hump.scale.set(0.82, 0.86, 0.9);
+  hump.position.set(0, 0.74, -0.3);
+  body.add(hump);
+  for (let i = 0; i < 9; i++) {
+    const spike = cyl(0.0, 0.07, 0.2, mane, 5);
+    spike.position.set(0, 1.0 + Math.sin((i / 8) * Math.PI) * 0.06 - i * 0.012, -0.52 + i * 0.12);
+    spike.rotation.x = 0.35;
+    body.add(spike);
+  }
 
-  const ridge = box(0.18, 0.16, 1.06, mane);
-  ridge.position.set(0, 0.96, 0.04);
-  body.add(ridge);
-
-  const head = box(0.5, 0.46, 0.48, coat);
-  head.position.set(0, 0.56, -0.68);
-  head.rotation.x = 0.22;
+  // A wedge head tapering to the snout.
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.28, 0.5, 7), coat);
+  head.rotation.x = -Math.PI / 2 + 0.22;
+  head.position.set(0, 0.55, -0.74);
   body.add(head);
 
   const nose = cyl(0.14, 0.16, 0.24, snout, 8);
@@ -85,9 +94,13 @@ function makeBoar() {
   for (const [lx, lz] of [[-0.22, -0.38], [0.22, -0.38], [-0.22, 0.38], [0.22, 0.38]] as const) {
     const leg = new THREE.Group();
     leg.position.set(lx, 0.4, lz);
-    const shin = cyl(0.075, 0.06, 0.4, mane, 7);
-    shin.position.y = -0.2;
+    // Thin legs on small dark hooves.
+    const shin = cyl(0.07, 0.04, 0.36, mane, 7);
+    shin.position.y = -0.18;
     leg.add(shin);
+    const hoof = box(0.1, 0.06, 0.12, M(0x1a1410, 0.6));
+    hoof.position.set(0, -0.37, -0.01);
+    leg.add(hoof);
     g.add(leg);
     legs.push(leg);
   }
