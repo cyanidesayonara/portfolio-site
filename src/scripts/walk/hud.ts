@@ -275,7 +275,10 @@ export class Hud {
   placeBubble(id: string, x: number, y: number, visible: boolean) {
     const b = this.bubbles.get(id);
     if (!b) return;
-    b.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    // The individual `translate` property sits outside the pop animation's `scale`, so the
+    // screen position is not multiplied by it. -100% lifts the bubble by its own height (any
+    // line count) and -8px puts the tail tip on the head point.
+    b.el.style.translate = `${x.toFixed(1)}px calc(${y.toFixed(1)}px - 100% - 8px)`;
     b.el.style.visibility = visible ? 'visible' : 'hidden';
   }
 
