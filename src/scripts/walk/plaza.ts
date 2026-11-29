@@ -32,8 +32,8 @@ export const PLAZA = {
   center: { x: 0, z: 128 },
   square: { x0: -20, x1: 20, z0: 101, z1: 139 },
   street: { x0: -62, x1: 62, z0: 155, z1: 161 },
-  /** A small square off Carrer Major's north side with the metro entrance (`metro` in the layout data). */
-  metroSquare: { x0: 30, x1: 44, z0: 161, z1: 173 },
+  /** Plaça de Pompeu Fabra: the square off Carrer Major's north side with the metro entrance (`metro` in the layout data). */
+  metroSquare: { x0: 14, x1: 48, z0: 161, z1: 200 },
   fountain: { x: 0, z: 114, r: 2.7 },
   /** A small drinking fountain by the square's entrance. */
   drink: { x: -18.6, z: 103.4 },
@@ -62,6 +62,7 @@ export const PLAZA = {
     [[50, 158.4], [17, 158.2], [17, 141], [3, 136], [9, 120], [8, 108], [1.4, 99]],
     [[-58, 157.2], [-20, 157.4], [20, 157.2], [58, 157.4]],
     [[-8, 133], [0, 135], [5.5, 134], [5.5, 124], [-7, 124]],
+    [[20, 158.2], [20, 176], [36, 184], [44, 176], [44, 158.4]],
   ] as [number, number][][],
 };
 
@@ -128,17 +129,60 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   root.add(env.ground(-62, 62, 139, 161, Y, mats.panot, mats.panotTile));
   // The way up to Dalt de la Vila, through the north side of Carrer Major at the foot of the climb.
   root.add(env.ground(HILL_DX - 3.2, HILL_DX + 3.2, 161, 173.2, Y + 0.001, mats.panot, mats.panotTile));
-  // The metro square's paving, around the stairwell (the entrance itself is resident, built in level.ts).
+  // Plaça de Pompeu Fabra: the metro square off Carrer Major's north side, running back to the
+  // next row of houses. Paved around the stairwell (the entrance itself is resident, built in
+  // level.ts), with plane trees down both sides, benches, a drinking fountain, a small playground
+  // and a corner bar.
   {
     const MS = PLAZA.metroSquare;
     for (const [gx0, gx1, gz0, gz1] of groundAroundMetro(MS.x0, MS.x1, MS.z0, MS.z1, SEAFRONT_LAYOUT.metros.find((m) => m.id === 'plaza')!)) {
       root.add(env.ground(gx0, gx1, gz0, gz1, Y + 0.001, mats.panot, mats.panotTile));
     }
-    // Behind it, a low wall with a planter, then a small courtyard before the next row of houses.
-    root.add(env.ground(24, 48, MS.z1, MS.z1 + 11, Y, mats.panot, mats.panotTile));
-    root.add(box(MS.x1 - MS.x0, 0.9, 0.4, M(0xd8cdb8, 0.85)).translateX((MS.x0 + MS.x1) / 2).translateY(Y + 0.45).translateZ(MS.z1 - 0.2));
-    root.add(box(MS.x1 - MS.x0 - 1, 0.5, 0.9, M(0x5f8a46, 0.9)).translateX((MS.x0 + MS.x1) / 2).translateY(Y + 1.15).translateZ(MS.z1 - 0.2));
-    addBox({ x0: MS.x0, x1: MS.x1, z0: MS.z1 - 0.4, z1: MS.z1, top: Y + 1.4, kind: 'wall' });
+    let seed = 500;
+    const tree = (x: number, z: number) => {
+      const t = makePlaneTree(seed++);
+      place(t.group, x, Y, z);
+      addCircle(x, z, t.radius, Y + 4, 'tree', true, false);
+    };
+    for (let z = 176; z <= 194; z += 6) { tree(MS.x0 + 2.5, z); tree(MS.x1 - 2.5, z); }
+    for (const x of [21, 28]) tree(x, MS.z1 - 2.5);
+    for (const [bx, bz, ry] of [[MS.x0 + 5.5, 182, -Math.PI / 2], [MS.x0 + 5.5, 190, -Math.PI / 2], [MS.x1 - 5.5, 182, Math.PI / 2], [MS.x1 - 5.5, 190, Math.PI / 2]] as const) {
+      place(makeBench(), bx, Y, bz, ry);
+      addBox({ x0: bx - 0.35, x1: bx + 0.35, z0: bz - 0.95, z1: bz + 0.95, top: Y + 0.5, kind: 'bench' });
+    }
+    place(makeFountain(), 31, Y, 179);
+    addCircle(31, 179, 0.25, Y + 1.1, 'fountain', true, false);
+    // A small playground on a soft red floor.
+    root.add(env.ground(25, 33, 186, 194, Y + 0.006, M(0xc4583f, 0.95), 4));
+    const tower = box(1.6, 1.4, 1.6, M(0x3d73c7, 0.6));
+    tower.position.set(27.5, Y + 0.7, 190);
+    root.add(tower);
+    const roof = box(1.9, 0.12, 1.9, M(0xffb020, 0.6));
+    roof.position.set(27.5, Y + 2.3, 190);
+    root.add(roof);
+    const slide = box(0.7, 0.06, 2.4, M(0xe5487a, 0.5));
+    slide.position.set(29.9, Y + 0.75, 190);
+    slide.rotation.set(0, Math.PI / 2, 0.55);
+    root.add(slide);
+    addBox({ x0: 26.6, x1: 28.4, z0: 189.1, z1: 190.9, top: Y + 2.4, kind: 'play' });
+    // The corner bar, with a couple of tables out front.
+    place(makeKiosk(0x2f6b4f), 40, Y, 196.5, Math.PI);
+    addBox({ x0: 38.4, x1: 41.6, z0: 195.3, z1: 197.7, top: Y + 3, kind: 'kiosk' });
+    const barSign = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 0.5, 0.06),
+      new THREE.MeshStandardMaterial({ map: signTexture('Bar El Racó', 'Cafè · Entrepans', '#2f6b4f', { aspect: 2.4 / 0.5 }), roughness: 0.6 }),
+    );
+    place(barSign, 40, Y + 3.3, 195.25);
+    for (const tx of [37, 43]) {
+      place(makeCafeSet(0x2f6b4f), tx, Y, 193.6, r() * 3);
+      addCircle(tx, 193.6, 0.5, Y + 0.8, 'table', false, false);
+    }
+    for (const [lx, lz] of [[MS.x0 + 1, MS.z0 + 13], [MS.x1 - 1, MS.z0 + 13], [MS.x0 + 1, MS.z1 - 1], [MS.x1 - 1, MS.z1 - 1]]) {
+      const lamp = makeLanternPost();
+      lamp.group.traverse((o) => { const m = o as THREE.Mesh; if (m.material === lamp.glass) m.material = mats.lampGlass; });
+      place(lamp.group, lx, Y, lz);
+      addCircle(lx, lz, lamp.radius, Y + 9, 'lamp', true, true);
+    }
   }
   root.add(env.ground(-41, -20, 101, 139, Y - 0.001, mats.panot, mats.panotTile));
   root.add(env.ground(20, 41, 101, 139, Y - 0.001, mats.panot, mats.panotTile));
