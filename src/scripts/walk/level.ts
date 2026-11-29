@@ -513,14 +513,27 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Rock breakwaters close the beach.
   const rockGeo = new THREE.IcosahedronGeometry(1, 0);
   const rockMats = [M(0xb8b4aa, 0.95, 0, { flatShading: true }), M(0x9a968e, 0.95, 0, { flatShading: true }), M(0xc9c4b8, 0.95, 0, { flatShading: true })];
-  const rocksAt = (x: number, z0: number, z1: number, wdt = 3) => {
+  /**
+   * Rows of boulders on the sand, centered on x, from z0 down to z1. `skip` drops a row's
+   * meshes; `maxTop` caps how high a rock (center z, size s) may reach. Every rock draws its
+   * random numbers whether it is skipped or not, so the shared rng sequence (and with it every
+   * district built later) stays the same.
+   */
+  const rocksAt = (x: number, z0: number, z1: number, wdt = 3, opt?: { skip?: (z: number) => boolean; maxTop?: (z: number, s: number) => number }) => {
     for (let z = z0; z > z1; z -= 1.6) {
       for (let k = 0; k < wdt; k++) {
         const s = 0.9 + r() * 0.9;
+        const rx = r() * 3, ry = r() * 3, rz = r() * 3;
+        const px = x + (k - (wdt - 1) / 2) * 1.6 + (r() - 0.5);
+        const pz = z + (r() - 0.5);
+        if (opt?.skip?.(z)) continue;
+        let py = Math.max(sandFloor(z), WATER_Y - 0.6) + s * 0.5;
+        // A rock scaled (1.2s, s, s) and freely rotated reaches up to 1.2s from its center.
+        if (opt?.maxTop) py = Math.min(py, opt.maxTop(pz, s) - 1.2 * s);
         const rock = new THREE.Mesh(rockGeo, rockMats[k % 3]);
         rock.scale.set(s * 1.2, s, s);
-        rock.rotation.set(r() * 3, r() * 3, r() * 3);
-        rock.position.set(x + (k - (wdt - 1) / 2) * 1.6 + (r() - 0.5), Math.max(sandFloor(z), WATER_Y - 0.6) + s * 0.5, z + (r() - 0.5));
+        rock.rotation.set(rx, ry, rz);
+        rock.position.set(px, py, pz);
         rock.castShadow = true;
         rock.receiveShadow = true;
         root.add(rock);
@@ -1132,7 +1145,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     addCircle(tx, tz, t.radius, sandFloor(tz) + 4, 'tree', true, false);
   }
   // Pier-side fish bucket: draws greedy gulls if Millie barks near it.
-  const fishBucketPos = { x: PIER.x1 + 1.5, z: -21.5 };
+  const fishBucketPos = { x: PIER.x1 + 4, z: -21.5 };
   {
     const fbY = sandFloor(fishBucketPos.z);
     const fb = new THREE.Group();
@@ -1292,8 +1305,17 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const deckEdge = ground(PIER.x0, PIER.x1, PIER.end, PIER.root, 0, M(0xc8c8c2, 0.85), 3, 1, 40, (_x, z) => pierDeckY(z) - 0.35);
   deckEdge.rotation.x = 0;
   root.add(deckEdge);
-  // The root sits on a rock embankment; legs carry it beyond.
-  rocksAt((PIER.x0 + PIER.x1) / 2, PIER.root - 0.5, PIER.rise + 2, 4);
+  // The root sits on a rock embankment; legs carry it beyond. The rocks stay off the
+  // boardwalk and below the deck ramp: no rows inland of the step wall (z -20), nothing whose
+  // footprint reaches the boardwalk rises above it, and the rest stay under the deck as it is
+  // at the rock's landward (+z) edge.
+  rocksAt(PIER_X, PIER.root - 0.5, PIER.rise + 2, 4, {
+    skip: (z) => z > -21,
+    maxTop: (z, s) => (z + 1.2 * s > -20.3 ? GROUND_Y - 0.03 : pierDeckY(z + 1.2 * s) - 0.1),
+  });
+  // The embankment blocks Millie and her human on the sand beside and under the ramp. Its top
+  // sits below the deck there, so walking up the pier is not affected.
+  boxes.push({ x0: PIER.x0 - 3, x1: PIER.x1 + 3, z0: PIER.rise + 1, z1: -20.3, top: pierDeckY(-20.3) - 0.1, kind: 'rocks' });
   for (let z = PIER.rise; z > PIER.end; z -= 10) {
     const legH = pierDeckY(z) - Math.min(sandFloor(z), WATER_Y - 1.5) + 0.5;
     place(makePierLeg(legH, PIER.x1 - PIER.x0), (PIER.x0 + PIER.x1) / 2, pierDeckY(z), z);
