@@ -71,6 +71,8 @@ Proposal:
 
 ## Phase B: the seafront toward Barcelona (seaward of the tracks)
 
+Status: done on `feat/walk-seafront-strip` with option A (buildings back onto the rail fence, z -6..3.6, shopfronts on the promenade). From x 100 toward the port: Club de Rem, the L'Esplèndid bar, a row of three restaurants (Mona Beach, El Pescaire, La Terrasseta), two basketball courts, the distillery, an apartment block with El Mico Feliç below, a taller block with Aroma de Sal, Dolcetta and Pizzeria Vesuvi, a third block, a tower with Tapes i Més, and the old concrete factory ("Antiga Fàbrica", future comics museum) beside Hotel Marinada. Three beach bars stand on the sand (Xiringuito Candela, Sol and La Ona). All business names are made up. The masts moved to the promenade's seaward edge and the pedestrian path to the boardwalk along this stretch.
+
 Real cross-section, from the tracks seaward: the railway, Carrer d'Eduard Maristany, a 40-70 m strip of buildings, the Passeig Marítim, then the beach. Today the game has no street and no building strip there.
 
 Placements, from OSM and converted with the scale rule:

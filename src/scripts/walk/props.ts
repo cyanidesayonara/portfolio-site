@@ -648,3 +648,38 @@ export function makePottedPalm(seed: number) {
   shadowed(g);
   return g;
 }
+
+/** A small timber beach bar on the sand: a hut with a sloped roof, a counter, stools and its sign. */
+export function makeBeachBar(title: string, accent: number) {
+  const g = new THREE.Group();
+  const wood = M(0xb08a5e, 0.9), dark = M(0x6e5136, 0.9), roofM = M(0xd9c7a0, 0.95);
+  const hut = box(3.4, 2.3, 2.2, wood);
+  hut.position.set(0, 1.15, 0.3);
+  g.add(hut);
+  const roof = box(4.4, 0.16, 3.4, roofM);
+  roof.position.set(0, 2.55, 0.0);
+  roof.rotation.x = 0.12;
+  g.add(roof);
+  for (const [x, z] of [[-2, -1.4], [2, -1.4]]) g.add(rod(V(x, 0, z), V(x, 2.45, z), 0.06, dark, 6));
+  const counter = box(3.6, 1.05, 0.45, dark);
+  counter.position.set(0, 0.52, -0.95);
+  g.add(counter);
+  const top = box(3.8, 0.06, 0.6, M(accent, 0.6));
+  top.position.set(0, 1.08, -0.95);
+  g.add(top);
+  for (let i = 0; i < 3; i++) {
+    const sx = -1.2 + i * 1.2;
+    const seat = cyl(0.16, 0.16, 0.05, M(accent, 0.6), 10);
+    seat.position.set(sx, 0.72, -1.55);
+    g.add(seat);
+    g.add(rod(V(sx, 0, -1.55), V(sx, 0.7, -1.55), 0.025, dark, 5));
+  }
+  const sign = new THREE.Mesh(
+    new THREE.BoxGeometry(3.2, 0.55, 0.06),
+    new THREE.MeshStandardMaterial({ map: signTexture(title, 'Platja', '#' + accent.toString(16).padStart(6, '0'), { aspect: 3.2 / 0.55 }), roughness: 0.6 }),
+  );
+  sign.position.set(0, 2.15, -0.84);
+  g.add(sign);
+  shadowed(g);
+  return g;
+}

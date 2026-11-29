@@ -91,7 +91,18 @@
         { "id": "boardwalk", "name": "Boardwalk", "width": 10, "surface": "deck", "points": [[-92, -15], [258, -15]] },
         { "id": "pier", "name": "Old pier", "width": 4, "surface": "deck", "points": [[176, -20], [176, -118.5]] }
       ],
-      "blocks": [],
+      "blocks": [
+        {"x0": 100, "x1": 107, "z0": -6, "z1": 3.6, "floors": 0, "color": "#f2f0ea", "roofColor": "#2a5aa8", "shutterColor": "#2a5aa8", "facadeStyle": "catalan", "faces": ["-z", "-x", "+x"], "groundFloor": true, "groundFloorSkip": [[100, 107]]},
+        {"x0": 108.5, "x1": 113.5, "z0": -6, "z1": 3.6, "floors": 0, "color": "#f7f7f2", "roofColor": "#3d73c7", "shutterColor": "#3d73c7", "facadeStyle": "catalan", "faces": ["-z", "-x", "+x"], "groundFloor": true, "groundFloorSkip": [[108.5, 113.5]]},
+        {"x0": 115, "x1": 119, "z0": -6, "z1": 3.6, "floors": 0, "color": "#efe2c4", "roofColor": "#b2563a", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-z", "-x"], "groundFloor": true, "groundFloorSkip": [[115, 119]]},
+        {"x0": 119, "x1": 123, "z0": -6, "z1": 3.6, "floors": 0, "color": "#e9d3b0", "roofColor": "#9a8a78", "shutterColor": "#4f6f7a", "facadeStyle": "catalan", "faces": ["-z"], "groundFloor": true, "groundFloorSkip": [[119, 123]]},
+        {"x0": 123, "x1": 127, "z0": -6, "z1": 3.6, "floors": 0, "color": "#f1ebe0", "roofColor": "#b2563a", "shutterColor": "#8a2f2c", "facadeStyle": "catalan", "faces": ["-z", "+x"], "groundFloor": true, "groundFloorSkip": [[123, 127]]},
+        {"x0": 174, "x1": 190, "z0": -6, "z1": 3.6, "floors": 4, "color": "#e9dcc2", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "-x", "+x"], "groundFloor": true, "groundFloorSkip": [[176, 180]]},
+        {"x0": 193, "x1": 211, "z0": -6, "z1": 3.6, "floors": 5, "color": "#efe6d6", "roofColor": "#b88566", "shutterColor": "#4f6f7a", "facadeStyle": "rambla", "faces": ["-z", "-x", "+x"], "groundFloor": true, "groundFloorSkip": [[195, 199], [201, 204], [206, 210]]},
+        {"x0": 214, "x1": 228, "z0": -6, "z1": 3.6, "floors": 4, "color": "#e3c79a", "roofColor": "#a87561", "shutterColor": "#6b5a48", "facadeStyle": "catalan", "faces": ["-z", "-x", "+x"], "groundFloor": true},
+        {"x0": 230, "x1": 236, "z0": -6, "z1": 3.6, "floors": 5, "color": "#f0eee8", "roofColor": "#8a8f99", "shutterColor": "#3d73c7", "facadeStyle": "rambla", "faces": ["-z", "-x", "+x"], "groundFloor": true, "groundFloorSkip": [[231, 235]]},
+        {"x0": 237.5, "x1": 248, "z0": -6, "z1": 3.6, "floors": 2, "color": "#d9d2c3", "roofColor": "#8e877b", "shutterColor": "#5a5f66", "facadeStyle": "industrial", "faces": ["-z", "-x", "+x"], "groundFloor": true, "groundFloorSkip": [[239, 246]]}
+      ],
       "pavilions": [
         { "id": "dopepod", "title": "dopepod", "sub": "Podcasts · X", "href": "/projects/dopepod", "color": "#d94ca6", "x": -72, "w": 10, "z0": -19.4, "z1": -12.4, "dark": true },
         { "id": "eat-prey-nap", "title": "Eat Prey Nap", "sub": "Cat game · X", "href": "/projects/eat-prey-nap", "color": "#f0c44d", "x": -57, "w": 10, "z0": -19.4, "z1": -12.4 },
