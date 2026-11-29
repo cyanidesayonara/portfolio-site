@@ -1923,6 +1923,14 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       return;
     }
     if (p.z > 34 && p.z < PLAZA.z0) { p.x = Math.max(-33.6, Math.min(33.6, p.x)); return; }
+    // Plaça de Pompeu Fabra, the metro square off Carrer Major's north side (it runs back past
+    // the hill's edge, so this comes before both the plaza's and the hill's clamps).
+    const MSQ = PLAZA.metroSquare;
+    if (p.x > MSQ.x0 - 1 && p.x < MSQ.x1 + 1 && p.z > PLAZA.street.z1 - 0.4 && p.z < MSQ.z1 + 0.4) {
+      p.x = Math.max(MSQ.x0 + 0.4, Math.min(MSQ.x1 - 0.4, p.x));
+      p.z = Math.min(p.z, MSQ.z1 - 0.4);
+      return;
+    }
     if (p.z >= PLAZA.z0 && p.z < HILL.z0) {
       p.x = Math.max(PLAZA.street.x0 + 0.4, Math.min(PLAZA.street.x1 - 0.4, p.x));
       // North of the street: only the way up to the hill and the metro square are open.

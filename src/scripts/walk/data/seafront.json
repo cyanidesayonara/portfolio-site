@@ -24,7 +24,7 @@
     { "id": "townStreet", "x0": -34, "x1": 34, "z0": 34, "z1": 103, "mapColor": "#bdb19e" },
     { "id": "pipica", "x0": 60, "x1": 80, "z0": -34, "z1": -22.5, "mapColor": "#9bc46a" },
     { "id": "underpass", "x0": -3, "x1": 3, "z0": -4, "z1": 22, "mapColor": "#9a9384" },
-    { "id": "metroSquare", "x0": 30, "x1": 44, "z0": 161, "z1": 173, "mapColor": "#bdb19e" },
+    { "id": "metroSquare", "x0": 14, "x1": 48, "z0": 161, "z1": 200, "mapColor": "#bdb19e" },
     { "id": "metroPlaza", "x0": 35, "x1": 40.6, "z0": 166.8, "z1": 169.2, "mapColor": "#4a4458" },
     { "id": "pier", "x0": 174.2, "x1": 177.8, "z0": -118.5, "z1": -20, "mapColor": "#8d7356" },
     { "id": "pierRing", "x0": 169.7, "x1": 182.3, "z0": -131, "z1": -118, "mapColor": "#8d7356", "shape": "ring", "rIn": 2.4 },
@@ -203,8 +203,9 @@
         { "x0": 41, "x1": 62, "z0": 139, "z1": 155, "floors": 3, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["+z"], "groundFloor": true },
         { "x0": -62, "x1": -51, "z0": 161, "z1": 173, "floors": 4, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "+x"], "groundFloor": true },
         { "x0": -45, "x1": -12, "z0": 161, "z1": 173, "floors": 5, "color": "#efe4cc", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "-x"], "groundFloor": true },
-        { "x0": -12, "x1": 30, "z0": 161, "z1": 173, "floors": 4, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "+x"], "groundFloor": true },
-        { "x0": 44, "x1": 62, "z0": 161, "z1": 173, "floors": 4, "color": "#eadcc0", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "-x"], "groundFloor": true },
+        { "x0": -12, "x1": 14, "z0": 161, "z1": 173, "floors": 4, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "+x"], "groundFloor": true },
+        { "x0": 48, "x1": 62, "z0": 161, "z1": 173, "floors": 4, "color": "#eadcc0", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "-x"], "groundFloor": true },
+        { "x0": 48, "x1": 62, "z0": 173, "z1": 200, "floors": 5, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f6b4f", "facadeStyle": "rambla", "faces": ["-x"], "groundFloor": true },
         { "x0": -70, "x1": -62, "z0": 139, "z1": 173, "floors": 4, "color": "#efe4cc", "roofColor": "#b88566", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x"], "groundFloor": true },
         { "x0": 62, "x1": 70, "z0": 139, "z1": 173, "floors": 4, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x"], "groundFloor": true }
       ],
@@ -217,6 +218,7 @@
         { "id": "carrer-major", "kind": "street", "label": "Carrer Major", "x": -36, "z": 158, "color": "#f4f1ea" },
         { "id": "market", "kind": "landmark", "label": "Mercat", "x": 0, "z": 145, "color": "#e5487a" },
         { "id": "metro", "kind": "metro", "label": "Metro", "x": 37.8, "z": 168, "color": "#9b2d8f" },
+        { "id": "pompeu-fabra", "kind": "place", "label": "Pl. de Pompeu Fabra", "x": 26, "z": 171, "color": "#f4f1ea" },
         { "id": "pipica2", "kind": "pipica", "label": "Pipicà", "x": 13, "z": 132, "color": "#8bcb3c" }
       ]
     },
@@ -241,10 +243,9 @@
         { "x0": -24, "x1": -12, "z0": 218, "z1": 236, "floors": 3, "baseY": 10.38, "color": "#d2a66a", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x", "-z"], "groundFloor": true },
         { "x0": -84, "x1": -58.5, "z0": 236, "z1": 248, "floors": 3, "baseY": 10.38, "color": "#eadcc0", "roofColor": "#b88566", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "+x"], "groundFloor": false },
         { "x0": -37.5, "x1": -12, "z0": 236, "z1": 248, "floors": 3, "baseY": 10.38, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-z", "-x"], "groundFloor": false },
-        { "x0": 2, "x1": 24, "z0": 173, "z1": 200, "floors": 5, "baseY": 0, "color": "#efe4cc", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "-x"], "groundFloor": false },
-        { "x0": 24, "x1": 48, "z0": 184, "z1": 200, "floors": 5, "baseY": 0, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z"], "groundFloor": false },
-        { "x0": 2, "x1": 24, "z0": 200, "z1": 228, "floors": 6, "baseY": 0, "color": "#eadcc0", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-x"], "groundFloor": false },
-        { "x0": 24, "x1": 48, "z0": 200, "z1": 228, "floors": 6, "baseY": 0, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": [], "groundFloor": false },
+        { "x0": 2, "x1": 14, "z0": 173, "z1": 200, "floors": 5, "baseY": 0, "color": "#efe4cc", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-x", "+x"], "groundFloor": true },
+        { "x0": 2, "x1": 24, "z0": 200, "z1": 228, "floors": 6, "baseY": 0, "color": "#eadcc0", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-x", "-z"], "groundFloor": true },
+        { "x0": 24, "x1": 48, "z0": 200, "z1": 228, "floors": 6, "baseY": 0, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z"], "groundFloor": true },
         { "x0": 2, "x1": 24, "z0": 228, "z1": 254, "floors": 7, "baseY": 0, "color": "#efe4cc", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-x"], "groundFloor": false },
         { "x0": 24, "x1": 48, "z0": 228, "z1": 254, "floors": 6, "baseY": 0, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": [], "groundFloor": false }
       ],
