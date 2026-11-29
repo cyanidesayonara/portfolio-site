@@ -147,6 +147,12 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   // ---- Approach paving (south of trench) & park paving/grass pads ----
   root.add(env.ground(-220, -104, 108, T.z0, Y + 0.002, mats.panot, mats.panotTile));
   root.add(env.ground(-220, -104, T.z1, 196, Y + 0.002, mats.panot, mats.panotTile));
+  // The strip east of the trench's end cap (T.x1..-104), which the trench cut-out above skips.
+  root.add(env.ground(T.x1, -104, T.z0, T.z1, Y + 0.002, mats.panot, mats.panotTile));
+  // Backdrop paving seen over the fences: east of the district (world x 368..380) and north of it
+  // under the shopping center (world x 176..380, z 196..240).
+  root.add(env.ground(-104, -92, 108, 196, Y + 0.002, mats.panot, mats.panotTile));
+  root.add(env.ground(-296, -92, 196, 240, Y + 0.002, mats.panot, mats.panotTile));
   // Green park lawn north of the trench (visual mesh; friction stays paving).
   {
     const grassMat = M(0x6a8f52, 0.95);
@@ -324,11 +330,14 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   ]), -165, Y, 112.5);
   addCircle(-165, 112.5, 0.14, Y + 3.4, 'pole', true, true);
 
-  // Outer borders: west, north, east (leave south open toward Gorg).
+  // Outer borders: west, north, east (leave south open toward Gorg). The short panels at z 109 close
+  // the gap down to Gorg's edge fences, which end at z 108.
+  place(makeHeras(2.0), -220, Y, 109, Math.PI / 2);
   for (let z = 112; z <= 192; z += 4) place(makeHeras(4.0), -220, Y, z, Math.PI / 2);
   addBox({ x0: -220.2, x1: -219.8, z0: 108, z1: 196, top: 9, kind: 'fence' });
   for (let x = -218; x <= -106; x += 4) place(makeHeras(4.0), x, Y, 194.5, 0);
   addBox({ x0: -220, x1: -104, z0: 194.3, z1: 194.7, top: 9, kind: 'fence' });
+  place(makeHeras(2.0), -104, Y, 109, Math.PI / 2);
   for (let z = 112; z <= 192; z += 4) place(makeHeras(4.0), -104, Y, z, Math.PI / 2);
   addBox({ x0: -104.2, x1: -103.8, z0: 108, z1: 196, top: 9, kind: 'fence' });
 

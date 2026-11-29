@@ -190,6 +190,31 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     assert.equal(b('progres').x1, b('gorg').x0);
   });
 
+  it('paves Gorg right up to Ronda, with no strip of bare ground between them', () => {
+    assert.equal(zone('gorgGround').z1, b('gorg').z1);
+    assert.equal(zone('gorgGround').z1, zone('rondaGround').z0);
+  });
+
+  it('paves every gap between the full-width blocks of Carrer del Progrés', () => {
+    const pr = byId.get('progres')! as unknown as District & { blocks: Rect[]; streets: { width: number; points: [number, number][] }[] };
+    const rows = pr.blocks.filter((k) => k.x0 === pr.bounds.x0 && k.x1 === pr.bounds.x1).sort((p, q) => p.z0 - q.z0);
+    const streets = pr.streets.filter((s) => s.points[0][1] === s.points[1][1]).map((s) => ({
+      x0: Math.min(s.points[0][0], s.points[1][0]), x1: Math.max(s.points[0][0], s.points[1][0]),
+      z0: s.points[0][1] - s.width / 2, z1: s.points[0][1] + s.width / 2,
+    }));
+    let gaps = 0;
+    for (let i = 1; i < rows.length; i++) {
+      const z0 = rows[i - 1].z1, z1 = rows[i].z0;
+      if (z1 <= z0) continue;
+      gaps++;
+      assert.ok(
+        streets.some((s) => s.x0 <= pr.bounds.x0 && s.x1 >= pr.bounds.x1 && s.z0 <= z0 && s.z1 >= z1),
+        `no paving between the blocks at z ${z0}..${z1}`,
+      );
+    }
+    assert.ok(gaps >= 2, 'the alleys between the inland blocks are covered');
+  });
+
   it('puts a metro entrance where each real L2 stop is, inside its district', () => {
     const metros = (layout as unknown as { metros: (Rect & { id: string })[] }).metros;
     assert.deepEqual(metros.map((m) => m.id), ['plaza', 'progres', 'gorg']);

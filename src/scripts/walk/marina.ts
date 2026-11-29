@@ -180,6 +180,8 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   const canalWater = env.ground(CANAL.x0, CANAL.x1, -18, 4, MARINA_WATER_Y, mats.water, 12);
   canalWater.userData.dynamic = true;
   root.add(canalWater);
+  // A dark canal bed, so the sky does not tint through the water.
+  root.add(env.ground(CANAL.x0, CANAL.x1, -18, 4, botY, M(0x2a3a3a, 1), 8));
   root.add(env.ground(CANAL.x0 - 0.1, CANAL.x1 + 0.1, CANAL.bridgeZ0, CANAL.bridgeZ1, Y + 0.015, mats.deck, 3));
 
   // Underwater quay masonry walls down to basin bottom.
