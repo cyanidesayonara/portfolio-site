@@ -70,7 +70,8 @@ export const GORG_LOCAL = {
   ] as [number, number][],
   pedPaths: [
     [[-108, 24], [-142, 24], [-176, 24], [-194, 24], [-176, 24], [-108, 24]],
-    [[-148, 32], [-148, 44], [-160, 66], [-183, 66], [-183, 46], [-148, 44]],
+    // Crosses the tram track just east of the tram parked at Parada Canal (-156.9..-139.1).
+    [[-138, 32], [-138, 44], [-160, 66], [-183, 66], [-183, 46], [-148, 44]],
     [[-156, 48], [-135, 50], [-122, 58], [-122, 74], [-156, 74]],
   ] as [number, number][][],
 };
@@ -208,18 +209,29 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   yield;
 
   // ---- Grass-verge Tramway corridor & Parada Canal stop ----
-  builder.addBox(-220, Y - 0.02, 35.4, -104, Y + 0.01, 38.6, 0x5c8549, { skipBottom: true });
-  for (const cx of [-148, -182]) {
-    builder.addBox(cx - 2.6, Y, 35.3, cx + 2.6, Y + 0.02, 38.7, 0xd8d0c0, { skipBottom: true });
-  }
+  // Parada Canal is the western terminus: the line ends at a buffer stop just east of the canal
+  // promenade and never crosses the canal. The east end runs on under the fence.
+  builder.addBox(GORG_TRAM.trackX0, Y - 0.02, 35.4, GORG_TRAM.trackX1, Y + 0.01, 38.6, 0x5c8549, { skipBottom: true });
+  builder.addBox(GORG_TRAM.stopX - 2.6, Y, 35.3, GORG_TRAM.stopX + 2.6, Y + 0.02, 38.7, 0xd8d0c0, { skipBottom: true });
   const railMetal = 0x8f96a0;
+  const railX0 = GORG_TRAM.bufferX - 0.2;
   for (const rz of [36.3, 37.7]) {
-    builder.addBox(-218, Y + 0.01, rz - 0.05, -106, Y + 0.05, rz + 0.05, railMetal);
+    builder.addBox(railX0, Y + 0.01, rz - 0.05, -106, Y + 0.05, rz + 0.05, railMetal);
   }
   const sleeperGeo = new THREE.BoxGeometry(0.22, 0.04, 2.2);
   const sleeperMat = M(0x6e675d, 0.9);
-  for (let x = -218; x <= -106; x += 0.9) {
+  for (let x = GORG_TRAM.bufferX; x <= -106; x += 0.9) {
     inst.add('gsleep', sleeperGeo, sleeperMat, mtx(x, Y + 0.012, GORG_TRAM.z), false);
+  }
+  // End-of-line buffer stop: red block with a white stripe between two dark posts.
+  {
+    const bx = GORG_TRAM.bufferX;
+    builder.addBox(bx - 0.3, Y, 35.7, bx + 0.3, Y + 0.95, 38.3, 0x8a2f2a);
+    builder.addBox(bx - 0.35, Y + 0.6, 35.9, bx + 0.35, Y + 0.82, 38.1, 0xf4f1ea);
+    for (const pz of [36.0, 38.0]) {
+      builder.addBox(bx - 0.08, Y, pz - 0.08, bx + 0.08, Y + 1.1, pz + 0.08, railDark);
+    }
+    addBox({ x0: bx - 0.4, x1: bx + 0.4, z0: 35.6, z1: 38.4, top: Y + 1.1, kind: 'wall' });
   }
 
   // Modern Parada Canal shelter facing +Z toward the tram tracks.
@@ -369,7 +381,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   ]), -156, Y, 30.8);
   addCircle(-156, 30.8, 0.14, Y + 3.4, 'pole', true, true);
 
-  // Outer borders: the west edge opens onto the Rambla (z 14..38.8, with the tram), the north fence
+  // Outer borders: the west edge opens onto the Rambla (z 14..38.8), the north fence
   // (100.5) has a gap toward Ronda, and the far east edge is closed for now.
   for (let z = 42; z <= 98; z += 4) place(makeHeras(4.0), -220, Y, z, Math.PI / 2);
   addBox({ x0: -220.2, x1: -219.8, z0: 38.8, z1: 100.5, top: 9, kind: 'fence' });

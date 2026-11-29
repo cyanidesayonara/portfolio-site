@@ -12,7 +12,7 @@ export interface TramStepEvents {
   brakedForDog: boolean;
 }
 
-/** Articulated Mediterranean tram gliding along the grass-verge avenue (z = 37). */
+/** Articulated Mediterranean tram on the grass-verge avenue (z = 37), shuttling between Parada Canal (the terminus) and the east edge. */
 export class TramState {
   x: number = GORG_TRAM.stopX;
   z: number = GORG_TRAM.z;
@@ -64,6 +64,8 @@ export class TramState {
           this.speed = 0;
           this.dwell = 4.0;
           this.stoppedAtStop = true;
+          // Parada Canal is the terminus: turn around during the dwell instead of creeping into the x0 clamp.
+          if (GORG_TRAM.stopX <= GORG_TRAM.x0 + 0.01) this.dir = 1;
           ev.arrived = true;
           return ev;
         }
@@ -86,7 +88,8 @@ export class TramState {
       this.dir = 1;
       this.speed = 0;
       this.dwell = 1.4;
-      this.stoppedAtStop = false;
+      // Safety net for large dt: reaching the terminus clamp still counts as having served the stop.
+      this.stoppedAtStop = Math.abs(this.x - GORG_TRAM.stopX) < 0.5;
     }
 
     return ev;

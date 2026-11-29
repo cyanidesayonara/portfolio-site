@@ -36,12 +36,23 @@ export const GORG_COURT = {
   hoopZ: 64.0,
 } as const;
 
+/**
+ * The tramway along z = 37 on the canal's east bank. Parada Canal is the western terminus: the
+ * line ends at a buffer stop just east of the canal promenade and never crosses the water. The
+ * east end runs on under the district fence toward the Barcelona side.
+ * `x0..x1` is the range of the tram's center, `halfLen` its half-length (nose to center), and
+ * `trackX0..trackX1` the drawn grass corridor.
+ */
 export const GORG_TRAM = {
   z: 37.0,
-  x0: -216,
-  x1: -110,
+  x0: -148,
+  x1: -114,
   stopX: -148,
   stopZ: 34.0,
+  halfLen: 8.9,
+  bufferX: -157.4,
+  trackX0: -158,
+  trackX1: -104,
 } as const;
 
 export const GORG_GALLERY = {
