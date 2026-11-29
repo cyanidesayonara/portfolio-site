@@ -5,6 +5,7 @@ import { boneSpots, mapPlaceMarks, poiPos } from '../src/scripts/walk/placements
 import { GOAL_DEFS } from '../src/scripts/walk/goalDefs.ts';
 import { AREAS, loadProgress } from '../src/scripts/walk/progress.ts';
 import { PV_SQUARE, PV_STREET, clampPepVentura, inPepVentura } from '../src/scripts/walk/pepVenturaGeom.ts';
+import { GN_LINK, GN_SQUARE, GN_STREET, clampGorgNord, inGorgNord } from '../src/scripts/walk/gorgNordGeom.ts';
 import { HILL_DX, shiftX } from '../src/scripts/walk/hillOffset.ts';
 import { MARINA_DX } from '../src/scripts/walk/marinaOffset.ts';
 import { BREAKWATER, CANAL } from '../src/scripts/walk/marinaGeom.ts';
@@ -185,7 +186,8 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     assert.equal(zone('gorgCanal').x0, zone('marinaCanal').x0);
     assert.equal(zone('gorgCanal').x1, zone('marinaCanal').x1);
     assert.equal(b('gorg').x0, b('marina').x0 - 6);
-    assert.equal(b('ronda').z0, b('gorg').z1, 'Ronda sits north of Gorg');
+    assert.equal(b('gorgnord').z0, b('gorg').z1, 'Rambla del Gorg sits north of Gorg');
+    assert.equal(b('ronda').z0, b('gorgnord').z1, 'and Ronda north of it');
   });
 
   it('closes the gap between La Fàbrica and Gorg with Carrer del Progrés', () => {
@@ -193,9 +195,18 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     assert.equal(b('progres').x1, b('gorg').x0);
   });
 
-  it('paves Gorg right up to Ronda, with no strip of bare ground between them', () => {
+  it('paves Gorg right up to Rambla del Gorg, and the rambla right up to Ronda', () => {
     assert.equal(zone('gorgGround').z1, b('gorg').z1);
-    assert.equal(zone('gorgGround').z1, zone('rondaGround').z0);
+    assert.equal(zone('gorgGround').z1, b('gorgnord').z0);
+    assert.equal(zone('gorgLink').z1, zone('rondaGround').z0);
+    assert.deepEqual({ ...GN_STREET }, (({ x0, x1, z0, z1 }) => ({ x0, x1, z0, z1 }))(zone('gorgRambla')));
+    assert.deepEqual({ ...GN_SQUARE }, (({ x0, x1, z0, z1 }) => ({ x0, x1, z0, z1 }))(zone('gorgSquare')));
+    assert.deepEqual({ ...GN_LINK }, (({ x0, x1, z0, z1 }) => ({ x0, x1, z0, z1 }))(zone('gorgLink')));
+    // Up the rambla into the square, and on to Ronda through the link.
+    assert.ok(inGorgNord(308, 120) && inGorgNord(290, 170) && inGorgNord(308, 194) && !inGorgNord(270, 120));
+    assert.deepEqual(clampGorgNord(290, 191.5), { x: GN_LINK.x0 + 0.4, z: 191.5 });
+    assert.deepEqual(clampGorgNord(286, 189.9), { x: 286, z: GN_SQUARE.z1 - 0.4 });
+    assert.deepEqual(clampGorgNord(290, 151.6), { x: 290, z: GN_SQUARE.z0 }, 'held at the square edge, not snapped into the rambla');
   });
 
   it('paves every gap between the rows of blocks in Pep Ventura', () => {
@@ -241,6 +252,9 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     const metros = (layout as unknown as { metros: (Rect & { id: string })[] }).metros;
     const plaza = metros.find((m) => m.id === 'plaza')!, pv = metros.find((m) => m.id === 'progres')!;
     assert.ok(Math.abs(pv.z0 - plaza.z0) < 5, 'Pep Ventura is in line with Pompeu Fabra');
+    const gorg = metros.find((m) => m.id === 'gorg')!;
+    assert.ok(Math.abs(gorg.z0 - plaza.z0) < 5, 'Gorg is in line with Pompeu Fabra');
+    assert.ok(gorg.x0 > GN_SQUARE.x0 && gorg.x1 < GN_SQUARE.x1 && gorg.z0 > GN_SQUARE.z0 && gorg.z1 < GN_SQUARE.z1, 'Gorg inside its square');
     assert.ok(pv.x0 > PV_SQUARE.x0 && pv.x1 < PV_SQUARE.x1 && pv.z0 > PV_SQUARE.z0 && pv.z1 < PV_SQUARE.z1, 'inside its square');
   });
 
@@ -248,7 +262,8 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     const metros = (layout as unknown as { metros: (Rect & { id: string })[] }).metros;
     assert.deepEqual(metros.map((m) => m.id), ['plaza', 'progres', 'gorg']);
     for (const m of metros) {
-      const d = byId.get(m.id)!;
+      // Gorg's entrance is in its own square on Rambla del Gorg, north of Canal i Galeria.
+      const d = byId.get(m.id === 'gorg' ? 'gorgnord' : m.id)!;
       assert.ok(inside(d.bounds, m.x0, m.z0) && inside(d.bounds, m.x1, m.z1), `metro ${m.id} outside its district`);
     }
     // Southwest (+x) in the real order: town hall terminus, then the middle stop, then Gorg.

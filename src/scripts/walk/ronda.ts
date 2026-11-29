@@ -22,18 +22,18 @@ import {
   RONDA_BRIDGE, RONDA_PIPICA, RONDA_SKATE, RONDA_TRENCH, RONDA_TRENCH_Y,
   inRondaPipica as inRondaPipicaLocal, onRondaBridge as onRondaBridgeLocal, rondaFloor as rondaFloorLocal, rondaSurface as rondaSurfaceLocal,
 } from './rondaGeom';
-import { RONDA_DX, shiftX } from './marinaOffset';
+import { RONDA_DX, RONDA_DZ, shiftXZ } from './marinaOffset';
 
 export { RONDA_BRIDGE, RONDA_PIPICA, RONDA_SKATE, RONDA_TRENCH };
 
 /** Ronda i Parc's predicates in world coordinates (rondaGeom.ts works in the local frame). */
-export const rondaFloor = (x: number, z: number) => rondaFloorLocal(x - RONDA_DX, z);
-export const rondaSurface = (x: number, z: number) => rondaSurfaceLocal(x - RONDA_DX, z);
-export const inRondaPipica = (x: number, z: number) => inRondaPipicaLocal(x - RONDA_DX, z);
-export const onRondaBridge = (x: number, z: number) => onRondaBridgeLocal(x - RONDA_DX, z);
+export const rondaFloor = (x: number, z: number) => rondaFloorLocal(x - RONDA_DX, z - RONDA_DZ);
+export const rondaSurface = (x: number, z: number) => rondaSurfaceLocal(x - RONDA_DX, z - RONDA_DZ);
+export const inRondaPipica = (x: number, z: number) => inRondaPipicaLocal(x - RONDA_DX, z - RONDA_DZ);
+export const onRondaBridge = (x: number, z: number) => onRondaBridgeLocal(x - RONDA_DX, z - RONDA_DZ);
 
 /** This district's pipicà in its local frame (the layout data holds world positions). */
-const PIP = SEAFRONT_LAYOUT.pipica6 ? shiftX(SEAFRONT_LAYOUT.pipica6, -RONDA_DX) : RONDA_PIPICA;
+const PIP = SEAFRONT_LAYOUT.pipica6 ? shiftXZ(SEAFRONT_LAYOUT.pipica6, -RONDA_DX, -RONDA_DZ) : RONDA_PIPICA;
 
 /** Anchors shared between Ronda geometry (ronda.ts) and runtime events (rondaLife.ts). */
 /** Shared anchors in the district's local frame (it shares the port's frame; marinaOffset.ts). */
@@ -70,8 +70,8 @@ export const RONDA_LOCAL = {
   ] as [number, number][][],
 };
 
-/** The same anchors in world coordinates (the district is built locally and shifted by RONDA_DX). */
-export const RONDA = shiftX(RONDA_LOCAL, RONDA_DX);
+/** The same anchors in world coordinates (the district is built locally and shifted by RONDA_DX, RONDA_DZ). */
+export const RONDA = shiftXZ(RONDA_LOCAL, RONDA_DX, RONDA_DZ);
 
 export interface RondaEnv {
   groundY: number;
@@ -125,6 +125,7 @@ export function makeRondaDistrict(env: RondaEnv): District {
   d.root.name = RONDA_LOCAL.id;
   // Everything below is built in the local frame; the root carries it into place.
   d.root.position.x = RONDA_DX;
+  d.root.position.z = RONDA_DZ;
   return d;
 }
 
@@ -137,11 +138,11 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
     root.add(o);
     return o;
   };
-  const addBox = (b: Omit<BoxCollider, 'district'>) => grid.addBox({ ...b, x0: b.x0 + RONDA_DX, x1: b.x1 + RONDA_DX, district: RONDA_LOCAL.id });
+  const addBox = (b: Omit<BoxCollider, 'district'>) => grid.addBox({ ...b, x0: b.x0 + RONDA_DX, x1: b.x1 + RONDA_DX, z0: b.z0 + RONDA_DZ, z1: b.z1 + RONDA_DZ, district: RONDA_LOCAL.id });
   const addCircle = (x: number, z: number, rr: number, top: number, kind: string, canPee: boolean, canWhirl: boolean) => {
-    const c: CircleCollider = { x: x + RONDA_DX, z, r: rr, top, kind, canPee, canWhirl, marked: false, district: RONDA_LOCAL.id };
-    if (canWhirl || kind === 'tree' || kind === 'palm') c.obstacle = { x: x + RONDA_DX, z, r: rr, kind: 'pole' };
-    else if (['bench', 'bin', 'fountain', 'table'].includes(kind)) c.obstacle = { x: x + RONDA_DX, z, r: rr, kind: 'furniture' };
+    const c: CircleCollider = { x: x + RONDA_DX, z: z + RONDA_DZ, r: rr, top, kind, canPee, canWhirl, marked: false, district: RONDA_LOCAL.id };
+    if (canWhirl || kind === 'tree' || kind === 'palm') c.obstacle = { x: x + RONDA_DX, z: z + RONDA_DZ, r: rr, kind: 'pole' };
+    else if (['bench', 'bin', 'fountain', 'table'].includes(kind)) c.obstacle = { x: x + RONDA_DX, z: z + RONDA_DZ, r: rr, kind: 'furniture' };
     grid.addCircle(c);
   };
 
@@ -158,9 +159,11 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   root.add(env.ground(-220, -104, T.z1, 196, Y + 0.002, mats.panot, mats.panotTile));
   // The strip east of the trench's end cap (T.x1..-104), which the trench cut-out above skips.
   root.add(env.ground(T.x1, -104, T.z0, T.z1, Y + 0.002, mats.panot, mats.panotTile));
-  // Backdrop paving seen over the fences: east of the district (world x 368..380) and north of it
-  // under the shopping center (world x 176..380, z 196..240).
+  // Backdrop paving seen over the fences (local frame; world z is RONDA_DZ further inland): east
+  // of the district (world x 368..380), west of it behind Pep Ventura (world x 176..252), and
+  // north of it under the shopping center (world x 176..380, z 284..328).
   root.add(env.ground(-104, -92, 108, 196, Y + 0.002, mats.panot, mats.panotTile));
+  root.add(env.ground(-296, -220, 108, 196, Y + 0.002, mats.panot, mats.panotTile));
   root.add(env.ground(-296, -92, 196, 240, Y + 0.002, mats.panot, mats.panotTile));
   // Green park lawn north of the trench (visual mesh; friction stays paving).
   // Its own material (not the cached M() one, which props share) so it can opt out of the
@@ -184,8 +187,11 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   // Retaining cheek walls (full height to ground) — solid colliders.
   builder.addBox(T.x0, trenchY, T.z0 - 0.45, T.x1, Y + 0.05, T.z0 + 0.15, wallCol, { skipBottom: true });
   builder.addBox(T.x0, trenchY, T.z1 - 0.15, T.x1, Y + 0.05, T.z1 + 0.45, wallCol, { skipBottom: true });
-  addBox({ x0: T.x0, x1: T.x1, z0: T.z0 - 0.5, z1: T.z0 + 0.2, top: Y + 1.2, kind: 'wall' });
-  addBox({ x0: T.x0, x1: T.x1, z0: T.z1 - 0.2, z1: T.z1 + 0.5, top: Y + 1.2, kind: 'wall' });
+  // The colliders stop at the overpass, which crosses the trench at ground level.
+  for (const [cx0, cx1] of [[T.x0, B.x0], [B.x1, T.x1]]) {
+    addBox({ x0: cx0, x1: cx1, z0: T.z0 - 0.5, z1: T.z0 + 0.2, top: Y + 1.2, kind: 'wall' });
+    addBox({ x0: cx0, x1: cx1, z0: T.z1 - 0.2, z1: T.z1 + 0.5, top: Y + 1.2, kind: 'wall' });
+  }
   // End caps of the trench.
   builder.addBox(T.x0 - 0.4, trenchY, T.z0, T.x0 + 0.2, Y + 0.05, T.z1, wallCol, { skipBottom: true });
   builder.addBox(T.x1 - 0.2, trenchY, T.z0, T.x1 + 0.4, Y + 0.05, T.z1, wallCol, { skipBottom: true });

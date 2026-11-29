@@ -1,7 +1,7 @@
 {
   "version": 1,
   "units": "meters",
-  "mapBounds": { "x0": -228, "x1": 380, "z0": -134, "z1": 256 },
+  "mapBounds": { "x0": -228, "x1": 380, "z0": -134, "z1": 316 },
   "swim": { "x0": -40, "x1": 44, "z": -90, "shoreZ": -60 },
   "pipica": { "x0": 60, "x1": 80, "z0": -34, "z1": -22.5, "gateZ0": -29.2, "gateZ1": -26.8 },
   "pier": { "x0": 174.2, "x1": 177.8, "apron": -20, "root": -27, "rise": -42, "end": -118.5, "high": 1.2, "ring": { "cz": -124.5, "rOut": 6.5, "rIn": 2.4 } },
@@ -10,7 +10,7 @@
   "metros": [
     { "id": "plaza", "label": "Pompeu Fabra", "x0": 35, "x1": 40.6, "z0": 166.8, "z1": 169.2, "depth": 3, "line": "L2", "lineColor": "#9b2d8f" },
     { "id": "progres", "label": "Pep Ventura", "x0": 211, "x1": 216.6, "z0": 166.8, "z1": 169.2, "depth": 3, "line": "L2", "lineColor": "#9b2d8f" },
-    { "id": "gorg", "label": "Gorg", "x0": 344, "x1": 349.6, "z0": 26, "z1": 28.4, "depth": 3, "line": "L2", "lineColor": "#9b2d8f" }
+    { "id": "gorg", "label": "Gorg", "x0": 305.2, "x1": 310.8, "z0": 166.8, "z1": 169.2, "depth": 3, "line": "L2", "lineColor": "#9b2d8f" }
   ],
   "zones": [
     { "id": "sea", "x0": -228, "x1": 380, "z0": -134, "z1": -58, "mapColor": "#2d6a92" },
@@ -61,11 +61,11 @@
     { "id": "gorgTram", "x0": 314, "x1": 368, "z0": 35.5, "z1": 38.5, "mapColor": "#638a55" },
     { "id": "gorgCourt", "x0": 326, "x1": 348, "z0": 54, "z1": 74, "mapColor": "#3a73a8" },
     { "id": "pipica5", "x0": 316, "x1": 330, "z0": 21, "z1": 31, "mapColor": "#9bc46a" },
-    { "id": "rondaGround", "x0": 246, "x1": 368, "z0": 108, "z1": 196, "mapColor": "#cfc9bb" },
-    { "id": "rondaTrench", "x0": 252, "x1": 362, "z0": 132, "z1": 148, "mapColor": "#5a564c" },
-    { "id": "rondaBridge", "x0": 294, "x1": 320, "z0": 132, "z1": 148, "mapColor": "#a5794e" },
-    { "id": "rondaPark", "x0": 252, "x1": 362, "z0": 148, "z1": 192, "mapColor": "#7a9a5e" },
-    { "id": "rondaSkate", "x0": 304, "x1": 324, "z0": 158, "z1": 174, "mapColor": "#8a8e96" },
+    { "id": "rondaGround", "x0": 246, "x1": 368, "z0": 196, "z1": 284, "mapColor": "#cfc9bb" },
+    { "id": "rondaTrench", "x0": 252, "x1": 362, "z0": 220, "z1": 236, "mapColor": "#5a564c" },
+    { "id": "rondaBridge", "x0": 294, "x1": 320, "z0": 220, "z1": 236, "mapColor": "#a5794e" },
+    { "id": "rondaPark", "x0": 252, "x1": 362, "z0": 236, "z1": 280, "mapColor": "#7a9a5e" },
+    { "id": "rondaSkate", "x0": 304, "x1": 324, "z0": 246, "z1": 262, "mapColor": "#8a8e96" },
     { "id": "pipica6", "x0": 272, "x1": 286, "z0": 168, "z1": 182, "mapColor": "#9bc46a" },
     { "id": "ramblaEast", "x0": 96, "x1": 252, "z0": 14, "z1": 34, "mapColor": "#e0d6c4" },
     { "id": "fabricaFill", "x0": 96, "x1": 176, "z0": 34, "z1": 104, "mapColor": "#62584c" },
@@ -79,7 +79,11 @@
     { "id": "pepVenturaStreet", "x0": 209, "x1": 217, "z0": 34, "z1": 156, "mapColor": "#bdb19e" },
     { "id": "pepVenturaSquare", "x0": 198, "x1": 228, "z0": 156, "z1": 186, "mapColor": "#bdb19e" },
     { "id": "metroProgres", "x0": 211, "x1": 216.6, "z0": 166.8, "z1": 169.2, "mapColor": "#9b2d8f" },
-    { "id": "metroGorg", "x0": 344, "x1": 349.6, "z0": 26, "z1": 28.4, "mapColor": "#9b2d8f" },
+    { "id": "gorgNordFill", "x0": 252, "x1": 368, "z0": 108, "z1": 196, "mapColor": "#62584c" },
+    { "id": "gorgRambla", "x0": 296, "x1": 320, "z0": 106, "z1": 152, "mapColor": "#bdb19e" },
+    { "id": "gorgSquare", "x0": 284, "x1": 332, "z0": 152, "z1": 190, "mapColor": "#bdb19e" },
+    { "id": "gorgLink", "x0": 296, "x1": 320, "z0": 190, "z1": 196, "mapColor": "#bdb19e" },
+    { "id": "metroGorg", "x0": 305.2, "x1": 310.8, "z0": 166.8, "z1": 169.2, "mapColor": "#9b2d8f" },
     { "id": "pipica7", "x0": 150, "x1": 164, "z0": 62, "z1": 74, "mapColor": "#9bc46a" }
   ],
   "districts": [
@@ -311,26 +315,50 @@
       ]
     },
     {
-      "id": "ronda",
-      "label": "Ronda i Parc",
+      "id": "gorgnord",
+      "label": "Rambla del Gorg",
       "bounds": { "x0": 252, "x1": 368, "z0": 108, "z1": 196 },
       "streets": [
-        { "id": "ronda-approach", "name": "Avinguda de la Ronda", "width": 10, "surface": "paving", "points": [[307, 108], [307, 132]] },
-        { "id": "ronda-bridge", "name": "Pont de vianants", "width": 12, "surface": "deck", "points": [[307, 132], [307, 148]] },
-        { "id": "ronda-park", "name": "Parc", "width": 14, "surface": "paving", "points": [[307, 148], [307, 188]] }
+        { "id": "rambla-gorg-a", "name": "Rambla del Gorg", "width": 24, "surface": "paving", "points": [[308, 108], [308, 152]] },
+        { "id": "gorg-square", "name": "Plaça del Metro", "width": 48, "surface": "paving", "points": [[308, 152], [308, 190]] },
+        { "id": "rambla-gorg-b", "name": "Rambla del Gorg", "width": 24, "surface": "paving", "points": [[308, 190], [308, 196]] }
+      ],
+      "blocks": [
+        { "x0": 252, "x1": 296, "z0": 108, "z1": 152, "floors": 6, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-z"], "groundFloor": true },
+        { "x0": 320, "x1": 368, "z0": 108, "z1": 152, "floors": 6, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#4f6f7a", "facadeStyle": "rambla", "faces": ["-x", "-z"], "groundFloor": true },
+        { "x0": 252, "x1": 284, "z0": 152, "z1": 196, "floors": 7, "color": "#dfe3e6", "roofColor": "#8a8f99", "shutterColor": "#3d73c7", "facadeStyle": "rambla", "faces": ["+x"], "groundFloor": true },
+        { "x0": 332, "x1": 368, "z0": 152, "z1": 196, "floors": 7, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-x"], "groundFloor": true },
+        { "x0": 284, "x1": 296, "z0": 190, "z1": 196, "floors": 6, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#4f6f7a", "facadeStyle": "rambla", "faces": ["-z", "+x"], "groundFloor": true },
+        { "x0": 320, "x1": 332, "z0": 190, "z1": 196, "floors": 6, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "-x"], "groundFloor": true }
+      ],
+      "pavilions": [],
+      "landmarks": [],
+      "pois": [
+        { "id": "rambla-gorg", "kind": "street", "label": "Rambla del Gorg", "x": 308, "z": 128, "color": "#f4f1ea" },
+        { "id": "metro", "kind": "metro", "label": "Metro", "x": 308, "z": 168, "color": "#9b2d8f" }
+      ]
+    },
+    {
+      "id": "ronda",
+      "label": "Ronda i Parc",
+      "bounds": { "x0": 252, "x1": 368, "z0": 196, "z1": 284 },
+      "streets": [
+        { "id": "ronda-approach", "name": "Avinguda de la Ronda", "width": 10, "surface": "paving", "points": [[307, 196], [307, 220]] },
+        { "id": "ronda-bridge", "name": "Pont de vianants", "width": 12, "surface": "deck", "points": [[307, 220], [307, 236]] },
+        { "id": "ronda-park", "name": "Parc", "width": 14, "surface": "paving", "points": [[307, 236], [307, 276]] }
       ],
       "blocks": [],
       "pavilions": [],
       "landmarks": [
-        { "id": "overpass", "label": "Pont de vianants", "x0": 294, "x1": 320, "z0": 132, "z1": 148, "height": 4.5, "color": "#cfc9bb", "roofColor": "#6d665a" },
-        { "id": "skate", "label": "Pista de patinatge", "x0": 304, "x1": 324, "z0": 158, "z1": 174, "height": 3.2, "color": "#8a8e96", "roofColor": "#5a564c" }
+        { "id": "overpass", "label": "Pont de vianants", "x0": 294, "x1": 320, "z0": 220, "z1": 236, "height": 4.5, "color": "#cfc9bb", "roofColor": "#6d665a" },
+        { "id": "skate", "label": "Pista de patinatge", "x0": 304, "x1": 324, "z0": 246, "z1": 262, "height": 3.2, "color": "#8a8e96", "roofColor": "#5a564c" }
       ],
       "pois": [
-        { "id": "ronda", "kind": "place", "label": "Ronda", "x": 307, "z": 140, "color": "#ffb020" },
-        { "id": "bridge", "kind": "place", "label": "Pont de vianants", "x": 307, "z": 140, "color": "#1fc9b7" },
-        { "id": "park", "kind": "place", "label": "Parc", "x": 307, "z": 170, "color": "#8bcb3c" },
-        { "id": "skate", "kind": "place", "label": "Pista", "x": 314, "z": 166, "color": "#3d73c7" },
-        { "id": "pipica6", "kind": "pipica", "label": "Pipicà", "x": 279, "z": 175, "color": "#8bcb3c" }
+        { "id": "ronda", "kind": "place", "label": "Ronda", "x": 307, "z": 228, "color": "#ffb020" },
+        { "id": "bridge", "kind": "place", "label": "Pont de vianants", "x": 307, "z": 228, "color": "#1fc9b7" },
+        { "id": "park", "kind": "place", "label": "Parc", "x": 307, "z": 258, "color": "#8bcb3c" },
+        { "id": "skate", "kind": "place", "label": "Pista", "x": 314, "z": 254, "color": "#3d73c7" },
+        { "id": "pipica6", "kind": "pipica", "label": "Pipicà", "x": 279, "z": 263, "color": "#8bcb3c" }
       ]
     },
     {
@@ -423,7 +451,7 @@
   "pipica3": { "x0": -73, "x1": -61, "z0": 197, "z1": 208, "gateZ0": 200.5, "gateZ1": 203.0 },
   "pipica4": { "x0": 314, "x1": 328, "z0": -14, "z1": -4, "gateZ0": -10.2, "gateZ1": -7.8 },
   "pipica5": { "x0": 316, "x1": 330, "z0": 21, "z1": 31, "gateZ0": 24.8, "gateZ1": 27.2 },
-  "pipica6": { "x0": 272, "x1": 286, "z0": 168, "z1": 182, "gateZ0": 172.5, "gateZ1": 175.5 },
+  "pipica6": { "x0": 272, "x1": 286, "z0": 256, "z1": 270, "gateZ0": 260.5, "gateZ1": 263.5 },
   "pipica7": { "x0": 150, "x1": 164, "z0": 62, "z1": 74, "gateZ0": 66.5, "gateZ1": 69.5 },
   "pipica8": { "x0": -160, "x1": -148, "z0": 62, "z1": 74, "gateZ0": 66.8, "gateZ1": 69.2 }
 }

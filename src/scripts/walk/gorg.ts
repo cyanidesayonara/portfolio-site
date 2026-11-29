@@ -24,10 +24,8 @@ import {
   GORG_PIPICA, GORG_TRAM, GORG_WATER_Y, gorgFloor as gorgFloorLocal, gorgSurface as gorgSurfaceLocal, inGorgPipica as inGorgPipicaLocal, onGorgBridge as onGorgBridgeLocal,
 } from './gorgGeom';
 import { GORG_DX, shiftX } from './marinaOffset';
-import { groundAroundMetro } from './metro';
 
 /** The metro entrance by the tram stop, in Gorg's local frame (layout data `metros`, id gorg). */
-const METRO_LOCAL = shiftX(SEAFRONT_LAYOUT.metros.find((m) => m.id === 'gorg')!, -GORG_DX);
 
 export { GORG_CANAL, GORG_COURT, GORG_PIPICA, GORG_TRAM };
 
@@ -156,7 +154,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   // ---- Paving, turquoise canal basin, masonry walls & twin timber bridges ----
   // East bank (-162..-104) & West bank (-220..-178), plus north canal cap (96..102) and the seam
   // strip (102..108) that runs the paving on to Ronda i Parc behind the Pavelló.
-  for (const [gx0, gx1, gz0, gz1] of groundAroundMetro(-162, -104, 14, 102, METRO_LOCAL)) {
+  for (const [gx0, gx1, gz0, gz1] of [[-162, -104, 14, 102]] as const) {
     root.add(env.ground(gx0, gx1, gz0, gz1, Y + 0.002, mats.panot, mats.panotTile));
   }
   root.add(env.ground(-220, -178, 14, 102, Y + 0.002, mats.panot, mats.panotTile));
