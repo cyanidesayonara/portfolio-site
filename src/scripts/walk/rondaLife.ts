@@ -300,10 +300,12 @@ export function createRondaLife(ctx: RondaCtx) {
       say('timid', 'El pont em fa por… Guau?', 2.2, 'paper', 10);
     }
     if (timidState.phase === 'crossing') {
-      timidState.progress += dt * 0.35;
-      timidState.z = RONDA.timid.z + timidState.progress * (RONDA_BRIDGE.z1 + 2 - RONDA.timid.z);
+      // Cross at the reported 1.4 m/s walking pace, facing the bridge (+z).
+      const crossLen = RONDA_BRIDGE.z1 + 2 - RONDA.timid.z;
+      timidState.progress += (dt * 1.4) / crossLen;
+      timidState.z = RONDA.timid.z + timidState.progress * crossLen;
       timid.group.position.set(RONDA.timid.x, Y, timidState.z);
-      timid.group.rotation.y = 0;
+      timid.group.rotation.y = -Math.PI / 2;
       if (timidState.progress >= 1) {
         timidState.phase = 'done';
         timidState.z = RONDA_BRIDGE.z1 + 2;

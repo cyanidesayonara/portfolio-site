@@ -2242,7 +2242,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const head = Math.atan2(dz, dx);
       w.m.group.position.set(w.x, level.floor(w.x, w.z, 0.5), w.z);
       w.m.group.rotation.y = angLerp(w.m.group.rotation.y, -head, Math.min(1, dt * 6));
-      if (wVis) w.m.animate(time + w.x, { speed: speed > 0 && d > 0.3 ? speed : 0, pose: 'walk' });
+      if (wVis) w.m.animate(time, { speed: speed > 0 && d > 0.3 ? speed : 0, pose: 'walk' });
     }
     for (const r of riders) {
       const blocked = [dog, human].some((p) => Math.abs(p.z - r.z) < 1.0 && (p.x - r.x) * r.dir > 0 && (p.x - r.x) * r.dir < 5);
@@ -2521,7 +2521,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       dv.x += (tx - dv.x) * Math.min(1, dt * 4);
       dv.z += (tz - dv.z) * Math.min(1, dt * 4) + (running ? Math.sin(time * 3 + dv.ox) * dt : 0);
       dv.person.group.position.set(dv.x, GROUND_Y, dv.z);
-      dv.person.group.rotation.y = running || cf.x < level.correfoc.x0 - 1 ? Math.PI : Math.sin(time + dv.ox) * 0.6 + Math.PI;
+      // Face the run (-x) while chasing, turn to walk back (+x) while returning, then sway in place.
+      const devilYaw = running ? Math.PI : cf.x < level.correfoc.x0 - 1 ? 0 : Math.sin(time + dv.ox) * 0.6 + Math.PI;
+      dv.person.group.rotation.y = angLerp(dv.person.group.rotation.y, devilYaw, Math.min(1, dt * 6));
       dv.person.animate(time + dv.ox, { speed: running ? 4 : 0.6, pose: 'walk' });
       if ((running || skySys.getMode() === 'night') && Math.random() < dt * (running ? 30 : 8)) {
         const sp = dv.spark.getWorldPosition(tmpV);
@@ -2562,7 +2564,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       if (d > 0.4) { fd.x += (dx / d) * s * dt; fd.z += (dz / d) * s * dt; fd.heading = angLerp(fd.heading, Math.atan2(dz, dx), dt * 8); }
       fd.m.group.position.set(fd.x, level.floor(fd.x, fd.z, 0), fd.z);
       fd.m.group.rotation.y = -fd.heading;
-      fd.m.animate(time + fd.x, { speed: s, dig: false, peeing: false, wag: 0.7, air: false });
+      fd.m.animate(time, { speed: s, dig: false, peeing: false, wag: 0.7, air: false });
     }
     // Particles.
     particleSys.update(dt);
