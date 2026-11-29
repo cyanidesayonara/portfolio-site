@@ -9,7 +9,6 @@
 */
 import * as THREE from 'three';
 import {
-  M,
   makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeHeras,
 } from './models';
 import { makeLanternPost, makeFingerpost } from './props';
@@ -94,6 +93,16 @@ export interface RondaEnv {
   r: () => number;
 }
 
+let lawnMat: THREE.MeshStandardMaterial | undefined;
+/** The park lawn's material: created once and reused across rebuilds; walkable ground, so it never fades. */
+function rondaLawnMat() {
+  if (!lawnMat) {
+    lawnMat = new THREE.MeshStandardMaterial({ color: 0x6a8f52, roughness: 0.95 });
+    lawnMat.userData.noFade = true;
+  }
+  return lawnMat;
+}
+
 /** Ronda i Parc as a streamable inland overpass district. */
 export function makeRondaDistrict(env: RondaEnv): District {
   const d: District = {
@@ -147,10 +156,18 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   // ---- Approach paving (south of trench) & park paving/grass pads ----
   root.add(env.ground(-220, -104, 108, T.z0, Y + 0.002, mats.panot, mats.panotTile));
   root.add(env.ground(-220, -104, T.z1, 196, Y + 0.002, mats.panot, mats.panotTile));
+  // The strip east of the trench's end cap (T.x1..-104), which the trench cut-out above skips.
+  root.add(env.ground(T.x1, -104, T.z0, T.z1, Y + 0.002, mats.panot, mats.panotTile));
+  // Backdrop paving seen over the fences: east of the district (world x 368..380) and north of it
+  // under the shopping center (world x 176..380, z 196..240).
+  root.add(env.ground(-104, -92, 108, 196, Y + 0.002, mats.panot, mats.panotTile));
+  root.add(env.ground(-296, -92, 196, 240, Y + 0.002, mats.panot, mats.panotTile));
   // Green park lawn north of the trench (visual mesh; friction stays paving).
+  // Its own material (not the cached M() one, which props share) so it can opt out of the
+  // see-through fade, and kept out of the bake so it does not fall back onto the shared vertex-color material.
   {
-    const grassMat = M(0x6a8f52, 0.95);
-    const lawn = env.ground(-218, -112, T.z1 + 0.2, 192, Y + 0.006, grassMat, 8);
+    const lawn = env.ground(-218, -112, T.z1 + 0.2, 192, Y + 0.006, rondaLawnMat(), 8);
+    lawn.userData.baked = true;
     root.add(lawn);
   }
   // Pipica 6 sand + skate pad concrete.
@@ -324,11 +341,14 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   ]), -165, Y, 112.5);
   addCircle(-165, 112.5, 0.14, Y + 3.4, 'pole', true, true);
 
-  // Outer borders: west, north, east (leave south open toward Gorg).
+  // Outer borders: west, north, east (leave south open toward Gorg). The short panels at z 109 close
+  // the gap down to Gorg's edge fences, which end at z 108.
+  place(makeHeras(2.0), -220, Y, 109, Math.PI / 2);
   for (let z = 112; z <= 192; z += 4) place(makeHeras(4.0), -220, Y, z, Math.PI / 2);
   addBox({ x0: -220.2, x1: -219.8, z0: 108, z1: 196, top: 9, kind: 'fence' });
   for (let x = -218; x <= -106; x += 4) place(makeHeras(4.0), x, Y, 194.5, 0);
   addBox({ x0: -220, x1: -104, z0: 194.3, z1: 194.7, top: 9, kind: 'fence' });
+  place(makeHeras(2.0), -104, Y, 109, Math.PI / 2);
   for (let z = 112; z <= 192; z += 4) place(makeHeras(4.0), -104, Y, z, Math.PI / 2);
   addBox({ x0: -104.2, x1: -103.8, z0: 108, z1: 196, top: 9, kind: 'fence' });
 

@@ -13,7 +13,11 @@ import { createSkySystem } from './sky';
 import { createGoalSystem } from './goals';
 import { createBoothPanels } from './boothPanels';
 import { TelegraphPool, FeelState, inRing } from './telegraph';
-import { Leash, applyTug, capStretch, WhirlDetector, type Obstacle } from './leash';
+import {
+  Leash, applyTug, capStretch, WhirlDetector, type Obstacle,
+  YANK_TIME, YANK_SHORTEN, YANK_REACT, YANK_HUMAN_MASS, yankRest, yankReact,
+} from './leash';
+import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube } from './ropeTube';
 import { buildLevelSteps, runSliced, LEVEL_STEPS, PIPICA, WATER_Y, RAMBLA_Y, GROUND_Y, TRAIN_Y, TRAIN_Z, type Level } from './level';
 import { Streamer, type District } from './world';
 import {
@@ -237,16 +241,29 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   let whirl: null | { pole: Obstacle; theta: number; omega: number; swept: number; budget: number; dir: number; r: number; t: number; extra: number } = null;
   const whirlDet = new WhirlDetector();
 
+  // Leash correction in progress: the reel eases from `from` to `to` (leash.ts yankRest).
+  let yank: null | { t: number; from: number; to: number } = null;
+
   const leash = new Leash(dog, human);
-  const ropeMat = M(0xd9403a, 0.6);
-  const ropeSegs: THREE.Mesh[] = [];
-  const ropeGeo = new THREE.CylinderGeometry(0.018, 0.018, 1, 6);
-  for (let i = 0; i < leash.N - 1; i++) {
-    const s = new THREE.Mesh(ropeGeo, ropeMat);
-    s.castShadow = true;
-    scene.add(s);
-    ropeSegs.push(s);
-  }
+  // The rope: one tube whose vertices are rewritten in place every frame (ropeTube.ts).
+  // It gets its own material and noFade, so the see-through dither (fade.ts) never eats
+  // it: the rope runs right along the camera-to-Millie line and is too thin to hide her.
+  const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd9403a, roughness: 0.6 });
+  const ropeRings = ropeRingCount(leash.N);
+  const ropeCtl = new Float32Array(leash.N * 3);
+  const ropeCenter = new Float32Array(ropeRings * 3);
+  const ropeGeo = new THREE.BufferGeometry();
+  const ropePosAttr = new THREE.BufferAttribute(new Float32Array(ropeRings * ROPE_SIDES * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  const ropeNorAttr = new THREE.BufferAttribute(new Float32Array(ropeRings * ROPE_SIDES * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  ropeGeo.setAttribute('position', ropePosAttr);
+  ropeGeo.setAttribute('normal', ropeNorAttr);
+  ropeGeo.setIndex(new THREE.BufferAttribute(tubeIndex(ropeRings), 1));
+  const rope = new THREE.Mesh(ropeGeo, ropeMat);
+  rope.castShadow = true;
+  rope.frustumCulled = false; // rewritten every frame and always right beside Millie
+  rope.userData.noFade = true;
+  scene.add(rope);
+  let ropeTautVis = 0;
   let offLeash = false;
 
   // ---- Game state ---------------------------------------------------------------------
@@ -1206,7 +1223,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const resetWalk = () => {
     dog.x = level.start.dog.x; dog.z = level.start.dog.z; dog.y = RAMBLA_Y; dog.vx = dog.vz = dog.vy = 0; dog.onGround = true; dogSwimming = false;
     human.x = level.start.human.x; human.z = level.start.human.z; human.y = RAMBLA_Y; human.vx = human.vz = 0; humanSwimming = false;
-    human.state = 'walk'; whirl = null; offLeash = false; dog.carrying = null; ball.held = false; questBall.held = false;
+    human.state = 'walk'; whirl = null; yank = null; offLeash = false; dog.carrying = null; ball.held = false; questBall.held = false;
     leash.reset(dog, handXZ());
     camSnap = true;
     plaza.reset();
@@ -1515,9 +1532,13 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       if (human.stumbleT <= 0) human.state = 'walk';
       return;
     } else if (human.state === 'haul') {
+      // The correction: they plant, turn to face Millie and take one short step back
+      // while the reel shortens (the eased rest does the pulling, see physicsStep).
       human.haulT -= dt;
       const dx = human.x - dog.x, dz = human.z - dog.z, d = Math.hypot(dx, dz) || 1;
-      human.vx = (dx / d) * 3.5; human.vz = (dz / d) * 3.5;
+      const step = 1.2 * Math.max(0, human.haulT) / 0.5;
+      human.vx = (dx / d) * step; human.vz = (dz / d) * step;
+      human.heading = angLerp(human.heading, Math.atan2(-dz, -dx), Math.min(1, dt * 16));
       if (human.haulT <= 0) human.state = 'walk';
       return;
     } else {
@@ -1629,7 +1650,11 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
             human.state = 'stumble'; human.stumbleT = 0.6; humanSay('Whoa!');
           } else {
             human.state = 'haul'; human.haulT = 0.5;
-            leash.rest *= 0.65;
+            // Shorten the reel over YANK_TIME (physicsStep eases it), with a tug along the rope.
+            yank = { t: 0, from: leash.rest, to: leash.rest * YANK_SHORTEN };
+            const { dog: dd } = leash.ends();
+            dog.vx += dd.x * 3; dog.vz += dd.z * 3;
+            shake = Math.max(shake, 0.12);
             humanSay('That’s enough pulling!', 1.8, 'loud');
             hud.shout('YANKED BACK', 'bad');
             audio.whine();
@@ -1754,15 +1779,25 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     const surfMul = surf === 'sand' ? 0.82 : dogSwimming ? 0.52 : surf === 'water' ? clamp(0.75 - depth, 0.35, 0.75) : 1;
     const target = (dog.digging ? 1.0 : running ? RUN : WALK) * surfMul * inp.mag;
     const tvx = inp.x * target, tvz = inp.z * target;
-    const acc = inp.mag > 0 ? 12 : 9;
+    // While a yank pulls her back, her own steering barely counts and she swings toward the human.
+    const yanking = !!yank && yank.t < YANK_TIME && !offLeash;
+    const acc = (inp.mag > 0 ? 12 : 9) * (yanking ? 0.2 : 1);
     if (dog.onGround) {
       dog.vx += (tvx - dog.vx) * Math.min(1, dt * acc);
       dog.vz += (tvz - dog.vz) * Math.min(1, dt * acc);
     }
-    if (inp.mag > 0) dog.heading = angLerp(dog.heading, Math.atan2(inp.z, inp.x), Math.min(1, dt * 12));
+    if (inp.mag > 0) dog.heading = angLerp(dog.heading, Math.atan2(inp.z, inp.x), Math.min(1, dt * (yanking ? 1.5 : 12)));
+    if (yanking) dog.heading = angLerp(dog.heading, Math.atan2(human.z - dog.z, human.x - dog.x), Math.min(1, dt * 4));
 
     // Human desires.
     updateHuman(dt, lastTension);
+    if (yank) {
+      // Ease the reel in; capStretch below follows it every substep, so the pull takes a few frames.
+      const was = yank.t;
+      yank.t += dt;
+      if (was < YANK_TIME) leash.rest = yankRest(yank.from, yank.to, yank.t);
+      if (yank.t >= YANK_REACT) yank = null;
+    }
 
     // Leash tension.
     let tension = 0;
@@ -1835,14 +1870,15 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         leash.reset(dog, handXZ());
         debug.hops++;
       }
-      if (Math.hypot(human.vx, human.vz) > 0.2 && human.state !== 'stumble') human.heading = angLerp(human.heading, Math.atan2(human.vz, human.vx), Math.min(1, dt * 8));
+      if (Math.hypot(human.vx, human.vz) > 0.2 && human.state !== 'stumble' && human.state !== 'haul') human.heading = angLerp(human.heading, Math.atan2(human.vz, human.vx), Math.min(1, dt * 8));
     }
 
     // Rope.
     if (!offLeash) {
       const obs = nearbyPoles((dog.x + human.x) / 2, (dog.z + human.z) / 2, leash.rest + 2, Math.max(dog.y, human.y));
       leash.step({ x: dog.x, z: dog.z }, handXZ(), obs, dt);
-      const over = capStretch(leash, dog, human, dog.planted ? 14 : 1, 4);
+      // During a yank the human braces, so the shortening reel moves Millie, not them.
+      const over = capStretch(leash, dog, human, dog.planted ? 14 : 1, yank && yank.t < YANK_TIME ? YANK_HUMAN_MASS : 4);
       if (over > 0) {
         // The cap moves both ends; keep them out of walls afterwards.
         collide(dog, DOG_R, dog.y);
@@ -1885,7 +1921,6 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const camTargetV = new THREE.Vector3();
   const camWantPos = new THREE.Vector3();
   const camWantLook = new THREE.Vector3();
-  const ropePrevV = new THREE.Vector3();
   let camSnap = true; // jump straight to the framing (first frame, restart, teleport)
   const tmpV = new THREE.Vector3();
   let lightPoolT = 0;
@@ -2242,7 +2277,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const head = Math.atan2(dz, dx);
       w.m.group.position.set(w.x, level.floor(w.x, w.z, 0.5), w.z);
       w.m.group.rotation.y = angLerp(w.m.group.rotation.y, -head, Math.min(1, dt * 6));
-      if (wVis) w.m.animate(time + w.x, { speed: speed > 0 && d > 0.3 ? speed : 0, pose: 'walk' });
+      if (wVis) w.m.animate(time, { speed: speed > 0 && d > 0.3 ? speed : 0, pose: 'walk' });
     }
     for (const r of riders) {
       const blocked = [dog, human].some((p) => Math.abs(p.z - r.z) < 1.0 && (p.x - r.x) * r.dir > 0 && (p.x - r.x) * r.dir < 5);
@@ -2521,7 +2556,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       dv.x += (tx - dv.x) * Math.min(1, dt * 4);
       dv.z += (tz - dv.z) * Math.min(1, dt * 4) + (running ? Math.sin(time * 3 + dv.ox) * dt : 0);
       dv.person.group.position.set(dv.x, GROUND_Y, dv.z);
-      dv.person.group.rotation.y = running || cf.x < level.correfoc.x0 - 1 ? Math.PI : Math.sin(time + dv.ox) * 0.6 + Math.PI;
+      // Face the run (-x) while chasing, turn to walk back (+x) while returning, then sway in place.
+      const devilYaw = running ? Math.PI : cf.x < level.correfoc.x0 - 1 ? 0 : Math.sin(time + dv.ox) * 0.6 + Math.PI;
+      dv.person.group.rotation.y = angLerp(dv.person.group.rotation.y, devilYaw, Math.min(1, dt * 6));
       dv.person.animate(time + dv.ox, { speed: running ? 4 : 0.6, pose: 'walk' });
       if ((running || skySys.getMode() === 'night') && Math.random() < dt * (running ? 30 : 8)) {
         const sp = dv.spark.getWorldPosition(tmpV);
@@ -2562,7 +2599,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       if (d > 0.4) { fd.x += (dx / d) * s * dt; fd.z += (dz / d) * s * dt; fd.heading = angLerp(fd.heading, Math.atan2(dz, dx), dt * 8); }
       fd.m.group.position.set(fd.x, level.floor(fd.x, fd.z, 0), fd.z);
       fd.m.group.rotation.y = -fd.heading;
-      fd.m.animate(time + fd.x, { speed: s, dig: false, peeing: false, wag: 0.7, air: false });
+      fd.m.animate(time, { speed: s, dig: false, peeing: false, wag: 0.7, air: false });
     }
     // Particles.
     particleSys.update(dt);
@@ -2719,7 +2756,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     // ---- Visuals ----
     dogM.group.position.set(dog.x, dog.y, dog.z);
     dogM.group.rotation.y = -dog.heading;
-    dogM.animate(time, { speed: sp, dig: dog.digging && !dogSwimming, peeing: dog.peeing > 0, wag: offLeash ? 1 : clamp(1 - leash.taut, 0.2, 0.8), air: !dog.onGround, swim: dogSwimming, turn: dogTurn, barkT: dogBarkT, landT: dogLandT, wet: dog.wet });
+    dogM.animate(time, { speed: sp, dig: dog.digging && !dogSwimming, peeing: dog.peeing > 0, wag: offLeash ? 1 : clamp(1 - leash.taut, 0.2, 0.8), air: !dog.onGround, swim: dogSwimming, turn: dogTurn, barkT: dogBarkT, landT: dogLandT, wet: dog.wet, yank: yank ? yankReact(yank.t) : 0 });
     const dg = dogFloor(dog.x, dog.z, dog.y);
     dogShadow.visible = !dogSwimming;
     dogShadow.position.set(dog.x, dg + 0.03, dog.z);
@@ -2729,7 +2766,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     const hsp = Math.hypot(human.vx, human.vz);
     const pose: Pose = human.state === 'whirl' ? 'whirl'
       : humanSwimming ? 'swim'
-      : human.state === 'stumble' || human.state === 'haul' ? 'stumble'
+      : human.state === 'stumble' ? 'stumble'
+      : human.state === 'haul' ? 'yank'
       : human.state === 'bench' || (human.state === 'sit' && human.seated) ? 'sit'
       : human.state === 'selfie' && human.stateT > 0 ? 'selfie'
       : human.state === 'phone' && human.stateT > 0 ? 'phone' : 'walk';
@@ -2741,28 +2779,37 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     humanShadow.position.set(human.x, human.y + 0.03, human.z);
 
     // Rope mesh: hand to collar with a sag that disappears as it goes taut.
-    ropeSegs.forEach((s) => { s.visible = !offLeash; });
+    rope.visible = !offLeash;
     if (!offLeash) {
       dogM.collarAnchor.getWorldPosition(collarPos);
       humanM.hand.getWorldPosition(handPos);
       const N = leash.N;
       const slack = clamp(1 - leash.stretch, 0, 1);
+      // Ease the sag in and out rather than popping it over the last 5% of stretch.
+      ropeTautVis += (leash.taut - ropeTautVis) * Math.min(1, dt * 8);
+      // The physics rope starts at Millie's center: bend its first points out to the
+      // collar so the rope never cuts back through her body.
+      const offX = collarPos.x - dog.x, offZ = collarPos.z - dog.z;
+      const whipAge = yank ? yank.t : -1;
       for (let i = 0; i < N; i++) {
         const t = i / (N - 1);
         const p = leash.pts[i];
+        const toCollar = i < 6 ? 1 - i / 6 : 0;
+        const x = i === 0 ? collarPos.x : i === N - 1 ? handPos.x : p.x + offX * toCollar;
+        const z = i === 0 ? collarPos.z : i === N - 1 ? handPos.z : p.z + offZ * toCollar;
         const baseY = lerp(collarPos.y, handPos.y, t);
-        const sag = Math.sin(Math.PI * t) * (0.15 + slack * leash.rest * 0.32) * (1 - leash.taut);
-        const fy = level.floor(p.x, p.z, Math.min(dog.y, human.y) + 0.3) + 0.02;
-        tmpV.set(i === 0 ? collarPos.x : i === N - 1 ? handPos.x : p.x, Math.max(fy, baseY - sag), i === 0 ? collarPos.z : i === N - 1 ? handPos.z : p.z);
-        if (i > 0) {
-          const s = ropeSegs[i - 1];
-          const len = ropePrevV.distanceTo(tmpV) || 0.001;
-          s.position.copy(ropePrevV).add(tmpV).multiplyScalar(0.5);
-          s.scale.set(1, len, 1);
-          s.quaternion.setFromUnitVectors(UPV, segDir.copy(tmpV).sub(ropePrevV).divideScalar(len));
-        }
-        ropePrevV.copy(tmpV);
+        let sag = Math.sin(Math.PI * t) * (0.15 + slack * leash.rest * 0.32) * (1 - ropeTautVis);
+        // A yank sends a whip down the rope, from the hand to the collar.
+        if (whipAge >= 0) sag += 0.12 * Math.sin(Math.PI * t) * Math.sin(20 * whipAge - 9 * (1 - t)) * Math.exp(-6 * whipAge);
+        const fy = level.floor(x, z, Math.min(dog.y, human.y) + 0.3) + 0.02;
+        ropeCtl[i * 3] = x;
+        ropeCtl[i * 3 + 1] = Math.max(fy, baseY - sag);
+        ropeCtl[i * 3 + 2] = z;
       }
+      sampleCatmullRom(ropeCtl, N, ropeCenter, ropeRings);
+      writeTube(ropeCenter, ropeRings, 0.018, ropePosAttr.array as Float32Array, ropeNorAttr.array as Float32Array);
+      ropePosAttr.needsUpdate = true;
+      ropeNorAttr.needsUpdate = true;
     }
 
     // Stemma window bars, exterior speaker cones, and panel.
@@ -2839,8 +2886,6 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     skySys.followTarget(camLook);
   };
 
-  const UPV = new THREE.Vector3(0, 1, 0);
-  const segDir = new THREE.Vector3();
   let followYaw = -Math.PI / 2;
 
   const frameBooth = (sx: number, sy: number, sz: number, spanW: number, minBack = 5.8) => {
@@ -3084,6 +3129,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       tabalers,
       get area() { return goalSys.getArea(); },
       get whirl() { return whirl; },
+      get yank() { return yank; },
       get camMode() { return camMode; },
       get sky() { return skySys.getMode(); },
       get bones() { return bones; },

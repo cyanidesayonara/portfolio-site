@@ -47,7 +47,7 @@ export const GORG_LOCAL = {
   x1: -104,
   minX: -220,
   minZ: 14,
-  maxZ: 102,
+  maxZ: 108,
   center: { x: -164, z: 56 },
   pipica: PIP,
   pipicaBench: { x: -139.6, z: (PIP.gateZ0 + PIP.gateZ1) / 2 },
@@ -70,7 +70,8 @@ export const GORG_LOCAL = {
   ] as [number, number][],
   pedPaths: [
     [[-108, 24], [-142, 24], [-176, 24], [-194, 24], [-176, 24], [-108, 24]],
-    [[-148, 32], [-148, 44], [-160, 66], [-183, 66], [-183, 46], [-148, 44]],
+    // Crosses the tram track just east of the tram parked at Parada Canal (-156.9..-139.1).
+    [[-138, 32], [-138, 44], [-160, 66], [-183, 66], [-183, 46], [-148, 44]],
     [[-156, 48], [-135, 50], [-122, 58], [-122, 74], [-156, 74]],
   ] as [number, number][][],
 };
@@ -153,26 +154,34 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   const botY = GORG_WATER_Y - 1.1;
 
   // ---- Paving, turquoise canal basin, masonry walls & twin timber bridges ----
-  // East bank (-162..-104) & West bank (-220..-178), plus north canal cap (96..102).
+  // East bank (-162..-104) & West bank (-220..-178), plus north canal cap (96..102) and the seam
+  // strip (102..108) that runs the paving on to Ronda i Parc behind the Pavelló.
   for (const [gx0, gx1, gz0, gz1] of groundAroundMetro(-162, -104, 14, 102, METRO_LOCAL)) {
     root.add(env.ground(gx0, gx1, gz0, gz1, Y + 0.002, mats.panot, mats.panotTile));
   }
   root.add(env.ground(-220, -178, 14, 102, Y + 0.002, mats.panot, mats.panotTile));
   root.add(env.ground(-178, -162, 96, 102, Y + 0.002, mats.panot, mats.panotTile));
+  root.add(env.ground(-220, -104, 102, 108, Y + 0.002, mats.panot, mats.panotTile));
+  // Backdrop paving east of the district (world x 368..380), up to the railway's far end.
+  root.add(env.ground(-104, -92, 14, 108, Y + 0.002, mats.panot, mats.panotTile));
   // Lighter concrete canal promenades flanking the basin.
   root.add(env.ground(-162, -158, 14, 96, Y + 0.004, mats.conc, mats.concTile));
   root.add(env.ground(-182, -178, 14, 96, Y + 0.004, mats.conc, mats.concTile));
   // Pipica 5 sand floor.
   root.add(env.ground(PIP.x0, PIP.x1, PIP.z0, PIP.z1, Y + 0.008, mats.sand, 4));
 
-  // Canal water surface & sunken masonry retaining walls.
-  const canalWater = env.ground(GORG_CANAL.x0, GORG_CANAL.x1, GORG_CANAL.z0, GORG_CANAL.z1, GORG_WATER_Y, mats.water, 12);
+  // Canal water surface, a dark bed & sunken masonry retaining walls. The water and walls start at
+  // z 4, where the port canal ends: the canal runs on under the railway as a culvert (the ballast
+  // is its deck). GORG_CANAL.z0 stays 14, since the floor logic and the rails use it.
+  const CULVERT_Z0 = 4;
+  const canalWater = env.ground(GORG_CANAL.x0, GORG_CANAL.x1, CULVERT_Z0, GORG_CANAL.z1, GORG_WATER_Y, mats.water, 12);
   canalWater.userData.dynamic = true;
   root.add(canalWater);
+  root.add(env.ground(GORG_CANAL.x0, GORG_CANAL.x1, CULVERT_Z0, GORG_CANAL.z1, botY, M(0x2a3a3a, 1), 8));
 
   const wallCol = 0xb9b2a4;
-  builder.addBox(GORG_CANAL.x0 - 0.5, botY, 14, GORG_CANAL.x0 + 0.1, Y + 0.01, 96.2, wallCol, { skipBottom: true });
-  builder.addBox(GORG_CANAL.x1 - 0.1, botY, 14, GORG_CANAL.x1 + 0.5, Y + 0.01, 96.2, wallCol, { skipBottom: true });
+  builder.addBox(GORG_CANAL.x0 - 0.5, botY, CULVERT_Z0, GORG_CANAL.x0 + 0.1, Y + 0.01, 96.2, wallCol, { skipBottom: true });
+  builder.addBox(GORG_CANAL.x1 - 0.1, botY, CULVERT_Z0, GORG_CANAL.x1 + 0.5, Y + 0.01, 96.2, wallCol, { skipBottom: true });
   builder.addBox(GORG_CANAL.x0, botY, 95.8, GORG_CANAL.x1, Y + 0.01, 96.4, wallCol, { skipBottom: true });
 
   // Steel guardrails flanking the canal water, open at the two timber bridges.
@@ -208,18 +217,29 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   yield;
 
   // ---- Grass-verge Tramway corridor & Parada Canal stop ----
-  builder.addBox(-220, Y - 0.02, 35.4, -104, Y + 0.01, 38.6, 0x5c8549, { skipBottom: true });
-  for (const cx of [-148, -182]) {
-    builder.addBox(cx - 2.6, Y, 35.3, cx + 2.6, Y + 0.02, 38.7, 0xd8d0c0, { skipBottom: true });
-  }
+  // Parada Canal is the western terminus: the line ends at a buffer stop just east of the canal
+  // promenade and never crosses the canal. The east end runs on under the fence.
+  builder.addBox(GORG_TRAM.trackX0, Y - 0.02, 35.4, GORG_TRAM.trackX1, Y + 0.01, 38.6, 0x5c8549, { skipBottom: true });
+  builder.addBox(GORG_TRAM.stopX - 2.6, Y, 35.3, GORG_TRAM.stopX + 2.6, Y + 0.02, 38.7, 0xd8d0c0, { skipBottom: true });
   const railMetal = 0x8f96a0;
+  const railX0 = GORG_TRAM.bufferX - 0.2;
   for (const rz of [36.3, 37.7]) {
-    builder.addBox(-218, Y + 0.01, rz - 0.05, -106, Y + 0.05, rz + 0.05, railMetal);
+    builder.addBox(railX0, Y + 0.01, rz - 0.05, -106, Y + 0.05, rz + 0.05, railMetal);
   }
   const sleeperGeo = new THREE.BoxGeometry(0.22, 0.04, 2.2);
   const sleeperMat = M(0x6e675d, 0.9);
-  for (let x = -218; x <= -106; x += 0.9) {
+  for (let x = GORG_TRAM.bufferX; x <= -106; x += 0.9) {
     inst.add('gsleep', sleeperGeo, sleeperMat, mtx(x, Y + 0.012, GORG_TRAM.z), false);
+  }
+  // End-of-line buffer stop: red block with a white stripe between two dark posts.
+  {
+    const bx = GORG_TRAM.bufferX;
+    builder.addBox(bx - 0.3, Y, 35.7, bx + 0.3, Y + 0.95, 38.3, 0x8a2f2a);
+    builder.addBox(bx - 0.35, Y + 0.6, 35.9, bx + 0.35, Y + 0.82, 38.1, 0xf4f1ea);
+    for (const pz of [36.0, 38.0]) {
+      builder.addBox(bx - 0.08, Y, pz - 0.08, bx + 0.08, Y + 1.1, pz + 0.08, railDark);
+    }
+    addBox({ x0: bx - 0.4, x1: bx + 0.4, z0: 35.6, z1: 38.4, top: Y + 1.1, kind: 'wall' });
   }
 
   // Modern Parada Canal shelter facing +Z toward the tram tracks.
@@ -369,17 +389,18 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   ]), -156, Y, 30.8);
   addCircle(-156, 30.8, 0.14, Y + 3.4, 'pole', true, true);
 
-  // Outer borders: the west edge opens onto the Rambla (z 14..38.8, with the tram), the north fence
-  // (100.5) has a gap toward Ronda, and the far east edge is closed for now.
-  for (let z = 42; z <= 98; z += 4) place(makeHeras(4.0), -220, Y, z, Math.PI / 2);
-  addBox({ x0: -220.2, x1: -219.8, z0: 38.8, z1: 100.5, top: 9, kind: 'fence' });
+  // Outer borders: the west edge opens onto the Rambla (z 14..38.8), the north fence
+  // (100.5) has a gap toward Ronda, and the far east edge is closed for now. The west and east edges
+  // run on to Ronda's fences at z 108, so the seam strip behind the north fence is closed at both ends.
+  for (let z = 42; z <= 106; z += 4) place(makeHeras(4.0), -220, Y, z, Math.PI / 2);
+  addBox({ x0: -220.2, x1: -219.8, z0: 38.8, z1: 108, top: 9, kind: 'fence' });
   // Leave an open approach corridor around x = -165 for Phase 8 Ronda.
   for (let x = -218; x <= -178; x += 4) place(makeHeras(4.0), x, Y, 100.5, 0);
   for (let x = -150; x <= -106; x += 4) place(makeHeras(4.0), x, Y, 100.5, 0);
   addBox({ x0: -220, x1: -178, z0: 100.3, z1: 100.7, top: 9, kind: 'fence' });
   addBox({ x0: -152, x1: -104, z0: 100.3, z1: 100.7, top: 9, kind: 'fence' });
-  for (let z = 16; z <= 98; z += 4) place(makeHeras(4.0), -104, Y, z, Math.PI / 2);
-  addBox({ x0: -104.2, x1: -103.8, z0: 14, z1: 100.5, top: 9, kind: 'fence' });
+  for (let z = 16; z <= 106; z += 4) place(makeHeras(4.0), -104, Y, z, Math.PI / 2);
+  addBox({ x0: -104.2, x1: -103.8, z0: 14, z1: 108, top: 9, kind: 'fence' });
 
   const flush = builder.flushSteps(root);
   while (!flush.next().done) yield;

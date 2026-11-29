@@ -279,7 +279,7 @@ describe('WalkAudio offline and error handling', () => {
 
   it('enable and disable with offline fetch produce zero unhandledRejection events', async () => {
     const audio = new WalkAudio('/audio/stemma');
-    assert.equal(audio.songId, 'myxtery');
+    assert.equal(audio.songId, 'summer-trip');
     const song = makeSong(audio.songId);
     const rejections: unknown[] = [];
     const onUnhandled = (reason: unknown) => rejections.push(reason);

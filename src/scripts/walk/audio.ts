@@ -88,7 +88,7 @@ export class WalkAudio {
   private noise: AudioBuffer | null = null;
   private levelData = new Uint8Array(256);
   songs: SongMeta[] = [];
-  songId = 'myxtery';
+  songId = 'summer-trip';
   muted: Record<StemGroup, boolean> = { vocals: false, drums: false, bass: false, other: false };
   on = false;
   musicOn = true;

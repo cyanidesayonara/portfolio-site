@@ -5,6 +5,7 @@
 */
 import * as THREE from 'three';
 import { barkTexture, palmTrunkTexture, herasMeshTexture, rng } from './textures';
+import { sampleGaitSpeed, gaitSpeed } from './gaitLogic';
 
 // ---- Shared materials & primitives -------------------------------------------------
 const matCache = new Map<string, THREE.MeshStandardMaterial>();
@@ -105,7 +106,8 @@ export interface DogModel {
   tail: THREE.Group;
   ears: THREE.Object3D[];
   collarAnchor: THREE.Object3D;
-  animate: (t: number, s: { speed: number; dig: boolean; peeing: boolean; wag: number; air: boolean; swim?: boolean; turn?: number; barkT?: number; landT?: number; wet?: number }) => void;
+  /** `yank` 0-1: how hard a leash correction is jerking her back (head up, braced, squashed). */
+  animate: (t: number, s: { speed: number; dig: boolean; peeing: boolean; wag: number; air: boolean; swim?: boolean; turn?: number; barkT?: number; landT?: number; wet?: number; yank?: number }) => void;
 }
 
 export function makeDog(look: DogLook = MILLIE): DogModel {
@@ -272,6 +274,16 @@ export function makeDog(look: DogLook = MILLIE): DogModel {
       e.rotation.z = (moving ? Math.sin(gait + i) * 0.12 : 0) + barkAmt * 0.28;
       e.rotation.x = (look.ears === 'drop' ? side * 0.35 : -side * 0.25) * (1 - barkAmt * 0.45);
     });
+    // Leash correction: the head jerks up, the body squashes against the collar and sits
+    // back, and the front legs brace forward; the gait blends back in as it settles.
+    const yk = Math.max(0, Math.min(1, s.yank ?? 0));
+    if (yk > 0) {
+      body.scale.x *= 1 - 0.08 * yk;
+      body.scale.y *= 1 + 0.05 * yk;
+      body.rotation.z += 0.12 * yk;
+      head.rotation.z += 0.4 * yk;
+      legs.forEach((leg, i) => { leg.rotation.z += ((i < 2 ? 0.5 : 0.2) - leg.rotation.z) * yk; });
+    }
   };
 
   return { group, body, head, legs, tail, ears, collarAnchor, animate };
@@ -294,7 +306,7 @@ export const NPC_TOPS = [0x4c6185, 0x9e4c47, 0x667a5c, 0xc7bda8, 0x3d3d45, 0xb28
 export const NPC_HAIRS = [0x2a1d14, 0x6b4026, 0x1a1a1a, 0xb08850, 0x8a8a8a, 0x5b3a29];
 export const NPC_SKINS = [0xf2c49e, 0xe0ac7e, 0xc68a5e, 0x8d5a3b, 0xf5d2b5];
 
-export type Pose = 'walk' | 'phone' | 'selfie' | 'sit' | 'whirl' | 'stumble' | 'ride' | 'fish' | 'lie' | 'stand' | 'scoot' | 'swim';
+export type Pose = 'walk' | 'phone' | 'selfie' | 'sit' | 'whirl' | 'stumble' | 'ride' | 'fish' | 'lie' | 'stand' | 'scoot' | 'swim' | 'yank';
 
 export interface PersonModel {
   group: THREE.Group;
@@ -385,6 +397,8 @@ export function makePerson(look: PersonLook): PersonModel {
   const hand = new THREE.Object3D();
   hand.position.set(0, -0.28, 0);
   (arms[0].getObjectByName('fore') as THREE.Group).add(hand);
+  // When the current 'yank' pose started and was last drawn (its arm snap plays once).
+  let yankT0 = 0, yankSeen = Number.NEGATIVE_INFINITY;
 
   const head = new THREE.Group();
   head.position.y = 0.72;
@@ -451,15 +465,25 @@ export function makePerson(look: PersonLook): PersonModel {
   shadowed(group);
 
   // Gait phase is accumulated, so speed changes never make the legs jump.
+  // Ground speed is also measured from the group's local position, so a person slid or pushed
+  // without a matching reported speed still steps (walking poses only, see gaitLogic.ts).
+  // A 'stand' person moved directly would read as walking: the SUP paddler is safe only because
+  // it is animated once, at t = 0. People inside a moving parent keep a static local position.
   let lastT = Number.NaN, walkF = Math.random() * 6;
+  let px = Number.NaN, pz = Number.NaN, vMeas = 0;
   const animate: PersonModel['animate'] = (t, s) => {
-    const dtA = Number.isFinite(lastT) ? Math.max(0, Math.min(0.1, t - lastT)) : 0;
+    const rawDt = t - lastT;
+    const dtA = Number.isFinite(lastT) ? Math.max(0, Math.min(0.1, rawDt)) : 0;
     lastT = t;
-    walkF += dtA * (s.pose === 'swim' ? Math.max(2.6, 3 + Math.min(s.speed, 4.5) * 2.2) : 3 + Math.min(s.speed, 4.5) * 2.2);
-    const run = Math.max(0, Math.min(1, (s.speed - 2.1) / 0.8));
-    const amp = Math.min(0.6 + run * 0.2, s.speed * 0.42);
-    const moveF = Math.min(1, s.speed / 2.2);
-    const moving = s.speed > 0.15;
+    const gx = group.position.x, gz = group.position.z;
+    vMeas = Number.isFinite(px) ? sampleGaitSpeed(vMeas, Math.hypot(gx - px, gz - pz), rawDt) : 0;
+    px = gx; pz = gz;
+    const v = gaitSpeed(s.speed, vMeas, s.pose);
+    walkF += dtA * (s.pose === 'swim' ? Math.max(2.6, 3 + Math.min(v, 4.5) * 2.2) : 3 + Math.min(v, 4.5) * 2.2);
+    const run = Math.max(0, Math.min(1, (v - 2.1) / 0.8));
+    const amp = Math.min(0.6 + run * 0.2, v * 0.42);
+    const moveF = Math.min(1, v / 2.2);
+    const moving = v > 0.15;
     const pull = s.pull ?? 0;
     const lf = arms[0].getObjectByName('fore') as THREE.Group;
     const rf = arms[1].getObjectByName('fore') as THREE.Group;
@@ -528,6 +552,43 @@ export function makePerson(look: PersonLook): PersonModel {
         arms[1].rotation.set(-1.2, 0, 0.6);
         head.rotation.z = 0.2;
         break;
+      case 'yank': {
+        // Leash correction: feet planted (the back foot takes one step), leaning back away
+        // from the dog, the leash arm snapping from reaching out to bent at the hip. No walk
+        // cycle, since the body is moving backward. It eases out toward the standing pose.
+        if (!(t - yankSeen < 0.25)) yankT0 = t;
+        yankSeen = t;
+        const e = t - yankT0;
+        const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+        const snap = 1 - (1 - Math.min(1, e / 0.15)) ** 2;
+        const stepK = Math.min(1, e / 0.25);
+        const settle = Math.max(0, Math.min(1, (e - 0.32) / 0.18));
+        const hold = 1 - settle * settle * (3 - 2 * settle);
+        const damp = dtA > 0 ? Math.min(1, dtA * 20) : 1;
+        legs.forEach((l, i) => {
+          // The leash-side foot stays put as the body moves back over it; the other steps back.
+          const target = (i === 0 ? 0.3 : -0.3) * stepK * hold;
+          l.rotation.z += (target - l.rotation.z) * damp;
+        });
+        knees.forEach((k, i) => {
+          const target = (i === 0 ? -0.12 : -0.15 - Math.sin(Math.PI * stepK) * 0.45) * hold;
+          k.rotation.z += (target - k.rotation.z) * damp;
+        });
+        hips.position.y = 0.92 - 0.05 * hold;
+        hips.rotation.z = 0.1 * hold;
+        torso.rotation.z = 0.32 * hold;
+        head.rotation.z = -0.2 * hold;
+        arms[0].rotation.set(0, 0, mix(mix(1.3, -0.3, snap), 0.6, settle));
+        lf.rotation.z = mix(mix(0.1, 1.6, snap), 0.6, settle);
+        if (look.prop === 'phone') {
+          arms[1].rotation.set(0.25, 0, 0.45);
+          rf.rotation.set(0, 0, 1.6);
+        } else {
+          arms[1].rotation.set(0, 0, -0.4 * hold);
+          rf.rotation.set(0, 0, 0.25 + 0.2 * hold);
+        }
+        break;
+      }
       case 'stumble':
         legs.forEach((l, i) => { l.rotation.z = Math.sin(t * 18 + i * Math.PI) * 0.5; });
         knees.forEach((k, i) => { k.rotation.z = -0.25 - Math.abs(Math.cos(t * 18 + i * Math.PI)) * 0.4; });
@@ -545,13 +606,13 @@ export function makePerson(look: PersonLook): PersonModel {
           l.rotation.z += (targetL - l.rotation.z) * damp;
           knees[i].rotation.z += (targetK - knees[i].rotation.z) * damp;
         });
-        hips.position.y = 0.92 + Math.abs(Math.cos(walkF)) * (0.025 + run * 0.05) * Math.min(1, s.speed) - run * 0.03 - pull * 0.05;
+        hips.position.y = 0.92 + Math.abs(Math.cos(walkF)) * (0.025 + run * 0.05) * Math.min(1, v) - run * 0.03 - pull * 0.05;
         hips.rotation.y = moving ? Math.sin(walkF) * 0.08 * moveF : 0;
         hips.rotation.x = moving ? Math.cos(walkF) * 0.025 * moveF : 0;
         torso.position.y = 0.08 + (!moving ? Math.sin(t * 2.1) * 0.01 : 0);
         // Running leans in; being dragged leans back against the leash.
         torso.rotation.y = moving ? -Math.sin(walkF) * 0.12 * moveF : 0;
-        torso.rotation.z = -run * 0.18 * (1 - pull) + pull * 0.32 + Math.sin(walkF * 2) * 0.02 * Math.min(1, s.speed) - (s.scared ? 0.14 : 0);
+        torso.rotation.z = -run * 0.18 * (1 - pull) + pull * 0.32 + Math.sin(walkF * 2) * 0.02 * Math.min(1, v) - (s.scared ? 0.14 : 0);
         hips.rotation.z = pull * 0.12;
         head.rotation.z = -pull * 0.12;
         // Leash arm: swings while walking, reaches out toward the dog when pulled.
@@ -572,7 +633,7 @@ export function makePerson(look: PersonLook): PersonModel {
       }
     }
     if (s.look !== undefined) head.rotation.y = s.look;
-    if (ponytail) ponytail.rotation.x = Math.sin(walkF) * 0.25 * Math.min(1, s.speed + 0.2);
+    if (ponytail) ponytail.rotation.x = Math.sin(walkF) * 0.25 * Math.min(1, v + 0.2);
   };
 
   return { group, hips, torso, head, legs, arms, hand, phone, phoneScreen, ponytail, animate };

@@ -53,11 +53,11 @@
     { "id": "marinaBreakwater", "x0": 258, "x1": 266, "z0": -104, "z1": -26, "mapColor": "#b8b1a2" },
     { "id": "marinaBreakwaterArm", "x0": 258, "x1": 314, "z0": -104, "z1": -96, "mapColor": "#b8b1a2" },
     { "id": "pipica4", "x0": 314, "x1": 328, "z0": -14, "z1": -4, "mapColor": "#9bc46a" },
-    { "id": "gorgGround", "x0": 250, "x1": 368, "z0": 14, "z1": 102, "mapColor": "#d6cec0" },
+    { "id": "gorgGround", "x0": 250, "x1": 368, "z0": 14, "z1": 108, "mapColor": "#d6cec0" },
     { "id": "gorgCanal", "x0": 294, "x1": 310, "z0": 14, "z1": 96, "mapColor": "#2d6a92" },
     { "id": "gorgBridgeS", "x0": 294, "x1": 310, "z0": 20, "z1": 28, "mapColor": "#a5794e" },
     { "id": "gorgBridgeN", "x0": 294, "x1": 310, "z0": 62, "z1": 70, "mapColor": "#a5794e" },
-    { "id": "gorgTram", "x0": 252, "x1": 368, "z0": 35.5, "z1": 38.5, "mapColor": "#638a55" },
+    { "id": "gorgTram", "x0": 314, "x1": 368, "z0": 35.5, "z1": 38.5, "mapColor": "#638a55" },
     { "id": "gorgCourt", "x0": 326, "x1": 348, "z0": 54, "z1": 74, "mapColor": "#3a73a8" },
     { "id": "pipica5", "x0": 316, "x1": 330, "z0": 21, "z1": 31, "mapColor": "#9bc46a" },
     { "id": "rondaGround", "x0": 246, "x1": 368, "z0": 108, "z1": 196, "mapColor": "#cfc9bb" },
@@ -239,7 +239,7 @@
       "landmarks": [
         { "id": "museu", "label": "Museu", "x0": -32, "x1": -18, "z0": 196, "z1": 210, "height": 9.5, "baseY": 5.08, "color": "#dfc8a2", "roofColor": "#a85c42" },
         { "id": "church", "label": "Església", "x0": -58, "x1": -38, "z0": 232, "z1": 246, "height": 14, "baseY": 10.38, "alwaysVisible": true, "color": "#d2a66a", "roofColor": "#b2563a" },
-        { "id": "belltower", "label": "Campanar", "x0": -43, "x1": -37.5, "z0": 232, "z1": 237.5, "height": 25, "baseY": 10.38, "alwaysVisible": true, "color": "#dfd3ba", "roofColor": "#a33c2e" }
+        { "id": "belltower", "label": "Campanar", "x0": -43, "x1": -37.5, "z0": 231.7, "z1": 237.5, "height": 25, "baseY": 10.38, "alwaysVisible": true, "color": "#dfd3ba", "roofColor": "#a33c2e" }
       ],
       "pois": [
         { "id": "museu", "kind": "landmark", "label": "Museu", "x": -25, "z": 203, "color": "#ffb020" },
@@ -278,7 +278,7 @@
       "bounds": { "x0": 252, "x1": 368, "z0": 14, "z1": 108 },
       "streets": [
         { "id": "canal-promenade", "name": "Passeig del Canal", "width": 10, "surface": "paving", "points": [[289, 14], [289, 96]] },
-        { "id": "tram-avenue", "name": "Avinguda del Tramvia", "width": 8, "surface": "paving", "points": [[254, 37], [368, 37]] },
+        { "id": "tram-avenue", "name": "Avinguda del Tramvia", "width": 8, "surface": "paving", "points": [[314, 37], [368, 37]] },
         { "id": "galeria-esplanade", "name": "Galeria del Canal", "width": 10, "surface": "paving", "points": [[289, 44], [289, 86]] }
       ],
       "blocks": [],
@@ -351,7 +351,9 @@
       "bounds": { "x0": 176, "x1": 252, "z0": 34, "z1": 196 },
       "streets": [
         { "id": "progres-square", "name": "Plaça del Metro", "width": 14, "surface": "paving", "points": [[213, 34], [213, 46]] },
-        { "id": "progres-cross-a", "name": "Side street", "width": 6, "surface": "paving", "points": [[176, 63], [252, 63]] }
+        { "id": "progres-cross-a", "name": "Side street", "width": 6, "surface": "paving", "points": [[176, 63], [252, 63]] },
+        { "id": "progres-alley-a", "name": "Passatge", "width": 6, "surface": "paving", "points": [[176, 107], [252, 107]] },
+        { "id": "progres-alley-b", "name": "Passatge", "width": 6, "surface": "paving", "points": [[176, 153], [252, 153]] }
       ],
       "blocks": [
         { "x0": 176, "x1": 206, "z0": 34, "z1": 60, "floors": 5, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "+x"], "groundFloor": true },

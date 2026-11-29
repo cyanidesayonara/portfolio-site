@@ -1011,20 +1011,25 @@ const fallbackLinks = [
     position: absolute;
     left: 0;
     top: 0;
-    max-width: 220px;
+    max-width: min(220px, 62vw);
     padding: 5px 10px;
-    margin: -38px 0 0 -12px;
+    /* The vertical lift (own height plus the tail) is applied by Hud.placeBubble via `translate`. */
+    margin: 0 0 0 -12px;
     border-radius: 9px;
     background: #faf7ed;
     color: #211f24;
-    font: 500 14px var(--font-body);
+    font: 500 14px/1.25 var(--font-body);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18), inset 0 0 0 1px rgba(51, 46, 51, 0.3);
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: break-word;
+    text-align: left;
+    /* Tail tip: ::after left 10px + 5.5px half-width, bottom -8px. The pop springs from there. */
+    transform-origin: 15px calc(100% + 8px);
   }
   .stage :global(.bubble::after) {
     content: '';
     position: absolute;
-    left: 10px;
+    left: var(--tail, 10px);
     bottom: -8px;
     border: 5.5px solid transparent;
     border-top: 9px solid #faf7ed;
@@ -1032,7 +1037,7 @@ const fallbackLinks = [
   }
   .stage :global(.bubble[data-tone='win']) { background: #e0fadb; }
   .stage :global(.bubble[data-tone='win']::after) { border-top-color: #e0fadb; }
-  .stage :global(.bubble[data-tone='loud']) { background: #ffb020; color: #0b1430; font: 800 15px var(--font-display); }
+  .stage :global(.bubble[data-tone='loud']) { background: #ffb020; color: #0b1430; font: 800 15px/1.2 var(--font-display); }
   .stage :global(.bubble[data-tone='loud']::after) { border-top-color: #ffb020; }
   .stage :global(.bubble.pop) { animation: bubblePop 0.16s ease-out; }
   @keyframes bubblePop {

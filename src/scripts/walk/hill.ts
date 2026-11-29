@@ -363,7 +363,8 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
     new THREE.BoxGeometry(0.08, 0.75, 3.6),
     new THREE.MeshStandardMaterial({ map: signTexture('Museu', 'Història local', '#ffb020', { aspect: 3.6 / 0.75 }), roughness: 0.7 }),
   );
-  place(museuSign, MU.x0 - 0.12, MID_Y + 4.05, 200.2);
+  // Sign spans x0-0.26..x0-0.18, clear of the lintel (x0-0.16) and band (x0-0.1) fronts so no faces are coplanar.
+  place(museuSign, MU.x0 - 0.22, MID_Y + 4.05, 200.2);
   yield;
 
   // ---- Església & Campanar (hilltop square, base at TOP_Y) ----
@@ -376,14 +377,16 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
   builder.addBox(CH.x0 - 0.25, TOP_Y + 13.6, CH.z0 - 0.25, CH.x1 + 0.25, TOP_Y + 14.2, CH.z1 + 0.25, trimCol);
   builder.addBox(CH.x0 + 0.8, TOP_Y + 14.2, CH.z0 + 0.4, CH.x1 - 0.8, TOP_Y + 15.6, CH.z1 - 0.4, roofCol);
   builder.addBox(CH.x0 + 3.2, TOP_Y + 15.6, CH.z0 + 0.8, CH.x1 - 3.2, TOP_Y + 16.8, CH.z1 - 0.8, roofCol);
-  // Corner pilasters & main portal facing -Z across the square.
+  // Corner pilasters & main portal facing -Z across the square. Pilasters stop at the nave
+  // front so their side faces never lie in the nave's side planes (coplanar faces z-fight).
   for (const px of [CH.x0, -4.2, 3.6, CH.x1 - 0.6]) {
-    builder.addBox(px, TOP_Y, CH.z0 - 0.16, px + 0.6, TOP_Y + 13.6, CH.z0 + 0.1, trimCol);
+    builder.addBox(px, TOP_Y, CH.z0 - 0.16, px + 0.6, TOP_Y + 13.6, CH.z0, trimCol);
   }
-  // Pale stone portal surround around the dark wooden door.
-  builder.addBox(-3.05, TOP_Y, CH.z0 - 0.22, 3.05, TOP_Y + 5.35, CH.z0 - 0.06, pale);
+  // Pale stone portal frame (two jambs and a head) around the dark wooden door.
+  builder.addBox(-3.05, TOP_Y, CH.z0 - 0.22, -2.2, TOP_Y + 5.35, CH.z0 - 0.06, pale);
+  builder.addBox(2.2, TOP_Y, CH.z0 - 0.22, 3.05, TOP_Y + 5.35, CH.z0 - 0.06, pale);
+  builder.addBox(-2.2, TOP_Y + 4.4, CH.z0 - 0.22, 2.2, TOP_Y + 5.35, CH.z0 - 0.06, pale);
   builder.addBox(-2.2, TOP_Y + 0.05, CH.z0 - 0.08, 2.2, TOP_Y + 4.4, CH.z0 + 0.04, 0x3f2b1d);
-  builder.addBox(-2.6, TOP_Y + 4.4, CH.z0 - 0.18, 2.6, TOP_Y + 5.0, CH.z0 + 0.04, pale);
   builder.addBox(-2.8, TOP_Y, CH.z0 - 0.65, 2.8, TOP_Y + 0.18, CH.z0, pale); // church stone threshold step
   // Stone cross finial crowning the nave gable.
   builder.addBox(-0.14, TOP_Y + 16.8, CH.z0 + 0.9, 0.14, TOP_Y + 18.4, CH.z0 + 1.18, trimCol);
@@ -418,7 +421,9 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
   addBox({ x0: CH.x0, x1: CH.x1, z0: CH.z0, z1: CH.z1, top: TOP_Y + 17, kind: 'building' });
 
   // Bell tower (Campanar): square shaft, irregular octagon upper, tile cupola.
-  const tx0 = 5.0, tx1 = 10.5, tz0 = 232.0, tz1 = 237.5, txMid = (tx0 + tx1) / 2, tzMid = (tz0 + tz1) / 2;
+  // The shaft projects 0.3 m ahead of the nave front (CH.z0) so the two fronts are never
+  // coplanar (they z-fought as ochre/cream stripes). Not 0.25: that is the nave trim's front.
+  const tx0 = 5.0, tx1 = 10.5, tz0 = 231.7, tz1 = 237.5, txMid = (tx0 + tx1) / 2, tzMid = (tz0 + tz1) / 2;
   const towerStone = 0xdfd3ba;
   builder.addBox(tx0, TOP_Y, tz0, tx1, TOP_Y + 19.0, tz1, towerStone);
   builder.addBox(tx0 - 0.15, TOP_Y + 18.8, tz0 - 0.15, tx1 + 0.15, TOP_Y + 19.3, tz1 + 0.15, trimCol);
@@ -581,14 +586,15 @@ export function makeChurchLandmark(): THREE.Group {
   // Ochre nave + terracotta roof + square shaft + octagon belfry + tile cupola.
   part(20, 14, 14, 0, TOP_Y + 7, 239, 0xd2a66a);
   part(18.4, 2.2, 13.2, 0, TOP_Y + 15.1, 239, 0xb2563a);
-  part(5.5, 19.2, 5.5, 7.75, TOP_Y + 9.6, 234.75, 0xdfd3ba);
-  part(6.2, 5.4, 6.2, 7.75, TOP_Y + 21.9, 234.75, 0xdfd3ba);
+  // Shaft front at z 231.7, ahead of the nave front (232) as in the live tower, so they never z-fight.
+  part(5.5, 19.2, 5.8, 7.75, TOP_Y + 9.6, 234.6, 0xdfd3ba);
+  part(6.2, 5.4, 6.2, 7.75, TOP_Y + 21.9, 234.6, 0xdfd3ba);
 
   const cupolaGeo = new THREE.SphereGeometry(1.9, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
   const cupolaBase = new THREE.Color(0xa33c2e);
   const cupolaMat = new THREE.MeshBasicMaterial({ color: 0xa33c2e, fog: false });
   const cupola = new THREE.Mesh(cupolaGeo, cupolaMat);
-  cupola.position.set(7.75, TOP_Y + 27.9, 234.75);
+  cupola.position.set(7.75, TOP_Y + 27.9, 234.6);
   cupola.onBeforeRender = (_r, scene) => {
     const fog = scene.fog as THREE.Fog | null;
     cupolaMat.color.copy(cupolaBase);

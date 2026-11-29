@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   GORG_CANAL,
   GORG_GROUND_Y,
+  GORG_TRAM,
   GORG_WATER_Y,
   gorgFloor,
   gorgSurface,
@@ -71,6 +72,43 @@ describe('Gorg TramState & CartRushState', () => {
     const aheadX = t.x + 4;
     const braked = t.step(0.1, { x: aheadX, z: t.z });
     assert.equal(braked.brakedForDog, true);
+  });
+
+  it('tram terminates at Parada Canal east of the canal and stays inside the district', () => {
+    assert.equal(GORG_TRAM.x0, GORG_TRAM.stopX);
+    assert.ok(GORG_TRAM.trackX0 > GORG_CANAL.x1, 'track corridor must not reach the canal');
+    assert.ok(GORG_TRAM.bufferX > GORG_TRAM.trackX0 && GORG_TRAM.bufferX < GORG_TRAM.x0 - GORG_TRAM.halfLen);
+
+    const t = new TramState();
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let arrived = 0;
+    let lastDepart = -Infinity;
+    const dt = 0.05;
+    for (let i = 0; i < 12000; i++) {
+      const ev = t.step(dt, { x: 0, z: 0 });
+      minX = Math.min(minX, t.x);
+      maxX = Math.max(maxX, t.x);
+      if (ev.arrived) {
+        arrived++;
+        // Turned around at the terminus during the dwell.
+        assert.equal(t.dir, 1);
+      }
+      if (ev.departed) {
+        const now = i * dt;
+        // One dwell per visit: no second departure right after the first.
+        assert.ok(now - lastDepart > 0.5, `double departure at ${now.toFixed(2)} s`);
+        lastDepart = now;
+      }
+    }
+    assert.ok(minX >= GORG_TRAM.stopX - 0.01, `tram center reached ${minX}`);
+    // The tail stays clear of the canal promenade and the buffer stop.
+    assert.ok(minX - GORG_TRAM.halfLen > GORG_CANAL.x1 + 4);
+    assert.ok(minX - GORG_TRAM.halfLen > GORG_TRAM.bufferX);
+    // The nose never reaches the east heras fence at -104.
+    assert.ok(maxX + GORG_TRAM.halfLen < -104, `tram nose reached ${maxX + GORG_TRAM.halfLen}`);
+    assert.ok(maxX > GORG_TRAM.x1 - 0.01);
+    assert.ok(arrived >= 5, `only ${arrived} arrivals`);
   });
 
   it('cart rush triggers on Galeria esplanade, hits stationary targets, and escapes when sidestepped or fleeing south', () => {

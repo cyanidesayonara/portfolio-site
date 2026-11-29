@@ -5,6 +5,12 @@ import {
   applyTug,
   capStretch,
   WhirlDetector,
+  YANK_TIME,
+  YANK_SHORTEN,
+  YANK_REACT,
+  YANK_HUMAN_MASS,
+  yankRest,
+  yankReact,
   type Body,
   type Obstacle,
 } from '../src/scripts/walk/leash.ts';
@@ -199,5 +205,106 @@ describe('Leash rope physics (meter scale, ported from Godot suite)', () => {
     assert.ok(Math.abs(over - 0.45) < 1e-6, `overshoot past 5*1.15=5.75 should be 0.45 (got ${over})`);
     assert.ok(Math.abs(dog.x - 0.3) < 1e-6, 'lighter dog moves 2/3 of overshoot');
     assert.ok(Math.abs((6.2 - human.x) - 0.15) < 1e-6, 'heavier human moves 1/3 of overshoot');
+  });
+});
+
+/**
+  A cut-down copy of game3d.ts physicsStep around a leash correction: Millie
+  pulls away at walking pace, the human trails her, and at t = 1 s the human
+  yanks. Returns the largest distance Millie moves in one 60 fps frame during
+  the yank, and how far the human moves away from her (positive = back).
+*/
+function simulateYank(eased: boolean, dogInput: boolean) {
+  const H = 1 / 120;
+  const dog = { x: 0, z: 0, vx: 0, vz: 0 };
+  const human = { x: 5, z: 0, vx: 0, vz: 0 };
+  const leash = new Leash(dog, human);
+  leash.rest = 5;
+  let yank: null | { t: number; from: number; to: number } = null;
+  let haulT = 0;
+  let maxStep = 0, lastX = 0, lastZ = 0, humanX0 = 0, humanBack = 0;
+  for (let i = 0; i < 240; i++) {
+    const time = i * H;
+    const input = dogInput || time < 1;
+    if (time >= 1 && haulT === 0) {
+      haulT = 0.5;
+      humanX0 = human.x;
+      if (eased) {
+        yank = { t: 0, from: leash.rest, to: leash.rest * YANK_SHORTEN };
+        const { dog: dd } = leash.ends();
+        dog.vx += dd.x * 3; dog.vz += dd.z * 3;
+      } else leash.rest *= YANK_SHORTEN;
+    }
+    const yanking = !!yank && yank.t < YANK_TIME;
+    const acc = (input ? 12 : 9) * (yanking ? 0.2 : 1);
+    dog.vx += ((input ? -3 : 0) - dog.vx) * Math.min(1, H * acc);
+    dog.vz += (0 - dog.vz) * Math.min(1, H * acc);
+    const dx = human.x - dog.x, dz = human.z - dog.z, d = Math.hypot(dx, dz) || 1;
+    if (haulT > 0) {
+      haulT -= H;
+      const sp = eased ? (1.2 * Math.max(0, haulT)) / 0.5 : 3.5;
+      human.vx = (dx / d) * sp; human.vz = (dz / d) * sp;
+      if (haulT <= 0) haulT = -1;
+    } else {
+      const want = d > 2.4 ? 1.35 : 0;
+      human.vx += ((-dx / d) * want - human.vx) * Math.min(1, H * 5);
+      human.vz += ((-dz / d) * want - human.vz) * Math.min(1, H * 5);
+    }
+    if (yank) {
+      const was = yank.t;
+      yank.t += H;
+      if (was < YANK_TIME) leash.rest = yankRest(yank.from, yank.to, yank.t);
+    }
+    applyTug(leash, dog, human, { dogMass: input ? 2 : 1, humanMass: 4, dogPulling: input, planted: false, dt: H, poles: [] });
+    dog.x += dog.vx * H; dog.z += dog.vz * H;
+    human.x += human.vx * H; human.z += human.vz * H;
+    leash.step({ x: dog.x, z: dog.z }, { x: human.x - 0.3 * (dx / d), z: human.z - 0.3 * (dz / d) }, [], H);
+    capStretch(leash, dog, human, 1, yank && yank.t < YANK_TIME ? YANK_HUMAN_MASS : 4);
+    if (i % 2 === 1) {
+      if (time >= 1 && time < 1.5) {
+        maxStep = Math.max(maxStep, Math.hypot(dog.x - lastX, dog.z - lastZ));
+        humanBack = Math.max(humanBack, human.x - humanX0);
+      }
+      lastX = dog.x; lastZ = dog.z;
+    }
+  }
+  return { maxStep, humanBack, rest: leash.rest };
+}
+
+describe('Leash correction (yank)', () => {
+  it('eases the reel from its length to YANK_SHORTEN of it over YANK_TIME, front-loaded', () => {
+    assert.equal(yankRest(5, 3.25, 0), 5);
+    assert.ok(Math.abs(yankRest(5, 3.25, YANK_TIME) - 3.25) < 1e-9);
+    assert.ok(Math.abs(yankRest(5, 3.25, YANK_TIME * 3) - 3.25) < 1e-9, 'holds the target after the ease');
+    let prev = 5;
+    for (let i = 1; i <= 20; i++) {
+      const r = yankRest(5, 3.25, (YANK_TIME * i) / 20);
+      assert.ok(r <= prev + 1e-12, 'never lengthens during the ease');
+      prev = r;
+    }
+    assert.ok(yankRest(5, 3.25, YANK_TIME / 2) < 5 - 1.75 / 2, 'more than half the shortening lands in the first half');
+  });
+
+  it('gives a dog reaction that flinches quickly and settles to zero', () => {
+    assert.equal(yankReact(0), 0);
+    assert.equal(yankReact(-1), 0);
+    assert.equal(yankReact(YANK_REACT), 0);
+    assert.ok(yankReact(0.1) > 0.95, 'full flinch almost at once');
+    for (let t = 0; t <= YANK_REACT; t += 0.01) {
+      const v = yankReact(t);
+      assert.ok(v >= 0 && v <= 1, `reaction stays in 0..1 (t=${t})`);
+    }
+    assert.ok(yankReact(YANK_REACT - 0.02) < 0.05, 'nearly settled by the end');
+  });
+
+  it('pulls Millie back over several frames instead of teleporting her', () => {
+    for (const dogInput of [true, false]) {
+      const popped = simulateYank(false, dogInput);
+      const eased = simulateYank(true, dogInput);
+      assert.ok(popped.maxStep > 0.5, `the old one-step shorten jumps (${popped.maxStep.toFixed(3)} m)`);
+      assert.ok(eased.maxStep < 0.15, `the eased yank stays under 0.15 m per frame (${eased.maxStep.toFixed(3)} m)`);
+      assert.ok(Math.abs(eased.rest - 5 * YANK_SHORTEN) < 1e-9);
+      assert.ok(eased.humanBack > 0.05 && eased.humanBack < 0.4, `the human takes one short step back (${eased.humanBack.toFixed(2)} m)`);
+    }
   });
 });

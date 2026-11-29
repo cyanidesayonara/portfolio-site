@@ -386,6 +386,34 @@ export function capStretch(leash: Leash, dog: { x: number; z: number }, human: {
 }
 
 /**
+  Leash correction ("yank"): the reel shortens to YANK_SHORTEN of its length
+  over YANK_TIME instead of in one step. capStretch follows the shrinking
+  rest every substep, so the dog is pulled back over a few frames rather than
+  teleported. The ease is front-loaded (a sharp start that settles) but its
+  peak rate stays low enough that the dog never jumps more than ~0.15 m in a
+  60 fps frame.
+*/
+export const YANK_TIME = 0.4;
+export const YANK_SHORTEN = 0.65;
+/** How long the dog visibly reacts to a yank (s). */
+export const YANK_REACT = 0.65;
+/** Human mass for capStretch while they brace for the yank (normally 4). */
+export const YANK_HUMAN_MASS = 12;
+
+const easeOutSine = (u: number) => Math.sin((clamp(u, 0, 1) * Math.PI) / 2);
+
+/** Reel length `t` seconds into a yank from `from` to `to`. */
+export function yankRest(from: number, to: number, t: number) {
+  return from + (to - from) * easeOutSine(t / YANK_TIME);
+}
+
+/** How strongly the dog reacts (0-1) `t` seconds into a yank: a quick flinch that settles. */
+export function yankReact(t: number) {
+  if (!(t > 0) || t >= YANK_REACT) return 0;
+  return Math.min(1, t / 0.05) * (1 - smoothstep(YANK_TIME * 0.6, YANK_REACT, t));
+}
+
+/**
   Pole whirl trigger (main.gd): all of these must hold for 0.25 s:
   excess > 8 px, |winding| > 0.55 turns, |human-end winding| > 2.4 rad,
   the contact nearest the human is a pole within 70 px of them, and

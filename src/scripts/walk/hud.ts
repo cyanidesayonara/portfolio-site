@@ -275,7 +275,22 @@ export class Hud {
   placeBubble(id: string, x: number, y: number, visible: boolean) {
     const b = this.bubbles.get(id);
     if (!b) return;
-    b.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    // The individual `translate` property sits outside the pop animation's `scale`, so the
+    // screen position is not multiplied by it. -100% lifts the bubble by its own height (any
+    // line count) and -8px puts the tail tip on the head point.
+    // Keep the whole bubble inside the stage: slide the box away from the edge and move the
+    // tail along it, so the tail still points at the speaker's head.
+    let bx = x;
+    let tail = 10;
+    if (visible) {
+      const w = b.el.offsetWidth;
+      const W = this.els.bubbles.clientWidth;
+      const maxX = W - 6 - w + 12; // the box starts 12px left of x (CSS margin)
+      bx = Math.max(18, Math.min(x, maxX));
+      tail = Math.max(6, Math.min(10 + (x - bx), w - 17));
+    }
+    b.el.style.setProperty('--tail', `${tail.toFixed(1)}px`);
+    b.el.style.translate = `${bx.toFixed(1)}px calc(${y.toFixed(1)}px - 100% - 8px)`;
     b.el.style.visibility = visible ? 'visible' : 'hidden';
   }
 

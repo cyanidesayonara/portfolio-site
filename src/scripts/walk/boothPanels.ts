@@ -236,7 +236,8 @@ export function createBoothPanels(opts: BoothPanelsOpts) {
     const list = await audio.loadIndex();
     if (!list.length) return;
     const i = list.findIndex((x) => x.id === audio.songId);
-    const nx = list[(i + 1) % list.length];
+    // With sound off, N starts the current song instead of skipping it.
+    const nx = audio.on ? list[(i + 1) % list.length] : (list[i] ?? list[0]);
     audio.songId = nx.id;
     if (!audio.on) {
       audio.musicOn = true;

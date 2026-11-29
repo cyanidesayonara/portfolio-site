@@ -1,0 +1,212 @@
+# /walk completion roadmap
+
+Date: 2026-11-29. Status: proposal, for Santtu's review.
+
+Santtu's feedback after the re-orientation went live (2026-11-28) asked for two things. The first is a round of fixes. The second is the goal of finishing `/walk` as a "complete" miniature of the real town, then carrying the lessons into PoLR 2. This document covers what is left after the fix batch (`fix/walk-feedback-batch1`), in a proposed order.
+
+Sources: OSM queries (node and way ids are kept in the research notes), Catalan Wikipedia, and local press, all checked by a second reader. Anything a source did not confirm is marked "unverified".
+
+## Naming
+
+Santtu now allows real place names "like where they appear in real life". That loosens AGENTS.md rule 6 ("keep the town unnamed on screen"). The same PR that first puts a real name on screen should also update these, so they agree:
+
+- AGENTS.md rule 6
+- the 2026-11-28 re-orientation design (lines 78 and 118)
+- the `metro.ts` header
+
+The privacy rule does not change: the hilltop Home stays a generic door, and nothing identifies Santtu's street or house.
+
+## Done in the fix batch (for reference)
+
+These items from the feedback are fixed on `fix/walk-feedback-batch1`:
+
+- signs mirrored from behind
+- gangways sloping the wrong way
+- speech bubble overflow
+- the metro well visible through the paving
+- the Plaça del Mercat station showing as a bare hole (the streamer hid it)
+- the tram running through the canal railings
+- missing ground at the Pavelló
+- church and cornice z-fighting
+- people gliding
+- music order (Summer Trip, then Makes Shift Salvation)
+- walk-through pier boulders
+- the leash middle vanishing in close cameras
+- the yank, which is now an eased pull with a pose for the human and the dog
+
+## Phase A: the old pier and the monkey (Pont del Petroli)
+
+What the real pier is like:
+
+- Built in 1965 for oil tankers.
+- Straight, about 240 m long and 3.20 m wide, with a timber deck and stainless railings.
+- Concrete twin beams on crossbeams, with steel pile pairs every 15 m.
+- Closed since storm Gloria (January 2020).
+- The 2026 rebuild adds a ring ("donut") platform at the end, about 132 m2. Reopening was targeted for late 2026 but is not confirmed as of 2026-11-29.
+- At its root, a funnel-shaped apron leads from the promenade to a gate.
+- No source mentions boulders. They are a game invention.
+
+The bronze monkey (Susana Ruiz Blanch, 2012):
+
+- sits on a concrete block on the apron, about 8 m before the gate, on the Montgat side
+- holds an anise bottle in its left hand and looks at it
+- has a human, Darwin-like face
+
+Its height, block size and facing are unverified.
+
+Proposal:
+
+1. **Move the pier.** The game pier is about 9 game m too far toward Montgat. Anchor it to the distillery instead (pier axis about x 176).
+2. **Replace the boulders** with the real gate and a short fence, plus the apron.
+3. **Rebuild the deck** with the real structure: timber, stainless rails, bents every 15 m, no tall lamps (OSM tags it unlit).
+4. **End platform:** the ring if it has reopened, or a works fence if Santtu prefers the closed state.
+5. **Rebuild the statue** on its block, with the bottle. Use one bronze mesh (one draw call).
+6. **Fix the goal wording.** The `pier` goal becomes "Reach the monkey at the pier gate" if closed, or "Reach the ring" if open.
+
+**Question for Santtu:** should the pier be shown open (rebuilt ring) or closed (works fence)?
+
+## Phase B: the seafront toward Barcelona (seaward of the tracks)
+
+Real cross-section, from the tracks seaward: the railway, Carrer d'Eduard Maristany, a 40-70 m strip of buildings, the Passeig Marítim, then the beach. Today the game has no street and no building strip there.
+
+Placements, from OSM and converted with the scale rule:
+
+| Game x | What goes there |
+| --- | --- |
+| 93..128 | Low clubs and bars: Club de Rem Badalona (97), L'Estupendu (105), a promenade row of restaurants. Mi Candé on the sand (about 122). |
+| 129..137 | Two basketball courts. |
+| 138..162 | The distillery, relabeled "Fàbrica d'Anís del Mono": gate on the street side, chimney toward the promenade, brick pilasters, tiled roofs. Chiringuito INTI on the sand (about 158). |
+| about 176 | The pier root and the monkey (Phase A). |
+| 174..228 | Apartment blocks with ground-floor restaurants (The Good Monkey about 178, Aroma de Mar about 199) and a beach bar at about 228. |
+| 238..256 | Two 13-14 floor towers (scaled down), the old CACI concrete factory (1899) between them, ground-floor restaurants. |
+| about 259..273 | Hotel Marina Badalona (15 floors) at the root of the port, as a slim tower on the marina's land edge. |
+
+Two options for room:
+
+- **A:** buildings back onto the rail fence.
+- **B (preferred):** move the promenade onto the deck band past x 96, so there is room for a service lane named Carrer d'Eduard Maristany.
+
+Lamp masts, benches and cycle glyphs move out of the way. Recheck draw calls at spawn, the pier root and the port junction.
+
+The "BADALONA" sign: the research could not confirm where the big letters stand or exactly what they say. The only lead is a 3D sign at the port (Plaça de la Marina).
+
+**Question for Santtu:** where is the sign, and what does it say? A photo would settle it.
+
+## Phase C: metro stations, each in its own square
+
+Mapping:
+
+| Game id | Real station | Square |
+| --- | --- | --- |
+| `plaza` | Badalona Pompeu Fabra | Plaça de Pompeu Fabra |
+| `progres` | Pep Ventura | Plaça dels Països Catalans |
+| `gorg` | Gorg | Square name to be confirmed |
+
+All three real stations are about 530-690 m inland, so they belong on one inland row with today's Plaça del Mercat well (game z about 167). The plan is to put each in its own square at about z 156-196:
+
+- **Pompeu Fabra** (well unchanged at x 35-41): grow the square to about x 14-62. Trim the plaza block and the hill filler blocks that crowd it.
+- **Pep Ventura** (well at about x 211-217): new square at about x 198-228, z 158-186. Carrer de la República Argentina leads to it from the Rambla. This replaces today's seafront-side well at z 40.
+- **Gorg** (well at about x 288-294): square at about x 272-306, z 156-188. This first needs Ronda moved inland by about 90 (a new `RONDA_DZ`), because today's C-31 trench crosses that spot. The band Ronda frees becomes a new district along Rambla del Gorg.
+
+Picker labels become the real station names. Keep `plaza` first in `metros`, because it is the 2D-street link and the `?at=` default.
+
+A fourth station later: La Salut (L10 Nord), or Sant Roc (L2) just past the +x map edge, as a destination in the picker only. The station named Santa Coloma is on L1 and far inland.
+
+Order: Pep Ventura first (self-contained), then Pompeu Fabra, then the Ronda shift together with Gorg.
+
+## Phase D: hill to the bottom, Màgic, and the western side
+
+The big map shows the sea at the top, so these are world directions:
+
+- "bottom" is +z (inland)
+- "bottom right" is +x, +z (toward Barcelona, inland)
+- the screen's left edge is the Montgat side
+
+The real C-31 runs right behind Dalt de la Vila, and Màgic sits beyond it on the Barcelona side.
+
+Proposal:
+
+1. Grow the map inland to the C-31 line (`mapBounds.z1` from 256 to about 410) and lower the minimap scale.
+2. Move the hill to its true position: `HILL_DX` from -48 to about -65, keeping z. Add the Roman remains on its slopes (Baetulo, Torre Vella, Casa dels Dofins).
+   - An alternative is to also push it inland by about +45 so it sits against the C-31. That puts it off-scale by about 50 m, and the current hill local frame shifts only x, so z support would be needed.
+3. Add the C-31 band, the Palau Olímpic, and Màgic with its real name at about x 260..310, z 345..395. Remove the stand-in mall box.
+4. Fill in, district by district, each with new ids and goals (never reuse old ones):
+   - Gorg inland (see Phase C)
+   - Pep Ventura and the Raval
+   - Coll i Pujol and the Rambla de Sant Joan
+   - the Montgat side inland (Parc de Can Solei i Ca l'Arnús, Avinguda del President Companys)
+
+**Question for Santtu:** by "the whole western side", do you mean the real west (the Barcelona side, the map's right and bottom right) or the screen's left (the Montgat side)?
+
+## Phase E: quests that feel real
+
+Every quest was rated for realism. The ones that feel off, with grounded replacements that reuse the same mechanics:
+
+| Today | Replace with |
+| --- | --- |
+| Runaway recycling bins (La Fàbrica) | A rubbish truck reversing with its beeper while a worker rolls a container across, or a double-parked delivery van with a hand truck of crates. |
+| Runaway butane bottles (Sant Pau) | Storm runoff down both gutters: keep to the middle of the street or get splashed. Badalona streets flooded in December 2025. |
+| Runaway shopping carts (Gorg) | A worker pushing a trolley train back across the esplanade, or kids chasing a football. |
+| Delivery scooters (Ronda) | Keep, but put riders on them (reuse the promenade riders). |
+| El Mico boss (port) | Retire the boss monkey (the real monkey is the pier statue) and put a port kickabout in its slot: block or catch the kids' shots. |
+| Mosaic Guardian (hill) | A school trip at the Museu de Badalona over the Roman remains, or keep the guardian but remodel it (Phase F). |
+| Boat wake | A Llevant swell over the breakwater. |
+| Castellers | Keep, but relabel: stay quiet while the tower rises, bark on the enxaneta's wave. |
+| Senglars | Keep and tune: dusk, a sow and young coming down from the Serralada de Marina, and "give them a wide berth" instead of outrunning them. |
+
+Goal ids stay the same so saved progress keeps working; only labels and content change.
+
+**Question for Santtu:** which replacements do you want? One per quest is enough.
+
+## Phase F: leash and character polish
+
+The leash fix batch already did the following:
+
+- The rope stays solid.
+- The rope is one tube mesh.
+- The rope starts at the collar.
+- The sag eases.
+- The yank is a pull.
+
+Leash work still open:
+
+- simulate rope height, so it drapes over curbs and steps
+- collide the rope with the human and dog bodies
+- cap visible stretch
+
+Characters, in order of visual return for the effort, all inside the 770-call spawn budget:
+
+1. **Free budget first.** Merge the Dimoni rig, and add a no-chunk bake for small rigs.
+2. **Humans: cheap wins.**
+   - Damp all poses.
+   - Give people without a dog a natural arm swing.
+   - Add idle life: weight shift and breathing.
+   - Make nearby people glance at Millie.
+3. **Humans: shape.**
+   - Shaped torsos with a waist and shoulders.
+   - Tapered limbs.
+   - Mitten hands and soled shoes.
+   - Nose, ears and brow.
+   - Hair and clothing variants.
+   - Children.
+4. **The Roman guardian.** Turn it from a mech into a weathered marble legionary:
+   - a muscle cuirass
+   - a helmet with a crest
+   - a curved shield
+   - two-segment limbs
+   - no glowing sphere or visor
+   - calmer animation
+5. **Restore roughness and metalness** in baked materials, so bronze and gold read as metal.
+6. **Other characters.** Senglars, the Dimoni, castellers, the dog's legs and snout.
+
+## Proposed order
+
+1. Fix batch (in review).
+2. Phase A (pier and monkey) together with the La Fàbrica relabel. Self-contained and high-impact on the seafront.
+3. Phase F steps 1-2 (cheap character wins), plus Phase E for the quests Santtu picks.
+4. Phase B (seafront strip).
+5. Phase C (metro squares).
+6. Phase D (hill, C-31, Màgic, western side), district by district.
+7. Phase F steps 3-6 as time allows.
+
+After that the town counts as "complete", and the lessons feed PoLR 2.

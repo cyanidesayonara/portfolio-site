@@ -10,6 +10,7 @@ import { M } from './models';
 import { vcMaterial } from './bake';
 import { DirectBuilder } from './meshbuilder';
 import type { BoxCollider } from './level';
+import { corniceSpan } from './facadeTrim';
 
 export type Face = '+x' | '-x' | '+z' | '-z';
 export type FacadeStyle = 'catalan' | 'rambla' | 'industrial';
@@ -260,7 +261,10 @@ function emitFacade(b: BlockDef, h: number, ctx: BlockBuildCtx) {
       }
     }
 
-    inst.add('cornice', corniceGeo, trim, mtx(...P((a0 + a1) / 2, y0 + h - 0.4, 0.18), ry, len + 0.4, 1, 1));
+    // The cornice wraps only past corners that are themselves facades, so abutting blocks on the
+    // same face plane do not get overlapping, coplanar cornices that z-fight in two trim colors.
+    const [c0, c1] = corniceSpan(b.faces, f, a0, a1);
+    inst.add('cornice', corniceGeo, trim, mtx(...P((c0 + c1) / 2, y0 + h - 0.4, 0.18), ry, c1 - c0, 1, 1));
     inst.add('band', corniceGeo, trim, mtx(...P((a0 + a1) / 2, y0 + 4.15, 0.12), ry, len, 0.6, 0.6));
     if (!b.groundFloor) continue;
 
