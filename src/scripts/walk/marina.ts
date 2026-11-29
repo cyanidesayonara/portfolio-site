@@ -286,9 +286,10 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   addBox({ x0: -149.2, x1: -146.8, z0: -6.5, z1: -5.9, top: Y + 0.28, kind: 'log' });
   yield;
 
-  // ---- The Port Badalona square at the port's corner, in front of Hotel Marina Badalona ----
+  // ---- The Port Badalona square at the port's corner, in front of the hotel ----
   // Big blue letters on a white plinth facing the promenade, rows of palms in white planters
-  // behind them, the breakwater promenade starting to their left, and Trafalgar del Mar.
+  // behind them, the breakwater promenade starting to their left, and a seafood restaurant with
+  // a made-up name (businesses in the game parody real ones rather than use them).
   root.add(env.ground(-214, -206.3, -14, 3.6, Y + 0.004, M(0xdcc6a0, 0.9), 4));
   {
     const letters = makeLetterSign([{ text: 'Port', indent: 0.35 }, { text: 'Badalona' }], { color: 0x2f86d6, height: 1.45, depth: 0.32 });
@@ -317,7 +318,7 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     addBox({ x0: TX0, x1: TX1, z0: TZ0, z1: TZ1, top: Y + 3.6, kind: 'building' });
     const tSign = new THREE.Mesh(
       new THREE.BoxGeometry(4.6, 0.55, 0.08),
-      new THREE.MeshStandardMaterial({ map: signTexture('Trafalgar del Mar', 'Restaurant', '#2a5aa8', { aspect: 4.6 / 0.55 }), roughness: 0.6 }),
+      new THREE.MeshStandardMaterial({ map: signTexture('La Barca Torta', 'Peix · Tapes', '#2a5aa8', { aspect: 4.6 / 0.55 }), roughness: 0.6 }),
     );
     place(tSign, (TX0 + TX1) / 2, Y + 2.95, TZ0 - 1.35);
   }

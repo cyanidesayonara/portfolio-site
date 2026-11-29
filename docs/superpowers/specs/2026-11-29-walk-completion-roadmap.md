@@ -16,6 +16,8 @@ Santtu now allows real place names "like where they appear in real life". That l
 
 The privacy rule does not change: the hilltop Home stays a generic door, and nothing identifies Santtu's street or house.
 
+**Businesses get made-up names (Santtu, 2026-11-29).** Landmarks and public place names can be real (the "Port Badalona" letters, the Pont del Petroli, streets and squares), but real businesses and brands stay out of the game. Shops, restaurants, hotels and products get parody names, the way GTA does: the anise distillery is "Fàbrica del Mono", the port hotel is "Hotel Marinada", the seafood place on the port is "La Barca Torta". The real business names below are research references for what kind of place stands where; each gets an invented name in the game.
+
 ## Done in the fix batch (for reference)
 
 These items from the feedback are fixed on `fix/walk-feedback-batch1`:
@@ -77,11 +79,11 @@ Placements, from OSM and converted with the scale rule:
 | --- | --- |
 | 93..128 | Low clubs and bars: Club de Rem Badalona (97), L'Estupendu (105), a promenade row of restaurants. Mi Candé on the sand (about 122). |
 | 129..137 | Two basketball courts. |
-| 138..162 | The distillery, relabeled "Fàbrica d'Anís del Mono": gate on the street side, chimney toward the promenade, brick pilasters, tiled roofs. Chiringuito INTI on the sand (about 158). |
+| 138..162 | The distillery, named "Fàbrica del Mono" in the game: gate on the street side, chimney toward the promenade, brick pilasters, tiled roofs. Chiringuito INTI on the sand (about 158). |
 | about 176 | The pier root and the monkey (Phase A). |
 | 174..228 | Apartment blocks with ground-floor restaurants (The Good Monkey about 178, Aroma de Mar about 199) and a beach bar at about 228. |
 | 238..256 | Two 13-14 floor towers (scaled down), the old CACI concrete factory (1899) between them, ground-floor restaurants. |
-| about 259..273 | Hotel Marina Badalona (15 floors) at the root of the port, as a slim tower on the marina's land edge. |
+| about 259..273 | The real Hotel Marina Badalona (15 floors; "Hotel Marinada" in the game) at the root of the port, as a slim tower on the marina's land edge. |
 
 Two options for room:
 

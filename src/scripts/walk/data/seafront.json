@@ -103,13 +103,13 @@
         { "id": "how", "title": "How I build", "sub": "Studio", "href": "/how-i-build", "color": "#3d73c7", "x": 53, "w": 10, "z0": -19.4, "z1": -12.4 }
       ],
       "landmarks": [
-        { "id": "distillery", "label": "Fàbrica d'Anís del Mono", "x0": 138, "x1": 162, "z0": -5, "z1": 3.6, "height": 9, "color": "#e6dcc6", "roofColor": "#b2563a" },
+        { "id": "distillery", "label": "Fàbrica del Mono", "x0": 138, "x1": 162, "z0": -5, "z1": 3.6, "height": 9, "color": "#e6dcc6", "roofColor": "#b2563a" },
         { "id": "chimney", "label": "Chimney", "x0": 156.4, "x1": 159.6, "z0": -0.6, "z1": 2.6, "height": 38, "color": "#b5694e", "roofColor": "#6e4234" }
       ],
       "pois": [
         { "id": "pipica", "kind": "park", "label": "Pipicà", "x": 70, "z": -28, "color": "#8bcb3c" },
         { "id": "pier", "kind": "pier", "label": "Pont del Petroli", "x": 176, "z": -66, "color": "#c9a26b" },
-        { "id": "distillery", "kind": "place", "label": "Anís del Mono", "x": 150, "z": -1, "color": "#d98c2b" },
+        { "id": "distillery", "kind": "place", "label": "Fàbrica del Mono", "x": 150, "z": -1, "color": "#d98c2b" },
         { "id": "fountain-prom-w", "kind": "fountain", "label": "Water fountain", "x": -44, "z": -2, "color": "#1fc9b7" },
         { "id": "fountain-prom-e", "kind": "fountain", "label": "Water fountain", "x": 30, "z": -3, "color": "#1fc9b7" }
       ]

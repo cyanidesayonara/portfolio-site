@@ -112,7 +112,7 @@ const seafrontLandmark = (id: string) => {
   if (!lm) throw new Error(`walk layout: no seafront landmark "${id}"`);
   return lm;
 };
-/** The Anís del Mono distillery and its chimney, near the old pier's root. */
+/** The old anise distillery (Fàbrica del Mono in the game) and its chimney, near the old pier's root. */
 const SEAFRONT_DISTILLERY = seafrontLandmark('distillery');
 const SEAFRONT_CHIMNEY = seafrontLandmark('chimney');
 /** The swimming zone, fenced by a buoy line: x0..x1 along the beach, out to z. */
@@ -359,9 +359,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     ironMat: ironM,
     r,
   });
-  // The Anís del Mono distillery: long low cream halls with red tile roofs and a brick chimney,
+  // The old anise distillery: long low cream halls with red tile roofs and a brick chimney,
   // between the tracks and the promenade near the old pier's root (seafront landmarks in the
-  // layout data), with its name over the promenade front.
+  // layout data), with the game's own name for it over the promenade front.
   {
     const dl = SEAFRONT_DISTILLERY;
     const w = dl.x1 - dl.x0, d = dl.z1 - dl.z0;
@@ -388,7 +388,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     place(dist, (dl.x0 + dl.x1) / 2, GROUND_Y, (dl.z0 + dl.z1) / 2);
     const distSign = new THREE.Mesh(
       new THREE.BoxGeometry(9, 0.95, 0.08),
-      new THREE.MeshStandardMaterial({ map: signTexture('Anís del Mono', 'Fàbrica', '#b2563a', { aspect: 9 / 0.95 }), roughness: 0.6 }),
+      new THREE.MeshStandardMaterial({ map: signTexture('Fàbrica del Mono', 'Anís · Destil·leria', '#b2563a', { aspect: 9 / 0.95 }), roughness: 0.6 }),
     );
     place(distSign, (dl.x0 + dl.x1) / 2, GROUND_Y + 5.8, dl.z0 - 0.1);
     boxes.push({ x0: dl.x0, x1: dl.x1, z0: dl.z0, z1: dl.z1, top: 9, kind: 'building' });
@@ -518,7 +518,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     ]), EDGE.promE - 8, GROUND_Y, -8);
     addCircle(EDGE.promE - 8, -8, 0.14, GROUND_Y + 3.2, 'pole', true, true);
   }
-  // Hotel Marina Badalona closes the promenade at the root of the port: a slim white tower with
+  // The hotel at the root of the port closes the promenade (Hotel Marinada, a made-up name like
+  // every business in the game): a slim white tower with
   // blue window bands over a low white pavilion with a planted roof. The Port Badalona square and
   // its sign are just beyond, on the port's corner (marina.ts).
   {
@@ -559,7 +560,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     const hotelSign = new THREE.Mesh(
       new THREE.BoxGeometry(6.4, 0.7, 0.08),
-      new THREE.MeshStandardMaterial({ map: signTexture('Hotel Marina Badalona', 'Port', '#2f5f9e', { aspect: 6.4 / 0.7 }), roughness: 0.6 }),
+      new THREE.MeshStandardMaterial({ map: signTexture('Hotel Marinada', 'Port · Platja', '#2f5f9e', { aspect: 6.4 / 0.7 }), roughness: 0.6 }),
     );
     place(hotelSign, (H.x0 + H.x1) / 2, GROUND_Y + 3.4, H.z0 - 0.08);
     boxes.push({ x0: H.x0, x1: H.x1, z0: H.z0, z1: H.z1, top: T.top + 2, kind: 'building' });
