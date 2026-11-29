@@ -63,7 +63,7 @@ Proposal:
 5. **Rebuild the statue** on its block, with the bottle. Use one bronze mesh (one draw call).
 6. **Fix the goal wording.** The `pier` goal becomes "Reach the monkey at the pier gate" if closed, or "Reach the ring" if open.
 
-**Question for Santtu:** should the pier be shown open (rebuilt ring) or closed (works fence)?
+**Decided (Santtu, 2026-11-29):** show the pier open, with the rebuilt ring platform. The real pier is under maintenance, but the platform will open once the work is done.
 
 ## Phase B: the seafront toward Barcelona (seaward of the tracks)
 
@@ -90,7 +90,20 @@ Lamp masts, benches and cycle glyphs move out of the way. Recheck draw calls at 
 
 The "BADALONA" sign: the research could not confirm where the big letters stand or exactly what they say. The only lead is a 3D sign at the port (Plaça de la Marina).
 
-**Question for Santtu:** where is the sign, and what does it say? A photo would settle it.
+**Decided (Santtu, 2026-11-29, with photos):** the sign reads **"Port Badalona"**.
+- Big blue 3D letters, "Port" stacked above "Badalona", on a long low white plinth.
+- It stands on the paved, sand-colored square in front of Hotel Marina Badalona, at the port's northeast corner, by the beach end.
+- Behind it are rows of palm trees in round white planters, and the marina's masts are beyond.
+- Santtu says the new pier starts there too, to the left of the sign.
+
+The hotel, from the developer's render, is a tall white tower with blue window bands on a low white pavilion. The pavilion has a planted roof with palms.
+
+On the map:
+- Mercadona is just northeast of the hotel, and La Mar de Tapes is beyond it.
+- The Trafalgar del Mar restaurant is just southwest of the hotel.
+- The square sits at the root of the marina's long east breakwater.
+
+Build the square, the sign and the hotel together at the marina's land edge (game x about 258..275), clear of El Mico's arena.
 
 ## Phase C: metro stations, each in its own square
 
@@ -136,7 +149,7 @@ Proposal:
    - Coll i Pujol and the Rambla de Sant Joan
    - the Montgat side inland (Parc de Can Solei i Ca l'Arnús, Avinguda del President Companys)
 
-**Question for Santtu:** by "the whole western side", do you mean the real west (the Barcelona side, the map's right and bottom right) or the screen's left (the Montgat side)?
+**Decided (Santtu, 2026-11-29):** the side to fill is the screen's left, the Montgat side. Step 7 below is the main fill, not an afterthought.
 
 ## Phase E: quests that feel real
 
@@ -156,7 +169,7 @@ Every quest was rated for realism. The ones that feel off, with grounded replace
 
 Goal ids stay the same so saved progress keeps working; only labels and content change.
 
-**Question for Santtu:** which replacements do you want? One per quest is enough.
+**Deferred (Santtu, 2026-11-29):** leave the quest changes for last, after the other phases.
 
 ## Phase F: leash and character polish
 
@@ -201,12 +214,13 @@ Characters, in order of visual return for the effort, all inside the 770-call sp
 
 ## Proposed order
 
-1. Fix batch (in review).
-2. Phase A (pier and monkey) together with the La Fàbrica relabel. Self-contained and high-impact on the seafront.
-3. Phase F steps 1-2 (cheap character wins), plus Phase E for the quests Santtu picks.
+1. Fix batch (merged as #45).
+2. Phase A (pier and monkey, open with the ring) together with the La Fàbrica relabel, the "Port Badalona" square and sign, and Hotel Marina Badalona at the port's root.
+3. Phase F steps 1-2 (cheap character wins).
 4. Phase B (seafront strip).
 5. Phase C (metro squares).
-6. Phase D (hill, C-31, Màgic, western side), district by district.
+6. Phase D (hill, C-31, Màgic), then the Montgat-side fill, district by district.
 7. Phase F steps 3-6 as time allows.
+8. Phase E (quest replacements), last, as Santtu asked.
 
 After that the town counts as "complete", and the lessons feed PoLR 2.
