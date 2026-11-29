@@ -22,7 +22,7 @@ import { buildLevelSteps, runSliced, LEVEL_STEPS, PIPICA, WATER_Y, RAMBLA_Y, GRO
 import { Streamer, type District } from './world';
 import {
   makeDog, makePerson, makeBike, makeSweeper, makeTrain, makeBird, makeBone, makeBall, makeFruitCrate,
-  makeFishingRod, blobShadow, MILLIE, HUMAN_LOOK, NPC_TOPS, NPC_HAIRS, NPC_SKINS, M, sphere,
+  makeFishingRod, blobShadow, MILLIE, HUMAN_LOOK, NPC_TOPS, NPC_HAIRS, NPC_SKINS, M, sphere, setAttention,
   type DogModel, type PersonModel, type Pose, type BikeStyle,
 } from './models';
 import { makeTofu, makeDevil } from './props';
@@ -2773,6 +2773,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     // How hard Millie is towing them, toward where they're heading (not when they're the ones hauling).
     const towing = human.state === 'haul' ? 0 : clamp((lastTension - 2) / 14, 0, 1) * clamp(Math.cos(Math.atan2(dog.z - human.z, dog.x - human.x) - human.heading) + 0.3, 0, 1);
     humanPull += (towing - humanPull) * Math.min(1, dt * 6);
+    setAttention(dog.x, dog.z); // people nearby glance at Millie
     humanM.animate(time, { speed: hsp, pose, pull: humanPull, scared: !!chase });
     humanShadow.visible = !humanSwimming;
     humanShadow.position.set(human.x, human.y + 0.03, human.z);
