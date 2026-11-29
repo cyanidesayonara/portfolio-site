@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { boneSpots, mapPlaceMarks, poiPos } from '../src/scripts/walk/placements.ts';
 import { GOAL_DEFS } from '../src/scripts/walk/goalDefs.ts';
 import { AREAS, loadProgress } from '../src/scripts/walk/progress.ts';
+import { PV_SQUARE, PV_STREET, clampPepVentura, inPepVentura } from '../src/scripts/walk/pepVenturaGeom.ts';
 import { HILL_DX, shiftX } from '../src/scripts/walk/hillOffset.ts';
 import { MARINA_DX } from '../src/scripts/walk/marinaOffset.ts';
 import { BREAKWATER, CANAL } from '../src/scripts/walk/marinaGeom.ts';
@@ -197,9 +198,10 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     assert.equal(zone('gorgGround').z1, zone('rondaGround').z0);
   });
 
-  it('paves every gap between the full-width blocks of Carrer del Progrés', () => {
+  it('paves every gap between the rows of blocks in Pep Ventura', () => {
     const pr = byId.get('progres')! as unknown as District & { blocks: Rect[]; streets: { width: number; points: [number, number][] }[] };
-    const rows = pr.blocks.filter((k) => k.x0 === pr.bounds.x0 && k.x1 === pr.bounds.x1).sort((p, q) => p.z0 - q.z0);
+    // Blocks in a row share z0..z1 (a row may be split by Carrer de la República Argentina).
+    const rows = [...new Map(pr.blocks.map((k) => [`${k.z0},${k.z1}`, k])).values()].sort((p, q) => p.z0 - q.z0);
     const streets = pr.streets.filter((s) => s.points[0][1] === s.points[1][1]).map((s) => ({
       x0: Math.min(s.points[0][0], s.points[1][0]), x1: Math.max(s.points[0][0], s.points[1][0]),
       z0: s.points[0][1] - s.width / 2, z1: s.points[0][1] + s.width / 2,
@@ -215,6 +217,31 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
       );
     }
     assert.ok(gaps >= 2, 'the alleys between the inland blocks are covered');
+  });
+
+  it('runs Carrer de la República Argentina from the Rambla up to the Pep Ventura square', () => {
+    const z = (id: string) => (layout as unknown as { zones: (Rect & { id: string })[] }).zones.find((q) => q.id === id)!;
+    const st = z('pepVenturaStreet'), sq = z('pepVenturaSquare');
+    assert.deepEqual({ ...PV_STREET }, { x0: st.x0, x1: st.x1, z0: st.z0, z1: st.z1 });
+    assert.deepEqual({ ...PV_SQUARE }, { x0: sq.x0, x1: sq.x1, z0: sq.z0, z1: sq.z1 });
+    assert.equal(st.z0, byId.get('rambla')!.bounds.z1 + 0.5, 'starts at the Rambla');
+    assert.equal(st.z1, sq.z0, 'ends at the square');
+    const pr = byId.get('progres')! as unknown as { blocks: Rect[] };
+    for (const k of pr.blocks) {
+      const overlaps = (r: Rect) => k.x0 < r.x1 && k.x1 > r.x0 && k.z0 < r.z1 && k.z1 > r.z0;
+      assert.ok(!overlaps(st) && !overlaps(sq), `a block stands in the street or square at x ${k.x0}..${k.x1}, z ${k.z0}..${k.z1}`);
+    }
+    // Walking up the street lands in the square; walking off the side stays in the street.
+    assert.ok(inPepVentura(213, 40) && inPepVentura(200, 170) && !inPepVentura(200, 120));
+    assert.deepEqual(clampPepVentura(205, 120), { x: PV_STREET.x0 + 0.4, z: 120 });
+    assert.deepEqual(clampPepVentura(230, 190), { x: PV_SQUARE.x1 - 0.4, z: PV_SQUARE.z1 - 0.4 });
+  });
+
+  it('puts every metro station on one inland line, each in a square of its own', () => {
+    const metros = (layout as unknown as { metros: (Rect & { id: string })[] }).metros;
+    const plaza = metros.find((m) => m.id === 'plaza')!, pv = metros.find((m) => m.id === 'progres')!;
+    assert.ok(Math.abs(pv.z0 - plaza.z0) < 5, 'Pep Ventura is in line with Pompeu Fabra');
+    assert.ok(pv.x0 > PV_SQUARE.x0 && pv.x1 < PV_SQUARE.x1 && pv.z0 > PV_SQUARE.z0 && pv.z1 < PV_SQUARE.z1, 'inside its square');
   });
 
   it('puts a metro entrance where each real L2 stop is, inside its district', () => {
