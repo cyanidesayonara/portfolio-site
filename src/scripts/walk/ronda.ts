@@ -160,11 +160,10 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   // The strip east of the trench's end cap (T.x1..-104), which the trench cut-out above skips.
   root.add(env.ground(T.x1, -104, T.z0, T.z1, Y + 0.002, mats.panot, mats.panotTile));
   // Backdrop paving seen over the fences (local frame; world z is RONDA_DZ further inland): east
-  // of the district (world x 368..380), west of it behind Pep Ventura (world x 176..252), and
-  // north of it under the shopping center (world x 176..380, z 284..328).
+  // of the district (world x 368..380) and west of it behind Pep Ventura (world x 176..252, up to
+  // the C-31's verge at z 256). North of it is Màgica's forecourt (c31.ts).
   root.add(env.ground(-104, -92, 108, 196, Y + 0.002, mats.panot, mats.panotTile));
-  root.add(env.ground(-296, -220, 108, 196, Y + 0.002, mats.panot, mats.panotTile));
-  root.add(env.ground(-296, -92, 196, 240, Y + 0.002, mats.panot, mats.panotTile));
+  root.add(env.ground(-296, -220, 108, 168, Y + 0.002, mats.panot, mats.panotTile));
   // Green park lawn north of the trench (visual mesh; friction stays paving).
   // Its own material (not the cached M() one, which props share) so it can opt out of the
   // see-through fade, and kept out of the bake so it does not fall back onto the shared vertex-color material.

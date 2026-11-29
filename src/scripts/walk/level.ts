@@ -37,6 +37,7 @@ import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, buildDistrictStandin } from 
 import { makeMetroEntrance } from './metro';
 import { PEP_VENTURA, clampPepVentura, inPepVentura, makePepVenturaDistrict } from './pepVentura';
 import { GORG_NORD, clampGorgNord, makeGorgNordDistrict } from './gorgNord';
+import { makeC31District, makeMagicaDistrict } from './c31';
 import { apronHalfW, clampToRing, onApron, onPier as onPierAt, onPierDeck, onPierRing, pierDeckY as pierDeckYAt } from './pierGeom';
 import { ColliderGrid, inBounds, makeFollowerDistrict, type District } from './world';
 import {
@@ -1816,6 +1817,15 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   });
   districts.push(gorgNord);
   root.add(gorgNord.root);
+  // The inland edge (c31.ts): the C-31 motorway in its trench behind the hill and Pep Ventura, and
+  // Màgica, the shopping center beyond Ronda i Parc. Scenery: nobody walks there.
+  const blocksMats = { panot: panotMat, panotTile: panot.tileMeters, wall: wallPlasterMat, litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM };
+  for (const make of [makeC31District, makeMagicaDistrict]) {
+    const id = make === makeC31District ? 'c31' : 'magica';
+    const d = make({ groundY: GROUND_Y, grid, layout: layoutById.get(id)!, ground, newInstancer: () => new Instancer(), r, mats: blocksMats });
+    districts.push(d);
+    root.add(d.root);
+  }
   // Sant Pau i Prim (santpau.ts): the old streets northeast of Carrer del Mar, off the Rambla,
   // with the Placeta and the eighth pipicà.
   const santpauGlass = makeLanternPost().glass;
@@ -1841,22 +1851,6 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     group.name = md.id;
     root.add(group);
     districts.push(md);
-  }
-  // The shopping center just inland of the highway beyond Ronda i Parc (which moved inland with
-  // RONDA_DZ): a big pale box with a glass band and a generic sign, on the skyline from the +x side.
-  {
-    const mall = new THREE.Group();
-    const body = box(56, 13, 28, M(0xd9d6ce, 0.8));
-    body.position.set(0, 6.5, 0);
-    const band = box(56.2, 2.4, 28.2, M(0x2c3850, 0.2, 0.4));
-    band.position.set(0, 9.2, 0);
-    const cap = box(57, 0.6, 29, M(0xb9b4aa, 0.8));
-    cap.position.set(0, 13.3, 0);
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(12, 2, 0.2), new THREE.MeshStandardMaterial({ map: signTexture('Centre comercial', 'Botigues · Cinema', '#e5302a', { aspect: 6 }), roughness: 0.6 }));
-    sign.position.set(-14, 11.6, -14.2);
-    mall.add(body, band, cap, sign);
-    shadowed(mall);
-    place(mall, 324, GROUND_Y, 300);
   }
   bowls.push({ ...FABRICA.bowl });
   fountains.push({ ...FABRICA.drink });

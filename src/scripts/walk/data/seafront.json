@@ -1,7 +1,7 @@
 {
   "version": 1,
   "units": "meters",
-  "mapBounds": { "x0": -228, "x1": 380, "z0": -134, "z1": 316 },
+  "mapBounds": { "x0": -228, "x1": 380, "z0": -134, "z1": 330 },
   "swim": { "x0": -40, "x1": 44, "z": -90, "shoreZ": -60 },
   "pipica": { "x0": 60, "x1": 80, "z0": -34, "z1": -22.5, "gateZ0": -29.2, "gateZ1": -26.8 },
   "pier": { "x0": 174.2, "x1": 177.8, "apron": -20, "root": -27, "rise": -42, "end": -118.5, "high": 1.2, "ring": { "cz": -124.5, "rOut": 6.5, "rIn": 2.4 } },
@@ -83,6 +83,10 @@
     { "id": "gorgRambla", "x0": 296, "x1": 320, "z0": 106, "z1": 152, "mapColor": "#bdb19e" },
     { "id": "gorgSquare", "x0": 284, "x1": 332, "z0": 152, "z1": 190, "mapColor": "#bdb19e" },
     { "id": "gorgLink", "x0": 296, "x1": 320, "z0": 190, "z1": 196, "mapColor": "#bdb19e" },
+    { "id": "c31Verge", "x0": -124, "x1": 252, "z0": 256, "z1": 290, "mapColor": "#7a9a5e" },
+    { "id": "c31", "x0": -124, "x1": 252, "z0": 264, "z1": 278, "mapColor": "#5a564c" },
+    { "id": "magicaGround", "x0": 252, "x1": 368, "z0": 284, "z1": 324, "mapColor": "#cfc9bb" },
+    { "id": "magica", "x0": 262, "x1": 340, "z0": 292, "z1": 318, "mapColor": "#d8342c" },
     { "id": "metroGorg", "x0": 305.2, "x1": 310.8, "z0": 166.8, "z1": 169.2, "mapColor": "#9b2d8f" },
     { "id": "pipica7", "x0": 150, "x1": 164, "z0": 62, "z1": 74, "mapColor": "#9bc46a" }
   ],
@@ -337,6 +341,30 @@
       "pois": [
         { "id": "rambla-gorg", "kind": "street", "label": "Rambla del Gorg", "x": 308, "z": 128, "color": "#f4f1ea" },
         { "id": "metro", "kind": "metro", "label": "Metro", "x": 308, "z": 168, "color": "#9b2d8f" }
+      ]
+    },
+    {
+      "id": "c31",
+      "label": "C-31",
+      "bounds": { "x0": -124, "x1": 252, "z0": 256, "z1": 290 },
+      "streets": [],
+      "blocks": [],
+      "pavilions": [],
+      "landmarks": [],
+      "pois": [
+        { "id": "c31", "kind": "street", "label": "C-31", "x": 60, "z": 271, "color": "#f4f1ea" }
+      ]
+    },
+    {
+      "id": "magica",
+      "label": "Màgica",
+      "bounds": { "x0": 252, "x1": 368, "z0": 284, "z1": 324 },
+      "streets": [],
+      "blocks": [],
+      "pavilions": [],
+      "landmarks": [],
+      "pois": [
+        { "id": "magica", "kind": "landmark", "label": "Màgica", "x": 300, "z": 305, "color": "#d8342c" }
       ]
     },
     {

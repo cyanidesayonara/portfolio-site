@@ -137,7 +137,7 @@ Order: Pep Ventura first (self-contained), then Pompeu Fabra, then the Ronda shi
 
 ## Phase D: hill to the bottom, Màgic, and the western side
 
-Status: step 2 (the hill move) done on `feat/walk-hill-move`. `HILL_DX` -48 became -62: Dalt de la Vila sits 14 m further toward Montgat, Carrer Major runs on to the foot of the climb (x -65..-59) past its old end, the town's blocks east of the hill reach west to meet it, and an excavated corner of Roman Baetulo (fenced dig, house walls, mosaic, columns) opens on Carrer Major's north side. Steps 3-7 (C-31 band, Màgic, the Gorg and Pep Ventura inland fills, the Montgat-side fill) are next.
+Status: step 2 (the hill move) done on `feat/walk-hill-move`. `HILL_DX` -48 became -62: Dalt de la Vila sits 14 m further toward Montgat, Carrer Major runs on to the foot of the climb (x -65..-59) past its old end, the town's blocks east of the hill reach west to meet it, and an excavated corner of Roman Baetulo (fenced dig, house walls, mosaic, columns) opens on Carrer Major's north side. Step 3 done on `feat/walk-c31-mall`: the C-31 runs in a sunken trench behind the hill and Pep Ventura (`c31`, z 256..290) with traffic, railings, lamp masts and tunnel portals, with a row of distant blocks beyond it, and Màgica (the made-up name for the real Màgic) stands beyond Ronda i Parc at the bottom right (`magica`), replacing the old stand-in box (`c31.ts`). Next: the Montgat-side fill.
 
 The big map shows the sea at the top, so these are world directions:
 

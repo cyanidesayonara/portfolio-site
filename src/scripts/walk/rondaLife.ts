@@ -53,7 +53,7 @@ const angLerp = (a: number, b: number, t: number) => {
   return a + d * t;
 };
 
-function makeCar(kind: 'car' | 'bus') {
+export function makeCar(kind: 'car' | 'bus') {
   const g = new THREE.Group();
   const bodyM = M(kind === 'bus' ? 0xe8b42c : 0x3d73c7, 0.45);
   const darkM = M(0x1a1e28, 0.3);
