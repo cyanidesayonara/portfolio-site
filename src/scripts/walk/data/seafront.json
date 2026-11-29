@@ -4,7 +4,7 @@
   "mapBounds": { "x0": -228, "x1": 380, "z0": -134, "z1": 256 },
   "swim": { "x0": -40, "x1": 44, "z": -90, "shoreZ": -60 },
   "pipica": { "x0": 60, "x1": 80, "z0": -34, "z1": -22.5, "gateZ0": -29.2, "gateZ1": -26.8 },
-  "pier": { "x0": 165, "x1": 169, "root": -10, "rise": -30, "end": -130, "high": 1.2 },
+  "pier": { "x0": 174.2, "x1": 177.8, "apron": -20, "root": -27, "rise": -42, "end": -118.5, "high": 1.2, "ring": { "cz": -124.5, "rOut": 6.5, "rIn": 2.4 } },
   "ramps": [-184, -152, -120, -64, -40, -23, 6, 21, 34, 46, 64, 112, 136, 188, 214, 240],
   "tracks": [7.2, 10.8],
   "metros": [
@@ -26,7 +26,8 @@
     { "id": "underpass", "x0": -3, "x1": 3, "z0": -4, "z1": 22, "mapColor": "#9a9384" },
     { "id": "metroSquare", "x0": 30, "x1": 44, "z0": 161, "z1": 173, "mapColor": "#bdb19e" },
     { "id": "metroPlaza", "x0": 35, "x1": 40.6, "z0": 166.8, "z1": 169.2, "mapColor": "#4a4458" },
-    { "id": "pier", "x0": 165, "x1": 169, "z0": -134, "z1": -10, "mapColor": "#8d7356" },
+    { "id": "pier", "x0": 174.2, "x1": 177.8, "z0": -118.5, "z1": -20, "mapColor": "#8d7356" },
+    { "id": "pierRing", "x0": 169.7, "x1": 182.3, "z0": -131, "z1": -118, "mapColor": "#8d7356", "shape": "ring", "rIn": 2.4 },
     { "id": "plazaFill", "x0": -70, "x1": 70, "z0": 101, "z1": 173, "mapColor": "#62584c" },
     { "id": "plaza", "x0": -20, "x1": 20, "z0": 101, "z1": 139, "mapColor": "#cfc3ad" },
     { "id": "alleyW", "x0": -20, "x1": -14, "z0": 139, "z1": 155, "mapColor": "#bdb19e" },
@@ -88,7 +89,7 @@
       "streets": [
         { "id": "promenade", "name": "Passeig Marítim", "width": 14, "surface": "paving", "points": [[-200, -3], [258, -3]] },
         { "id": "boardwalk", "name": "Boardwalk", "width": 10, "surface": "deck", "points": [[-92, -15], [258, -15]] },
-        { "id": "pier", "name": "Old pier", "width": 4, "surface": "deck", "points": [[167, -10], [167, -130]] }
+        { "id": "pier", "name": "Old pier", "width": 4, "surface": "deck", "points": [[176, -20], [176, -118.5]] }
       ],
       "blocks": [],
       "pavilions": [
@@ -102,13 +103,13 @@
         { "id": "how", "title": "How I build", "sub": "Studio", "href": "/how-i-build", "color": "#3d73c7", "x": 53, "w": 10, "z0": -19.4, "z1": -12.4 }
       ],
       "landmarks": [
-        { "id": "distillery", "label": "Old distillery", "x0": 138, "x1": 162, "z0": -5, "z1": 3.6, "height": 9, "color": "#e6dcc6", "roofColor": "#b2563a" },
+        { "id": "distillery", "label": "Fàbrica d'Anís del Mono", "x0": 138, "x1": 162, "z0": -5, "z1": 3.6, "height": 9, "color": "#e6dcc6", "roofColor": "#b2563a" },
         { "id": "chimney", "label": "Chimney", "x0": 156.4, "x1": 159.6, "z0": -0.6, "z1": 2.6, "height": 38, "color": "#b5694e", "roofColor": "#6e4234" }
       ],
       "pois": [
         { "id": "pipica", "kind": "park", "label": "Pipicà", "x": 70, "z": -28, "color": "#8bcb3c" },
-        { "id": "pier", "kind": "pier", "label": "Old pier", "x": 167, "z": -66, "color": "#c9a26b" },
-        { "id": "distillery", "kind": "place", "label": "Old distillery", "x": 150, "z": -1, "color": "#d98c2b" },
+        { "id": "pier", "kind": "pier", "label": "Pont del Petroli", "x": 176, "z": -66, "color": "#c9a26b" },
+        { "id": "distillery", "kind": "place", "label": "Anís del Mono", "x": 150, "z": -1, "color": "#d98c2b" },
         { "id": "fountain-prom-w", "kind": "fountain", "label": "Water fountain", "x": -44, "z": -2, "color": "#1fc9b7" },
         { "id": "fountain-prom-e", "kind": "fountain", "label": "Water fountain", "x": 30, "z": -3, "color": "#1fc9b7" }
       ]

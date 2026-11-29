@@ -36,6 +36,7 @@ import { FABRICA, inFabricaPipica, makeFabricaDistrict } from './fabrica';
 import { FABRICA_BOUNDS, RAMBLA_EAST, clampFabrica } from './fabricaGeom';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, buildDistrictStandin } from './layout';
 import { makeMetroEntrance } from './metro';
+import { apronHalfW, clampToRing, onApron, onPier as onPierAt, onPierDeck, onPierRing, pierDeckY as pierDeckYAt } from './pierGeom';
 import { ColliderGrid, inBounds, makeFollowerDistrict, type District } from './world';
 import {
   M, box, cyl, rod, shadowed,
@@ -45,7 +46,7 @@ import {
 } from './models';
 import {
   makeLanternPost, makeSpotMast, makeTerrace, makeTamarisk, makeDatePalm, makeChimney, makeXemeneies,
-  makeArch, makeBunting, makeLaundryLine, makePierLeg, makeBeaconMast, railFenceGeometry, makeFingerpost, makePlanterPot, makeParkedBike,
+  makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makePottedPalm, railFenceGeometry, makeFingerpost, makePlanterPot, makeParkedBike,
 } from './props';
 import {
   panotTextures, sandTexture, deckTexture, plasterTexture, waterNormalTexture, signTexture, rng,
@@ -111,7 +112,7 @@ const seafrontLandmark = (id: string) => {
   if (!lm) throw new Error(`walk layout: no seafront landmark "${id}"`);
   return lm;
 };
-/** The old distillery and its chimney, at the old pier's root. */
+/** The Anís del Mono distillery and its chimney, near the old pier's root. */
 const SEAFRONT_DISTILLERY = seafrontLandmark('distillery');
 const SEAFRONT_CHIMNEY = seafrontLandmark('chimney');
 /** The swimming zone, fenced by a buoy line: x0..x1 along the beach, out to z. */
@@ -121,7 +122,7 @@ export const PIPICA = SEAFRONT_LAYOUT.pipica;
 const SHORE_Z = -24 - (SAND_Y - WATER_Y) / 0.035; // -58.2857, where sandFloor crosses WATER_Y
 const sandFloor = (z: number) =>
   z > -24 ? SAND_Y : z >= SHORE_Z ? SAND_Y - (-24 - z) * 0.035 : WATER_Y - (SHORE_Z - z) * 0.095;
-const pierDeckY = (z: number) => (z > PIER.root ? GROUND_Y : z > PIER.rise ? GROUND_Y + ((PIER.root - z) / (PIER.root - PIER.rise)) * (PIER.high - GROUND_Y) : PIER.high);
+const pierDeckY = (z: number) => pierDeckYAt(PIER, z, GROUND_Y);
 
 // ---- Instancing collector -------------------------------------------------------------
 class Instancer {
@@ -358,8 +359,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     ironMat: ironM,
     r,
   });
-  // The old distillery: long low cream halls with red tile roofs and a brick chimney, between
-  // the tracks and the promenade at the old pier's root (seafront landmarks in the layout data).
+  // The Anís del Mono distillery: long low cream halls with red tile roofs and a brick chimney,
+  // between the tracks and the promenade near the old pier's root (seafront landmarks in the
+  // layout data), with its name over the promenade front.
   {
     const dl = SEAFRONT_DISTILLERY;
     const w = dl.x1 - dl.x0, d = dl.z1 - dl.z0;
@@ -384,6 +386,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     shadowed(dist);
     place(dist, (dl.x0 + dl.x1) / 2, GROUND_Y, (dl.z0 + dl.z1) / 2);
+    const distSign = new THREE.Mesh(
+      new THREE.BoxGeometry(9, 0.95, 0.08),
+      new THREE.MeshStandardMaterial({ map: signTexture('Anís del Mono', 'Fàbrica', '#b2563a', { aspect: 9 / 0.95 }), roughness: 0.6 }),
+    );
+    place(distSign, (dl.x0 + dl.x1) / 2, GROUND_Y + 5.8, dl.z0 - 0.1);
     boxes.push({ x0: dl.x0, x1: dl.x1, z0: dl.z0, z1: dl.z1, top: 9, kind: 'building' });
     const ch = SEAFRONT_CHIMNEY;
     place(makeChimney(ch.height), (ch.x0 + ch.x1) / 2, GROUND_Y, (ch.z0 + ch.z1) / 2);
@@ -510,6 +517,52 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       { title: 'Platja', sub: 'Passeig · Pier', color: '#ffb020', angle: Math.PI },
     ]), EDGE.promE - 8, GROUND_Y, -8);
     addCircle(EDGE.promE - 8, -8, 0.14, GROUND_Y + 3.2, 'pole', true, true);
+  }
+  // Hotel Marina Badalona closes the promenade at the root of the port: a slim white tower with
+  // blue window bands over a low white pavilion with a planted roof. The Port Badalona square and
+  // its sign are just beyond, on the port's corner (marina.ts).
+  {
+    const H = { x0: 249, x1: 257.6, z0: -6, z1: 3.6 };
+    const T = { x0: 249.6, x1: 256.8, z0: -1.6, z1: 3.4, top: GROUND_Y + 22 };
+    const white = M(0xf1efe9, 0.7), blue = M(0x2f5f9e, 0.35, 0.2), glass = M(0x1f3550, 0.3, 0.3);
+    const tower = box(T.x1 - T.x0, T.top - GROUND_Y, T.z1 - T.z0, white);
+    tower.position.set((T.x0 + T.x1) / 2, (T.top + GROUND_Y) / 2, (T.z0 + T.z1) / 2);
+    root.add(tower);
+    // Window bands on the three faces that show (the back faces the tracks).
+    for (let y = GROUND_Y + 5.4; y < T.top - 1; y += 2.5) {
+      const front = box(T.x1 - T.x0 - 0.8, 1.1, 0.06, blue);
+      front.position.set((T.x0 + T.x1) / 2, y, T.z0 - 0.03);
+      root.add(front);
+      for (const sx of [T.x0 - 0.03, T.x1 + 0.03]) {
+        const side = box(0.06, 1.1, T.z1 - T.z0 - 0.8, blue);
+        side.position.set(sx, y, (T.z0 + T.z1) / 2);
+        root.add(side);
+      }
+    }
+    const crown = box(T.x1 - T.x0 - 1.6, 1.6, T.z1 - T.z0 - 1.4, white);
+    crown.position.set((T.x0 + T.x1) / 2, T.top + 0.8, (T.z0 + T.z1) / 2);
+    root.add(crown);
+    // The pavilion in front, glazed toward the promenade, with a green roof and palms.
+    const pav = box(H.x1 - H.x0, 4.2, T.z0 - H.z0, white);
+    pav.position.set((H.x0 + H.x1) / 2, GROUND_Y + 2.1, (H.z0 + T.z0) / 2);
+    root.add(pav);
+    const pavGlass = box(H.x1 - H.x0 - 1.2, 2.6, 0.06, glass);
+    pavGlass.position.set((H.x0 + H.x1) / 2, GROUND_Y + 1.5, H.z0 - 0.03);
+    root.add(pavGlass);
+    const roofGreen = box(H.x1 - H.x0 - 0.3, 0.12, T.z0 - H.z0 - 0.3, M(0x5d8a43, 0.95));
+    roofGreen.position.set((H.x0 + H.x1) / 2, GROUND_Y + 4.26, (H.z0 + T.z0) / 2);
+    root.add(roofGreen);
+    for (const [i, px] of [[0, H.x0 + 1.4], [1, (H.x0 + H.x1) / 2], [2, H.x1 - 1.4]] as const) {
+      const palm = makePottedPalm(41 + i);
+      palm.scale.setScalar(0.7);
+      place(palm, px, GROUND_Y + 4.32, (H.z0 + T.z0) / 2);
+    }
+    const hotelSign = new THREE.Mesh(
+      new THREE.BoxGeometry(6.4, 0.7, 0.08),
+      new THREE.MeshStandardMaterial({ map: signTexture('Hotel Marina Badalona', 'Port', '#2f5f9e', { aspect: 6.4 / 0.7 }), roughness: 0.6 }),
+    );
+    place(hotelSign, (H.x0 + H.x1) / 2, GROUND_Y + 3.4, H.z0 - 0.08);
+    boxes.push({ x0: H.x0, x1: H.x1, z0: H.z0, z1: H.z1, top: T.top + 2, kind: 'building' });
   }
   place(makeExcavator(), 97, GROUND_Y, 22, -1.4);
   // Rock breakwaters close the beach.
@@ -1151,7 +1204,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     addCircle(tx, tz, t.radius, sandFloor(tz) + 4, 'tree', true, false);
   }
   // Pier-side fish bucket: draws greedy gulls if Millie barks near it.
-  const fishBucketPos = { x: PIER.x1 + 4, z: -21.5 };
+  const fishBucketPos = { x: PIER.x1 + 7, z: -21.5 };
   {
     const fbY = sandFloor(fishBucketPos.z);
     const fb = new THREE.Group();
@@ -1297,76 +1350,160 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const humanBench = { x: P.x0 - 2.6, z: -28 };
   place(makeBench(), humanBench.x - 0.35, SAND_Y, humanBench.z, Math.PI / 2);
 
-  yield 'The old oil pier';
-  // ---- The old oil pier -----------------------------------------------------------------
+  yield 'The old pier (Pont del Petroli)';
+  // ---- The old pier (Pont del Petroli) ----------------------------------------------------
+  // A 1965 oil-tanker pier, now a promenade: straight out to sea, a timber deck on concrete
+  // beams, stainless railings and no lamp posts, and since its rebuild a ring platform at the
+  // end. At its root a paved funnel (the apron) leads from the boardwalk to the gate, with the
+  // bronze monkey on his block beside it (pierGeom.ts holds the walkable shapes).
+  const steel = M(0xc9ccd0, 0.3, 0.8);
+  const pierConc = M(0xc8c8c2, 0.85);
   const deckTex2 = deckTexture();
   deckTex2.rotation = Math.PI / 2; // planks laid crosswise
-  const pierDeckMat = new THREE.MeshStandardMaterial({ map: deckTex2, roughness: 0.85, color: 0xb0a89c });
+  const pierDeckMat = new THREE.MeshStandardMaterial({ map: deckTex2, roughness: 0.85, color: 0xc9a982 });
   pierDeckMat.userData.noFade = true;
-  const pierDeck = ground(PIER.x0 + 0.4, PIER.x1 - 0.4, PIER.end, PIER.root + 0.4, 0, pierDeckMat, 3, 1, 40, (_x, z) => pierDeckY(z) + 0.01);
-  root.add(pierDeck);
-  for (const sx of [PIER.x0 + 0.2, PIER.x1 - 0.2]) {
-    const strip = ground(sx - 0.2, sx + 0.2, PIER.end, PIER.root + 0.4, 0, M(0xd9d6ce, 0.85), 3, 1, 40, (_x, z) => pierDeckY(z) + 0.015);
-    root.add(strip);
-  }
-  const deckEdge = ground(PIER.x0, PIER.x1, PIER.end, PIER.root, 0, M(0xc8c8c2, 0.85), 3, 1, 40, (_x, z) => pierDeckY(z) - 0.35);
-  deckEdge.rotation.x = 0;
-  root.add(deckEdge);
-  // The root sits on a rock embankment; legs carry it beyond. The rocks stay off the
-  // boardwalk and below the deck ramp: no rows inland of the step wall (z -20), nothing whose
-  // footprint reaches the boardwalk rises above it, and the rest stay under the deck as it is
-  // at the rock's landward (+z) edge.
-  rocksAt(PIER_X, PIER.root - 0.5, PIER.rise + 2, 4, {
-    skip: (z) => z > -21,
-    maxTop: (z, s) => (z + 1.2 * s > -20.3 ? GROUND_Y - 0.03 : pierDeckY(z + 1.2 * s) - 0.1),
-  });
-  // The embankment blocks Millie and her human on the sand beside and under the ramp. Its top
-  // sits below the deck there, so walking up the pier is not affected.
-  boxes.push({ x0: PIER.x0 - 3, x1: PIER.x1 + 3, z0: PIER.rise + 1, z1: -20.3, top: pierDeckY(-20.3) - 0.1, kind: 'rocks' });
-  for (let z = PIER.rise; z > PIER.end; z -= 10) {
-    const legH = pierDeckY(z) - Math.min(sandFloor(z), WATER_Y - 1.5) + 0.5;
-    place(makePierLeg(legH, PIER.x1 - PIER.x0), (PIER.x0 + PIER.x1) / 2, pierDeckY(z), z);
-    for (const sx of [PIER.x0 + 0.8, PIER.x1 - 0.8]) circles.push({ x: sx, z, r: 0.35, top: pierDeckY(z) - 0.6, maxY: pierDeckY(z) - 0.9, kind: 'pillar', canPee: true, canWhirl: false, marked: false });
-  }
-  // Railings: posts leaning outward, horizontal cables, a round top rail.
-  const steel = M(0xa89a80, 0.35, 0.8);
-  const railPost = new THREE.BoxGeometry(0.05, 1.15, 0.05);
-  for (const [sx, lean] of [[PIER.x0 + 0.05, 0.12], [PIER.x1 - 0.05, -0.12]] as const) {
-    for (let z = PIER.root - 0.5; z > PIER.end; z -= 2) {
-      inst.add('ppost', railPost, steel, mtx(sx, pierDeckY(z) + 0.57, z, 0, 1, 1, 1, 0, lean), false);
-    }
-    for (let z = PIER.root - 0.5; z > PIER.end; z -= 10) {
-      const z2 = Math.max(PIER.end, z - 10);
-      for (const [h, rr] of [[1.12, 0.03], [0.8, 0.006], [0.5, 0.006], [0.2, 0.006]] as const) {
-        root.add(rod(new THREE.Vector3(sx - lean * h, pierDeckY(z) + h, z), new THREE.Vector3(sx - lean * h, pierDeckY(z2) + h, z2), rr, steel, 5));
+  // Apron: a flat paved funnel between two low retaining walls, from the boardwalk to the gate.
+  {
+    const hw0 = apronHalfW(PIER, PIER.apron), hw1 = apronHalfW(PIER, PIER.root);
+    const shape = new THREE.Shape();
+    shape.moveTo(PIER_X - hw0, -PIER.apron);
+    shape.lineTo(PIER_X + hw0, -PIER.apron);
+    shape.lineTo(PIER_X + hw1, -PIER.root);
+    shape.lineTo(PIER_X - hw1, -PIER.root);
+    shape.closePath();
+    const geo = new THREE.ShapeGeometry(shape);
+    geo.rotateX(-Math.PI / 2); // shape y becomes -z, hence the negated z above
+    const apron = new THREE.Mesh(geo, M(0xd6cfc0, 0.9));
+    apron.position.y = GROUND_Y + 0.004;
+    apron.receiveShadow = true;
+    apron.userData.noFade = true;
+    root.add(apron);
+    // Retaining walls along both slanted edges, standing a little proud of the apron.
+    for (const s of [-1, 1]) {
+      const a = new THREE.Vector3(PIER_X + s * (hw0 + 0.15), 0, PIER.apron);
+      const b = new THREE.Vector3(PIER_X + s * (hw1 + 0.15), 0, PIER.root);
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      const wall = box(0.3, GROUND_Y + 0.35 - (SAND_Y - 0.3), len, pierConc);
+      wall.position.set((a.x + b.x) / 2, (GROUND_Y + 0.35 + SAND_Y - 0.3) / 2, (a.z + b.z) / 2);
+      wall.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+      root.add(wall);
+      // Short axis-aligned boxes (one per metre) approximate each slanted wall for collisions.
+      const segs = Math.ceil(PIER.apron - PIER.root);
+      for (let i = 0; i < segs; i++) {
+        const za = PIER.apron + ((PIER.root - PIER.apron) * i) / segs, zb = PIER.apron + ((PIER.root - PIER.apron) * (i + 1)) / segs;
+        const xa = PIER_X + s * (apronHalfW(PIER, za) + 0.15), xb = PIER_X + s * (apronHalfW(PIER, zb) + 0.15);
+        boxes.push({ x0: Math.min(xa, xb) - 0.15, x1: Math.max(xa, xb) + 0.15, z0: zb, z1: za, top: GROUND_Y + 0.35, kind: 'wall' });
       }
     }
-    boxes.push({ x0: sx - 0.12, x1: sx + 0.12, z0: PIER.end, z1: PIER.root - 0.3, top: 9, minY: GROUND_Y - 0.1, kind: 'rail' });
   }
-  boxes.push({ x0: PIER.x0, x1: PIER.x1, z0: PIER.end - 0.4, z1: PIER.end, top: 9, minY: 0.5, kind: 'rail' });
-  // The monkey on its white block at the land entrance, by the gate.
-  const monkey = makeMonkeyStatue();
-  monkey.scale.setScalar(0.85);
-  place(monkey, PIER.x0 - 1.8, GROUND_Y, -8.6, Math.PI / 2);
-  boxes.push({ x0: PIER.x0 - 2.5, x1: PIER.x0 - 1.1, z0: -9.3, z1: -7.9, top: GROUND_Y + 1, kind: 'statue' });
-  for (const sx of [PIER.x0 - 0.15, PIER.x1 + 0.15]) {
-    const gp = box(0.3, 1.6, 0.3, steel);
-    gp.position.set(sx, GROUND_Y + 0.8, PIER.root + 0.2);
+  // Deck: timber planks over two concrete girders, climbing from the gate and then level.
+  const pierDeck = ground(PIER.x0 + 0.1, PIER.x1 - 0.1, PIER.end - 0.3, PIER.root, 0, pierDeckMat, 3, 1, 40, (_x, z) => pierDeckY(z) + 0.01);
+  root.add(pierDeck);
+  const deckEdge = ground(PIER.x0, PIER.x1, PIER.end - 0.3, PIER.root, 0, pierConc, 3, 1, 40, (_x, z) => pierDeckY(z) - 0.35);
+  root.add(deckEdge);
+  for (const gx of [PIER_X - 0.9, PIER_X + 0.9]) {
+    root.add(rod(new THREE.Vector3(gx, GROUND_Y - 0.55, PIER.root), new THREE.Vector3(gx, PIER.high - 0.55, PIER.rise), 0.22, pierConc, 6));
+    root.add(rod(new THREE.Vector3(gx, PIER.high - 0.55, PIER.rise), new THREE.Vector3(gx, PIER.high - 0.55, PIER.end), 0.22, pierConc, 6));
+  }
+  // Bents every 5 m (15 m in reality): a concrete crossbeam on a pair of steel tube piles.
+  const bentXs = [PIER_X - 1.3, PIER_X + 1.3];
+  for (let z = PIER.root - 2; z > PIER.end + 1; z -= 5) {
+    const top = pierDeckY(z) - 0.35;
+    const beam = box(PIER.x1 - PIER.x0 + 0.5, 0.45, 0.9, pierConc);
+    beam.position.set(PIER_X, top - 0.22, z);
+    root.add(beam);
+    const foot = Math.min(sandFloor(z), WATER_Y - 1.5);
+    for (const bx of bentXs) {
+      if (top - 0.45 - foot < 0.15) continue;
+      root.add(rod(new THREE.Vector3(bx, foot, z), new THREE.Vector3(bx, top - 0.45, z), 0.2, steel, 8));
+      circles.push({ x: bx, z, r: 0.25, top: top - 0.45, maxY: top - 0.9, kind: 'pillar', canPee: true, canWhirl: false, marked: false });
+    }
+  }
+  // Stainless railings: upright posts every 2 m, a round top rail and three thin bars.
+  const railPost = new THREE.BoxGeometry(0.05, 1.15, 0.05);
+  const ringEdgeZ = PIER.ring.cz + Math.sqrt(PIER.ring.rOut ** 2 - ((PIER.x1 - PIER.x0) / 2) ** 2);
+  for (const sx of [PIER.x0 + 0.05, PIER.x1 - 0.05]) {
+    for (let z = PIER.root - 0.2; z > ringEdgeZ; z -= 2) {
+      inst.add('ppost', railPost, steel, mtx(sx, pierDeckY(z) + 0.57, z), false);
+    }
+    const zs = [PIER.root - 0.2, PIER.rise, ...Array.from({ length: 8 }, (_, i) => PIER.rise - ((PIER.rise - ringEdgeZ) * (i + 1)) / 8)];
+    for (let i = 0; i < zs.length - 1; i++) {
+      for (const [h, rr] of [[1.12, 0.03], [0.8, 0.006], [0.5, 0.006], [0.2, 0.006]] as const) {
+        root.add(rod(new THREE.Vector3(sx, pierDeckY(zs[i]) + h, zs[i]), new THREE.Vector3(sx, pierDeckY(zs[i + 1]) + h, zs[i + 1]), rr, steel, 5));
+      }
+    }
+    boxes.push({ x0: sx - 0.12, x1: sx + 0.12, z0: ringEdgeZ, z1: PIER.root - 0.1, top: 9, minY: GROUND_Y - 0.1, kind: 'rail' });
+  }
+  boxes.push({ x0: PIER.x0 - 0.1, x1: PIER.x1 + 0.1, z0: PIER.rise + 2, z1: PIER.root, top: GROUND_Y - 0.15, kind: 'wall' });
+  // The gate at the root: two stainless posts with their leaves standing open.
+  for (const s of [-1, 1]) {
+    const gx = PIER_X + s * ((PIER.x1 - PIER.x0) / 2 + 0.15);
+    const gp = box(0.16, 1.5, 0.16, steel);
+    gp.position.set(gx, GROUND_Y + 0.75, PIER.root);
     root.add(gp);
+    const leaf = box(0.04, 1.2, 1.5, steel);
+    leaf.position.set(gx + s * 0.55, GROUND_Y + 0.7, PIER.root + 0.55);
+    leaf.rotation.y = s * 0.8;
+    root.add(leaf);
   }
-  // The shortened end: a beacon mast and an open steel frame, with the old pile platform beyond.
+  // The ring: a timber annulus on piles, fascia in and out, railings on both edges, and the
+  // weather mast (its lamp is the pier's night beacon).
+  {
+    const { cz, rOut, rIn } = PIER.ring;
+    const ringDeck = new THREE.Mesh(new THREE.RingGeometry(rIn, rOut, 48, 1), pierDeckMat);
+    ringDeck.rotation.x = -Math.PI / 2;
+    ringDeck.position.set(PIER_X, PIER.high + 0.012, cz);
+    ringDeck.receiveShadow = true;
+    ringDeck.userData.noFade = true;
+    root.add(ringDeck);
+    const fasciaMat = M(0xc8c8c2, 0.85, 0, { side: THREE.DoubleSide });
+    for (const r of [rOut, rIn]) {
+      const f = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.5, 48, 1, true), fasciaMat);
+      f.position.set(PIER_X, PIER.high - 0.24, cz);
+      root.add(f);
+    }
+    for (let i = 0; i < 11; i++) {
+      const a = (i / 11) * Math.PI * 2 + 0.3;
+      const px = PIER_X + Math.cos(a) * (rIn + rOut) / 2, pz = cz + Math.sin(a) * (rIn + rOut) / 2;
+      root.add(rod(new THREE.Vector3(px, sandFloor(pz) - 0.5, pz), new THREE.Vector3(px, PIER.high - 0.45, pz), 0.4, pierConc, 10));
+    }
+    const half = (PIER.x1 - PIER.x0) / 2;
+    for (const [r, outer] of [[rOut - 0.05, true], [rIn + 0.05, false]] as const) {
+      // The outer rail leaves a gap where the deck comes in (on the landward, +z side).
+      const gap = outer ? Math.asin(Math.min(1, half / r)) : 0;
+      const a0 = Math.PI / 2 + gap, span = Math.PI * 2 - 2 * gap;
+      const nPosts = Math.max(8, Math.round((span * r) / 2));
+      for (let i = 0; i <= nPosts; i++) {
+        const a = a0 + (span * i) / nPosts;
+        inst.add('ppost', railPost, steel, mtx(PIER_X + Math.cos(a) * r, PIER.high + 0.57, cz + Math.sin(a) * r), false);
+      }
+      for (const [h, tube] of [[1.12, 0.03], [0.6, 0.01]] as const) {
+        const rail = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 5, 64, span), steel);
+        // Laid flat (Rx after Rz), the torus's angle t lands at world (cos, sin)(t + rotation.z)
+        // in x/z, the same convention as the posts, so the arc starts at a0.
+        rail.rotation.x = Math.PI / 2;
+        rail.rotation.z = a0;
+        rail.position.set(PIER_X, PIER.high + h, cz);
+        root.add(rail);
+      }
+    }
+  }
   const beacon = makeBeaconMast();
-  place(beacon.group, PIER.x1 - 0.5, pierDeckY(PIER.end), PIER.end + 0.6);
-  circles.push({ x: PIER.x1 - 0.5, z: PIER.end + 0.6, r: 0.17, top: 9, minY: 0.5, kind: 'lamp', canPee: true, canWhirl: true, marked: false, obstacle: { x: PIER.x1 - 0.5, z: PIER.end + 0.6, r: 0.17, kind: 'pole' } });
-  const frame = new THREE.Group();
-  for (const s of [-1, 1]) frame.add(rod(new THREE.Vector3(s * 1.9, 0, 0), new THREE.Vector3(s * 1.9, 3.2, 0), 0.06, steel, 6));
-  frame.add(rod(new THREE.Vector3(-1.9, 3.2, 0), new THREE.Vector3(1.9, 3.2, 0), 0.06, steel, 6));
-  place(frame, (PIER.x0 + PIER.x1) / 2, pierDeckY(PIER.end), PIER.end + 6);
-  const oldPlat = box(7, 0.6, 7, M(0xb8b4aa, 0.9));
-  oldPlat.position.set((PIER.x0 + PIER.x1) / 2, PIER.high - 0.3, PIER.end - 14);
-  root.add(oldPlat);
-  place(makePierLeg(PIER.high - WATER_Y + 2, 6), (PIER.x0 + PIER.x1) / 2, PIER.high - 0.6, PIER.end - 14);
-  const fishers = [{ x: PIER.x1 - 0.5, z: -70, ry: Math.PI }, { x: PIER.x0 + 0.5, z: -96, ry: 0 }, { x: PIER.x1 - 0.5, z: -118, ry: Math.PI }];
+  const mastA = -Math.PI / 4, mastR = (PIER.ring.rIn + PIER.ring.rOut) / 2 + 1.2;
+  const mastPos = { x: PIER_X + Math.cos(mastA) * mastR, z: PIER.ring.cz + Math.sin(mastA) * mastR };
+  place(beacon.group, mastPos.x, PIER.high, mastPos.z);
+  circles.push({ x: mastPos.x, z: mastPos.z, r: 0.17, top: 9, minY: 0.5, kind: 'lamp', canPee: true, canWhirl: true, marked: false, obstacle: { x: mastPos.x, z: mastPos.z, r: 0.17, kind: 'pole' } });
+  // The bronze monkey (Susana Ruiz Blanch, 2012) seated on his concrete block beside the apron,
+  // on the Montgat side, a few metres before the gate, with the anise bottle in his left hand.
+  const monkeyPos = { x: PIER_X - 3.0, z: -22.8 };
+  place(makeMonkeyStatue(), monkeyPos.x, GROUND_Y, monkeyPos.z);
+  boxes.push({ x0: monkeyPos.x - 0.85, x1: monkeyPos.x + 0.85, z0: monkeyPos.z - 0.4, z1: monkeyPos.z + 0.4, top: GROUND_Y + 0.5, kind: 'statue' });
+  const ringMid = (PIER.ring.rIn + PIER.ring.rOut) / 2;
+  const fishers = [
+    { x: PIER.x1 - 0.5, z: -70, ry: Math.PI },
+    { x: PIER.x0 + 0.5, z: -96, ry: 0 },
+    { x: PIER_X + ringMid + 1.4, z: PIER.ring.cz - 1.5, ry: Math.PI },
+  ];
 
   yield 'Horizon: the Tres Xemeneies to the southwest, the Serralada inland';
   // ---- Horizon: the Tres Xemeneies to the southwest (+X), the Serralada inland ------
@@ -1403,19 +1540,24 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
 
   yield 'Floor, surfaces, bounds';
   // ---- Floor, surfaces, bounds ---------------------------------------------------------
-  const onPier = (x: number, z: number) => x >= PIER.x0 && x <= PIER.x1 && z <= PIER.root && z >= PIER.end;
+  const onPier = (x: number, z: number) => onPierAt(PIER, x, z);
   const seafrontFloor = (x: number, z: number, y: number): number => {
-    if (onPier(x, z)) {
+    // The apron is solid fill at promenade level; under the climbing deck a wall keeps walkers
+    // out, so its low part is always the deck; further out the beach and sea run underneath.
+    if (onApron(PIER, x, z)) return GROUND_Y;
+    if (onPierDeck(PIER, x, z)) {
       const d = pierDeckY(z);
       if (z > PIER.rise + 2 || y > d - 0.9) return d;
     }
+    if (onPierRing(PIER, x, z) && y > PIER.high - 0.9) return PIER.high;
     if (Math.abs(x) <= CUT.x && z < CUT.rambla0 && z > CUT.sea1) return cutY(z);
     if (z >= -20) return GROUND_Y;
     for (const rx of RAMPS) if (Math.abs(x - rx) <= 1.5 && z > -23.2) return GROUND_Y + ((z + 20) / 3.2) * (GROUND_Y - SAND_Y);
     return sandFloor(z);
   };
   const seafrontSurface = (x: number, z: number, y: number): Surface => {
-    if (onPier(x, z) && y > pierDeckY(z) - 0.9) return 'deck';
+    if (onApron(PIER, x, z)) return 'paving';
+    if ((onPierDeck(PIER, x, z) && y > pierDeckY(z) - 0.9) || (onPierRing(PIER, x, z) && y > PIER.high - 0.9)) return 'deck';
     if (z >= -20 || (Math.abs(x) <= CUT.x && z < CUT.rambla0 && z > CUT.sea1)) return z < -10 && z >= -20 ? 'deck' : 'paving';
     return sandFloor(z) < WATER_Y ? 'water' : 'sand';
   };
@@ -1715,6 +1857,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     // The seafront runs on past the old pier to the port; the Rambla stays between the two clamps.
     p.x = Math.max(EDGE.west + 0.4, Math.min(p.z < 4 ? EDGE.promE : EDGE.clamp, p.x));
+    // Up on the pier's ring platform: inside its rails, out of the central opening.
+    if (p.y > PIER.high - 0.9 && p.z < PIER.end + 0.5 && Math.abs(p.x - PIER_X) < PIER.ring.rOut + 1) {
+      const c = clampToRing(PIER, p.x, p.z);
+      if (c) { p.x = c.x; p.z = c.z; }
+    }
     // Out to the buoy line inside the swim zone; to the shallows elsewhere.
     if (!onPier(p.x, p.z)) p.z = Math.max(p.z, p.x > SWIM.x0 && p.x < SWIM.x1 ? SWIM.z + 0.3 : -64);
   };
@@ -1736,7 +1883,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     [[-44, -10.9], [-32, -11], [-20.5, -10.9]],
     [[-80, -10.7], [-66, -10.7], [-53, -10.7]],
     [[-80, -54], [0, -55], [80, -54]],
-    [[PIER_X, -12], [PIER_X, -60], [PIER_X, -126]],
+    [[PIER_X, -12], [PIER_X, -60], [PIER_X, PIER.end], [PIER_X + ringMid, PIER.ring.cz], [PIER_X, PIER.ring.cz - ringMid], [PIER_X - ringMid, PIER.ring.cz], [PIER_X, PIER.end]],
     ...PLAZA.pedPaths,
     ...HILL.pedPaths,
     ...MARINA.pedPaths,
@@ -1755,7 +1902,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     waterMat, foamMat, sea, sunbathers, fishers, hurdles, bowls, fountains, humanBench, terraceSeats,
     dimoni: { ...dimoni, x: 24, z: -38, glow: dimoniGlow },
     fishBucket: fishBucketPos,
-    pierEnd: { x: (PIER.x0 + PIER.x1) / 2, z: PIER.end + 4 },
+    pierEnd: { x: PIER_X, z: PIER.ring.cz - ringMid },
+    onPier,
     beacon: beacon.lamp,
     coriolis: { x: wallX, y: wallY, z: wallZ, screen },
     stemma: { x: stem.x, z: PZ1 + 1.6 },
@@ -1772,7 +1920,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     pedPaths,
     birdSpots: {
       pigeons: [[-1.5, 45], [1, 47], [-0.5, 43.5], [8, 53], [-16, 52], [10, 71], [-6, 30], [6, 26], [-2, 24]] as [number, number][],
-      gulls: [[-20, -45], [-12, -50], [10, -52], [16, -49], [PIER_X, -70], [PIER_X, -100], [40, -51], [60, -52], [PIER_X, -124]] as [number, number][],
+      gulls: [[-20, -45], [-12, -50], [10, -52], [16, -49], [PIER_X, -70], [PIER_X, -100], [40, -51], [60, -52], [PIER_X, PIER.ring.cz - ringMid]] as [number, number][],
     },
     quests: {
       kid: { x: -14, y: GROUND_Y + 4.25, z: 91.7, ry: Math.PI / 2 },

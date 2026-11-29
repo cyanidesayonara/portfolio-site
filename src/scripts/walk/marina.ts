@@ -13,7 +13,7 @@ import {
   M, box, cyl, shadowed,
   makeBench, makeWaterBowl, makeFountain, makeBollard, makeCafeSet, makeHeras,
 } from './models';
-import { makeLanternPost, makeFingerpost } from './props';
+import { makeLanternPost, makeFingerpost, makeLetterSign, makePottedPalm } from './props';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, type DistrictData, type InstanceSink } from './layout';
@@ -285,6 +285,42 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   addBox({ x0: -154.5, x1: -151.5, z0: -11.4, z1: -10.8, top: Y + 0.32, kind: 'log' });
   addBox({ x0: -149.2, x1: -146.8, z0: -6.5, z1: -5.9, top: Y + 0.28, kind: 'log' });
   yield;
+
+  // ---- The Port Badalona square at the port's corner, in front of Hotel Marina Badalona ----
+  // Big blue letters on a white plinth facing the promenade, rows of palms in white planters
+  // behind them, the breakwater promenade starting to their left, and Trafalgar del Mar.
+  root.add(env.ground(-214, -206.3, -14, 3.6, Y + 0.004, M(0xdcc6a0, 0.9), 4));
+  {
+    const letters = makeLetterSign([{ text: 'Port', indent: 0.35 }, { text: 'Badalona' }], { color: 0x2f86d6, height: 1.45, depth: 0.32 });
+    const sign = new THREE.Group();
+    const plinthW = letters.width + 0.5;
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(plinthW, 0.55, 1.1), M(0xf1efe9, 0.6));
+    plinth.position.y = 0.275;
+    sign.add(plinth);
+    letters.mesh.position.y = 0.55;
+    sign.add(letters.mesh);
+    // Facing -x (toward the promenade), reading toward +z: the breakwater is on the left.
+    const sz = -7, sx = -210.8;
+    place(sign, sx, Y, sz, -Math.PI / 2);
+    addBox({ x0: sx - 0.6, x1: sx + 0.6, z0: sz - plinthW / 2, z1: sz + plinthW / 2, top: Y + 0.55 + letters.height, kind: 'statue' });
+  }
+  for (const [i, [px, pz]] of ([[-207.6, -11.6], [-207.6, -8.2], [-207.6, -4.8], [-207.6, -1.4], [-212.6, 1.9], [-209.6, 1.9]] as [number, number][]).entries()) {
+    place(makePottedPalm(7 + i), px, Y, pz, i * 1.3);
+    addCircle(px, pz, 0.62, Y + 0.8, 'tree', true, false);
+  }
+  {
+    const TX0 = -203, TX1 = -195.5, TZ0 = -0.3, TZ1 = 3.5;
+    builder.addBox(TX0, Y, TZ0, TX1, Y + 3.2, TZ1, 0xf2eee4);
+    builder.addBox(TX0 - 0.2, Y + 3.2, TZ0 - 0.2, TX1 + 0.2, Y + 3.45, TZ1 + 0.2, 0x2a5aa8);
+    builder.addBox(TX0 + 0.6, Y + 0.6, TZ0 - 0.05, TX1 - 0.6, Y + 2.4, TZ0 + 0.01, 0x2c3850);
+    builder.addBox(TX0, Y + 2.55, TZ0 - 1.3, TX1, Y + 2.7, TZ0, 0x2a5aa8);
+    addBox({ x0: TX0, x1: TX1, z0: TZ0, z1: TZ1, top: Y + 3.6, kind: 'building' });
+    const tSign = new THREE.Mesh(
+      new THREE.BoxGeometry(4.6, 0.55, 0.08),
+      new THREE.MeshStandardMaterial({ map: signTexture('Trafalgar del Mar', 'Restaurant', '#2a5aa8', { aspect: 4.6 / 0.55 }), roughness: 0.6 }),
+    );
+    place(tSign, (TX0 + TX1) / 2, Y + 2.95, TZ0 - 1.35);
+  }
 
   // ---- Moll de Llevant: open boss plaza, crane, mooring bollards, safety rails ----
   for (const [bx, bz] of MARINA_LOCAL.arenaBollards) {

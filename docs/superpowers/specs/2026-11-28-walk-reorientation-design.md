@@ -115,5 +115,5 @@ Each step is its own PR and leaves the game playable. Saved progress (`walk3d-pr
 
 ## Naming and privacy
 
-- The town stays unnamed on screen. Sign text stays generic or uses names common across Catalan towns ("Estació", "the old pier", "Port", "Metro / L2", "Carrer de Sant Pau", "Carrer de Prim").
+- The town stays unnamed on screen. Sign text stays generic or uses names common across Catalan towns ("Estació", "the old pier", "Port", "Metro / L2", "Carrer de Sant Pau", "Carrer de Prim"). Superseded on 2026-11-29: real place names may now appear where they appear in real life (see AGENTS.md rule 6 and `2026-11-29-walk-completion-roadmap.md`).
 - Moving the hill to its real position must not make Home more identifying. The Home door stays a generic door at an arbitrary spot on the hilltop, not modeled on any real street, building or doorway near the church.

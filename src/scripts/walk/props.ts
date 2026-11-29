@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { M, box, cyl, capsule, rod, sphere, shadowed, makeCafeSet, makePerson, type PersonModel } from './models';
 import { rng, signTexture } from './textures';
+import { maskToRects } from './letterBlocks';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -234,19 +235,6 @@ export function makeBunting(a: THREE.Vector3, b: THREE.Vector3, colors = [0xe548
     g.add(f);
   }
   g.add(rod(a, b, 0.008, M(0x2a2f3d, 0.5), 3));
-  return g;
-}
-
-/** Pier support: a pair of splayed concrete legs under a flared cap. */
-export function makePierLeg(h: number, w = 4) {
-  const g = new THREE.Group();
-  const conc = M(0xc8c8c2, 0.85);
-  for (const s of [-1, 1]) g.add(rod(V(s * w * 0.12, -h, 0), V(s * w * 0.38, -0.6, 0), 0.3, conc, 10));
-  const cap = cyl(0.9, 0.35, 0.6, conc, 12);
-  cap.scale.set(w / 1.8, 1, 0.9);
-  cap.position.y = -0.3;
-  g.add(cap);
-  shadowed(g);
   return g;
 }
 
@@ -552,5 +540,111 @@ export function makeLaundryLine(a: THREE.Vector3, b: THREE.Vector3, seed = 1) {
     cloth.rotation.x = (r() - 0.5) * 0.1;
     g.add(cloth);
   }
+  return g;
+}
+
+/**
+ * Solid 3D lettering, like the big "Port Badalona" letters at the port: the text is drawn on a
+ * canvas, thresholded, covered with rectangles (letterBlocks.ts) and extruded into one merged
+ * mesh. Lines are left-aligned with the given per-line indent (in letter heights). The mesh faces
+ * +z, reads along +x, is centered on x = 0 and stands on y = 0.
+ */
+export function makeLetterSign(lines: { text: string; indent?: number }[], opts: { color: number; height: number; depth: number; font?: string }) {
+  const px = 72;
+  const font = opts.font ?? `800 ${px}px "Bricolage Grotesque Variable", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif`;
+  const probe = document.createElement('canvas').getContext('2d')!;
+  probe.font = font;
+  const lineH = Math.round(px * 1.02);
+  const pad = 4;
+  const widths = lines.map((l) => probe.measureText(l.text).width + (l.indent ?? 0) * px);
+  const w = Math.ceil(Math.max(...widths)) + pad * 2;
+  const h = lineH * lines.length + pad * 2;
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const g = cv.getContext('2d')!;
+  g.font = font;
+  g.fillStyle = '#000';
+  g.textBaseline = 'alphabetic';
+  lines.forEach((l, i) => g.fillText(l.text, pad + (l.indent ?? 0) * px, pad + lineH * (i + 1) - px * 0.24));
+  const data = g.getImageData(0, 0, w, h).data;
+  const mask = new Uint8Array(w * h);
+  let minY = h, maxY = 0;
+  for (let i = 0; i < w * h; i++) {
+    if (data[i * 4 + 3] > 110) {
+      mask[i] = 1;
+      const y = Math.floor(i / w);
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+  const s = opts.height / px; // metres per pixel: a line's em is one letter height
+  const parts: THREE.BufferGeometry[] = [];
+  for (const r of maskToRects(mask, w, h)) {
+    const b = new THREE.BoxGeometry((r.x1 - r.x0) * s, (r.y1 - r.y0) * s, opts.depth);
+    b.translate(((r.x0 + r.x1) / 2 - w / 2) * s, (maxY + 1 - (r.y0 + r.y1) / 2) * s, 0);
+    parts.push(b.toNonIndexed());
+    b.dispose();
+  }
+  let n = 0;
+  for (const p of parts) n += p.attributes.position.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+  let o = 0;
+  for (const p of parts) {
+    pos.set(p.attributes.position.array as Float32Array, o * 3);
+    nor.set(p.attributes.normal.array as Float32Array, o * 3);
+    o += p.attributes.position.count;
+    p.dispose();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  geo.computeBoundingSphere();
+  const mesh = new THREE.Mesh(geo, M(opts.color, 0.45, 0.05));
+  mesh.castShadow = true;
+  return { mesh, width: w * s, height: (maxY + 1 - minY) * s };
+}
+
+/** A small palm in a round white planter, like the rows on the square by the port. */
+export function makePottedPalm(seed: number) {
+  const r = rng(seed);
+  const g = new THREE.Group();
+  const pot = cyl(0.62, 0.5, 0.78, M(0xf3f1ec, 0.6), 16);
+  pot.position.y = 0.39;
+  g.add(pot);
+  const soil = cyl(0.56, 0.56, 0.04, M(0x4a3a2a, 0.95), 14);
+  soil.position.y = 0.77;
+  g.add(soil);
+  const trunkM = M(0x8a7458, 0.95);
+  const hgt = 2.6 + r() * 0.9;
+  const lean = (r() - 0.5) * 0.25;
+  let prev = V(0, 0.75, 0);
+  for (let i = 1; i <= 4; i++) {
+    const t = i / 4;
+    const p = V(Math.sin(t * 1.3) * lean, 0.75 + t * hgt, 0);
+    g.add(rod(prev, p, 0.17 - t * 0.05, trunkM, 7));
+    prev = p;
+  }
+  const crown = sphere(0.2, M(0x6b6a3a, 0.9), 8, 6);
+  crown.position.copy(prev);
+  g.add(crown);
+  const leafA = M(0x4f8a3c, 0.85), leafB = M(0x3f7432, 0.85);
+  const n = 9;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + r() * 0.3;
+    const frond = new THREE.Group();
+    frond.position.copy(prev);
+    frond.rotation.y = a;
+    const inner = box(0.95, 0.03, 0.32, i % 2 ? leafA : leafB);
+    inner.position.set(0.45, 0.08, 0);
+    inner.rotation.z = 0.28;
+    frond.add(inner);
+    const outer = box(0.85, 0.03, 0.26, i % 2 ? leafA : leafB);
+    outer.position.set(1.25, -0.08, 0);
+    outer.rotation.z = -0.45;
+    frond.add(outer);
+    g.add(frond);
+  }
+  shadowed(g);
   return g;
 }
