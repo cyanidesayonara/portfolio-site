@@ -97,6 +97,10 @@ const HUMAN_SWIM_DEPTH = 0.78, HUMAN_SWIM_SINK = 0.68, HUMAN_SWIM_SPEED = 1.15;
 export interface WalkOptions { home?: boolean }
 
 export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) {
+  if (new URLSearchParams(window.location.search).has('v2')) {
+    const { startWalk3DV2 } = await import('./v2/runtime');
+    return startWalk3DV2(root, options);
+  }
   const host = root.querySelector<HTMLElement>('[data-stage]');
   if (!host) return;
   const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s);
