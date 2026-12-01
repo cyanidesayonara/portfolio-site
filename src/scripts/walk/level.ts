@@ -7,7 +7,9 @@
     z  34 .. 14   the Rambla: a wide slab boulevard, two rows of date palms,
                   cast-iron lanterns, café terraces under square umbrellas
     z  14 ..  4   the R1 railway at grade, fenced, crossed by a sunken underpass
-    z   4 .. −10  the seafront promenade (light concrete, spotlight masts)
+    z   4 .. −10  the seafront promenade (light concrete, spotlight masts); past x 96 the
+                  strip of buildings (z −6 .. 0), a footpath and Carrer d'Eduard
+                  Maristany (z 0 .. 4) run between it and the tracks
     z −10 .. −20  a wooden boardwalk with the project pavilions
     z −20 .. −60  the beach, then the sea; the old oil pier runs out at x 167, in front
                   of the old distillery (+x is southwest, toward the city)
@@ -392,6 +394,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       new THREE.MeshStandardMaterial({ map: signTexture('Fàbrica del Mono', 'Anís · Destil·leria', '#b2563a', { aspect: 9 / 0.95 }), roughness: 0.6 }),
     );
     place(distSign, (dl.x0 + dl.x1) / 2, GROUND_Y + 5.8, dl.z0 - 0.1);
+    // The old works gate on the street side (+z), onto Carrer d'Eduard Maristany.
+    place(box(3.4, 3.2, 0.12, M(0x3a2a20, 0.7)), dl.x0 + 7, GROUND_Y + 1.6, dl.z1 + 0.06);
+    place(box(4.0, 0.4, 0.16, M(0xb2563a, 0.85)), dl.x0 + 7, GROUND_Y + 3.4, dl.z1 + 0.08);
     boxes.push({ x0: dl.x0, x1: dl.x1, z0: dl.z0, z1: dl.z1, top: 9, kind: 'building' });
     const ch = SEAFRONT_CHIMNEY;
     place(makeChimney(ch.height), (ch.x0 + ch.x1) / 2, GROUND_Y, (ch.z0 + ch.z1) / 2);
@@ -450,9 +455,32 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   namedFront(206, 210, 'Pizzeria Vesuvi', 'Forn de llenya', '#b5700a', 2);
   namedFront(231, 235, 'Tapes i Més', 'Bar', '#2a5aa8', 2);
   namedFront(239, 246, 'Antiga Fàbrica', 'Futur museu del còmic', '#5a5f66');
+  // ---- Carrer d'Eduard Maristany: the service street behind the strip ------------------------
+  // As in the real town, a footpath and a street run between the strip's buildings and the
+  // railway fence (Santtu's walk-through note): the footpath along the building backs, then one
+  // asphalt lane up to the fence. The gaps between the blocks lead into it; it ends at the hotel.
+  {
+    const SX0 = 96, SX1 = 249, FOOT1 = 1.3, ROAD1 = 3.95;
+    root.add(ground(SX0, SX1, FOOT1, ROAD1, GROUND_Y + 0.006, M(0x4b4e54, 0.95), 4));
+    const curb = box(SX1 - SX0, 0.1, 0.18, M(0xc9c4b8, 0.85));
+    curb.position.set((SX0 + SX1) / 2, GROUND_Y + 0.05, FOOT1);
+    root.add(curb);
+    // A dashed edge line along the fence side, and the street's name plate on the first block's back.
+    const dashM = M(0xf2efe6, 0.8);
+    for (let x = SX0 + 1; x < SX1 - 2; x += 4) {
+      const dash = box(2, 0.01, 0.1, dashM);
+      dash.position.set(x + 1, GROUND_Y + 0.012, ROAD1 - 0.35);
+      root.add(dash);
+    }
+    const plate = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 0.5, 0.05),
+      new THREE.MeshStandardMaterial({ map: signTexture("C. d'Eduard Maristany", 'Badalona', '#2a5aa8', { aspect: 2.2 / 0.5 }), roughness: 0.6 }),
+    );
+    place(plate, 103.5, GROUND_Y + 2.6, 0.04, Math.PI);
+  }
   // Two basketball courts between the bars and the distillery.
   {
-    const CX0 = 129, CX1 = 137, CZ0 = -5.6, CZ1 = 3.4;
+    const CX0 = 129, CX1 = 137, CZ0 = -5.6, CZ1 = -0.4;
     root.add(ground(CX0, CX1, CZ0, CZ1, GROUND_Y + 0.006, M(0x3d73c7, 0.8), 4));
     const line = M(0xf4f1ea, 0.7);
     const mid = box(0.08, 0.01, CZ1 - CZ0 - 0.4, line);
