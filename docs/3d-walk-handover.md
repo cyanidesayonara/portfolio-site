@@ -73,10 +73,10 @@ For the next agent picking up the 3D "Path of Leash Resistance" walk on Santtu's
 | `santpauGeom.ts`, `santpau.ts`, `santpauLogic.ts`, `santpauLife.ts` | Phase 10 (re-orientation step 5b): Sant Pau i Prim on the Montgat side (`x -204..-104`, `z 34..172`), built on `blocksDistrict.ts` with an `extra` step: Carrer de Sant Pau and Carrer de Prim inland from the Rambla, the side street and the Placeta with the eighth pipicà, washing lines, lamps. Runtime: the neighbor's bedsheet (carry it back), the accordion player (sit still by him, `ListenState`), the knife sharpener's whistle (bark while he whistles, `EsmoletState`), and storm runoff surging down Carrer de Sant Pau's gutters (`BottleRushState`; the middle of the street is safe). Goal area `santpau` with three goals. |
 | `telegraph.ts`, `hud.ts` (boss bar) | Shared telegraph pool / feel state for boss and chase telegraphs. `Hud.setBoss` shows a boss bar; call sites guard `setBoss(null)` with a `wasBossBarOn` flag so dormant bosses never clear another boss's bar. |
 | `dimoniLogic.ts`, `dimoniBoss.ts` | Boss #2: El Dimoni Gegant on the beach. |
-| `castellersLogic.ts`, `castellers.ts` | Interactive Plaça Castellers tower on Plaça del Mercat. |
+| `castellersLogic.ts`, `castellers.ts` | The castell on Plaça del Mercat: with Millie within 9 m the colla builds it tier by tier (1.6 s a tier) while the crowd keeps quiet; a bark or a barge sets it swaying, and two barks within about three seconds bring it down (a practiced fall, then a rebuild). At the top the enxaneta raises her hand for 1.8 s (the aleta, her arm is its own group): a bark then is Millie's cheer and the `plaza_castellers` goal. Then it comes down tier by tier and starts again. |
 | `tabalersLogic.ts`, `tabalers.ts` | Marching Rambla Tabalers drum squad (`audio.drum`). |
 | `schoolTripLogic.ts`, `schoolTrip.ts`, `legionaryStatue.ts` | The school trip outside the Museu on Dalt de la Vila (it replaced the Roman Mosaic Guardian boss and keeps its `hill_mosaic` goal id and `hill:mosaic` done key): the guide talks for 45 s beside the marble legionary (now a static exhibit on its mosaic medallion) while three kids drift toward the steps, the east stairs, the ramp and the pipicà; Millie gets close and barks to send them back, and three kids reaching an edge calls the trip off. The kids cast no shadows to keep the terrace inside the draw-call budget. |
-| `senglarsLogic.ts`, `senglars.ts` | Chase #2: Senglars wild boars down the cobbled hill. |
+| `senglarsLogic.ts`, `senglars.ts` | The senglars: on the lower climb of Dalt de la Vila, a sow and her three young come down from the Serralada de Marina in single file, keeping to the side of the climb away from Millie. Give them a wide berth (3.4 m from the sow, 2.2 m from the young, shown as rings) and do not bark: then they pass and the `hill_senglars` goal is done. Too close, or a bark, and the sow bluff-charges. |
 | `booths.ts` | Boardwalk pavilion live screens (Coriolis, Eat Prey Nap, dopepod, stemma) plus Leash booth 2D/3D mirror and booth Tofu. |
 
 `src/scripts/viewport.ts` sizes both games' window-filling fullscreen mode from `visualViewport`. `src/components/Walk3D.astro` holds the markup, toolbar, panels and all HUD CSS, and lazy-loads `game3d`. `src/pages/walk.astro` is the page. The home page (`src/pages/index.astro`) still uses the 2D `StreetMap.astro`.
@@ -131,19 +131,19 @@ The re-orientation (#36, #38-#44) and most of the completion roadmap (`docs/supe
 - #58: the four realistic lane chases.
 - #61: the boat wake on the pontoons became a Llevant swell. Heading back from the lighthouse, a set breaks over the breakwater's seaward parapet behind Millie; each breaker is shown on the walkway for a second before it crashes, and the set works in toward the root a little slower than the human can hurry (3.0-3.3 m/s against 3.4), so heading straight back wins and dawdling gets you soaked.
 - #62: the Roman guardian fight became a school trip at the Museu (Santtu's choice, 2026-12-01); see `schoolTrip.ts` in the file table.
+- #63: the castellers became a quiet-then-cheer castell (bark on the aleta, not at the tower), and the boars became a sow and her young you give a wide berth.
 - #60: the El Mico boss is retired; three kids take six shots at a backpack goal on Moll de Llevant and Millie keeps goal (three saves win, four goals lose; ground shots, lobs and feints).
 
 **Rules that changed:**
 - AGENTS.md rule 6: real public place names and landmarks are fine where they really are. Businesses get made-up, parody names. The Home door stays generic.
 
 **Still open, in Santtu's order:**
-1. **Phase E, the rest of the quests.** Each keeps its goal id.
-   - The castellers and the senglars get relabels.
+1. **Phase E, the quests:** done (#60-#63). Each kept its goal id, so saved progress carries over.
 2. **Santtu's notes on the port and the strip** (in the roadmap):
    - Move the Port Badalona letters behind the potted palms.
    - Add a street and a footpath between the strip's buildings and the railway.
    - Add Plaça del Pati de Vela, with a grassy incline, the statue on its plinth and a small red footbridge over the tracks.
-3. **Optional fill.** The inland blocks around Gorg, Pep Ventura and Coll i Pujol, and Sant Roc on the horizon. The castellers are also unchanged.
+3. **Optional fill.** The inland blocks around Gorg, Pep Ventura and Coll i Pujol, and Sant Roc on the horizon.
 4. **The big rework.** Stretch the map so every area has room, with buildings you can walk around and streets on both sides of the tracks. Re-architect it from what this version taught, and let that feed PoLR 2.
 
 **Known issues:**

@@ -40,11 +40,11 @@ export const GOAL_DEFS: readonly Readonly<GoalRow>[] = [
   { id: 'correfoc', label: 'Survive the correfoc on the Rambla', done: false, area: 'town' },
   { id: 'tabalers', label: 'Brave the Rambla tabalers drum squad', done: false, area: 'town' },
   { id: 'plaza', label: 'Help out on Plaça del Mercat', done: false, count: 0, target: 3, area: 'plaza' },
-  { id: 'plaza_castellers', label: 'Topple the Plaça Castellers tower', done: false, area: 'plaza' },
+  { id: 'plaza_castellers', label: 'Cheer the castell when the enxaneta waves', done: false, area: 'plaza' },
   { id: 'butcher', label: 'Get away with the butcher’s botifarra', done: false, area: 'plaza' },
   { id: 'hill_quests', label: 'Explore Dalt de la Vila', done: false, count: 0, target: 2, area: 'hill' },
   { id: 'cats', label: 'Send 3 old-town cats running', done: false, count: 0, target: 3, area: 'hill' },
-  { id: 'hill_senglars', label: 'Outrun the wild boars on Dalt de la Vila', done: false, area: 'hill' },
+  { id: 'hill_senglars', label: 'Give the wild boars a wide berth on Dalt de la Vila', done: false, area: 'hill' },
   { id: 'hill_mosaic', label: 'Keep the school trip together at the Museu', done: false, area: 'hill' },
   { id: 'hill_top', label: 'Climb to the hilltop church and head home', done: false, area: 'hill' },
 ];

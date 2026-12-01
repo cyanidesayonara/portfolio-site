@@ -491,7 +491,7 @@ export function createPlazaLife(ctx: PlazaCtx) {
     barkPrompt: () => castellers.prompt(),
     reset, restore,
     chasing: () => chase !== null,
-    quests: () => ({ ...quests, castellers: castellers.state.toppledOnce }),
+    quests: () => ({ ...quests, castellers: castellers.state.crownedOnce }),
     bubbles: () => [
       { id: 'vendor', x: vendor.group.position.x, y: Y + 2.1, z: vendor.group.position.z },
       { id: 'grandpa', x: PLAZA.grandpa.x, y: Y + 1.6, z: PLAZA.grandpa.z },

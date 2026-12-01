@@ -1,35 +1,63 @@
 /*
-  Pure state machine for interactive Plaça Castellers human tower (Plaça del Mercat).
-  Kept free of Three.js imports so node --test can drive wobble and collapse directly.
+  Pure state machine for the castellers' human tower in Plaça del Mercat. With Millie nearby the
+  colla builds the castell tier by tier; the crowd keeps quiet while it rises. A bark or a barge
+  into the pinya sets it swaying, and too much sway brings it down (a safe, practiced fall, then a
+  rebuild). When the enxaneta reaches the top she raises a hand (the aleta): that is when the crowd
+  cheers, and a bark in that window is Millie's cheer. Then the tower comes down tier by tier.
+  Free of Three.js imports so node --test can drive it.
 */
 
 export const CASTELLERS_POS = { x: 0, z: 127 };
 export const CASTELLERS_TIERS = 5;
+/** How near Millie must be for the colla to start building, and for her bark to count. */
+export const CASTELLERS_NEAR = 9;
+/** Seconds per tier going up, the aleta window, and the way down. */
+export const CASTELLERS_TIER_T = 1.6;
+export const CASTELLERS_ALETA_T = 1.8;
+export const CASTELLERS_DOWN_T = 3.0;
+/** A bark adds this much instability while the tower rises (a barge adds more); 1 brings it down. */
+export const CASTELLERS_BARK_NUDGE = 0.6;
 
-/** Tracks sway physics, instability buildup, topple collapse, and rebuild timer. */
+export type CastellState = 'pinya' | 'rising' | 'aleta' | 'descending' | 'toppled' | 'rebuilding';
+
 export class CastellersState {
-  state: 'standing' | 'wobbling' | 'toppled' | 'rebuilding' = 'standing';
+  state: CastellState = 'pinya';
+  /** How many tiers are up (fractional while one is climbing); the pinya, tier 0, is always there. */
+  built = 1;
   instability = 0;
   swayAngle = 0;
   swayVel = 0;
   leanX = 1;
   leanZ = 0;
   timer = 0;
-  toppledOnce = false;
+  /** True once Millie has cheered the aleta (the goal). */
+  crownedOnce = false;
+  /** Whether the last tower ended with Millie's cheer, a miss, or a fall. */
+  lastResult: 'cheered' | 'missed' | 'fell' | null = null;
+  private waitT = 0;
+  private cheered = false;
 
   reset() {
-    this.state = 'standing';
+    this.state = 'pinya';
+    this.built = 1;
     this.instability = 0;
     this.swayAngle = 0;
     this.swayVel = 0;
     this.leanX = 1;
     this.leanZ = 0;
     this.timer = 0;
+    this.waitT = 0;
+    this.cheered = false;
   }
 
-  /** Apply a barge or bark shockwave to the base pinya ring. */
-  nudge(fromX: number, fromZ: number, power = 0.36): 'wobble' | 'toppled' | 'ignored' {
-    if (this.state === 'toppled' || this.state === 'rebuilding') return 'ignored';
+  /** The tower is up in the air (something a bark or a barge can upset). */
+  get standing(): boolean {
+    return this.state === 'rising' || this.state === 'aleta';
+  }
+
+  /** A barge or a mistimed bark: sway and instability; too much and it falls. */
+  nudge(fromX: number, fromZ: number, power = CASTELLERS_BARK_NUDGE): 'wobble' | 'toppled' | 'ignored' {
+    if (this.state !== 'rising') return 'ignored';
     const dx = CASTELLERS_POS.x - fromX;
     const dz = CASTELLERS_POS.z - fromZ;
     const d = Math.hypot(dx, dz) || 1;
@@ -40,44 +68,87 @@ export class CastellersState {
     if (this.instability >= 1) {
       this.state = 'toppled';
       this.timer = 0;
-      this.toppledOnce = true;
+      this.lastResult = 'fell';
       return 'toppled';
     }
-    this.state = 'wobbling';
     return 'wobble';
   }
 
-  /** Advance tower spring wobble or topple/rebuild timers. */
-  step(dt: number) {
-    if (this.state === 'toppled') {
-      this.timer += dt;
-      if (this.timer >= 6.5) {
-        this.state = 'rebuilding';
-        this.timer = 0;
-      }
-      return;
+  /** Millie barks near the tower: a cheer in the aleta window, a nudge while it rises. */
+  bark(fromX: number, fromZ: number): 'cheer' | 'wobble' | 'toppled' | 'ignored' {
+    if (Math.hypot(fromX - CASTELLERS_POS.x, fromZ - CASTELLERS_POS.z) > CASTELLERS_NEAR) return 'ignored';
+    if (this.state === 'aleta') {
+      if (this.cheered) return 'ignored';
+      this.cheered = true;
+      this.crownedOnce = true;
+      this.lastResult = 'cheered';
+      return 'cheer';
     }
-    if (this.state === 'rebuilding') {
-      this.timer += dt;
-      if (this.timer >= 2.0) {
-        this.state = 'standing';
-        this.instability = 0;
-        this.swayAngle = 0;
-        this.swayVel = 0;
-        this.timer = 0;
-      }
-      return;
-    }
+    return this.nudge(fromX, fromZ);
+  }
 
+  step(dt: number, dog: { x: number; z: number }): { aleta?: boolean; descended?: boolean; rebuilt?: boolean; started?: boolean } {
+    const ev: { aleta?: boolean; descended?: boolean; rebuilt?: boolean; started?: boolean } = {};
+    // Sway always settles; instability bleeds off slowly.
     const acc = -26 * this.swayAngle - 4.2 * this.swayVel;
     this.swayVel += acc * dt;
     this.swayAngle += this.swayVel * dt;
-    this.instability = Math.max(0, this.instability - dt * 0.14);
-    if (this.state === 'wobbling' && this.instability < 0.05 && Math.abs(this.swayAngle) < 0.015) {
-      this.state = 'standing';
-      this.instability = 0;
-      this.swayAngle = 0;
-      this.swayVel = 0;
+    // Slow enough that two barks within about three seconds bring it down.
+    this.instability = Math.max(0, this.instability - dt * 0.06);
+
+    switch (this.state) {
+      case 'pinya': {
+        const near = Math.hypot(dog.x - CASTELLERS_POS.x, dog.z - CASTELLERS_POS.z) <= CASTELLERS_NEAR;
+        this.waitT = near ? this.waitT + dt : 0;
+        if (this.waitT >= 1.5) {
+          this.state = 'rising';
+          this.timer = 0;
+          this.built = 1;
+          this.cheered = false;
+          ev.started = true;
+        }
+        break;
+      }
+      case 'rising':
+        this.built = Math.min(CASTELLERS_TIERS, this.built + dt / CASTELLERS_TIER_T);
+        if (this.built >= CASTELLERS_TIERS) {
+          this.state = 'aleta';
+          this.timer = 0;
+          ev.aleta = true;
+        }
+        break;
+      case 'aleta':
+        this.timer += dt;
+        if (this.timer >= CASTELLERS_ALETA_T) {
+          if (!this.cheered) this.lastResult = 'missed';
+          this.state = 'descending';
+          this.timer = 0;
+        }
+        break;
+      case 'descending':
+        this.built = Math.max(1, this.built - dt * (CASTELLERS_TIERS - 1) / CASTELLERS_DOWN_T);
+        if (this.built <= 1) {
+          this.state = 'pinya';
+          this.waitT = -2.5; // a breather before the next castell
+          ev.descended = true;
+        }
+        break;
+      case 'toppled':
+        this.timer += dt;
+        if (this.timer >= 6.5) {
+          this.state = 'rebuilding';
+          this.timer = 0;
+        }
+        break;
+      case 'rebuilding':
+        this.timer += dt;
+        if (this.timer >= 2.0) {
+          this.reset();
+          this.waitT = -2.5;
+          ev.rebuilt = true;
+        }
+        break;
     }
+    return ev;
   }
 }

@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { DimoniState, DIMONI_POS, DIMONI_MAX_PLAYER_HITS } from '../src/scripts/walk/dimoniLogic.ts';
-import { CastellersState, CASTELLERS_POS } from '../src/scripts/walk/castellersLogic.ts';
+import { CastellersState, CASTELLERS_POS, CASTELLERS_NEAR } from '../src/scripts/walk/castellersLogic.ts';
 import { TabalersState, TABALERS_BEAT_DUR } from '../src/scripts/walk/tabalersLogic.ts';
 
 describe('El Dimoni Gegant boss state machine', () => {
@@ -64,26 +64,61 @@ describe('El Dimoni Gegant boss state machine', () => {
 });
 
 describe('Plaça Castellers state machine', () => {
-  it('wobbles under nudges, topples at full instability, and rebuilds', () => {
-    const tower = new CastellersState();
-    assert.equal(tower.state, 'standing');
-    assert.equal(tower.nudge(CASTELLERS_POS.x - 2, CASTELLERS_POS.z, 0.45), 'wobble');
-    assert.equal(tower.state, 'wobbling');
+  const near = { x: CASTELLERS_POS.x - 4, z: CASTELLERS_POS.z };
+  const far = { x: CASTELLERS_POS.x - CASTELLERS_NEAR - 5, z: CASTELLERS_POS.z };
+  const runUntil = (t: CastellersState, cond: () => boolean, dog = near, max = 400) => {
+    for (let i = 0; i < max && !cond(); i++) t.step(0.05, dog);
+    return cond();
+  };
 
-    // Step damping preserves stability without immediate topple.
-    tower.step(0.1);
-    assert.ok(tower.instability > 0 && tower.instability < 1);
+  it('only builds with Millie nearby, then rises tier by tier to the aleta', () => {
+    const t = new CastellersState();
+    assert.equal(t.state, 'pinya');
+    for (let i = 0; i < 100; i++) t.step(0.05, far);
+    assert.equal(t.state, 'pinya', 'nobody to show off to');
+    assert.ok(runUntil(t, () => t.state === 'rising'));
+    assert.ok(runUntil(t, () => t.state === 'aleta'));
+    assert.equal(t.built, 5);
+  });
 
-    assert.equal(tower.nudge(CASTELLERS_POS.x - 2, CASTELLERS_POS.z, 0.7), 'toppled');
-    assert.equal(tower.state, 'toppled');
-    assert.equal(tower.toppledOnce, true);
+  it('a bark in the aleta window is the cheer (the goal); then the tower comes down', () => {
+    const t = new CastellersState();
+    runUntil(t, () => t.state === 'aleta');
+    assert.equal(t.bark(far.x, far.z), 'ignored', 'too far to count');
+    assert.equal(t.bark(near.x, near.z), 'cheer');
+    assert.equal(t.crownedOnce, true);
+    assert.equal(t.bark(near.x, near.z), 'ignored', 'one cheer per castell');
+    assert.ok(runUntil(t, () => t.state === 'pinya'));
+    assert.equal(t.lastResult, 'cheered');
+  });
 
-    // Step through toppled -> rebuilding -> standing.
-    for (let i = 0; i < 70; i++) tower.step(0.1);
-    assert.equal(tower.state, 'rebuilding');
-    for (let i = 0; i < 25; i++) tower.step(0.1);
-    assert.equal(tower.state, 'standing');
-    assert.equal(tower.instability, 0);
+  it('missing the aleta just lets the tower down, without the goal', () => {
+    const t = new CastellersState();
+    runUntil(t, () => t.state === 'aleta');
+    assert.ok(runUntil(t, () => t.state === 'descending'));
+    assert.equal(t.lastResult, 'missed');
+    assert.equal(t.crownedOnce, false);
+  });
+
+  it('a bark while it rises makes it sway; two in quick succession bring it down, and it rebuilds', () => {
+    const t = new CastellersState();
+    runUntil(t, () => t.state === 'rising');
+    assert.equal(t.bark(near.x, near.z), 'wobble');
+    for (let i = 0; i < 30; i++) t.step(0.05, near); // 1.5 s later
+    assert.equal(t.bark(near.x, near.z), 'toppled');
+    assert.equal(t.state, 'toppled');
+    assert.equal(t.lastResult, 'fell');
+    assert.equal(t.crownedOnce, false);
+    assert.ok(runUntil(t, () => t.state === 'rebuilding'));
+    assert.ok(runUntil(t, () => t.state === 'pinya'));
+    assert.equal(t.instability, 0);
+  });
+
+  it('one bark early on is forgiven by the time it reaches the top', () => {
+    const t = new CastellersState();
+    runUntil(t, () => t.state === 'rising');
+    assert.equal(t.bark(near.x, near.z), 'wobble');
+    assert.ok(runUntil(t, () => t.state === 'aleta'));
   });
 });
 
