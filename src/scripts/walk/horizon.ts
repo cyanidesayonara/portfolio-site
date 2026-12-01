@@ -130,3 +130,34 @@ export function makeCitySkyline(baseY: number): THREE.Object3D {
   s.card(1440, 320, baseY, [[-62, 100], [-44, 100], [-46, 116], [-53, 126], [-60, 116]], 1.08, R);
   return sil.mesh(0x4c5768, 0.42);
 }
+
+/** Mid-distance urban fabric past Gorg and Ronda i Parc (+X/+Z): Sant Roc's slab blocks and towers on the horizon. */
+export function makeSantRocHorizon(baseY: number): THREE.Object3D {
+  const sil = new Silhouettes();
+  const band = (cx: number, cz: number, halfW: number, baseH: number, seed: number) => {
+    const pts: Pt2[] = [[-halfW, 0], [halfW, 0]];
+    for (let u = halfW, i = 0; u > -halfW; u -= 18, i++) {
+      const h = baseH + (((i + seed) * 17) % 9);
+      pts.push([u, h], [u - 18, h]);
+    }
+    sil.card(cx, cz, baseY, pts, 1.04);
+  };
+  // Continuous low-rise base so the neighborhood sits on a grounded urban band.
+  band(540, 120, 180, 10, 1);
+  band(570, 260, 170, 11, 4);
+  // Characteristic wide mid-century slab blocks and taller residential towers.
+  for (const [cx, cz, w, h, shade] of [
+    [515, 70, 38, 24, 0.94],
+    [535, 130, 44, 28, 0.92],
+    [555, 185, 34, 26, 0.95],
+    [575, 240, 46, 30, 0.91],
+    [590, 305, 40, 27, 0.94],
+    [505, 95, 14, 38, 0.88],
+    [545, 160, 13, 42, 0.87],
+    [565, 215, 15, 40, 0.89],
+    [605, 275, 14, 45, 0.86],
+  ] as [number, number, number, number, number][]) {
+    sil.card(cx, cz, baseY, [[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]], shade);
+  }
+  return sil.mesh(0x7a746c, 0.26);
+}
