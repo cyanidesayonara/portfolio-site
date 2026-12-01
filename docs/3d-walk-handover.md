@@ -24,7 +24,7 @@ For the next agent picking up the 3D "Path of Leash Resistance" walk on Santtu's
   - **Metro:** `/walk?via=metro` arrives at the head of the metro stairs; on the 2D street, `?via=metro&streettest` arrives across the road and `__street.teleport(1750, 375)` puts Millie at its stairs (Enter boards at once in test mode).
   - **Phase 5:** `area` (current goals area) and `strays` (`debug.cats`, `debug.scared`). `?walktest` starts with no saved progress and never saves; add `&walksave` to test saving.
   - **`hill`:** the Dalt de la Vila runtime (`hillLife.ts`): `quests()`, `bubbles()`, and `debug` (`bellRingT`, `miradorT`, `homeDone`, `pigeons`, `parkDog`).
-  - **`marina` / `gorg` / `ronda` / `fabrica`:** district runtimes with `quests()`, `busy()`, pickup/drop/bark hooks, and chase debug. Boss/chase hooks: `kickabout`, `swell`, `dimoni`, `castellers`, `tabalers`, `mosaic`, `senglars`.
+  - **`marina` / `gorg` / `ronda` / `fabrica`:** district runtimes with `quests()`, `busy()`, pickup/drop/bark hooks, and chase debug. Boss/chase hooks: `kickabout`, `swell`, `dimoni`, `castellers`, `tabalers`, `trip`, `senglars`.
   - **Street camera keys:** the default camera looks out to sea, so `W` heads toward the sea (-Z) and `S` inland (+Z); `A` is -X, `D` is +X.
   - **`addTestDistrict()`:** a streamable district far off the map (x 400–460) for exercising build, bake and unload through `streamer.update(x, z)`.
 - **Stress test:** previous sessions used a snippet that drives Millie with random keys from many spots and checks for NaNs, leaving the bounds and safety "hops" (`debug.hops`). It isn't saved in the repo; rebuild it from the `__walk` API above. For routes, a small steering helper works well: each 5 frames, hold `KeyW`/`KeyS`/`KeyA`/`KeyD` toward the next waypoint, `tick(5)`, and log `dog.x/z/y`.
@@ -75,7 +75,7 @@ For the next agent picking up the 3D "Path of Leash Resistance" walk on Santtu's
 | `dimoniLogic.ts`, `dimoniBoss.ts` | Boss #2: El Dimoni Gegant on the beach. |
 | `castellersLogic.ts`, `castellers.ts` | Interactive Plaça Castellers tower on Plaça del Mercat. |
 | `tabalersLogic.ts`, `tabalers.ts` | Marching Rambla Tabalers drum squad (`audio.drum`). |
-| `mosaicLogic.ts`, `mosaicBoss.ts` | Boss #3: Roman Mosaic Guardian outside Museu on Dalt de la Vila. |
+| `schoolTripLogic.ts`, `schoolTrip.ts`, `legionaryStatue.ts` | The school trip outside the Museu on Dalt de la Vila (it replaced the Roman Mosaic Guardian boss and keeps its `hill_mosaic` goal id and `hill:mosaic` done key): the guide talks for 45 s beside the marble legionary (now a static exhibit on its mosaic medallion) while three kids drift toward the steps, the east stairs, the ramp and the pipicà; Millie gets close and barks to send them back, and three kids reaching an edge calls the trip off. The kids cast no shadows to keep the terrace inside the draw-call budget. |
 | `senglarsLogic.ts`, `senglars.ts` | Chase #2: Senglars wild boars down the cobbled hill. |
 | `booths.ts` | Boardwalk pavilion live screens (Coriolis, Eat Prey Nap, dopepod, stemma) plus Leash booth 2D/3D mirror and booth Tofu. |
 
@@ -129,7 +129,8 @@ The re-orientation (#36, #38-#44) and most of the completion roadmap (`docs/supe
 - #55: the Montgat side, Avinguda del President Companys and Parc de Can Solei.
 - #56, #57: character shapes, the marble guardian, shiny baked metal, the boars, dogs and El Dimoni.
 - #58: the four realistic lane chases.
-- `feat/walk-llevant-swell`: the boat wake on the pontoons became a Llevant swell. Heading back from the lighthouse, a set breaks over the breakwater's seaward parapet behind Millie; each breaker is shown on the walkway for a second before it crashes, and the set works in toward the root a little slower than the human can hurry (3.0-3.3 m/s against 3.4), so heading straight back wins and dawdling gets you soaked.
+- #61: the boat wake on the pontoons became a Llevant swell. Heading back from the lighthouse, a set breaks over the breakwater's seaward parapet behind Millie; each breaker is shown on the walkway for a second before it crashes, and the set works in toward the root a little slower than the human can hurry (3.0-3.3 m/s against 3.4), so heading straight back wins and dawdling gets you soaked.
+- #62: the Roman guardian fight became a school trip at the Museu (Santtu's choice, 2026-12-01); see `schoolTrip.ts` in the file table.
 - #60: the El Mico boss is retired; three kids take six shots at a backpack goal on Moll de Llevant and Millie keeps goal (three saves win, four goals lose; ground shots, lobs and feints).
 
 **Rules that changed:**
@@ -137,7 +138,6 @@ The re-orientation (#36, #38-#44) and most of the completion roadmap (`docs/supe
 
 **Still open, in Santtu's order:**
 1. **Phase E, the rest of the quests.** Each keeps its goal id.
-   - The Roman guardian fight stays, or becomes a school trip at the museum.
    - The castellers and the senglars get relabels.
 2. **Santtu's notes on the port and the strip** (in the roadmap):
    - Move the Port Badalona letters behind the potted palms.

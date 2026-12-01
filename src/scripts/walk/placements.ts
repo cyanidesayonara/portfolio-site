@@ -9,7 +9,7 @@
   Kept free of Three.js imports so node --test can check every reference resolves.
 */
 import { CASTELLERS_POS } from './castellersLogic.ts';
-import { MOSAIC_HOME } from './mosaicLogic.ts';
+import { TRIP_STATUE } from './schoolTripLogic.ts';
 import { SENGLARS_MAP_POS } from './senglarsLogic.ts';
 import { KICK_GOAL } from './kickaboutLogic.ts';
 import { MARINA_DX, GORG_DX } from './marinaOffset.ts';
@@ -64,7 +64,7 @@ const MAP_PLACES: (Ref & { color: string; label: string; kind: 'place' | 'threat
   { at: shiftX(CARTS_MAP_POS, GORG_DX), color: '#ff6b5a', label: 'Carts', kind: 'threat' },
   { at: shiftX({ x: KICK_GOAL.x - 6, z: (KICK_GOAL.z0 + KICK_GOAL.z1) / 2 }, MARINA_DX), color: '#5eea8c', label: 'Kickabout', kind: 'place' },
   // The hill's boss and chase logic run in its local frame (hillOffset.ts).
-  { at: shiftX(MOSAIC_HOME, HILL_DX), color: '#ffb020', label: 'Guardian', kind: 'threat' },
+  { at: shiftX(TRIP_STATUE, HILL_DX), color: '#5eea8c', label: 'School trip', kind: 'place' },
   { at: shiftX(SENGLARS_MAP_POS, HILL_DX), color: '#a86a3a', label: 'Senglars', kind: 'threat' },
 ];
 
