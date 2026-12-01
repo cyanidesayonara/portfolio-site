@@ -1,0 +1,41 @@
+{
+  "id": "plaza",
+  "label": "Plaça del Mercat",
+  "bounds": { "x0": -160, "x1": 150, "z0": 170, "z1": 280 },
+  "surfaces": [
+    { "id": "plaza-ground", "kind": "paving", "x0": -160, "x1": 150, "z0": 170, "z1": 280, "elevation": 0.12, "mapColor": "#cfc3ad" },
+    { "id": "plaza-square", "kind": "paving", "x0": -44, "x1": 44, "z0": 170, "z1": 226, "elevation": 0.12, "mapColor": "#ddd2be" },
+    { "id": "pipica2", "kind": "grass", "x0": 16, "x1": 38, "z0": 204, "z1": 222, "elevation": 0.12, "mapColor": "#9bc46a" },
+    { "id": "baetulo-dig", "kind": "sand", "x0": -64, "x1": -32, "z0": 262, "z1": 276, "elevation": 0.12, "mapColor": "#c9a87c" },
+    { "id": "pompeu-fabra-sq", "kind": "paving", "x0": 26, "x1": 96, "z0": 260, "z1": 280, "elevation": 0.12, "mapColor": "#d8cdb8" }
+  ],
+  "roads": [
+    {
+      "id": "carrer-major",
+      "name": "Carrer Major",
+      "points": [[-154, 254], [144, 254]],
+      "carriagewayWidth": 6.5,
+      "sidewalkLeft": 2.75,
+      "sidewalkRight": 2.75,
+      "curbHeight": 0.14,
+      "crosswalks": [-100, 0, 60]
+    }
+  ],
+  "parcels": [
+    { "id": "mercat", "x0": -24, "x1": 24, "z0": 228, "z1": 244, "floors": 2, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "plaza-w1", "x0": -146, "x1": -84, "z0": 178, "z1": 242, "floors": 4, "color": "#f2ebe0", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "plaza-w2", "x0": -76, "x1": -50, "z0": 178, "z1": 242, "floors": 5, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "plaza-e1", "x0": 50, "x1": 88, "z0": 178, "z1": 242, "floors": 5, "color": "#eadcc0", "roofColor": "#b88566", "shutterColor": "#2f5a3a", "facadeStyle": "rambla", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "plaza-e2", "x0": 96, "x1": 144, "z0": 178, "z1": 242, "floors": 4, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "plaza-ne", "x0": 104, "x1": 144, "z0": 262, "z1": 278, "floors": 5, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f6b4f", "facadeStyle": "rambla", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true }
+  ],
+  "barriers": [],
+  "crossings": [],
+  "anchors": [
+    { "id": "plaza", "kind": "poi", "label": "Plaça del Mercat", "x": 0, "z": 196, "color": "#f4f1ea" },
+    { "id": "market", "kind": "poi", "label": "Mercat", "x": 0, "z": 236, "color": "#e5487a" },
+    { "id": "pipica2", "kind": "pipica", "label": "Pipicà", "x": 27, "z": 213, "color": "#8bcb3c" },
+    { "id": "baetulo", "kind": "poi", "label": "Baetulo", "x": -48, "z": 269, "color": "#c97b4a" },
+    { "id": "metro-pompeu-fabra", "kind": "metro", "label": "Pompeu Fabra", "x": 60, "z": 269, "color": "#9b2d8f" }
+  ]
+}

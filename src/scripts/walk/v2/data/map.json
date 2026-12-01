@@ -7,6 +7,11 @@
   "tracks": [22, 26],
   "districtRefs": [
     { "id": "seafront", "path": "districts/seafront.json" },
-    { "id": "rambla", "path": "districts/rambla.json" }
+    { "id": "rambla", "path": "districts/rambla.json" },
+    { "id": "town", "path": "districts/town.json" },
+    { "id": "plaza", "path": "districts/plaza.json" },
+    { "id": "fabrica", "path": "districts/fabrica.json" },
+    { "id": "santpau", "path": "districts/santpau.json" },
+    { "id": "cansolei", "path": "districts/cansolei.json" }
   ]
 }
