@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import { DirectBuilder } from '../meshbuilder';
 import { bakeSteps, drain } from '../bake';
-import { M } from '../models';
+import { M, makeMonkeyStatue } from '../models';
+import { makeCitySkyline, makeInlandHills } from '../horizon';
 import { ColliderGrid, type District } from '../world';
 import { panotTextures, sandTexture, deckTexture, waterNormalTexture } from '../textures';
 import type { ParcelDefV2, SurfaceDefV2, TownMapV2 } from './schema';
@@ -253,6 +254,40 @@ export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2
       }
     }
 
+    // 7. Landmarks & boardwalk booths from anchors
+    for (const a of d.anchors) {
+      if (a.kind === 'booth') {
+        const w = Number(a.meta?.w ?? 10);
+        const col = a.color ? hexNum(a.color) : 0x3d73c7;
+        const x0 = a.x - w / 2, x1 = a.x + w / 2, z0 = a.z - 3.4, z1 = a.z + 3.4;
+        builder.addBox(x0, groundY, z0, x1, groundY + 3.2, z1, 0xf2eee4, { cast: true, receive: true });
+        builder.addBox(x0 - 0.25, groundY + 3.2, z0 - 0.25, x1 + 0.25, groundY + 3.65, z1 + 0.25, col, { cast: true, receive: true });
+        grid.addBox({ x0, x1, z0, z1, minY: groundY, top: groundY + 3.65, kind: 'booth', district: d.id });
+      } else if (a.id === 'distillery' && a.meta?.chimneyX !== undefined && a.meta?.chimneyZ !== undefined) {
+        const cx = Number(a.meta.chimneyX), cz = Number(a.meta.chimneyZ);
+        builder.addBox(cx - 1.5, groundY, cz - 1.5, cx + 1.5, groundY + 38, cz + 1.5, 0xb5694e, { cast: true, receive: true });
+        builder.addBox(cx - 1.8, groundY + 37.2, cz - 1.8, cx + 1.8, groundY + 38.4, cz + 1.8, 0x6e4234);
+        grid.addBox({ x0: cx - 1.5, x1: cx + 1.5, z0: cz - 1.5, z1: cz + 1.5, minY: groundY, top: groundY + 38, kind: 'landmark', district: d.id });
+      } else if (a.id === 'pier') {
+        if (a.meta?.ringZ !== undefined) {
+          const rz = Number(a.meta.ringZ);
+          builder.addBox(a.x - 6, 1.18, rz - 6, a.x + 6, 1.4, rz + 6, 0xb88b5a, { cast: true, receive: true });
+        }
+        if (a.meta?.monkeyX !== undefined && a.meta?.monkeyZ !== undefined) {
+          const mx = Number(a.meta.monkeyX), mz = Number(a.meta.monkeyZ);
+          builder.addBox(mx - 0.85, groundY, mz - 0.85, mx + 0.85, groundY + 1.1, mz + 0.85, 0xc7bfb0, { cast: true, receive: true });
+          const monkey = makeMonkeyStatue();
+          monkey.position.set(mx, groundY + 1.1, mz);
+          root.add(monkey);
+          grid.addBox({ x0: mx - 0.9, x1: mx + 0.9, z0: mz - 0.9, z1: mz + 0.9, minY: groundY, top: groundY + 2.4, kind: 'statue', district: d.id });
+        }
+      } else if (a.id === 'pati-de-vela') {
+        builder.addBox(a.x - 1.1, groundY, a.z - 1.1, a.x + 1.1, groundY + 3.2, a.z + 1.1, 0xb9b4aa, { cast: true, receive: true });
+        builder.addBox(a.x - 0.45, groundY + 3.2, a.z - 0.45, a.x + 0.45, groundY + 5.1, a.z + 0.45, 0x7a5c3c, { cast: true, receive: true });
+        grid.addBox({ x0: a.x - 1.1, x1: a.x + 1.1, z0: a.z - 1.1, z1: a.z + 1.1, minY: groundY, top: groundY + 5.1, kind: 'statue', district: d.id });
+      }
+    }
+
     drain(builder.flushSteps(root));
     drain(bakeSteps(root, (d.bounds.z0 + d.bounds.z1) / 2));
 
@@ -268,6 +303,9 @@ export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2
       state: 'live',
     });
   }
+
+  scene.add(makeInlandHills(map.manifest.seaLevel - 12));
+  scene.add(makeCitySkyline(map.manifest.seaLevel - 2));
 
   return { map, grid, districts, waterMat: mats.water.mat as THREE.MeshStandardMaterial };
 }

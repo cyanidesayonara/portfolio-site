@@ -17,7 +17,7 @@ import { trackVisibleViewport } from '../../viewport';
 import type { WalkOptions } from '../game3d';
 import { buildTownMapV2 } from './builder';
 import { MinimapV2 } from './minimapV2';
-import { VERTICAL_SLICE_V2 } from './verticalSlice';
+import { TOWN_MAP_V2 } from './mapData';
 import { collideFreeWalkV2, sampleFloorV2, sampleSurfaceV2 } from './worldPhysics';
 
 type CamMode = 'street' | 'follow';
@@ -71,7 +71,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   const walktest = searchParams.has('walktest');
 
   const t0 = performance.now();
-  const built = buildTownMapV2(scene, VERTICAL_SLICE_V2);
+  const built = buildTownMapV2(scene, TOWN_MAP_V2);
   const buildMs = performance.now() - t0;
 
   skySys.bindTargets({

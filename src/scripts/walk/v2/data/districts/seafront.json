@@ -1,0 +1,231 @@
+{
+  "id": "seafront",
+  "label": "The seafront",
+  "bounds": { "x0": -360, "x1": 412, "z0": -200, "z1": 30 },
+  "resident": true,
+  "surfaces": [
+    { "id": "sea", "kind": "water", "x0": -360, "x1": 412, "z0": -200, "z1": -85, "elevation": -1.6, "mapColor": "#2d6a92" },
+    { "id": "beach", "kind": "sand", "x0": -360, "x1": 412, "z0": -85, "z1": -34, "elevation": -0.35, "mapColor": "#dcc58f" },
+    { "id": "pipica-beach", "kind": "grass", "x0": 92, "x1": 124, "z0": -54, "z1": -36, "elevation": -0.3, "mapColor": "#9bc46a" },
+    { "id": "boardwalk", "kind": "deck", "x0": -160, "x1": 412, "z0": -34, "z1": -22, "elevation": 0.12, "mapColor": "#a5794e" },
+    { "id": "promenade", "kind": "paving", "x0": -360, "x1": 412, "z0": -22, "z1": -8, "elevation": 0.12, "mapColor": "#cfc9bb" },
+    { "id": "seafront-strip", "kind": "paving", "x0": -360, "x1": 412, "z0": -8, "z1": 6, "elevation": 0.12, "mapColor": "#d8d0c0" },
+    { "id": "pati-de-vela-lawn", "kind": "grass", "x0": 340, "x1": 364, "z0": -6, "z1": 4, "elevation": 0.12, "mapColor": "#7a9a5e" },
+    { "id": "rail-bed", "kind": "asphalt", "x0": -360, "x1": 412, "z0": 18, "z1": 30, "elevation": 0.05, "mapColor": "#6d665a" }
+  ],
+  "roads": [
+    {
+      "id": "eduard-maristany",
+      "name": "Carrer d'Eduard Maristany",
+      "points": [[-356, 12], [408, 12]],
+      "carriagewayWidth": 6.5,
+      "sidewalkLeft": 2.75,
+      "sidewalkRight": 2.75,
+      "curbHeight": 0.14,
+      "crosswalks": [-201, -60, 0, 80, 180, 240, 281, 352]
+    }
+  ],
+  "parcels": [
+    {
+      "id": "club-de-rem",
+      "x0": 156,
+      "x1": 170,
+      "z0": -6,
+      "z1": 4,
+      "floors": 1,
+      "color": "#f2f0ea",
+      "roofColor": "#2a5aa8",
+      "shutterColor": "#2a5aa8",
+      "facadeStyle": "catalan",
+      "faces": ["+x", "-x", "+z", "-z"],
+      "walkAround": true
+    },
+    {
+      "id": "lesplendid",
+      "x0": 174,
+      "x1": 186,
+      "z0": -6,
+      "z1": 4,
+      "floors": 1,
+      "color": "#f7f7f2",
+      "roofColor": "#3d73c7",
+      "shutterColor": "#3d73c7",
+      "facadeStyle": "catalan",
+      "faces": ["+x", "-x", "+z", "-z"],
+      "walkAround": true
+    },
+    {
+      "id": "promenade-row",
+      "x0": 190,
+      "x1": 216,
+      "z0": -6,
+      "z1": 4,
+      "floors": 2,
+      "color": "#efe2c4",
+      "roofColor": "#b2563a",
+      "shutterColor": "#2f6b4f",
+      "facadeStyle": "catalan",
+      "faces": ["+x", "-x", "+z", "-z"],
+      "shopfronts": [
+        { "face": "-z", "from": 191, "to": 198, "name": "Mona Beach", "kind": "restaurant", "color": "#2f6b4f" },
+        { "face": "-z", "from": 199, "to": 207, "name": "El Pescaire", "kind": "restaurant", "color": "#4f6f7a" },
+        { "face": "-z", "from": 208, "to": 215, "name": "La Terrasseta", "kind": "cafe", "color": "#8a2f2c" }
+      ],
+      "walkAround": true
+    },
+    {
+      "id": "fabrica-del-mono",
+      "x0": 222,
+      "x1": 258,
+      "z0": -6,
+      "z1": 4,
+      "floors": 3,
+      "color": "#e6dcc6",
+      "roofColor": "#b2563a",
+      "shutterColor": "#6e4234",
+      "facadeStyle": "industrial",
+      "faces": ["+x", "-x", "+z", "-z"],
+      "walkAround": true
+    },
+    {
+      "id": "mico-felic-block",
+      "x0": 274,
+      "x1": 302,
+      "z0": -6,
+      "z1": 4,
+      "floors": 4,
+      "color": "#e9dcc2",
+      "roofColor": "#a87561",
+      "shutterColor": "#2f5a3a",
+      "facadeStyle": "catalan",
+      "faces": ["+x", "-x", "+z", "-z"],
+      "shopfronts": [
+        { "face": "-z", "from": 280, "to": 296, "name": "El Mico Feliç", "kind": "restaurant", "color": "#2f5a3a" }
+      ],
+      "walkAround": true
+    },
+    {
+      "id": "vesuvi-block",
+      "x0": 308,
+      "x1": 336,
+      "z0": -6,
+      "z1": 4,
+      "floors": 5,
+      "color": "#efe6d6",
+      "roofColor": "#b88566",
+      "shutterColor": "#4f6f7a",
+      "facadeStyle": "rambla",
+      "faces": ["+x", "-x", "+z", "-z"],
+      "shopfronts": [
+        { "face": "-z", "from": 310, "to": 321, "name": "Aroma de Sal", "kind": "restaurant", "color": "#4f6f7a" },
+        { "face": "-z", "from": 323, "to": 334, "name": "Pizzeria Vesuvi", "kind": "restaurant", "color": "#b2563a" }
+      ],
+      "walkAround": true
+    },
+    {
+      "id": "tapes-block",
+      "x0": 368,
+      "x1": 388,
+      "z0": -6,
+      "z1": 4,
+      "floors": 5,
+      "color": "#f0eee8",
+      "roofColor": "#8a8f99",
+      "shutterColor": "#3d73c7",
+      "facadeStyle": "rambla",
+      "faces": ["+x", "-x", "+z", "-z"],
+      "shopfronts": [
+        { "face": "-z", "from": 371, "to": 385, "name": "Tapes i Més", "kind": "restaurant", "color": "#3d73c7" }
+      ],
+      "walkAround": true
+    },
+    {
+      "id": "hotel-marinada",
+      "x0": 394,
+      "x1": 410,
+      "z0": -6,
+      "z1": 4,
+      "floors": 12,
+      "color": "#f4f6f8",
+      "roofColor": "#2a5aa8",
+      "shutterColor": "#3d73c7",
+      "facadeStyle": "modern",
+      "faces": ["+x", "-x", "+z", "-z"],
+      "walkAround": true
+    }
+  ],
+  "barriers": [
+    { "id": "rail-fence-s-1", "kind": "rail_fence", "points": [[-360, 18.5], [-204.5, 18.5]], "height": 1.4 },
+    { "id": "rail-fence-s-2", "kind": "rail_fence", "points": [[-197.5, 18.5], [-3.5, 18.5]], "height": 1.4 },
+    { "id": "rail-fence-s-3", "kind": "rail_fence", "points": [[3.5, 18.5], [412, 18.5]], "height": 1.4 },
+    { "id": "rail-fence-n-1", "kind": "rail_fence", "points": [[-360, 29.5], [-204.5, 29.5]], "height": 1.4 },
+    { "id": "rail-fence-n-2", "kind": "rail_fence", "points": [[-197.5, 29.5], [-3.5, 29.5]], "height": 1.4 },
+    { "id": "rail-fence-n-3", "kind": "rail_fence", "points": [[3.5, 29.5], [412, 29.5]], "height": 1.4 }
+  ],
+  "crossings": [
+    {
+      "id": "montgat-underpass",
+      "kind": "underpass",
+      "x0": -204,
+      "x1": -198,
+      "z0": 6,
+      "z1": 30,
+      "deckY": -2.6,
+      "approachY": 0.12,
+      "axis": "z",
+      "waypoints": [[-201, 6], [-201, 18], [-201, 30]]
+    },
+    {
+      "id": "central-underpass",
+      "kind": "underpass",
+      "x0": -3.2,
+      "x1": 3.2,
+      "z0": 6,
+      "z1": 30,
+      "deckY": -2.6,
+      "approachY": 0.12,
+      "axis": "z",
+      "waypoints": [[0, 6], [0, 18], [0, 30]]
+    },
+    {
+      "id": "pati-de-vela-bridge",
+      "kind": "footbridge",
+      "x0": 349,
+      "x1": 355,
+      "z0": 14,
+      "z1": 30,
+      "deckY": 6.4,
+      "approachY": 0.12,
+      "axis": "z",
+      "waypoints": [[352, 14], [352, 22], [352, 30]]
+    },
+    {
+      "id": "pont-del-petroli",
+      "kind": "bridge",
+      "x0": 278.5,
+      "x1": 283.5,
+      "z0": -185,
+      "z1": -34,
+      "deckY": 1.4,
+      "approachY": 0.12,
+      "axis": "z",
+      "waypoints": [[281, -34], [281, -110], [281, -185]]
+    }
+  ],
+  "anchors": [
+    { "id": "spawn", "kind": "spawn", "label": "Start", "x": -32, "z": -15 },
+    { "id": "dopepod", "kind": "booth", "label": "dopepod", "x": -116, "z": -28, "color": "#d94ca6", "meta": { "w": 12, "sub": "Podcasts" } },
+    { "id": "eat-prey-nap", "kind": "booth", "label": "Eat Prey Nap", "x": -92, "z": -28, "color": "#f0c44d", "meta": { "w": 12, "sub": "Cat game" } },
+    { "id": "leash", "kind": "booth", "label": "Path of Leash Resistance", "x": -50, "z": -28, "color": "#ffb020", "meta": { "w": 14, "sub": "Game" } },
+    { "id": "stemma", "kind": "booth", "label": "stemma", "x": -22, "z": -28, "color": "#1fc9b7", "meta": { "w": 12, "sub": "Music studio" } },
+    { "id": "coriolis", "kind": "booth", "label": "Coriolis", "x": 22, "z": -28, "color": "#5eea8c", "meta": { "w": 12, "sub": "LED gallery" } },
+    { "id": "about", "kind": "booth", "label": "About", "x": 46, "z": -28, "color": "#8bcb3c", "meta": { "w": 12, "sub": "Cafe" } },
+    { "id": "blog", "kind": "booth", "label": "Blog", "x": 68, "z": -28, "color": "#e5487a", "meta": { "w": 8, "sub": "Newsstand" } },
+    { "id": "how", "kind": "booth", "label": "How I build", "x": 90, "z": -28, "color": "#3d73c7", "meta": { "w": 12, "sub": "Studio" } },
+    { "id": "pipica", "kind": "pipica", "label": "Pipicà", "x": 108, "z": -45, "color": "#8bcb3c" },
+    { "id": "distillery", "kind": "poi", "label": "Fàbrica del Mono", "x": 240, "z": -1, "color": "#d98c2b", "meta": { "chimneyX": 252, "chimneyZ": -1 } },
+    { "id": "pier", "kind": "poi", "label": "Pont del Petroli", "x": 281, "z": -110, "color": "#c9a26b", "meta": { "monkeyX": 278, "monkeyZ": -37, "ringZ": -191 } },
+    { "id": "pati-de-vela", "kind": "poi", "label": "Plaça del Pati de Vela", "x": 352, "z": -1, "color": "#d8342c" },
+    { "id": "hotel", "kind": "poi", "label": "Hotel Marinada", "x": 402, "z": -1, "color": "#3d73c7" }
+  ]
+}

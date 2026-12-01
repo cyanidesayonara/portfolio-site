@@ -1,0 +1,43 @@
+{
+  "id": "rambla",
+  "label": "La Rambla",
+  "bounds": { "x0": -360, "x1": 412, "z0": 30, "z1": 70 },
+  "resident": true,
+  "surfaces": [
+    { "id": "rambla-promenade", "kind": "paving", "x0": -360, "x1": 412, "z0": 42, "z1": 70, "elevation": 0.12, "mapColor": "#e0d6c4" }
+  ],
+  "roads": [
+    {
+      "id": "avinguda-estacio",
+      "name": "Avinguda de l'Estació",
+      "points": [[-356, 36], [408, 36]],
+      "carriagewayWidth": 6.5,
+      "sidewalkLeft": 2.75,
+      "sidewalkRight": 2.75,
+      "curbHeight": 0.14,
+      "crosswalks": [-201, -60, 0, 75, 180, 281, 352]
+    }
+  ],
+  "parcels": [
+    {
+      "id": "estacio",
+      "x0": 62,
+      "x1": 88,
+      "z0": 44,
+      "z1": 52,
+      "floors": 2,
+      "color": "#8e2f2c",
+      "roofColor": "#e9ddc2",
+      "shutterColor": "#5a4636",
+      "facadeStyle": "catalan",
+      "faces": ["+x", "-x", "+z", "-z"],
+      "walkAround": true
+    }
+  ],
+  "barriers": [],
+  "crossings": [],
+  "anchors": [
+    { "id": "station", "kind": "station", "label": "Estació", "x": 75, "z": 48, "color": "#e5302a" },
+    { "id": "rambla-center", "kind": "poi", "label": "La Rambla", "x": 0, "z": 56, "color": "#f4f1ea" }
+  ]
+}

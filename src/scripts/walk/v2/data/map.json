@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "units": "meters",
+  "worldBounds": { "x0": -360, "x1": 600, "z0": -200, "z1": 540 },
+  "seaLevel": -1.6,
+  "groundY": 0.12,
+  "tracks": [22, 26],
+  "districtRefs": [
+    { "id": "seafront", "path": "districts/seafront.json" },
+    { "id": "rambla", "path": "districts/rambla.json" }
+  ]
+}
