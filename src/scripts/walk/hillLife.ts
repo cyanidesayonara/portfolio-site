@@ -9,7 +9,7 @@ import { makePerson, makeDog, makeBird, M, cyl } from './models';
 import { collapseRig } from './bake';
 import { HILL, inHillPipica } from './hill';
 import { HILL_DX } from './hillOffset';
-import { createMosaicBoss } from './mosaicBoss';
+import { createSchoolTrip } from './schoolTrip';
 import { createSenglars, type SenglarsChase } from './senglars';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
@@ -81,7 +81,7 @@ export function createHillLife(ctx: HillCtx) {
     hud.say(id, text, ttl, tone);
   };
 
-  // ---- Boss #3 (Roman Mosaic Guardian at Museu) + Chase #2 (Senglars) ----
+  // ---- The school trip at the Museu + Chase #2 (Senglars) ----
   // Their logic runs in the hill's local frame (hillOffset.ts): they see Millie shifted into it,
   // and their models, telegraphs, particles and sounds are shifted back out into the world.
   const space = new THREE.Group();
@@ -109,7 +109,7 @@ export function createHillLife(ctx: HillCtx) {
   } as unknown as TelegraphPool;
   const localBurst: HillCtx['burst'] = (x, ...rest) => ctx.burst(x + HILL_DX, ...rest);
   let senglars!: SenglarsChase;
-  const mosaic = createMosaicBoss({
+  const trip = createSchoolTrip({
     addObject: addLocal,
     hud,
     audio: localAudio,
@@ -121,7 +121,6 @@ export function createHillLife(ctx: HillCtx) {
     completeGoal: ctx.completeGoal,
     onDone: ctx.onDone,
     burst: localBurst,
-    onHitDog: (vx, vz, vy) => ctx.onHitDog?.(vx, vz, vy),
     canStart: () => (ctx.canStartThreat?.() ?? true) && !senglars.active,
   });
   senglars = createSenglars({
@@ -137,7 +136,7 @@ export function createHillLife(ctx: HillCtx) {
     onDone: ctx.onDone,
     burst: localBurst,
     onHitDog: (vx, vz, vy) => ctx.onHitDog?.(vx, vz, vy),
-    canStart: () => (ctx.canStartThreat?.() ?? true) && !mosaic.active,
+    canStart: () => (ctx.canStartThreat?.() ?? true) && !trip.active,
   });
 
   // ---- People ----
@@ -225,7 +224,7 @@ export function createHillLife(ctx: HillCtx) {
     for (const k in saidT) saidT[k] -= dt;
     const near = dist(dog, HILL.center) < VIEW;
     for (const o of all) o.visible = near;
-    mosaic.update(dt, time, near);
+    trip.update(dt, time, near);
     senglars.update(dt, time, near);
     if (!near) return;
 
@@ -333,7 +332,7 @@ export function createHillLife(ctx: HillCtx) {
 
   /** E: mid-terrace boss barks, hillside boar trigger, church bell, and hilltop pigeons. */
   const bark = () => {
-    if (mosaic.bark()) return;
+    if (trip.bark()) return;
     if (senglars.bark()) return;
     if (dog.y < TOP_Y - 1) return;
     if (pigeons.some((p) => p.fly <= 0 && dist(dog, p) < 7)) scatterPigeons();
@@ -346,10 +345,10 @@ export function createHillLife(ctx: HillCtx) {
     }
   };
 
-  const onWhirl = (poleX: number, poleZ: number) => mosaic.onWhirl(poleX, poleZ);
+  const onWhirl = (poleX: number, poleZ: number) => trip.onWhirl(poleX, poleZ);
 
   const prompt = (): { key: string; label: string } | null => {
-    const mp = mosaic.prompt();
+    const mp = trip.prompt();
     if (mp) return mp;
     const sp = senglars.prompt();
     if (sp) return sp;
@@ -359,12 +358,12 @@ export function createHillLife(ctx: HillCtx) {
     return null;
   };
 
-  const banner = () => mosaic.banner() ?? senglars.banner();
+  const banner = () => trip.banner() ?? senglars.banner();
 
   const reset = () => {
     bellRingT = 0;
     miradorT = 0;
-    mosaic.reset();
+    trip.reset();
     senglars.reset();
   };
 
@@ -373,7 +372,7 @@ export function createHillLife(ctx: HillCtx) {
     if (doneKeys.has('hill:mirador')) quests.mirador = true;
     if (doneKeys.has('hill:home')) homeDone = true;
     doneCount = Number(quests.bell) + Number(quests.mirador);
-    mosaic.restore(doneKeys);
+    trip.restore(doneKeys);
     senglars.restore(doneKeys);
   };
 
@@ -383,8 +382,8 @@ export function createHillLife(ctx: HillCtx) {
     onWhirl,
     prompt,
     banner,
-    busy: () => mosaic.active || senglars.active,
-    mosaicActive: () => mosaic.active,
+    busy: () => trip.active || senglars.active,
+    tripActive: () => trip.active,
     senglarsActive: () => senglars.active,
     reset,
     restore,
@@ -393,7 +392,8 @@ export function createHillLife(ctx: HillCtx) {
       { id: 'guide', x: HILL.guide.x, y: MID_Y + 2.1, z: HILL.guide.z },
       { id: 'caretaker', x: HILL.caretaker.x, y: TOP_Y + 2.1, z: HILL.caretaker.z },
       { id: 'miradorLocal', x: 17.5 + HILL_DX, y: TOP_Y + 1.7, z: 219.7 },
-      (() => { const b = mosaic.bubblePos(); return { id: 'mosaic', ...b, x: b.x + HILL_DX }; })(),
+      (() => { const b = trip.teacherPos(); return { id: 'teacher', ...b, x: b.x + HILL_DX }; })(),
+      (() => { const b = trip.kidsPos(); return { id: 'kids', ...b, x: b.x + HILL_DX }; })(),
     ],
     debug: {
       get bellRingT() { return bellRingT; },
@@ -401,7 +401,7 @@ export function createHillLife(ctx: HillCtx) {
       get homeDone() { return homeDone; },
       pigeons,
       parkDog,
-      mosaic,
+      trip,
       senglars,
     },
   };

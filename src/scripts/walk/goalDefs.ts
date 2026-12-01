@@ -45,6 +45,6 @@ export const GOAL_DEFS: readonly Readonly<GoalRow>[] = [
   { id: 'hill_quests', label: 'Explore Dalt de la Vila', done: false, count: 0, target: 2, area: 'hill' },
   { id: 'cats', label: 'Send 3 old-town cats running', done: false, count: 0, target: 3, area: 'hill' },
   { id: 'hill_senglars', label: 'Outrun the wild boars on Dalt de la Vila', done: false, area: 'hill' },
-  { id: 'hill_mosaic', label: 'Outsmart the Roman Mosaic Guardian at Museu', done: false, area: 'hill' },
+  { id: 'hill_mosaic', label: 'Keep the school trip together at the Museu', done: false, area: 'hill' },
   { id: 'hill_top', label: 'Climb to the hilltop church and head home', done: false, area: 'hill' },
 ];

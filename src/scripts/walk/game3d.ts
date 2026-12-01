@@ -1608,7 +1608,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         // Scared too: they keep right up with Millie.
         wantX = dx / d; wantZ = dz / d; speed = 3.2;
       }
-      if ((plaza.chasing() || marina.wakeActive() || hill.senglarsActive() || hill.mosaicActive() || gorg.cartsActive() || ronda.scootersActive() || fabrica.binsActive() || santpau.bottlesActive()) && d > 1.6) {
+      if ((plaza.chasing() || marina.wakeActive() || hill.senglarsActive() || hill.tripActive() || gorg.cartsActive() || ronda.scootersActive() || fabrica.binsActive() || santpau.bottlesActive()) && d > 1.6) {
         // Hurry along behind Millie during active district threats & chases.
         wantX = dx / d; wantZ = dz / d; speed = 3.4;
       }
@@ -3124,7 +3124,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       plaza, hill, marina, gorg, ronda, fabrica, santpau, strays,
       get kickabout() { return marina.debug.kickabout; },
       get swell() { return marina.debug.swell; },
-      get mosaic() { return hill.debug.mosaic; },
+      get trip() { return hill.debug.trip; },
       get senglars() { return hill.debug.senglars; },
       dimoni: dimoniBoss,
       get castellers() { return plaza.debug.castellers; },
