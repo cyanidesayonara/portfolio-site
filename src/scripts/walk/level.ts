@@ -31,6 +31,7 @@ import { RONDA, inRondaPipica, makeRondaDistrict } from './ronda';
 import { MARINA_CLAMP } from './marinaGeom';
 import { GORG_DX, RONDA_DZ } from './marinaOffset';
 import { SANTPAU, inSantPauPipica, makeSantPauDistrict } from './santpau';
+import { PATI, PATI_LAWN, PATI_STATUE, PATI_BRIDGE, PATI_STAIRS, PATI_CROSSING, PATI_GROUND_Y, lawnY, patiFloor, onPatiSteel, patiWaypoint } from './patiDeVelaGeom';
 import { HILL_DX } from './hillOffset';
 import { GORG_CLAMP } from './gorgGeom';
 import { RONDA_CLAMP } from './rondaGeom';
@@ -45,7 +46,7 @@ import { CAN_SOLEI, clampCanSolei, inCanSolei, inSantPauPassage, makeCanSoleiDis
 import { apronHalfW, clampToRing, onApron, onPier as onPierAt, onPierDeck, onPierRing, pierDeckY as pierDeckYAt } from './pierGeom';
 import { ColliderGrid, inBounds, makeFollowerDistrict, type District } from './world';
 import {
-  M, box, cyl, rod, shadowed,
+  M, box, cyl, rod, sphere, shadowed,
   makeBench, makeBollard, makeBin, makeContainers, makeKiosk, makeBeachUmbrella, makeTowel,
   makeLifeguardTower, makeHeras, makeCone, makeSkip, makeExcavator, makeFountain,
   makeWaterBowl, makeHurdle, makeSandMound, makeMonkeyStatue, makeDimoni, makeCafeSet,
@@ -486,6 +487,141 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     );
     place(plate, 103.5, GROUND_Y + 2.6, FOOT0 + 0.04, Math.PI);
   }
+  // ---- Plaça del Pati de Vela ------------------------------------------------------------
+  // Where the unmarked block between Pizzeria Vesuvi and Tapes i Més stood (Santtu's walk-through
+  // note): a small square open to the promenade, a grassy incline rising to a low back wall, a
+  // bronze statue on a tall plinth, and a small red footbridge over the railway to the Rambla,
+  // with a stair along the tracks on each side (walkable shapes in patiDeVelaGeom.ts).
+  {
+    if (Math.abs(PATI_GROUND_Y - GROUND_Y) > 1e-9) throw new Error('patiDeVelaGeom ground level is out of step');
+    // Light sandstone paving marks the square off the promenade's panots.
+    root.add(ground(PATI.x0, PATI.x1, PATI.z0, PATI.z1, GROUND_Y + 0.004, M(0xd9cbb0, 0.9), 4));
+    const grass = M(0x6f9a4a, 0.95);
+    root.add(ground(PATI_LAWN.x0, PATI_LAWN.x1, PATI_LAWN.z0, PATI_LAWN.z1, 0, grass, 4, 2, 6, (_x, z) => lawnY(z) + 0.01));
+    const stoneM = M(0xd8d0c0, 0.85);
+    // The back retaining wall and the side edging that follows the slope.
+    const wallTop = GROUND_Y + PATI_LAWN.rise + 0.15;
+    const wall = box(PATI_LAWN.x1 - PATI_LAWN.x0 + 0.3, wallTop - GROUND_Y, 0.35, stoneM);
+    wall.position.set((PATI_LAWN.x0 + PATI_LAWN.x1) / 2, (wallTop + GROUND_Y) / 2, PATI_LAWN.z1 + 0.15);
+    root.add(wall);
+    boxes.push({ x0: PATI_LAWN.x0 - 0.15, x1: PATI_LAWN.x1 + 0.15, z0: PATI_LAWN.z1, z1: PATI_LAWN.z1 + 0.35, top: wallTop, kind: 'wall' });
+    for (const ex of [PATI_LAWN.x0 - 0.1, PATI_LAWN.x1 + 0.1]) {
+      const len = PATI_LAWN.z1 - PATI_LAWN.z0;
+      const edge = box(0.2, 0.2, Math.hypot(len, PATI_LAWN.rise), stoneM);
+      edge.position.set(ex, GROUND_Y + PATI_LAWN.rise / 2 + 0.05, (PATI_LAWN.z0 + PATI_LAWN.z1) / 2);
+      edge.rotation.x = -Math.atan2(PATI_LAWN.rise, len);
+      root.add(edge);
+    }
+    // The bronze statue on its tall stone plinth (an unnamed figure), with the square's name plate.
+    const st = PATI_STATUE;
+    const plinth = box(1.3, st.plinth, 1.3, stoneM);
+    plinth.position.set(st.x, GROUND_Y + st.plinth / 2, st.z);
+    root.add(plinth);
+    const cap = box(1.5, 0.18, 1.5, M(0xc9c1b0, 0.8));
+    cap.position.set(st.x, GROUND_Y + st.plinth + 0.09, st.z);
+    root.add(cap);
+    const bronze = M(0x6e5530, 0.4, 0.75);
+    const fig = new THREE.Group();
+    for (const s of [-1, 1]) {
+      const leg = cyl(0.11, 0.09, 0.9, bronze, 8);
+      leg.position.set(0, 0.45, s * 0.13);
+      fig.add(leg);
+    }
+    const coat = cyl(0.2, 0.3, 0.85, bronze, 10);
+    coat.position.y = 1.15;
+    fig.add(coat);
+    const chest = cyl(0.24, 0.2, 0.5, bronze, 10);
+    chest.position.y = 1.75;
+    fig.add(chest);
+    const head = sphere(0.14, bronze, 10, 8);
+    head.position.y = 2.15;
+    fig.add(head);
+    fig.add(rod(new THREE.Vector3(0, 1.9, 0.26), new THREE.Vector3(0.55, 2.35, 0.32), 0.06, bronze, 6));
+    fig.add(rod(new THREE.Vector3(0, 1.9, -0.26), new THREE.Vector3(0.05, 1.35, -0.3), 0.06, bronze, 6));
+    fig.scale.setScalar(1.15);
+    // Facing the promenade (-z).
+    place(fig, st.x, GROUND_Y + st.plinth + 0.18, st.z, Math.PI / 2);
+    boxes.push({ x0: st.x - 0.75, x1: st.x + 0.75, z0: st.z - 0.75, z1: st.z + 0.75, top: GROUND_Y + st.plinth + 2.8, kind: 'statue' });
+    const namePlate = new THREE.Mesh(
+      new THREE.BoxGeometry(1.1, 0.34, 0.04),
+      new THREE.MeshStandardMaterial({ map: signTexture('Plaça del Pati de Vela', 'Badalona', '#2a5aa8', { aspect: 1.1 / 0.34 }), roughness: 0.6 }),
+    );
+    place(namePlate, st.x, GROUND_Y + 1.6, st.z - 0.67);
+
+    // The red footbridge: deck, side parapets and posts at both ends.
+    const red = M(0xc8322a, 0.5, 0.35);
+    const B = PATI_BRIDGE, bw = B.x1 - B.x0, bl = B.z1 - B.z0, bcx = (B.x0 + B.x1) / 2, bcz = (B.z0 + B.z1) / 2;
+    const deck = box(bw, 0.3, bl, red);
+    deck.position.set(bcx, B.y - 0.15, bcz);
+    root.add(deck);
+    const tread = box(bw - 0.1, 0.02, bl - 0.1, M(0x8a8c90, 0.7, 0.3));
+    tread.position.set(bcx, B.y + 0.01, bcz);
+    root.add(tread);
+    // The stairs join the deck on its -x side, so that side's parapet stops at each stair top.
+    const sides: [number, number, number][] = [
+      [B.x1 - 0.04, B.z0, B.z1],
+      [B.x0 + 0.04, PATI_STAIRS[0].z1, PATI_STAIRS[1].z0],
+    ];
+    for (const [px, pz0, pz1] of sides) {
+      const len = pz1 - pz0, pcz = (pz0 + pz1) / 2;
+      const parapet = box(0.06, 1.0, len, red);
+      parapet.position.set(px, B.y + 0.5, pcz);
+      root.add(parapet);
+      const rail = box(0.1, 0.06, len, M(0xe0ddd5, 0.4, 0.6));
+      rail.position.set(px, B.y + 1.03, pcz);
+      root.add(rail);
+      // Rails stop walkers stepping off the deck; they only act up at deck height (walkers below pass).
+      // The -x rail's collider sits just outside the deck edge: someone turning off a stair top
+      // onto the deck then meets its side and slides along it, instead of its end face head-on.
+      const [cx0, cx1] = px < bcx ? [B.x0 - 0.3, B.x0 - 0.14] : [px - 0.08, px + 0.08];
+      boxes.push({ x0: cx0, x1: cx1, z0: pz0, z1: pz1, top: B.y + 1.1, minY: B.y - 1.0, kind: 'wall' });
+    }
+    for (const pz of [B.z0 + 0.3, B.z1 - 0.3]) {
+      for (const px of [B.x0 + 0.2, B.x1 - 0.2]) {
+        const post = box(0.3, B.y - GROUND_Y, 0.3, red);
+        post.position.set(px, (B.y + GROUND_Y) / 2, pz);
+        root.add(post);
+        addCircle(px, pz, 0.22, B.y, 'pole', true, false);
+      }
+    }
+    // The ends of the deck are closed by parapet too; the stairs join it from the side.
+    for (const ez of [B.z0, B.z1]) {
+      const end = box(bw, 1.0, 0.06, red);
+      end.position.set(bcx, B.y + 0.5, ez);
+      root.add(end);
+      // Overlapping the stair sides at the corners, so nobody slips out through the seam.
+      boxes.push({ x0: B.x0 - 0.3, x1: B.x1, z0: ez - 0.08, z1: ez + 0.08, top: B.y + 1.1, minY: B.y - 1.0, kind: 'wall' });
+    }
+    // The stairs: treads on two red stringers, with side parapets; open only at the low end.
+    const treadM = M(0x8a8c90, 0.7, 0.3);
+    for (const S of PATI_STAIRS) {
+      const run = S.x1 - S.x0, rise = B.y - GROUND_Y, sw = S.z1 - S.z0, scz = (S.z0 + S.z1) / 2;
+      const steps = Math.round(rise / 0.18);
+      for (let i = 0; i < steps; i++) {
+        const t = box(run / steps + 0.02, 0.05, sw - 0.1, treadM);
+        t.position.set(S.x0 + (i + 0.5) * (run / steps), GROUND_Y + ((i + 1) * rise) / steps - 0.025, scz);
+        root.add(t);
+      }
+      const len = Math.hypot(run, rise), ang = Math.atan2(rise, run);
+      for (const sz of [S.z0 + 0.05, S.z1 - 0.05]) {
+        const stringer = box(len, 0.28, 0.08, red);
+        stringer.position.set((S.x0 + S.x1) / 2, GROUND_Y + rise / 2 - 0.1, sz);
+        stringer.rotation.z = ang;
+        root.add(stringer);
+        const parapet = box(len, 0.9, 0.05, red);
+        parapet.position.set((S.x0 + S.x1) / 2, GROUND_Y + rise / 2 + 0.55, sz);
+        parapet.rotation.z = ang;
+        root.add(parapet);
+        // Full-height sides: nobody walks onto a stair from the side, or under it.
+        // The outer side runs on past the stair top to overlap the deck's end wall (no seam).
+        const outer = sz === (S === PATI_STAIRS[0] ? S.z0 + 0.05 : S.z1 - 0.05);
+        boxes.push({ x0: S.x0 + 0.4, x1: S.x1 + (outer ? 0.3 : 0), z0: sz - 0.08, z1: sz + 0.08, top: B.y + 1.1, kind: 'wall' });
+      }
+      // Under the high end, a screen keeps walkers out from beneath the stair.
+      boxes.push({ x0: S.x0 + 2.5, x1: S.x0 + 2.7, z0: S.z0, z1: S.z1, top: GROUND_Y + 0.9, kind: 'wall', minY: -1 });
+    }
+  }
+
   // Two basketball courts between the bars and the distillery.
   {
     const CX0 = 129, CX1 = 137, CZ0 = -9.6, CZ1 = -4.4;
@@ -820,6 +956,16 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Keep everything off the tracks themselves.
   boxes.push({ x0: EDGE.trackW + 2, x1: -CUT.x, z0: 4, z1: 14, top: 9, kind: 'tracks' });
   boxes.push({ x0: CUT.x, x1: EDGE.trackE - 2, z0: 4, z1: 14, top: 9, kind: 'tracks' });
+
+  for (let i = boxes.length - 1; i >= 0; i--) {
+    const b = boxes[i];
+    if ((b.kind === 'fence' || b.kind === 'tracks') && b.z0 >= 3.7 && b.z1 <= 14.3 && b.x0 < PATI_CROSSING.x0 && b.x1 > PATI_CROSSING.x1) {
+      boxes.splice(i, 1,
+        { ...b, x1: PATI_CROSSING.x0 },
+        { ...b, x0: PATI_CROSSING.x1 },
+        { ...b, x0: PATI_CROSSING.x0, x1: PATI_CROSSING.x1, top: GROUND_Y + 2.2 });
+    }
+  }
 
   yield 'The station: platforms under steel canopies, an oxblood building on the Rambla';
   // ---- The station: platforms under steel canopies, an oxblood building on the Rambla ----
@@ -1667,6 +1813,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // ---- Floor, surfaces, bounds ---------------------------------------------------------
   const onPier = (x: number, z: number) => onPierAt(PIER, x, z);
   const seafrontFloor = (x: number, z: number, y: number): number => {
+    const pf = patiFloor(x, z, y);
+    if (pf !== null) return pf;
     // The apron is solid fill at promenade level; under the climbing deck a wall keeps walkers
     // out, so its low part is always the deck; further out the beach and sea run underneath.
     if (onApron(PIER, x, z)) return GROUND_Y;
@@ -1681,6 +1829,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     return sandFloor(z);
   };
   const seafrontSurface = (x: number, z: number, y: number): Surface => {
+    if (onPatiSteel(x, z, y)) return 'deck';
     if (onApron(PIER, x, z)) return 'paving';
     if ((onPierDeck(PIER, x, z) && y > pierDeckY(z) - 0.9) || (onPierRing(PIER, x, z) && y > PIER.high - 0.9)) return 'deck';
     if (z >= -20 || (Math.abs(x) <= CUT.x && z < CUT.rambla0 && z > CUT.sea1)) return z < -10 && z >= -20 ? 'deck' : 'paving';
@@ -1695,7 +1844,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     { id: 'seafront', label: layoutById.get('seafront')!.label, bounds: layoutById.get('seafront')!.bounds, root: new THREE.Group(), floor: seafrontFloor, surface: seafrontSurface, built: true, baked: false, state: 'live' },
     {
       id: 'rambla', label: layoutById.get('rambla')!.label, bounds: layoutById.get('rambla')!.bounds, root: new THREE.Group(),
-      floor: (x, z) => (inCut(x, z) ? cutY(z) : GROUND_Y), surface: () => 'paving', built: true, baked: false, state: 'live',
+      floor: (x, z, y) => patiFloor(x, z, y) ?? (inCut(x, z) ? cutY(z) : GROUND_Y),
+      surface: (x, z, y) => (onPatiSteel(x, z, y) ? 'deck' : 'paving'), built: true, baked: false, state: 'live',
     },
     { id: 'town', label: layoutById.get('town')!.label, bounds: layoutById.get('town')!.bounds, root: new THREE.Group(), floor: () => GROUND_Y, surface: () => 'paving', built: true, baked: false, state: 'live' },
   ];
@@ -1943,6 +2093,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     { ...SANTPAU.pipicaBench, heading: Math.PI },
   ];
   const clampBounds = (p: { x: number; z: number; y: number }) => {
+    // Up on the Pati de Vela footbridge (or its stairs) over the railway: the deck's own rails
+    // keep walkers on it, and the track band below must not push them off.
+    if (onPatiSteel(p.x, p.z, p.y)) return;
     // Canal i Galeria and Ronda i Parc, inland of the port (they share its frame).
     if (p.x > GORG.minX - 0.4 && p.z >= GORG_CLAMP.enterZ0 && p.z <= GORG_CLAMP.enterZ1) {
       p.x = Math.min(GORG_CLAMP.x1 + GORG_DX, p.x);
@@ -2065,7 +2218,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
 
   return {
     root, layout: SEAFRONT_LAYOUT, boxes, circles, poles, stops, mounds, lampSpots, lampGlass, litWindowMat, wetMats,
-    floor, surface, inPipica, pipicaAt, pipicaBenches, clampBounds, ramps: RAMPS, grid, districts, districtAt, addRuntimeCircle,
+    floor, surface, inPipica, pipicaAt, pipicaBenches, clampBounds, patiWaypoint, ramps: RAMPS, grid, districts, districtAt, addRuntimeCircle,
     churchLandmark,
     /** Where the build time goes (ms): building props, splitting into districts, instancing + baking. */
     timings: { build: tBuilt - T0, split: tSplit - tBuilt, bake: tBaked - tSplit },
