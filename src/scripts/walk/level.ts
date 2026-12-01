@@ -7,7 +7,10 @@
     z  34 .. 14   the Rambla: a wide slab boulevard, two rows of date palms,
                   cast-iron lanterns, café terraces under square umbrellas
     z  14 ..  4   the R1 railway at grade, fenced, crossed by a sunken underpass
-    z   4 .. −10  the seafront promenade (light concrete, spotlight masts)
+    z   4 .. −10  the seafront promenade (light concrete, spotlight masts); past x 96 the
+                  strip of buildings stands at z −10 .. −4 (the boardwalk is its
+                  promenade), then a footpath and the two-lane Carrer d'Eduard
+                  Maristany up to the tracks
     z −10 .. −20  a wooden boardwalk with the project pavilions
     z −20 .. −60  the beach, then the sea; the old oil pier runs out at x 167, in front
                   of the old distillery (+x is southwest, toward the city)
@@ -392,6 +395,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       new THREE.MeshStandardMaterial({ map: signTexture('Fàbrica del Mono', 'Anís · Destil·leria', '#b2563a', { aspect: 9 / 0.95 }), roughness: 0.6 }),
     );
     place(distSign, (dl.x0 + dl.x1) / 2, GROUND_Y + 5.8, dl.z0 - 0.1);
+    // The old works gate on the street side (+z), onto Carrer d'Eduard Maristany.
+    place(box(3.4, 3.2, 0.12, M(0x3a2a20, 0.7)), dl.x0 + 7, GROUND_Y + 1.6, dl.z1 + 0.06);
+    place(box(4.0, 0.4, 0.16, M(0xb2563a, 0.85)), dl.x0 + 7, GROUND_Y + 3.4, dl.z1 + 0.08);
     boxes.push({ x0: dl.x0, x1: dl.x1, z0: dl.z0, z1: dl.z1, top: 9, kind: 'building' });
     const ch = SEAFRONT_CHIMNEY;
     place(makeChimney(ch.height), (ch.x0 + ch.x1) / 2, GROUND_Y, (ch.z0 + ch.z1) / 2);
@@ -416,7 +422,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   });
   /** A named shop front on a block's -z (promenade) face: glazing, an awning and a sign board. */
   const namedFront = (x0: number, x1: number, title: string, sub: string, accent: string, tables = 0) => {
-    const w = x1 - x0, cx = (x0 + x1) / 2, fz = -6;
+    const w = x1 - x0, cx = (x0 + x1) / 2, fz = -10;
     const glass = box(w - 0.6, 2.5, 0.06, shopGlassMat);
     glass.position.set(cx, GROUND_Y + 1.35, fz - 0.03);
     root.add(glass);
@@ -435,8 +441,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     root.add(sign);
     for (let i = 0; i < tables; i++) {
       const tx = x0 + (w * (i + 0.5)) / tables;
-      place(makeCafeSet(new THREE.Color(accent).getHex()), tx, GROUND_Y, -7.4, r() * 3);
-      addCircle(tx, -7.4, 0.5, GROUND_Y + 0.8, 'table', false, false);
+      place(makeCafeSet(new THREE.Color(accent).getHex()), tx, GROUND_Y, -11.4, r() * 3);
+      addCircle(tx, -11.4, 0.5, GROUND_Y + 0.8, 'table', false, false);
     }
   };
   namedFront(100, 107, 'Club de Rem', 'Rem · Caiac', '#2a5aa8');
@@ -450,9 +456,39 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   namedFront(206, 210, 'Pizzeria Vesuvi', 'Forn de llenya', '#b5700a', 2);
   namedFront(231, 235, 'Tapes i Més', 'Bar', '#2a5aa8', 2);
   namedFront(239, 246, 'Antiga Fàbrica', 'Futur museu del còmic', '#5a5f66');
+  // ---- Carrer d'Eduard Maristany: the street behind the strip ---------------------------------
+  // As in the real town, a footpath and a two-lane street run between the strip's buildings and
+  // the railway fence (Santtu's walk-through notes; keep it wide open, never a squeezed lane).
+  // The strip stands 4 m seaward of the old promenade line to make the room, and the gaps
+  // between its blocks lead through. The street ends at the hotel.
+  {
+    const SX0 = 96, SX1 = 249, FOOT0 = -4, FOOT1 = -1.8, ROAD1 = 3.95;
+    root.add(ground(SX0, SX1, FOOT1, ROAD1, GROUND_Y + 0.006, M(0x4b4e54, 0.95), 4));
+    const curb = box(SX1 - SX0, 0.1, 0.2, M(0xc9c4b8, 0.85));
+    curb.position.set((SX0 + SX1) / 2, GROUND_Y + 0.05, FOOT1);
+    root.add(curb);
+    // A dashed centre line between the two lanes, and solid edge lines.
+    const lineM = M(0xf2efe6, 0.8);
+    const mid = (FOOT1 + ROAD1) / 2;
+    for (let x = SX0 + 1; x < SX1 - 3; x += 5) {
+      const dash = box(2.6, 0.01, 0.12, lineM);
+      dash.position.set(x + 1.3, GROUND_Y + 0.012, mid);
+      root.add(dash);
+    }
+    for (const ez of [FOOT1 + 0.35, ROAD1 - 0.35]) {
+      const edgeLine = box(SX1 - SX0 - 1, 0.01, 0.1, lineM);
+      edgeLine.position.set((SX0 + SX1) / 2, GROUND_Y + 0.012, ez);
+      root.add(edgeLine);
+    }
+    const plate = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 0.5, 0.05),
+      new THREE.MeshStandardMaterial({ map: signTexture("Carrer d'Eduard Maristany", 'Badalona', '#2a5aa8', { aspect: 2.4 / 0.5 }), roughness: 0.6 }),
+    );
+    place(plate, 103.5, GROUND_Y + 2.6, FOOT0 + 0.04, Math.PI);
+  }
   // Two basketball courts between the bars and the distillery.
   {
-    const CX0 = 129, CX1 = 137, CZ0 = -5.6, CZ1 = 3.4;
+    const CX0 = 129, CX1 = 137, CZ0 = -9.6, CZ1 = -4.4;
     root.add(ground(CX0, CX1, CZ0, CZ1, GROUND_Y + 0.006, M(0x3d73c7, 0.8), 4));
     const line = M(0xf4f1ea, 0.7);
     const mid = box(0.08, 0.01, CZ1 - CZ0 - 0.4, line);
@@ -1002,7 +1038,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // (its frontage is a narrow lane, kept clear).
   // Along the strip toward the port the masts stand on the promenade's seaward edge, clear of
   // the buildings and terraces.
-  for (const x of [118, 130, 166, 190, 214, 238]) addLamp(makeSpotMast(), x, GROUND_Y, -9.6);
+  for (const x of [118, 130, 166, 190, 214, 238]) addLamp(makeSpotMast(), x, GROUND_Y, -18.8);
   // Extra promenade mast right beside spawn so pole whirling is an immediate first-screen hook.
   addLamp(makeSpotMast(), -24, GROUND_Y, -1.5);
   for (let x = -80; x <= EDGE.promE - 4; x += 12) {
@@ -1016,8 +1052,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     seat.position.y = 0.45;
     b.add(seat);
     shadowed(b);
-    place(b, x, GROUND_Y, -8.6);
-    boxes.push({ x0: x - 1.1, x1: x + 1.1, z0: -8.9, z1: -8.3, top: GROUND_Y + 0.48, kind: 'bench' });
+    // Past x 96 the strip's buildings stand on the old bench line: the benches face the sea
+    // from the boardwalk's seaward side instead.
+    const bz = x > 96 ? -18.2 : -8.6;
+    place(b, x, GROUND_Y, bz);
+    boxes.push({ x0: x - 1.1, x1: x + 1.1, z0: bz - 0.3, z1: bz + 0.3, top: GROUND_Y + 0.48, kind: 'bench' });
   }
   // Painted cycle path on the promenade's land side.
   const cycleGlyph = paintTexture((g) => {
@@ -1029,7 +1068,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const glyphMat = new THREE.MeshBasicMaterial({ map: cycleGlyph, transparent: true, depthWrite: false, color: 0xdddddd });
   for (let x = -84; x <= EDGE.promE - 8; x += 28) {
     if (x > SEAFRONT_DISTILLERY.x0 - 2 && x < SEAFRONT_DISTILLERY.x1 + 2) continue;
-    if (seafrontLayout.blocks.some((b) => x > b.x0 - 1 && x < b.x1 + 1)) continue;
+    if (x > 96 || seafrontLayout.blocks.some((b) => x > b.x0 - 1 && x < b.x1 + 1)) continue;
     const gm = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), glyphMat);
     gm.rotation.x = -Math.PI / 2;
     gm.position.set(x, GROUND_Y + 0.012, -5.7);
@@ -2005,7 +2044,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     [[-86, 24], [-40, 23.5], [0, 24.5], [40, 23.5], [62, 23.5], [66, 21.4], [76, 21.4], [86, 24]],
     [[86, 19], [30, 19.5], [6, 23.4], [-6, 23.4], [-30, 18.6], [-86, 19]],
     [[-86, 29], [-20, 28.4], [20, 29], [86, 28.5]],
-    [[-86, -7.6], [-30, -7.4], [10, -7.7], [86, -7.5], [94, -11.4], [140, -11.6], [196, -11.4]],
+    [[-86, -7.6], [-30, -7.4], [10, -7.7], [86, -7.5], [94, -13.6], [140, -13.8], [196, -13.6]],
     // Along the pavilion fronts (not through them), clear of the blog kiosk and the pier.
     [[-8, -10.9], [14, -11], [36, -10.9]],
     [[-44, -10.9], [-32, -11], [-20.5, -10.9]],
