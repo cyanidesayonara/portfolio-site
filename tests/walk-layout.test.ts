@@ -291,6 +291,33 @@ describe('the Montgat side (re-orientation step 5)', () => {
   });
 });
 
+describe('inland fill districts', () => {
+  const b = (id: string) => byId.get(id)!.bounds;
+
+  it('adds El Raval, Coll i Pujol, Pep Ventura Nord and Casagemes', () => {
+    for (const id of ['raval', 'collipujol', 'pepventuranord', 'casagemes']) {
+      assert.ok(byId.has(id), `missing district ${id}`);
+    }
+  });
+
+  it('tiles the inland fill seamlessly against its neighbors', () => {
+    assert.equal(b('raval').x0, b('plaza').x1);
+    assert.equal(b('raval').z0, b('fabrica').z1);
+    assert.equal(b('raval').x1, b('progres').x0);
+    assert.equal(b('collipujol').x0, b('hill').x1);
+    assert.equal(b('collipujol').z0, b('raval').z1);
+    assert.equal(b('collipujol').z1, b('c31').z0);
+    assert.equal(b('pepventuranord').x0, b('collipujol').x1);
+    assert.equal(b('pepventuranord').x1, b('ronda').x0);
+    assert.equal(b('pepventuranord').z0, b('progres').z1);
+    assert.equal(b('pepventuranord').z1, b('c31').z0);
+    assert.equal(b('casagemes').x0, b('santpau').x1);
+    assert.equal(b('casagemes').x1, b('plaza').x0);
+    assert.equal(b('casagemes').z0, b('town').z1);
+    assert.equal(b('casagemes').z1, b('hill').z0);
+  });
+});
+
 describe('saved progress across district moves', () => {
   // A save made before the re-orientation (walk3d-progress-v1). Goal ids and done keys
   // carry no positions, so moving districts must never invalidate them.

@@ -22,7 +22,7 @@ import * as THREE from 'three';
 import type { Obstacle } from './leash';
 import { bakeStatic, bakeSteps, collapseRig, drain } from './bake';
 import { DirectBuilder } from './meshbuilder';
-import { makeCitySkyline, makeInlandHills } from './horizon';
+import { makeCitySkyline, makeInlandHills, makeSantRocHorizon } from './horizon';
 import { PLAZA, inPlazaPipica, makePlazaDistrict } from './plaza';
 import { HILL, hillFloor, inHillPipica, makeChurchLandmark, makeHillDistrict } from './hill';
 import { MARINA, inMarinaPipica, makeMarinaDistrict, BREAKWATER_Y } from './marina';
@@ -38,6 +38,7 @@ import { RONDA_CLAMP } from './rondaGeom';
 import { FABRICA, inFabricaPipica, makeFabricaDistrict } from './fabrica';
 import { FABRICA_BOUNDS, RAMBLA_EAST, clampFabrica } from './fabricaGeom';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, buildDistrictStandin } from './layout';
+import { makeBlocksDistrict } from './blocksDistrict';
 import { makeMetroEntrance } from './metro';
 import { PEP_VENTURA, clampPepVentura, inPepVentura, makePepVenturaDistrict } from './pepVentura';
 import { GORG_NORD, clampGorgNord, makeGorgNordDistrict } from './gorgNord';
@@ -1788,6 +1789,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // far down the coast behind the chimneys (+X, southwest).
   root.add(makeInlandHills(WATER_Y - 12));
   root.add(makeCitySkyline(WATER_Y - 2));
+  root.add(makeSantRocHorizon(GROUND_Y - 1));
   const churchLandmark = makeChurchLandmark();
   root.add(churchLandmark);
 
@@ -2023,6 +2025,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   for (const make of [makeC31District, makeMagicaDistrict]) {
     const id = make === makeC31District ? 'c31' : 'magica';
     const d = make({ groundY: GROUND_Y, grid, layout: layoutById.get(id)!, ground, newInstancer: () => new Instancer(), r, mats: blocksMats });
+    districts.push(d);
+    root.add(d.root);
+  }
+  for (const id of ['raval', 'collipujol', 'pepventuranord', 'casagemes']) {
+    const d = makeBlocksDistrict({ groundY: GROUND_Y, grid, layout: layoutById.get(id)!, ground, newInstancer: () => new Instancer(), r, mats: blocksMats });
     districts.push(d);
     root.add(d.root);
   }

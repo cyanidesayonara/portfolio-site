@@ -91,7 +91,20 @@
     { "id": "magicaGround", "x0": 252, "x1": 368, "z0": 284, "z1": 324, "mapColor": "#cfc9bb" },
     { "id": "magica", "x0": 262, "x1": 340, "z0": 292, "z1": 318, "mapColor": "#d8342c" },
     { "id": "metroGorg", "x0": 305.2, "x1": 310.8, "z0": 166.8, "z1": 169.2, "mapColor": "#9b2d8f" },
-    { "id": "pipica7", "x0": 150, "x1": 164, "z0": 62, "z1": 74, "mapColor": "#9bc46a" }
+    { "id": "pipica7", "x0": 150, "x1": 164, "z0": 62, "z1": 74, "mapColor": "#9bc46a" },
+    { "id": "ravalFill", "x0": 70, "x1": 176, "z0": 104, "z1": 173, "mapColor": "#62584c" },
+    { "id": "ravalAve", "x0": 113, "x1": 123, "z0": 104, "z1": 173, "mapColor": "#bdb19e" },
+    { "id": "ravalCrossA", "x0": 70, "x1": 176, "z0": 123, "z1": 129, "mapColor": "#bdb19e" },
+    { "id": "ravalCrossB", "x0": 70, "x1": 176, "z0": 149, "z1": 155, "mapColor": "#bdb19e" },
+    { "id": "collipujolFill", "x0": 48, "x1": 176, "z0": 173, "z1": 256, "mapColor": "#62584c" },
+    { "id": "ramblaSantJoan", "x0": 111, "x1": 125, "z0": 173, "z1": 256, "mapColor": "#bdb19e" },
+    { "id": "collipujolCrossA", "x0": 48, "x1": 176, "z0": 195, "z1": 201, "mapColor": "#bdb19e" },
+    { "id": "collipujolCrossB", "x0": 48, "x1": 176, "z0": 225, "z1": 231, "mapColor": "#bdb19e" },
+    { "id": "pepVenturaNordFill", "x0": 176, "x1": 252, "z0": 196, "z1": 256, "mapColor": "#62584c" },
+    { "id": "pepVenturaNordAve", "x0": 209, "x1": 217, "z0": 196, "z1": 256, "mapColor": "#bdb19e" },
+    { "id": "pepVenturaNordCross", "x0": 176, "x1": 252, "z0": 223, "z1": 229, "mapColor": "#bdb19e" },
+    { "id": "casagemesFill", "x0": -104, "x1": -70, "z0": 101, "z1": 173, "mapColor": "#62584c" },
+    { "id": "casagemesCross", "x0": -104, "x1": -70, "z0": 133, "z1": 139, "mapColor": "#bdb19e" }
   ],
   "districts": [
     {
@@ -494,6 +507,97 @@
         { "id": "chimney", "kind": "place", "label": "Xemeneia", "x": 162, "z": 88, "color": "#d98c2b" },
         { "id": "forn", "kind": "place", "label": "Forn", "x": 124, "z": 46, "color": "#ffb020" },
         { "id": "pipica7", "kind": "pipica", "label": "Pipicà", "x": 157, "z": 68, "color": "#8bcb3c" }
+      ]
+    },
+    {
+      "id": "raval",
+      "label": "El Raval",
+      "bounds": { "x0": 70, "x1": 176, "z0": 104, "z1": 173 },
+      "streets": [
+        { "id": "raval-ave", "name": "El Raval", "width": 10, "surface": "paving", "points": [[118, 104], [118, 173]] },
+        { "id": "raval-east", "name": "Carrer del Raval", "width": 6, "surface": "paving", "points": [[148, 104], [148, 173]] },
+        { "id": "raval-cross-a", "name": "Carrer", "width": 6, "surface": "paving", "points": [[70, 126], [176, 126]] },
+        { "id": "raval-cross-b", "name": "Carrer", "width": 6, "surface": "paving", "points": [[70, 152], [176, 152]] }
+      ],
+      "blocks": [
+        { "x0": 70, "x1": 113, "z0": 104, "z1": 123, "floors": 5, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "+z", "-z"], "groundFloor": true },
+        { "x0": 123, "x1": 145, "z0": 104, "z1": 123, "floors": 4, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#4f6f7a", "facadeStyle": "rambla", "faces": ["-x", "+x", "+z", "-z"], "groundFloor": true },
+        { "x0": 151, "x1": 176, "z0": 104, "z1": 123, "floors": 5, "color": "#eadcc0", "roofColor": "#b88566", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x", "+z", "-z"], "groundFloor": true },
+        { "x0": 70, "x1": 113, "z0": 129, "z1": 149, "floors": 5, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-z", "+z"], "groundFloor": true },
+        { "x0": 123, "x1": 145, "z0": 129, "z1": 149, "floors": 6, "color": "#f2e9d8", "roofColor": "#b2563a", "shutterColor": "#2f6b4f", "facadeStyle": "rambla", "faces": ["-x", "+x", "-z", "+z"], "groundFloor": true },
+        { "x0": 151, "x1": 176, "z0": 129, "z1": 149, "floors": 5, "color": "#d9b48a", "roofColor": "#9a8a78", "shutterColor": "#4f6f7a", "facadeStyle": "catalan", "faces": ["-x", "-z", "+z"], "groundFloor": true },
+        { "x0": 70, "x1": 113, "z0": 155, "z1": 173, "floors": 4, "color": "#eadcc0", "roofColor": "#b88566", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-z"], "groundFloor": true },
+        { "x0": 123, "x1": 145, "z0": 155, "z1": 173, "floors": 5, "color": "#efe4cc", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x", "+x", "-z"], "groundFloor": true },
+        { "x0": 151, "x1": 176, "z0": 155, "z1": 173, "floors": 6, "color": "#e8d4a8", "roofColor": "#b2563a", "shutterColor": "#4f6f7a", "facadeStyle": "rambla", "faces": ["-x", "-z"], "groundFloor": true }
+      ],
+      "pavilions": [],
+      "landmarks": [],
+      "pois": [
+        { "id": "raval", "kind": "street", "label": "El Raval", "x": 118, "z": 138, "color": "#f4f1ea" }
+      ]
+    },
+    {
+      "id": "collipujol",
+      "label": "Coll i Pujol",
+      "bounds": { "x0": 48, "x1": 176, "z0": 173, "z1": 256 },
+      "streets": [
+        { "id": "rambla-sant-joan", "name": "Rambla de Sant Joan", "width": 14, "surface": "paving", "points": [[118, 173], [118, 256]] },
+        { "id": "collipujol-west", "name": "Carrer", "width": 6, "surface": "paving", "points": [[80, 173], [80, 256]] },
+        { "id": "collipujol-cross-a", "name": "Carrer", "width": 6, "surface": "paving", "points": [[48, 198], [176, 198]] },
+        { "id": "collipujol-cross-b", "name": "Carrer", "width": 6, "surface": "paving", "points": [[48, 228], [176, 228]] }
+      ],
+      "blocks": [
+        { "x0": 62, "x1": 77, "z0": 173, "z1": 195, "floors": 5, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "+z"], "groundFloor": true },
+        { "x0": 83, "x1": 111, "z0": 173, "z1": 195, "floors": 6, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "rambla", "faces": ["-x", "+x", "+z"], "groundFloor": true },
+        { "x0": 125, "x1": 176, "z0": 173, "z1": 195, "floors": 6, "color": "#eadcc0", "roofColor": "#b88566", "shutterColor": "#4f6f7a", "facadeStyle": "rambla", "faces": ["-x", "+z"], "groundFloor": true },
+        { "x0": 48, "x1": 77, "z0": 201, "z1": 225, "floors": 6, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-z", "+z"], "groundFloor": true },
+        { "x0": 83, "x1": 111, "z0": 201, "z1": 225, "floors": 7, "color": "#f2e9d8", "roofColor": "#b2563a", "shutterColor": "#4f6f7a", "facadeStyle": "rambla", "faces": ["-x", "+x", "-z", "+z"], "groundFloor": true },
+        { "x0": 125, "x1": 176, "z0": 201, "z1": 225, "floors": 6, "color": "#e3b45c", "roofColor": "#b88566", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x", "-z", "+z"], "groundFloor": true },
+        { "x0": 48, "x1": 77, "z0": 231, "z1": 256, "floors": 6, "color": "#eadcc0", "roofColor": "#9a8a78", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-z", "+z"], "groundFloor": false },
+        { "x0": 83, "x1": 111, "z0": 231, "z1": 256, "floors": 7, "color": "#efe4cc", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "rambla", "faces": ["-x", "+x", "-z", "+z"], "groundFloor": false },
+        { "x0": 125, "x1": 176, "z0": 231, "z1": 256, "floors": 7, "color": "#e8d4a8", "roofColor": "#b2563a", "shutterColor": "#4f6f7a", "facadeStyle": "rambla", "faces": ["-x", "-z", "+z"], "groundFloor": false }
+      ],
+      "pavilions": [],
+      "landmarks": [],
+      "pois": [
+        { "id": "rambla-sant-joan", "kind": "street", "label": "Rambla de Sant Joan", "x": 118, "z": 214, "color": "#f4f1ea" }
+      ]
+    },
+    {
+      "id": "pepventuranord",
+      "label": "Pep Ventura Nord",
+      "bounds": { "x0": 176, "x1": 252, "z0": 196, "z1": 256 },
+      "streets": [
+        { "id": "rep-argentina-nord", "name": "Carrer de la República Argentina", "width": 8, "surface": "paving", "points": [[213, 196], [213, 256]] },
+        { "id": "pepventura-nord-cross", "name": "Carrer", "width": 6, "surface": "paving", "points": [[176, 226], [252, 226]] }
+      ],
+      "blocks": [
+        { "x0": 176, "x1": 209, "z0": 196, "z1": 223, "floors": 7, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "rambla", "faces": ["+x", "+z"], "groundFloor": true },
+        { "x0": 217, "x1": 252, "z0": 196, "z1": 223, "floors": 6, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#4f6f7a", "facadeStyle": "rambla", "faces": ["-x", "+x", "+z"], "groundFloor": true },
+        { "x0": 176, "x1": 209, "z0": 229, "z1": 256, "floors": 7, "color": "#d9b48a", "roofColor": "#b88566", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["+x", "-z", "+z"], "groundFloor": false },
+        { "x0": 217, "x1": 252, "z0": 229, "z1": 256, "floors": 7, "color": "#eadcc0", "roofColor": "#9a8a78", "shutterColor": "#2f5a3a", "facadeStyle": "rambla", "faces": ["-x", "+x", "-z", "+z"], "groundFloor": false }
+      ],
+      "pavilions": [],
+      "landmarks": [],
+      "pois": [
+        { "id": "pep-ventura-nord", "kind": "street", "label": "Pep Ventura", "x": 213, "z": 226, "color": "#f4f1ea" }
+      ]
+    },
+    {
+      "id": "casagemes",
+      "label": "Casagemes",
+      "bounds": { "x0": -104, "x1": -70, "z0": 101, "z1": 173 },
+      "streets": [
+        { "id": "casagemes-cross", "name": "Carrer", "width": 6, "surface": "paving", "points": [[-104, 136], [-70, 136]] }
+      ],
+      "blocks": [
+        { "x0": -104, "x1": -70, "z0": 101, "z1": 133, "floors": 4, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "+z"], "groundFloor": true },
+        { "x0": -104, "x1": -70, "z0": 139, "z1": 173, "floors": 4, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-z", "+z"], "groundFloor": true }
+      ],
+      "pavilions": [],
+      "landmarks": [],
+      "pois": [
+        { "id": "casagemes", "kind": "street", "label": "Casagemes", "x": -87, "z": 136, "color": "#f4f1ea" }
       ]
     }
   ],
