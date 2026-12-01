@@ -251,6 +251,20 @@ export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2
         root.add(makeGroundPlane(c.x0, c.x1, c.z0, c.z1, c.deckY, mats.paving.mat, panot.tileMeters));
         builder.addBox(c.x0 - 0.3, c.deckY, c.z0, c.x0, c.approachY + 0.6, c.z1, 0x9a9384);
         builder.addBox(c.x1, c.deckY, c.z0, c.x1 + 0.3, c.approachY + 0.6, c.z1, 0x9a9384);
+      } else if (c.kind === 'ramp' || c.kind === 'stairs') {
+        const steps = c.kind === 'stairs' ? 14 : 10;
+        const span = c.axis === 'z' ? c.z1 - c.z0 : c.x1 - c.x0;
+        const col = c.kind === 'stairs' ? 0xd6cab4 : 0xc8b99e;
+        for (let s = 0; s < steps; s++) {
+          const t0 = s / steps;
+          const t1 = (s + 1) / steps;
+          const y = c.approachY + (c.deckY - c.approachY) * ((t0 + t1) / 2);
+          if (c.axis === 'z') {
+            builder.addBox(c.x0, c.approachY - 0.2, c.z0 + span * t0, c.x1, y, c.z0 + span * t1, col, { receive: true });
+          } else {
+            builder.addBox(c.x0 + span * t0, c.approachY - 0.2, c.z0, c.x0 + span * t1, y, c.z1, col, { receive: true });
+          }
+        }
       }
     }
 
@@ -294,6 +308,22 @@ export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2
         builder.addBox(a.x - 1.1, groundY, a.z - 1.1, a.x + 1.1, groundY + 3.2, a.z + 1.1, 0xb9b4aa, { cast: true, receive: true });
         builder.addBox(a.x - 0.45, groundY + 3.2, a.z - 0.45, a.x + 0.45, groundY + 5.1, a.z + 0.45, 0x7a5c3c, { cast: true, receive: true });
         grid.addBox({ x0: a.x - 1.1, x1: a.x + 1.1, z0: a.z - 1.1, z1: a.z + 1.1, minY: groundY, top: groundY + 5.1, kind: 'statue', district: d.id });
+      } else if (a.id === 'church' && a.meta?.belltowerX !== undefined && a.meta?.belltowerZ !== undefined) {
+        const bx = Number(a.meta.belltowerX), bz = Number(a.meta.belltowerZ);
+        const by = a.y ?? groundY;
+        builder.addBox(bx - 2.6, by, bz - 2.6, bx + 2.6, by + 22, bz + 2.6, 0xdfd3ba, { cast: true, receive: true });
+        builder.addBox(bx - 2.8, by + 22, bz - 2.8, bx + 2.8, by + 25.5, bz + 2.8, 0xa33c2e, { cast: true, receive: true });
+        grid.addBox({ x0: bx - 2.6, x1: bx + 2.6, z0: bz - 2.6, z1: bz + 2.6, minY: by, top: by + 25.5, kind: 'landmark', district: d.id });
+      } else if (a.meta?.lighthouse) {
+        const ly = a.y ?? groundY;
+        builder.addBox(a.x - 2.2, ly, a.z - 2.2, a.x + 2.2, ly + 11, a.z + 2.2, 0xe5e1d8, { cast: true, receive: true });
+        builder.addBox(a.x - 2.4, ly + 11, a.z - 2.4, a.x + 2.4, ly + 12.6, a.z + 2.4, 0xc93b32, { cast: true, receive: true });
+        grid.addBox({ x0: a.x - 2.2, x1: a.x + 2.2, z0: a.z - 2.2, z1: a.z + 2.2, minY: ly, top: ly + 12.6, kind: 'landmark', district: d.id });
+      } else if (a.kind === 'home') {
+        const hy = a.y ?? groundY;
+        builder.addBox(a.x - 1.2, hy, a.z - 0.3, a.x + 1.2, hy + 2.5, a.z + 0.3, 0x7a5132, { cast: true, receive: true });
+        builder.addBox(a.x - 1.4, hy + 2.5, a.z - 0.4, a.x + 1.4, hy + 2.85, a.z + 0.4, 0xb2563a);
+        grid.addBox({ x0: a.x - 1.2, x1: a.x + 1.2, z0: a.z - 0.3, z1: a.z + 0.3, minY: hy, top: hy + 2.85, kind: 'home', district: d.id });
       }
     }
 
@@ -315,6 +345,29 @@ export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2
 
   scene.add(makeInlandHills(map.manifest.seaLevel - 12));
   scene.add(makeCitySkyline(map.manifest.seaLevel - 2));
+  scene.add(makeSantRocHorizonV2(map.manifest.groundY - 1));
 
   return { map, grid, districts, waterMat: mats.water.mat as THREE.MeshStandardMaterial };
+}
+
+function makeSantRocHorizonV2(baseY: number): THREE.Object3D {
+  const b = new DirectBuilder(0, 400);
+  const slabs: [number, number, number, number, number][] = [
+    [760, 120, 22, 26, 48],
+    [795, 195, 24, 30, 52],
+    [825, 275, 22, 28, 46],
+    [850, 355, 24, 32, 54],
+    [875, 435, 22, 27, 48],
+    [770, 155, 16, 42, 16],
+    [810, 235, 16, 46, 16],
+    [840, 315, 16, 44, 16],
+    [885, 395, 16, 48, 16],
+  ];
+  for (const [cx, cz, w, h, d] of slabs) {
+    b.addBox(cx - w / 2, baseY, cz - d / 2, cx + w / 2, baseY + h, cz + d / 2, 0x7a746c);
+  }
+  const g = new THREE.Group();
+  g.name = 'sant-roc-horizon-v2';
+  drain(b.flushSteps(g));
+  return g;
 }

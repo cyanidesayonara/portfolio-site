@@ -1,0 +1,35 @@
+{
+  "id": "hill",
+  "label": "Dalt de la Vila",
+  "bounds": { "x0": -160, "x1": 150, "z0": 280, "z1": 460 },
+  "surfaces": [
+    { "id": "hill-slope", "kind": "grass", "x0": -160, "x1": 150, "z0": 280, "z1": 460, "elevation": 0.12, "mapColor": "#758262" },
+    { "id": "hill-base", "kind": "paving", "x0": -120, "x1": -40, "z0": 280, "z1": 308, "elevation": 0.12, "mapColor": "#cfc3ad" },
+    { "id": "hill-terrace", "kind": "paving", "x0": -136, "x1": -44, "z0": 336, "z1": 364, "elevation": 5.2, "mapColor": "#cfc3ad" },
+    { "id": "pipica3", "kind": "grass", "x0": -132, "x1": -110, "z0": 340, "z1": 360, "elevation": 5.2, "mapColor": "#9bc46a" },
+    { "id": "hill-square", "kind": "paving", "x0": -134, "x1": -46, "z0": 394, "z1": 446, "elevation": 10.4, "mapColor": "#d8cdb6" }
+  ],
+  "roads": [],
+  "parcels": [
+    { "id": "museu", "x0": -68, "x1": -46, "z0": 340, "z1": 360, "floors": 3, "baseY": 5.2, "color": "#dfc8a2", "roofColor": "#a85c42", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "esglesia", "x0": -108, "x1": -82, "z0": 422, "z1": 442, "floors": 4, "baseY": 10.4, "color": "#d2a66a", "roofColor": "#b2563a", "shutterColor": "#5a4636", "facadeStyle": "catalan", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "hill-east-1", "x0": -20, "x1": 40, "z0": 290, "z1": 350, "floors": 5, "baseY": 0.12, "color": "#efe4cc", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "hill-east-2", "x0": 54, "x1": 136, "z0": 290, "z1": 350, "floors": 5, "baseY": 0.12, "color": "#e8d4a8", "roofColor": "#b88566", "shutterColor": "#4f6f7a", "facadeStyle": "rambla", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "hill-east-3", "x0": -20, "x1": 40, "z0": 370, "z1": 440, "floors": 6, "baseY": 0.12, "color": "#eadcc0", "roofColor": "#b2563a", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "hill-east-4", "x0": 54, "x1": 136, "z0": 370, "z1": 440, "floors": 6, "baseY": 0.12, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "rambla", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true }
+  ],
+  "barriers": [],
+  "crossings": [
+    { "id": "hill-climb", "kind": "ramp", "x0": -104, "x1": -92, "z0": 306, "z1": 338, "approachY": 0.12, "deckY": 5.2, "axis": "z", "waypoints": [[-98, 306], [-98, 338]] },
+    { "id": "hill-stairs-e", "kind": "stairs", "x0": -76, "x1": -68, "z0": 306, "z1": 338, "approachY": 0.12, "deckY": 5.2, "axis": "z", "waypoints": [[-72, 306], [-72, 338]] },
+    { "id": "hill-stairs-top", "kind": "stairs", "x0": -104, "x1": -90, "z0": 362, "z1": 396, "approachY": 5.2, "deckY": 10.4, "axis": "z", "waypoints": [[-97, 362], [-97, 396]] },
+    { "id": "hill-ramp-top", "kind": "ramp", "x0": -118, "x1": -108, "z0": 362, "z1": 396, "approachY": 5.2, "deckY": 10.4, "axis": "z", "waypoints": [[-113, 362], [-113, 396]] }
+  ],
+  "anchors": [
+    { "id": "museu", "kind": "poi", "label": "Museu", "x": -57, "z": 350, "y": 5.2, "color": "#ffb020" },
+    { "id": "pipica3", "kind": "pipica", "label": "Pipicà", "x": -121, "z": 350, "y": 5.2, "color": "#8bcb3c" },
+    { "id": "church", "kind": "poi", "label": "Església", "x": -95, "z": 422, "y": 10.4, "color": "#f4f1ea", "meta": { "belltowerX": -80, "belltowerZ": 424 } },
+    { "id": "mirador", "kind": "poi", "label": "Mirador", "x": -66, "z": 398, "y": 10.4, "color": "#1fc9b7" },
+    { "id": "home", "kind": "home", "label": "Home", "x": -130, "z": 416, "y": 10.4, "color": "#8bcb3c" }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "port",
+  "label": "El Port",
+  "bounds": { "x0": 412, "x1": 600, "z0": -200, "z1": 30 },
+  "surfaces": [
+    { "id": "port-basin", "kind": "water", "x0": 412, "x1": 600, "z0": -200, "z1": -26, "elevation": -1.6, "mapColor": "#245c82" },
+    { "id": "moll-nord", "kind": "paving", "x0": 412, "x1": 600, "z0": -26, "z1": 30, "elevation": 0.12, "mapColor": "#cfc9bb" },
+    { "id": "port-canal", "kind": "water", "x0": 472, "x1": 496, "z0": -26, "z1": 30, "elevation": -1.6, "mapColor": "#2d6a92" },
+    { "id": "espigo-arm", "kind": "paving", "x0": 416, "x1": 428, "z0": -162, "z1": -26, "elevation": 0.6, "mapColor": "#b8b1a2" },
+    { "id": "espigo-tip", "kind": "paving", "x0": 416, "x1": 512, "z0": -162, "z1": -150, "elevation": 0.6, "mapColor": "#b8b1a2" },
+    { "id": "pipica4", "kind": "grass", "x0": 506, "x1": 528, "z0": -20, "z1": -6, "elevation": 0.12, "mapColor": "#9bc46a" }
+  ],
+  "roads": [],
+  "parcels": [
+    { "id": "capitania", "x0": 536, "x1": 570, "z0": -10, "z1": 6, "floors": 2, "color": "#f0ece2", "roofColor": "#284c75", "shutterColor": "#284c75", "facadeStyle": "modern", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true }
+  ],
+  "barriers": [],
+  "crossings": [
+    { "id": "canal-footbridge", "kind": "bridge", "x0": 472, "x1": 496, "z0": -18, "z1": -8, "approachY": 0.12, "deckY": 0.8, "axis": "x", "waypoints": [[472, -13], [496, -13]] }
+  ],
+  "anchors": [
+    { "id": "port", "kind": "poi", "label": "El Port", "x": 548, "z": -16, "color": "#3d73c7" },
+    { "id": "pipica4", "kind": "pipica", "label": "Pipicà", "x": 517, "z": -13, "color": "#8bcb3c" },
+    { "id": "lighthouse", "kind": "poi", "label": "Far del Port", "x": 504, "z": -156, "y": 0.6, "color": "#5eea8c", "meta": { "lighthouse": true } }
+  ]
+}

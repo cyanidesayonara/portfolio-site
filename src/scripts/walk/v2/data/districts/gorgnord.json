@@ -1,0 +1,33 @@
+{
+  "id": "gorgnord",
+  "label": "Rambla del Gorg",
+  "bounds": { "x0": 412, "x1": 600, "z0": 170, "z1": 340 },
+  "surfaces": [
+    { "id": "gn-ground", "kind": "paving", "x0": 412, "x1": 600, "z0": 170, "z1": 340, "elevation": 0.12, "mapColor": "#cfc3ad" },
+    { "id": "gorg-metro-sq", "kind": "paving", "x0": 450, "x1": 520, "z0": 248, "z1": 294, "elevation": 0.12, "mapColor": "#ddd2be" }
+  ],
+  "roads": [
+    {
+      "id": "rambla-gorg",
+      "name": "Rambla del Gorg",
+      "points": [[484, 170], [484, 340]],
+      "carriagewayWidth": 8.0,
+      "sidewalkLeft": 4.0,
+      "sidewalkRight": 4.0,
+      "curbHeight": 0.14,
+      "crosswalks": [210, 269, 310]
+    }
+  ],
+  "parcels": [
+    { "id": "gn-w1", "x0": 422, "x1": 462, "z0": 180, "z1": 238, "floors": 6, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "gn-e1", "x0": 508, "x1": 586, "z0": 180, "z1": 238, "floors": 6, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#4f6f7a", "facadeStyle": "rambla", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "gn-w2", "x0": 422, "x1": 444, "z0": 250, "z1": 328, "floors": 7, "color": "#dfe3e6", "roofColor": "#8a8f99", "shutterColor": "#3d73c7", "facadeStyle": "rambla", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "gn-e2", "x0": 528, "x1": 586, "z0": 250, "z1": 328, "floors": 7, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true }
+  ],
+  "barriers": [],
+  "crossings": [],
+  "anchors": [
+    { "id": "rambla-gorg", "kind": "poi", "label": "Rambla del Gorg", "x": 484, "z": 210, "color": "#f4f1ea" },
+    { "id": "metro-gorg", "kind": "metro", "label": "Gorg", "x": 484, "z": 269, "color": "#9b2d8f" }
+  ]
+}
