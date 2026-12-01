@@ -1,0 +1,37 @@
+{
+  "id": "gorg",
+  "label": "Canal i Galeria",
+  "bounds": { "x0": 412, "x1": 600, "z0": 30, "z1": 170 },
+  "surfaces": [
+    { "id": "gorg-ground", "kind": "paving", "x0": 412, "x1": 600, "z0": 30, "z1": 170, "elevation": 0.12, "mapColor": "#d6cec0" },
+    { "id": "gorg-canal", "kind": "water", "x0": 472, "x1": 496, "z0": 30, "z1": 154, "elevation": -1.6, "mapColor": "#2d6a92" },
+    { "id": "gorg-tram", "kind": "grass", "x0": 504, "x1": 600, "z0": 70, "z1": 78, "elevation": 0.12, "mapColor": "#638a55" },
+    { "id": "pipica5", "kind": "grass", "x0": 506, "x1": 528, "z0": 44, "z1": 62, "elevation": 0.12, "mapColor": "#9bc46a" }
+  ],
+  "roads": [
+    {
+      "id": "gorg-frontage",
+      "name": "Avinguda de l'Estació",
+      "points": [[414, 36], [596, 36]],
+      "carriagewayWidth": 6.5,
+      "sidewalkLeft": 2.5,
+      "sidewalkRight": 2.5,
+      "curbHeight": 0.14
+    }
+  ],
+  "parcels": [
+    { "id": "galeria", "x0": 422, "x1": 460, "z0": 82, "z1": 144, "floors": 3, "color": "#efe6d5", "roofColor": "#2b6e78", "shutterColor": "#2b6e78", "facadeStyle": "modern", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "pavello", "x0": 516, "x1": 570, "z0": 122, "z1": 156, "floors": 4, "color": "#dce2e8", "roofColor": "#3d73c7", "shutterColor": "#3d73c7", "facadeStyle": "modern", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true }
+  ],
+  "barriers": [],
+  "crossings": [
+    { "id": "gorg-bridge-s", "kind": "bridge", "x0": 472, "x1": 496, "z0": 50, "z1": 60, "approachY": 0.12, "deckY": 0.6, "axis": "x", "waypoints": [[472, 55], [496, 55]] },
+    { "id": "gorg-bridge-n", "kind": "bridge", "x0": 472, "x1": 496, "z0": 110, "z1": 120, "approachY": 0.12, "deckY": 0.6, "axis": "x", "waypoints": [[472, 115], [496, 115]] }
+  ],
+  "anchors": [
+    { "id": "canal", "kind": "poi", "label": "Canal", "x": 484, "z": 55, "color": "#1fc9b7" },
+    { "id": "galeria", "kind": "poi", "label": "Galeria", "x": 441, "z": 113, "color": "#ffb020" },
+    { "id": "pavello", "kind": "poi", "label": "Pavelló", "x": 543, "z": 139, "color": "#3d73c7" },
+    { "id": "pipica5", "kind": "pipica", "label": "Pipicà", "x": 517, "z": 53, "color": "#8bcb3c" }
+  ]
+}

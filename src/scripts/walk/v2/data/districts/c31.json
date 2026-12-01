@@ -1,0 +1,20 @@
+{
+  "id": "c31",
+  "label": "C-31",
+  "bounds": { "x0": -360, "x1": 412, "z0": 460, "z1": 540 },
+  "surfaces": [
+    { "id": "c31-verge-s", "kind": "grass", "x0": -360, "x1": 412, "z0": 460, "z1": 476, "elevation": 0.12, "mapColor": "#7a9a5e" },
+    { "id": "c31-trench", "kind": "asphalt", "x0": -360, "x1": 412, "z0": 476, "z1": 502, "elevation": -4.0, "mapColor": "#5a564c" },
+    { "id": "c31-verge-n", "kind": "grass", "x0": -360, "x1": 412, "z0": 502, "z1": 540, "elevation": 0.12, "mapColor": "#7a9a5e" }
+  ],
+  "roads": [],
+  "parcels": [],
+  "barriers": [
+    { "id": "c31-rail-s", "kind": "guardrail", "points": [[-360, 476], [412, 476]], "height": 1.1 },
+    { "id": "c31-rail-n", "kind": "guardrail", "points": [[-360, 502], [412, 502]], "height": 1.1 }
+  ],
+  "crossings": [],
+  "anchors": [
+    { "id": "c31", "kind": "poi", "label": "C-31", "x": 0, "z": 489, "color": "#f4f1ea" }
+  ]
+}

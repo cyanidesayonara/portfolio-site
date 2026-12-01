@@ -92,6 +92,10 @@ export function crossingFloorV2(c: CrossingDefV2, x: number, z: number, currentY
   const span = c.axis === 'z' ? c.z1 - c.z0 : c.x1 - c.x0;
   if (span <= 0) return null;
   const t = c.axis === 'z' ? (z - c.z0) / span : (x - c.x0) / span;
+  if (c.kind === 'ramp' || c.kind === 'stairs') {
+    const u = Math.max(0, Math.min(1, t));
+    return c.approachY + (c.deckY - c.approachY) * u;
+  }
   const rampFrac = 0.25;
   let u = 1;
   if (t < rampFrac) u = Math.max(0, t / rampFrac);

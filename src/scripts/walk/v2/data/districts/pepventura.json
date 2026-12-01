@@ -1,0 +1,39 @@
+{
+  "id": "pepventura",
+  "label": "Pep Ventura",
+  "bounds": { "x0": 290, "x1": 412, "z0": 70, "z1": 340 },
+  "surfaces": [
+    { "id": "pv-ground", "kind": "paving", "x0": 290, "x1": 412, "z0": 70, "z1": 340, "elevation": 0.12, "mapColor": "#cfc3ad" },
+    { "id": "paisos-catalans", "kind": "paving", "x0": 320, "x1": 380, "z0": 248, "z1": 294, "elevation": 0.12, "mapColor": "#ddd2be" }
+  ],
+  "roads": [
+    {
+      "id": "rep-argentina",
+      "name": "Carrer de la República Argentina",
+      "points": [[350, 70], [350, 340]],
+      "carriagewayWidth": 6.5,
+      "sidewalkLeft": 2.5,
+      "sidewalkRight": 2.5,
+      "curbHeight": 0.14,
+      "crosswalks": [136, 200, 269]
+    },
+    { "id": "pv-cross-a", "name": "Carrer del Progrés", "points": [[294, 136], [408, 136]], "carriagewayWidth": 6.0, "sidewalkLeft": 2.0, "sidewalkRight": 2.0, "curbHeight": 0.14 },
+    { "id": "pv-cross-b", "name": "Carrer", "points": [[294, 200], [408, 200]], "carriagewayWidth": 6.0, "sidewalkLeft": 2.0, "sidewalkRight": 2.0, "curbHeight": 0.14 }
+  ],
+  "parcels": [
+    { "id": "pv-w1", "x0": 298, "x1": 338, "z0": 78, "z1": 126, "floors": 5, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "pv-e1", "x0": 362, "x1": 404, "z0": 78, "z1": 126, "floors": 5, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "rambla", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "pv-w2", "x0": 298, "x1": 338, "z0": 146, "z1": 190, "floors": 6, "color": "#eadcc0", "roofColor": "#b88566", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "pv-e2", "x0": 362, "x1": 404, "z0": 146, "z1": 190, "floors": 6, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "pv-w3", "x0": 298, "x1": 338, "z0": 210, "z1": 242, "floors": 6, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "pv-e3", "x0": 362, "x1": 404, "z0": 210, "z1": 242, "floors": 6, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "pv-w4", "x0": 298, "x1": 338, "z0": 302, "z1": 332, "floors": 7, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "rambla", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "pv-e4", "x0": 362, "x1": 404, "z0": 302, "z1": 332, "floors": 7, "color": "#eadcc0", "roofColor": "#b88566", "shutterColor": "#2f6b4f", "facadeStyle": "rambla", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true }
+  ],
+  "barriers": [],
+  "crossings": [],
+  "anchors": [
+    { "id": "paisos-catalans", "kind": "poi", "label": "Pl. dels Països Catalans", "x": 350, "z": 282, "color": "#f4f1ea" },
+    { "id": "metro-pep-ventura", "kind": "metro", "label": "Pep Ventura", "x": 350, "z": 269, "color": "#9b2d8f" }
+  ]
+}

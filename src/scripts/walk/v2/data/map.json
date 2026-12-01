@@ -12,6 +12,16 @@
     { "id": "plaza", "path": "districts/plaza.json" },
     { "id": "fabrica", "path": "districts/fabrica.json" },
     { "id": "santpau", "path": "districts/santpau.json" },
-    { "id": "cansolei", "path": "districts/cansolei.json" }
+    { "id": "cansolei", "path": "districts/cansolei.json" },
+    { "id": "hill", "path": "districts/hill.json" },
+    { "id": "port", "path": "districts/port.json" },
+    { "id": "gorg", "path": "districts/gorg.json" },
+    { "id": "pepventura", "path": "districts/pepventura.json" },
+    { "id": "gorgnord", "path": "districts/gorgnord.json" },
+    { "id": "collipujol", "path": "districts/collipujol.json" },
+    { "id": "pepventuranord", "path": "districts/pepventuranord.json" },
+    { "id": "ronda", "path": "districts/ronda.json" },
+    { "id": "c31", "path": "districts/c31.json" },
+    { "id": "magica", "path": "districts/magica.json" }
   ]
 }
