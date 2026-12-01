@@ -4,17 +4,8 @@ import {
   SchoolTripState, TRIP_AREA, TRIP_EDGES, TRIP_MAX_LOST, TRIP_SLOTS, TRIP_TALK, TRIP_HERD_R,
 } from '../src/scripts/walk/schoolTripLogic.ts';
 import {
-  SenglarsState,
-  SENGLARS_COOLDOWN,
-  SENGLARS_LANES,
+  SenglarsState, SENGLARS_COOLDOWN, SENGLARS_BERTH, SENGLARS_END_Z, SENGLARS_SIDE_X,
 } from '../src/scripts/walk/senglarsLogic.ts';
-
-function stepUntil(fn: () => boolean, maxSteps = 200): boolean {
-  for (let i = 0; i < maxSteps; i++) {
-    if (fn()) return true;
-  }
-  return false;
-}
 
 describe('School trip at the Museu', () => {
   const DT = 0.05;
@@ -107,56 +98,70 @@ describe('School trip at the Museu', () => {
   });
 });
 
-describe('SenglarsState (Chase #2 — wild boars downhill on Dalt de la Vila)', () => {
-  it('triggers on lower hillside climb, warns, charges downhill along lanes, and hits on collision', () => {
-    const s = new SenglarsState();
-    const midDog = { x: 0, y: 2.66, z: 187.0 };
-    assert.equal(s.canTrigger(midDog, true), false);
-    assert.equal(s.canTrigger(midDog, false), true);
-
-    s.start(midDog.x);
-    assert.equal(s.active, true);
-    assert.equal(s.phase, 'warning');
-    assert.equal(s.wave, 1);
-
-    const started = stepUntil(() => s.step(0.05, midDog).startedCharge, 40);
-    assert.equal(started, true);
-    assert.equal(s.phase, 'charging');
-
-    // Boar on lane closest to dog.x (x = 0) rushes downhill and bumps stationary Millie.
-    let hitEv: { x: number; z: number } | null = null;
-    for (let i = 0; i < 60 && !hitEv; i++) {
-      hitEv = s.step(0.05, midDog).hit;
+describe('Senglars on the climb (a sow and her young)', () => {
+  const onClimb = { x: 0, y: 2.66, z: 187.0 };
+  const run = (st: SenglarsState, dog: { x: number; y: number; z: number }, max = 600) => {
+    const seen = { appeared: false, provoked: null as null | string, hit: false, passed: false };
+    for (let i = 0; i < max && st.active; i++) {
+      const ev = st.step(0.05, dog);
+      if (ev.appeared) seen.appeared = true;
+      if (ev.provoked) seen.provoked = ev.provoked;
+      if (ev.hit) seen.hit = true;
+      if (ev.passed) seen.passed = true;
     }
-    assert.ok(hitEv !== null);
-    assert.equal(Math.abs(hitEv.x - 0) < 0.01, true);
-    assert.equal(s.active, false);
-    assert.equal(s.cooldown, SENGLARS_COOLDOWN);
+    return seen;
+  };
+
+  it('starts on the climb only, not during another threat, and keeps to the side away from Millie', () => {
+    const st = new SenglarsState();
+    assert.equal(st.canTrigger(onClimb, true), false);
+    assert.equal(st.canTrigger({ x: 0, y: 0.1, z: 175 }, false), false);
+    assert.equal(st.canTrigger(onClimb, false), true);
+    st.start(3);
+    assert.equal(st.lane, -SENGLARS_SIDE_X);
+    st.reset();
+    st.start(-3);
+    assert.equal(st.lane, SENGLARS_SIDE_X);
   });
 
-  it('escapes cleanly when reaching bottom terrace or surviving both waves cleanly', () => {
-    const s = new SenglarsState();
-    s.start(-2.2);
-    const outRun = s.step(0.05, { x: 0, y: 0.2, z: 175.8 });
-    assert.equal(outRun.escaped, true);
-    assert.equal(s.survivedOnce, true);
+  it('passes peacefully when Millie stands well aside (the goal)', () => {
+    const st = new SenglarsState();
+    st.start(3.9);
+    const r = run(st, { x: 3.9, y: 2.66, z: 187 });
+    assert.equal(r.appeared, true);
+    assert.equal(r.provoked, null);
+    assert.equal(r.passed, true);
+    assert.equal(st.survivedOnce, true);
+    assert.equal(st.cooldown, SENGLARS_COOLDOWN);
+  });
 
-    // Clear cooldown and dodge both waves on the far edge of the climb.
-    while (s.cooldown > 0) s.step(1.0, { x: 0, y: 2.66, z: 187.0 });
-    assert.equal(s.tryBarkStart({ x: 3.6, y: 2.66, z: 187.0 }, false), true);
+  it('charges when Millie stays in their way, and the charge can bump her', () => {
+    const st = new SenglarsState();
+    st.start(0);
+    const r = run(st, { x: st.lane, y: 2.66, z: 187 });
+    assert.equal(r.provoked, 'close');
+    assert.equal(r.hit, true);
+    assert.equal(r.passed, false);
+    assert.equal(st.survivedOnce, false);
+  });
 
-    const safeSpot = { x: 3.8, y: 2.66, z: 187.0 };
-    assert.ok(SENGLARS_LANES.every((lx) => Math.abs(lx - safeSpot.x) > 1.2));
+  it('a bark at them provokes the sow, even from outside the ring', () => {
+    const st = new SenglarsState();
+    st.start(3.9);
+    for (let i = 0; i < 100; i++) st.step(0.05, { x: 3.9, y: 2.66, z: 187 });
+    const d = Math.hypot(3.9 - st.sow.x, 187 - st.sow.z);
+    assert.ok(d > SENGLARS_BERTH);
+    assert.equal(st.bark({ x: 3.9, z: 187 }), true);
+    assert.equal(st.phase, 'charging');
+    const r = run(st, { x: 3.9, y: 2.66, z: 187 });
+    assert.equal(r.passed, false);
+    assert.equal(st.survivedOnce, false);
+  });
 
-    let escapedAll = false;
-    let sawWave2 = false;
-    for (let i = 0; i < 300 && !escapedAll; i++) {
-      const ev = s.step(0.05, safeSpot);
-      if (ev.nextWave) sawWave2 = true;
-      if (ev.escaped) escapedAll = true;
-    }
-    assert.equal(sawWave2, true);
-    assert.equal(escapedAll, true);
-    assert.equal(s.survivedOnce, true);
+  it('they walk all the way down to the bottom of the climb', () => {
+    const st = new SenglarsState();
+    st.start(3.9);
+    run(st, { x: 3.9, y: 2.66, z: 187 });
+    assert.ok(st.boars.every((b) => b.z <= SENGLARS_END_Z + 0.01));
   });
 });

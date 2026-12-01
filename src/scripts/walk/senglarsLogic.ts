@@ -1,82 +1,63 @@
 /*
-  Pure state machine for Chase #2: Senglars (wild boars) charging downhill
-  along Dalt de la Vila's lower cobbled climb.
-  Kept free of Three.js imports so node --test can drive waves cleanly.
+  Pure state machine for the senglars (wild boars) on Dalt de la Vila's lower cobbled climb, in the
+  hill's local frame. A sow and her young come down from the Serralada de Marina, the way they do in
+  Badalona's upper streets, and walk down the climb in single file. The thing to do is give them a
+  wide berth: keep clear of the sow and the young until they have gone past, and never bark at them.
+  Too close, or a bark, and the sow turns and bluff-charges. Free of Three.js imports so node --test
+  can drive it.
 */
 
-export const SENGLARS_LANES = [-2.2, 0, 2.2] as const;
 export const SENGLARS_START_Z = 197.2;
 export const SENGLARS_END_Z = 172.5;
-export const SENGLARS_SAFE_LOW_Z = 176.0;
-export const SENGLARS_SAFE_HIGH_Z = 198.2;
-export const SENGLARS_SAFE_EAST_X = 11.2;
 /** Where the minimap marks the boar run. */
 export const SENGLARS_MAP_POS = { x: 0, z: 187 } as const;
 export const SENGLARS_COOLDOWN = 14;
-export const SENGLARS_HIT_R = 1.05;
+/** How close Millie may come to the sow, and to one of the young. */
+export const SENGLARS_BERTH = 3.4;
+export const SENGLARS_YOUNG_BERTH = 2.2;
+/** A bark within this range of the sow provokes her. */
+export const SENGLARS_BARK_R = 9;
+export const SENGLARS_WALK = 2.0;
+export const SENGLARS_CHARGE = 6.5;
+export const SENGLARS_HIT_R = 1.0;
+/** The family: the sow first, then three young, spaced along the line. */
+export const SENGLARS_FAMILY = [
+  { gap: 0, young: false },
+  { gap: 1.5, young: true },
+  { gap: 2.6, young: true },
+  { gap: 3.7, young: true },
+] as const;
+/** Which side of the climb the family keeps to (they keep away from Millie). */
+export const SENGLARS_SIDE_X = 1.8;
 
 export interface BoarEntity {
-  lane: number;
   x: number;
   z: number;
-  speed: number;
-  delay: number;
-  active: boolean;
-  passed: boolean;
+  young: boolean;
+  gap: number;
 }
 
 export interface SenglarsStepResult {
-  startedCharge: boolean;
-  nextWave: boolean;
+  appeared: boolean;
+  provoked: 'close' | 'bark' | null;
   hit: { x: number; z: number } | null;
-  escaped: boolean;
+  passed: boolean;
 }
 
-/** Stateful downhill wild-boar pack controller (2 staggered 3-boar waves). */
 export class SenglarsState {
   active = false;
-  phase: 'idle' | 'warning' | 'charging' = 'idle';
+  phase: 'idle' | 'warning' | 'walking' | 'charging' | 'leaving' = 'idle';
   t = 0;
-  warnDur = 1.35;
+  warnDur = 2.0;
   cooldown = 0;
+  /** True once the family has gone past without being provoked (the goal). */
   survivedOnce = false;
-  wave = 0;
-  maxWaves = 2;
-
-  boars: BoarEntity[] = SENGLARS_LANES.map((x, lane) => ({
-    lane,
-    x,
-    z: SENGLARS_START_Z,
-    speed: 8.3,
-    delay: lane * 0.55,
-    active: false,
-    passed: false,
-  }));
-
-  private setupWave(waveNum: number, dogX: number) {
-    this.wave = waveNum;
-    this.phase = 'warning';
-    this.t = 0;
-    this.warnDur = waveNum === 1 ? 1.35 : 1.0;
-    const speed = 7.4 + waveNum * 0.9;
-    // Order lanes so the boar aligned closest to Millie charges first.
-    const ranked = [0, 1, 2].sort(
-      (a, b) => Math.abs(SENGLARS_LANES[a] - dogX) - Math.abs(SENGLARS_LANES[b] - dogX),
-    );
-    const delays = [0, 0, 0];
-    ranked.forEach((laneIdx, rank) => {
-      delays[laneIdx] = rank * 0.55;
-    });
-    this.boars = SENGLARS_LANES.map((x, lane) => ({
-      lane,
-      x,
-      z: SENGLARS_START_Z,
-      speed,
-      delay: delays[lane],
-      active: false,
-      passed: false,
-    }));
-  }
+  lane = SENGLARS_SIDE_X;
+  /** How far the head of the line has come down from the top. */
+  dist = 0;
+  /** The sow's bluff charge: from where, toward where. */
+  charge = { sx: 0, sz: 0, tx: 0, tz: 0 };
+  boars: BoarEntity[] = SENGLARS_FAMILY.map((f) => ({ x: SENGLARS_SIDE_X, z: SENGLARS_START_Z + f.gap, young: f.young, gap: f.gap }));
 
   canTrigger(dog: { x: number; y: number; z: number }, blocked: boolean): boolean {
     return (
@@ -92,25 +73,14 @@ export class SenglarsState {
     );
   }
 
-  tryBarkStart(dog: { x: number; y: number; z: number }, blocked: boolean): boolean {
-    if (
-      this.active
-      || this.cooldown > 0
-      || blocked
-      || dog.x < -6
-      || dog.x > 6
-      || dog.z < 176.5
-      || dog.z > 196.5
-    ) {
-      return false;
-    }
-    this.start(dog.x);
-    return true;
-  }
-
   start(dogX = 0) {
     this.active = true;
-    this.setupWave(1, dogX);
+    this.phase = 'warning';
+    this.t = 0;
+    this.dist = 0;
+    // They come down the side of the climb away from Millie.
+    this.lane = dogX > 0.3 ? -SENGLARS_SIDE_X : SENGLARS_SIDE_X;
+    this.place();
   }
 
   reset() {
@@ -118,88 +88,107 @@ export class SenglarsState {
     this.phase = 'idle';
     this.t = 0;
     this.cooldown = 0;
-    this.wave = 0;
-    for (let i = 0; i < this.boars.length; i++) {
-      this.boars[i].x = SENGLARS_LANES[i];
-      this.boars[i].z = SENGLARS_START_Z;
-      this.boars[i].active = false;
-      this.boars[i].passed = false;
+    this.dist = 0;
+    this.place();
+  }
+
+  private place() {
+    for (const b of this.boars) {
+      b.x = this.lane;
+      b.z = SENGLARS_START_Z - this.dist + b.gap;
     }
   }
 
-  step(dt: number, dog: { x: number; y: number; z: number }): SenglarsStepResult {
-    const out: SenglarsStepResult = {
-      startedCharge: false,
-      nextWave: false,
-      hit: null,
-      escaped: false,
-    };
+  get sow(): BoarEntity {
+    return this.boars[0];
+  }
 
+  /** E near the family provokes the sow (returns true if it did). */
+  bark(dog: { x: number; z: number }): boolean {
+    if (!this.active || (this.phase !== 'walking' && this.phase !== 'warning')) return false;
+    if (Math.hypot(dog.x - this.sow.x, dog.z - this.sow.z) > SENGLARS_BARK_R) return false;
+    this.provoke(dog);
+    return true;
+  }
+
+  private provoke(dog: { x: number; z: number }) {
+    this.phase = 'charging';
+    this.t = 0;
+    const dx = dog.x - this.sow.x, dz = dog.z - this.sow.z, d = Math.hypot(dx, dz) || 1;
+    const reach = Math.min(d + 1.2, 5);
+    this.charge = { sx: this.sow.x, sz: this.sow.z, tx: this.sow.x + (dx / d) * reach, tz: this.sow.z + (dz / d) * reach };
+  }
+
+  step(dt: number, dog: { x: number; y: number; z: number }): SenglarsStepResult {
+    const out: SenglarsStepResult = { appeared: false, provoked: null, hit: null, passed: false };
     if (!this.active) {
       if (this.cooldown > 0) this.cooldown = Math.max(0, this.cooldown - dt);
       return out;
     }
-
     this.t += dt;
-
-    // Reaching bottom terrace, mid-terrace top, or east stairs escapes cleanly.
-    if (
-      dog.z <= SENGLARS_SAFE_LOW_Z
-      || dog.z >= SENGLARS_SAFE_HIGH_Z
-      || dog.x >= SENGLARS_SAFE_EAST_X
-      || dog.x <= -7.5
-    ) {
-      this.active = false;
-      this.phase = 'idle';
-      this.cooldown = SENGLARS_COOLDOWN;
-      this.survivedOnce = true;
-      out.escaped = true;
-      return out;
-    }
 
     if (this.phase === 'warning') {
       if (this.t >= this.warnDur) {
-        this.phase = 'charging';
+        this.phase = 'walking';
         this.t = 0;
-        out.startedCharge = true;
+        out.appeared = true;
       }
       return out;
     }
 
-    for (const b of this.boars) {
-      if (b.passed) continue;
-      if (!b.active && this.t >= b.delay) {
-        b.active = true;
-      }
-      if (!b.active) continue;
-      b.z -= b.speed * dt;
-      if (Math.hypot(dog.x - b.x, dog.z - b.z) <= SENGLARS_HIT_R) {
-        const hitPos = { x: b.x, z: b.z };
-        this.active = false;
-        this.phase = 'idle';
-        this.cooldown = SENGLARS_COOLDOWN;
-        out.hit = hitPos;
+    if (this.phase === 'walking') {
+      this.dist += SENGLARS_WALK * dt;
+      this.place();
+      const tooClose = this.boars.some((b) => Math.hypot(dog.x - b.x, dog.z - b.z) <= (b.young ? SENGLARS_YOUNG_BERTH : SENGLARS_BERTH));
+      if (tooClose) {
+        this.provoke(dog);
+        out.provoked = 'close';
         return out;
       }
-      if (b.z <= SENGLARS_END_Z) {
-        b.passed = true;
-        b.active = false;
-      }
-    }
-
-    if (this.boars.every((b) => b.passed)) {
-      if (this.wave < this.maxWaves) {
-        this.setupWave(this.wave + 1, dog.x);
-        out.nextWave = true;
-      } else {
+      if (this.boars[this.boars.length - 1].z <= SENGLARS_END_Z) {
         this.active = false;
         this.phase = 'idle';
         this.cooldown = SENGLARS_COOLDOWN;
         this.survivedOnce = true;
-        out.escaped = true;
+        out.passed = true;
       }
+      return out;
     }
 
+    if (this.phase === 'charging') {
+      const u = Math.min(1, this.t * SENGLARS_CHARGE / Math.max(0.01, Math.hypot(this.charge.tx - this.charge.sx, this.charge.tz - this.charge.sz)));
+      this.sow.x = this.charge.sx + (this.charge.tx - this.charge.sx) * u;
+      this.sow.z = this.charge.sz + (this.charge.tz - this.charge.sz) * u;
+      if (Math.hypot(dog.x - this.sow.x, dog.z - this.sow.z) <= SENGLARS_HIT_R) {
+        out.hit = { x: this.sow.x, z: this.sow.z };
+        this.leave();
+        return out;
+      }
+      if (u >= 1) this.leave();
+      return out;
+    }
+
+    // Leaving: after a charge the family trots off down the climb and out of the way.
+    if (this.phase === 'leaving') {
+      this.dist += SENGLARS_WALK * 2.2 * dt;
+      for (const b of this.boars) {
+        const tz = SENGLARS_START_Z - this.dist + b.gap;
+        b.z = Math.min(b.z, tz);
+        b.x += (this.lane - b.x) * Math.min(1, dt * 3);
+      }
+      if (this.t >= 3.5 || this.boars.every((b) => b.z <= SENGLARS_END_Z)) {
+        this.active = false;
+        this.phase = 'idle';
+        this.cooldown = SENGLARS_COOLDOWN;
+      }
+    }
     return out;
+  }
+
+  private leave() {
+    this.phase = 'leaving';
+    this.t = 0;
+    // Pick up the line from wherever the sow ended her charge.
+    this.dist = Math.max(this.dist, SENGLARS_START_Z - this.sow.z);
   }
 }
