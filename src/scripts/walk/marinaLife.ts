@@ -2,16 +2,16 @@
   The Marina & Breakwater at runtime: moored boats gently bobbing on the harbor
   swell, a flashing green beacon atop Far del Port, a sailor looking for his
   lifebuoy, a fisherman beset by crate gulls, Bimba the playmate in pipica 4,
-  the kids' kickabout on Moll de Llevant, and the Harbor Boat Wake Surge chase.
+  the kids' kickabout on Moll de Llevant, and the Llevant swell over the breakwater.
 */
 import * as THREE from 'three';
 import { makePerson, makeBird, makeDog, M, box, cyl, sphere, rod, shadowed } from './models';
 import { collapseRig } from './bake';
 // Runs in the marina's local frame (game3d.ts passes localFrame views): local anchors and predicates.
 import { MARINA_LOCAL as MARINA, PONTOON_Y, BREAKWATER_Y } from './marina';
-import { MARINA_GROUND_Y, MARINA_WATER_Y, PONTOON_A, PONTOON_B, inMarinaPipica } from './marinaGeom';
+import { MARINA_GROUND_Y, MARINA_WATER_Y, inMarinaPipica } from './marinaGeom';
 import { createKickabout } from './kickabout';
-import { WakeChaseState } from './wakeLogic';
+import { SwellChaseState, swellPoint, SWELL_SPAN, SWELL_WARN } from './swellLogic';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
 import type { FeelState, TelegraphPool } from './telegraph';
@@ -101,33 +101,20 @@ function makeMooredBoat(accent: number, kind: 'sail' | 'fisher') {
   return g;
 }
 
-function makeWakeBoat() {
+/** One breaking wave: a green-blue crest with a foam lip, as long as the walkway it washes over. */
+function makeBreaker() {
   const g = new THREE.Group();
-  const hull = box(5.4, 0.85, 2.1, M(0xf4f1ea, 0.4));
-  hull.position.y = 0.42;
-  const trim = box(5.46, 0.2, 2.14, M(0x2a5aa8, 0.45));
-  trim.position.y = 0.66;
-  const cabin = box(1.9, 0.65, 1.5, M(0x1f2b3f, 0.25, 0.3));
-  cabin.position.set(-0.2, 1.1, 0);
-  g.add(hull, trim, cabin);
-  g.visible = false;
-  shadowed(g);
-  collapseRig(g);
-  return g;
-}
-
-function makeWakeWave() {
-  const g = new THREE.Group();
+  const len = SWELL_SPAN * 2;
   const crest = new THREE.Mesh(
-    new THREE.BoxGeometry(5.2, 1.25, 1.4),
-    new THREE.MeshBasicMaterial({ color: 0x62dbff, transparent: true, opacity: 0.62, depthWrite: false }),
+    new THREE.BoxGeometry(len, 1.25, 1.6),
+    new THREE.MeshBasicMaterial({ color: 0x5fc4d8, transparent: true, opacity: 0.6, depthWrite: false }),
   );
-  crest.position.y = 0.6;
+  crest.position.y = 0.62;
   const foam = new THREE.Mesh(
-    new THREE.BoxGeometry(5.4, 0.35, 1.55),
-    new THREE.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: 0.84, depthWrite: false }),
+    new THREE.BoxGeometry(len + 0.3, 0.32, 1.8),
+    new THREE.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: 0.85, depthWrite: false }),
   );
-  foam.position.y = 1.22;
+  foam.position.y = 1.25;
   g.add(crest, foam);
   g.visible = false;
   return g;
@@ -234,10 +221,10 @@ export function createMarinaLife(ctx: MarinaCtx) {
     tagCd: 0,
   };
 
-  // ---- The kickabout on Moll de Llevant + Wake Chase ----
-  const wake = new WakeChaseState();
-  const wakeBoat = add(makeWakeBoat());
-  const wakeWave = add(makeWakeWave());
+  // ---- The kickabout on Moll de Llevant + the Llevant swell ----
+  const swell = new SwellChaseState();
+  const swellMeshes = swell.breakers.map(() => add(makeBreaker()));
+  let swellEase = 0;
   const kickabout = createKickabout({
     addObject: add,
     hud,
@@ -250,7 +237,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
     completeGoal: ctx.completeGoal,
     onDone: ctx.onDone,
     burst: ctx.burst,
-    canStart: () => (ctx.canStartThreat?.() ?? true) && !wake.active,
+    canStart: () => (ctx.canStartThreat?.() ?? true) && !swell.active,
   });
 
   // ---- Per-frame ----
@@ -261,54 +248,66 @@ export function createMarinaLife(ctx: MarinaCtx) {
     kickabout.update(dt, time, near);
 
     if (!near) {
-      if (wake.active) wake.reset();
+      if (swell.active) swell.reset();
       return;
     }
 
-    // Boats rock gently on the marina swell, or roll heavily under a passing wake.
+    // Boats rock gently on the marina swell, and roll harder while a Llevant set is running.
+    swellEase += ((swell.active ? 1 : 0) - swellEase) * Math.min(1, dt * 1.5);
     for (const bt of boats) {
-      const wakeBoost = wake.active ? Math.max(0, 1 - Math.abs(bt.z - wake.waveZ) / 14) : 0;
-      bt.m.position.y = MARINA_WATER_Y + Math.sin(time * 1.4 + bt.phase) * (0.06 + wakeBoost * 0.22);
-      bt.m.rotation.x = Math.sin(time * 1.2 + bt.phase) * (0.025 + wakeBoost * 0.08);
-      bt.m.rotation.z = Math.cos(time * 1.1 + bt.phase) * (0.03 + wakeBoost * 0.12);
+      bt.m.position.y = MARINA_WATER_Y + Math.sin(time * 1.4 + bt.phase) * (0.06 + swellEase * 0.16);
+      bt.m.rotation.x = Math.sin(time * 1.2 + bt.phase) * (0.025 + swellEase * 0.06);
+      bt.m.rotation.z = Math.cos(time * 1.1 + bt.phase) * (0.03 + swellEase * 0.09);
     }
     const pulse = Math.max(0, Math.sin(time * 3.0));
     beaconMat.emissiveIntensity = 0.6 + pulse * 1.8;
 
-    // Wake Chase trigger & advancement on Pontoons A/B.
-    if (!wake.active) {
-      const trig = wake.canTrigger(
-        dog.x, dog.z,
-        !(ctx.canStartThreat?.() ?? true) || kickabout.active,
-        ctx.offLeash(),
-      );
-      if (trig) {
-        wake.start(trig);
-        hud.shout('BOAT WAKE!', 'loud');
-        ctx.humanSay('Whoa, look at that wake!', 1.8, 'loud');
-        hud.toast('Harbor chase', 'Sprint back up the gangway onto the stone quay before the wake hits!', '#38c9ff', 4);
-        audio.honk({ x: wake.boatX, z: -68 });
-        audio.splash({ x: trig === 'A' ? -124 : -150, z: -62 });
+    // The Llevant swell: on the way back from the lighthouse, a set breaks over the parapet behind Millie.
+    if (!swell.active && swell.canTrigger(
+      dog.x, dog.z,
+      !(ctx.canStartThreat?.() ?? true) || kickabout.active,
+      ctx.offLeash(),
+    )) {
+      swell.start(dog.x, dog.z);
+      hud.shout('LLEVANT SWELL!', 'loud');
+      ctx.humanSay('Those waves are coming over the wall!', 2.0, 'loud');
+      hud.toast('Llevant swell', 'Waves are breaking over the breakwater behind you. Get back down the ramp to the quay before a set catches you!', '#38c9ff', 4.5);
+      audio.rumble(2.5);
+      const p = swellPoint(swell.front);
+      audio.splash({ x: p.x, z: p.z });
+    }
+    const swellRes = swell.step(dt, dog, human);
+    for (const b of swell.incoming) {
+      const q = swellPoint(Math.max(0, b.s - SWELL_SPAN)), r = swellPoint(b.s + SWELL_SPAN);
+      ctx.telegraphs.lane(q.x, q.z, r.x, r.z, BREAKWATER_Y + 0.06, 7.2, Math.max(0.1, 1 - b.t / SWELL_WARN), 0x38c9ff);
+    }
+    if (swell.active) ctx.telegraphs.beacon(-210, Y + 0.06, -23.5, 2.2, time, 0x5eea8c);
+    swell.breakers.forEach((b, i) => {
+      const m = swellMeshes[i];
+      const warning = b.live && b.t > 0;
+      const washing = !b.live && b.since >= 0 && b.since < 0.9;
+      m.visible = warning || washing;
+      if (!m.visible) return;
+      const p = swellPoint(b.s);
+      m.rotation.y = p.alongArm ? 0 : Math.PI / 2;
+      // Outward is toward the parapet (-x on the stem, -z on the arm); the wash crosses to the far edge.
+      // It builds just outside the parapet, tops it, then washes across the walkway and drains away.
+      const off = warning ? -4.9 : -4.9 + Math.min(1, b.since / 0.45) * 8.6;
+      m.position.set(p.x + (p.alongArm ? 0 : off), BREAKWATER_Y + 0.1, p.z + (p.alongArm ? off : 0));
+      const rise = warning ? 0.6 + (1 - b.t / SWELL_WARN) * 1.3 : Math.max(0.1, 1.9 - b.since * 2.0);
+      m.scale.set(1, rise, 1);
+      if (washing && b.since < dt * 1.5) {
+        for (let k = 0; k < 3; k++) {
+          const sk = b.s + (k - 1) * SWELL_SPAN * 0.7;
+          const pk = swellPoint(Math.max(0, sk));
+          ctx.burst(pk.x - (pk.alongArm ? 0 : 3.6), BREAKWATER_Y + 1.4, pk.z - (pk.alongArm ? 3.6 : 0), 0xe6f8ff, 12, 3.2, 4.4, 0.8, 7);
+        }
+        audio.splash({ x: p.x, z: p.z });
+        ctx.feel.kick(0.12);
       }
-    }
-    const wakeRes = wake.step(dt, dog, human);
-    if (wakeRes === 'active' && wake.active) {
-      const p = wake.pontoon === 'B' ? PONTOON_B : PONTOON_A;
-      const cx = (p.x0 + p.x1) / 2;
-      wakeBoat.visible = true;
-      wakeBoat.position.set(wake.boatX, MARINA_WATER_Y + 0.18, -68);
-      wakeWave.visible = true;
-      wakeWave.position.set(cx, PONTOON_Y - 0.15, wake.waveZ);
-      const fill = Math.max(0.05, Math.min(1, (wake.waveZ + 62) / 44));
-      ctx.telegraphs.lane(cx, -59, cx, -19.5, PONTOON_Y + 0.08, 4.4, fill, 0x38c9ff);
-      ctx.telegraphs.beacon(cx, Y + 0.06, -17.2, 2.2, time, 0x5eea8c);
-      if (Math.random() < dt * 16) ctx.burst(cx + rand(-2, 2), PONTOON_Y + 0.4, wake.waveZ, 0xcff5ff, 2, 1.5, 2.0, 0.4, 5);
-    } else {
-      wakeBoat.visible = false;
-      wakeWave.visible = false;
-    }
-    if (wakeRes === 'escaped') {
-      hud.shout(wakeDone ? 'DRY PAWS!' : 'ESCAPED WAKE! +6', 'good');
+    });
+    if (swellRes === 'escaped') {
+      hud.shout(wakeDone ? 'DRY PAWS!' : 'BEAT THE SWELL! +6', 'good');
       audio.goal();
       if (!wakeDone) {
         wakeDone = true;
@@ -316,17 +315,18 @@ export function createMarinaLife(ctx: MarinaCtx) {
         ctx.addBones(6);
         ctx.completeGoal('marina_wake');
       }
-    } else if (wakeRes === 'hit') {
-      hud.shout('SPLASHED!', 'bad');
+    } else if (swellRes === 'hit') {
+      const push = swellPoint(swell.lastHit?.s ?? 0);
+      hud.shout('SOAKED!', 'bad');
       hud.flash('rgba(56, 201, 255, 0.35)');
       ctx.onWet?.();
-      ctx.onHitDog?.(0, 5.8, 2.5);
+      ctx.onHitDog?.(push.pushX * 5.8, push.pushZ * 5.8, 2.5);
       ctx.burst(dog.x, dog.y + 0.5, dog.z, 0xbfe6ff, 28, 3.2, 3.2, 0.7, 6);
       audio.splash({ x: dog.x, z: dog.z });
       audio.whine();
       ctx.feel.kick(0.38);
       ctx.feel.hitstop(0.08);
-      ctx.humanSay('Drenched again!', 1.8, 'loud');
+      ctx.humanSay('Soaked! The sea always wins on Llevant days.', 2.2, 'loud');
     }
 
     sailor.animate(time, { speed: 0, pose: 'stand' });
@@ -491,7 +491,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
   };
 
   const banner = (): string | null => (
-    wake.active ? 'Harbor boat wake! Sprint back onto the stone quay!' : null
+    swell.active ? 'Llevant swell! Get down the ramp onto the quay!' : null
   );
 
   const reset = () => {
@@ -499,9 +499,8 @@ export function createMarinaLife(ctx: MarinaCtx) {
     buoy.x = MARINA.buoyPos.x;
     buoy.z = MARINA.buoyPos.z;
     playmate.tagCd = 0;
-    wake.reset();
-    wakeBoat.visible = false;
-    wakeWave.visible = false;
+    swell.reset();
+    for (const m of swellMeshes) m.visible = false;
     kickabout.reset();
   };
 
@@ -529,11 +528,11 @@ export function createMarinaLife(ctx: MarinaCtx) {
     onWhirl,
     prompt,
     banner,
-    busy: () => kickabout.active || wake.active,
-    wakeActive: () => wake.active,
+    busy: () => kickabout.active || swell.active,
+    wakeActive: () => swell.active,
     reset,
     restore,
-    quests: () => ({ ...quests, lighthouse: lighthouseDone, wake: wakeDone, kickabout: kickabout.state.wonOnce, pontoons: { ...pontoons } }),
+    quests: () => ({ ...quests, lighthouse: lighthouseDone, swell: wakeDone, kickabout: kickabout.state.wonOnce, pontoons: { ...pontoons } }),
     bubbles: () => [
       { id: 'sailor', x: MARINA.sailor.x, y: PONTOON_Y + 2.1, z: MARINA.sailor.z },
       { id: 'fisherman', x: MARINA.fisherman.x, y: Y + 2.1, z: MARINA.fisherman.z },
@@ -541,7 +540,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
       { id: 'kids', x: kickabout.bubbleAt().x, y: Y + 1.6, z: kickabout.bubbleAt().z },
     ],
     debug: {
-      buoy, gulls, playmate, pontoons, kickabout, wake,
+      buoy, gulls, playmate, pontoons, kickabout, swell,
       get lighthouseDone() { return lighthouseDone; },
       get wakeDone() { return wakeDone; },
     },

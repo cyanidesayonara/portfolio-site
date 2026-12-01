@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import {
   KickaboutState, KICK_AREA, KICK_GOAL, KICK_SHOTS, KICK_SAVES_TO_WIN,
 } from '../src/scripts/walk/kickaboutLogic.ts';
-import { WakeChaseState } from '../src/scripts/walk/wakeLogic.ts';
+import {
+  SwellChaseState, swellS, swellPoint, SWELL_CORNER_S, SWELL_END_S, SWELL_TRIGGER_S, SWELL_SPAN,
+} from '../src/scripts/walk/swellLogic.ts';
+import { BREAKWATER, onBreakwater } from '../src/scripts/walk/marinaGeom.ts';
 
 const GOAL_MID = (KICK_GOAL.z0 + KICK_GOAL.z1) / 2;
 
@@ -125,31 +128,86 @@ describe('Port kickabout state machine', () => {
   });
 });
 
-describe('Harbor Boat Wake Surge state machine', () => {
-  it('triggers only mid-pontoon, hits stragglers on the pontoon, and escapes at the stone quay', () => {
-    const wake = new WakeChaseState();
-    assert.equal(wake.canTrigger(-124, -20, false, false), null, 'quay ramp edge should not trigger yet');
-    assert.equal(wake.canTrigger(-124, -40, true, false), null, 'must not overlap another threat');
-    assert.equal(wake.canTrigger(-124, -40, false, false), 'A');
-
-    wake.start('A');
-    assert.equal(wake.active, true);
-    assert.equal(wake.pontoon, 'A');
-
-    // Escaping to quay before wave arrives wins cleanly.
-    const esc = wake.step(0.5, { x: -124, z: -17.5 }, { x: -124, z: -18.5 });
-    assert.equal(esc, 'escaped');
-    assert.equal(wake.active, false);
-
-    // Waiting halfway down Pontoon B until wave reaches dog scores a hit.
-    wake.reset();
-    wake.start('B');
-    let result = 'active';
-    for (let i = 0; i < 120; i++) {
-      result = wake.step(0.1, { x: -150, z: -38 }, { x: -150, z: -36 });
-      if (result !== 'active') break;
+describe('Llevant swell on the breakwater', () => {
+  const STEM_X = (BREAKWATER.x0 + BREAKWATER.x1) / 2;
+  /** Walk Millie (and her human 1.5 m behind) inbound along the walkway from s0, at speed v. */
+  const inbound = (sw: SwellChaseState, s0: number, v: number, maxT = 40) => {
+    let s = s0, res = 'active';
+    for (let t = 0; t < maxT && res === 'active'; t += 0.05) {
+      s -= v * 0.05;
+      const d = s >= 0 ? swellPoint(s) : { x: STEM_X, z: BREAKWATER.rampZ1 - s };
+      const hs = s + 1.5;
+      const h = hs >= 0 ? swellPoint(hs) : { x: STEM_X, z: BREAKWATER.rampZ1 - hs };
+      res = sw.step(0.05, d, h);
     }
-    assert.equal(result, 'hit');
-    assert.equal(wake.active, false);
+    return res;
+  };
+
+  it('maps the walkway from the root ramp, round the corner, to the lighthouse end', () => {
+    assert.equal(swellS(STEM_X, BREAKWATER.rampZ1), 0);
+    const corner = swellPoint(SWELL_CORNER_S);
+    assert.ok(onBreakwater(corner.x, corner.z));
+    const end = swellPoint(SWELL_END_S);
+    assert.ok(onBreakwater(end.x - 0.5, end.z));
+    for (const s of [5, 30, SWELL_CORNER_S + 10, SWELL_END_S - 5]) {
+      const p = swellPoint(s);
+      assert.ok(Math.abs(swellS(p.x, p.z) - s) < 1e-9, `round trip at ${s}`);
+    }
+  });
+
+  it('starts only well out on the breakwater, once Millie heads back, and never during another threat', () => {
+    const sw = new SwellChaseState();
+    const out = swellPoint(SWELL_TRIGGER_S + 10);
+    assert.equal(sw.canTrigger(out.x, out.z, false, false), false, 'standing still does not start a set');
+    // Walking further out does not start it either.
+    for (let s = SWELL_TRIGGER_S + 10; s < SWELL_TRIGGER_S + 20; s += 0.5) {
+      const p = swellPoint(s);
+      assert.equal(sw.canTrigger(p.x, p.z, false, false), false);
+    }
+    // Near the root it never starts.
+    const near = new SwellChaseState();
+    for (let s = 20; s > 10; s -= 0.5) { const p = swellPoint(s); assert.equal(near.canTrigger(p.x, p.z, false, false), false); }
+    // Heading back from far out does, unless something else is going on.
+    const busy = new SwellChaseState();
+    let started = false, startedBusy = false;
+    for (let s = SWELL_TRIGGER_S + 20; s > SWELL_TRIGGER_S; s -= 0.5) {
+      const p = swellPoint(s);
+      startedBusy ||= busy.canTrigger(p.x, p.z, true, false);
+      started ||= sw.canTrigger(p.x, p.z, false, false);
+    }
+    assert.equal(startedBusy, false);
+    assert.equal(started, true);
+  });
+
+  it('lets the pair hurrying back (the human at 3.4 m/s) reach the quay ahead of the set, even from the lighthouse end', () => {
+    for (const s0 of [SWELL_TRIGGER_S, 60, SWELL_END_S - 2]) {
+      const sw = new SwellChaseState();
+      const p = swellPoint(s0);
+      sw.start(p.x, p.z);
+      assert.ok(sw.front > s0);
+      assert.equal(inbound(sw, s0, 3.4, 80), 'escaped', `from ${s0}`);
+      assert.equal(sw.active, false);
+    }
+  });
+
+  it('catches Millie if she dawdles, with the breaker landing on her stretch of walkway', () => {
+    const sw = new SwellChaseState();
+    const p = swellPoint(60);
+    sw.start(p.x, p.z);
+    assert.equal(inbound(sw, 60, 0.5), 'hit');
+    assert.ok(sw.lastHit && Math.abs(sw.lastHit.s - 60) <= SWELL_SPAN + 20);
+    assert.ok(sw.cooldown > 0);
+  });
+
+  it('shows every breaker before it crashes', () => {
+    const sw = new SwellChaseState();
+    const p = swellPoint(70);
+    sw.start(p.x, p.z);
+    let seenIncoming = false;
+    for (let i = 0; i < 20; i++) {
+      sw.step(0.05, { x: STEM_X, z: BREAKWATER.rampZ1 + 5 }, { x: STEM_X, z: BREAKWATER.rampZ1 - 3 });
+      if (sw.incoming.length) seenIncoming = true;
+    }
+    assert.equal(seenIncoming, true);
   });
 });
