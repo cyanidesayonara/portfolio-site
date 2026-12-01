@@ -18,6 +18,7 @@ import {
   YANK_TIME, YANK_SHORTEN, YANK_REACT, YANK_HUMAN_MASS, yankRest, yankReact,
 } from './leash';
 import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube } from './ropeTube';
+import { followRecenterRate, easeYawToward } from './camera';
 import { buildLevelSteps, runSliced, LEVEL_STEPS, PIPICA, WATER_Y, RAMBLA_Y, GROUND_Y, TRAIN_Y, TRAIN_Z, type Level } from './level';
 import { Streamer, type District } from './world';
 import {
@@ -881,15 +882,21 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const held = new Set<string>();
   const touchVec = { x: 0, z: 0 };
   let camYaw = 0; // 0 = looking toward the sea (−Z)
+  // The yaw the controls are read in. While a direction is held it only eases toward the camera
+  // (CONTROL_EASE), so a camera that turns mid-run never swings the controls round with it; with
+  // nothing held it snaps back to the camera. See camera.ts for the follow camera's own rules.
+  let controlYaw = 0;
+  let moveHeld = false;
 
   const inputDir = () => {
     let ix = touchVec.x, iz = touchVec.z;
     for (const k of held) { const m = MOVE[k]; if (m) { ix += m[0]; iz += m[1]; } }
     const l = Math.hypot(ix, iz);
+    moveHeld = l >= 0.05;
     if (l < 0.05) return { x: 0, z: 0, mag: 0 };
     if (l > 1) { ix /= l; iz /= l; }
-    // Screen-relative: forward is where the camera looks.
-    const fx = Math.sin(camYaw), fz = -Math.cos(camYaw);
+    // Screen-relative: forward is where the camera looked when the keys went down.
+    const fx = Math.sin(controlYaw), fz = -Math.cos(controlYaw);
     const rx = -fz, rz = fx;
     return { x: rx * ix + fx * -iz, z: rz * ix + fz * -iz, mag: Math.min(1, l) };
   };
@@ -2927,7 +2934,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       if (held.has('BracketLeft')) orbitBy(-dt * 1.8);
       if (held.has('BracketRight')) orbitBy(dt * 1.8);
       if (camHandsOff > 0) camHandsOff -= dt;
-      else if (sp2() > 0.4) followYaw = angLerp(followYaw, dog.heading, Math.min(1, dt * 2.2));
+      else if (sp2() > 0.4 && !whirl) followYaw = angLerp(followYaw, dog.heading, Math.min(1, dt * followRecenterRate(dog.heading - followYaw)));
       camYaw = followYaw + Math.PI / 2;
       const back = 6.5 * camZoom;
       let bx = dog.x - Math.cos(followYaw) * back, bz = dog.z - Math.sin(followYaw) * back;
@@ -2979,6 +2986,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       if (tunnelT < 0.2) camWantPos.y = Math.max(camWantPos.y, level.floor(camWantPos.x, camWantPos.z, dog.y + 12) + 3.0);
       if (camKick > 0) { camWantPos.y += camKick * 4; camWantPos.z += camKick * 5; camKick = Math.max(0, camKick - dt * 1.6); }
     }
+    if (!moveHeld || camSnap || camMode !== 'follow') controlYaw = camYaw;
+    // A turn the player makes on purpose (drag, [ ]) carries the controls along quickly.
+    else controlYaw = easeYawToward(controlYaw, camYaw, camHandsOff > 0 ? dt * 6 : dt);
     const k = camSnap ? 1 : 1 - Math.exp(-dt * rate);
     camSnap = false;
     camPos.lerp(camWantPos, k);
