@@ -115,45 +115,52 @@ Squeezing distances (roughly a quarter scale) and skipping side streets is fine.
 - **Plaza streaming:** 30 build steps, longest ~2.7 ms cold (plane trees share one bark material and sign textures are spread over steps); it streams in during the first seconds of play, not during the loading screen.
 - **Godot:** if the town outgrows the web, the plan is to move PoLR 2 there; keep layout data portable for that.
 
-## Where things stand (handover, 2026-11-29)
+## Where things stand (handover, 2026-12-01)
 
-The re-orientation (#36, #38-#44) and most of the completion roadmap (`docs/superpowers/specs/2026-11-29-walk-completion-roadmap.md`) are merged and live. Santtu is taking a break here; pick up from this list.
+The re-orientation (#36, #38-#44), the completion roadmap (`docs/superpowers/specs/2026-11-29-walk-completion-roadmap.md`), the quest replacements (Phase E) and Santtu's port and strip notes are all merged and live. The next agent picks up from **Still open** below.
 
-**Merged since the re-orientation:**
-- #45: the feedback bug batch and the roadmap.
-- #46: the old pier with its ring and the monkey statue, the Port Badalona corner and the hotel.
-- #47: made-up business names.
-- #48: livelier people.
-- #49: the seafront strip toward the port.
-- #50-#52: the metro squares. Pep Ventura, Pompeu Fabra, and Gorg, with Ronda moved inland by `RONDA_DZ`.
-- #53: the hill at `HILL_DX` -62, and the Baetulo dig.
-- #54: the C-31 and Màgica.
-- #55: the Montgat side, Avinguda del President Companys and Parc de Can Solei.
-- #56, #57: character shapes, the marble guardian, shiny baked metal, the boars, dogs and El Dimoni.
-- #58: the four realistic lane chases.
-- #61: the boat wake on the pontoons became a Llevant swell. Heading back from the lighthouse, a set breaks over the breakwater's seaward parapet behind Millie; each breaker is shown on the walkway for a second before it crashes, and the set works in toward the root a little slower than the human can hurry (3.0-3.3 m/s against 3.4), so heading straight back wins and dawdling gets you soaked.
-- #62: the Roman guardian fight became a school trip at the Museu (Santtu's choice, 2026-12-01); see `schoolTrip.ts` in the file table.
-- #63: the castellers became a quiet-then-cheer castell (bark on the aleta, not at the tower), and the boars became a sow and her young you give a wide berth.
-- #60: the El Mico boss is retired; three kids take six shots at a backpack goal on Moll de Llevant and Millie keeps goal (three saves win, four goals lose; ground shots, lobs and feints).
+**Merged and live:**
+- #45-#58: the roadmap phases. Fix batch (#45); the old pier with its ring and the monkey statue, the Port Badalona corner and the hotel (#46); made-up business names (#47); livelier people (#48); the seafront strip (#49); the three metro squares, with Ronda moved inland by `RONDA_DZ` (#50-#52); the hill at `HILL_DX` -62 and the Baetulo dig (#53); the C-31 and Màgica (#54); the Montgat side (#55); character shapes and shiny metal (#56, #57); the four everyday lane chases (#58).
+- #59: the weekly project-metadata sync (bot PR).
+- Phase E, the quests. Each kept its goal id and done key, so saved progress carries over:
+  - #60: El Mico's boss became a kickabout on Moll de Llevant. Three kids take six shots at a backpack goal; three saves win (`kickabout.ts`).
+  - #61: the boat wake became a Llevant swell over the breakwater on the way back from the lighthouse (`swellLogic.ts`).
+  - #62: the Roman guardian fight became a school trip at the Museu, where Millie herds wandering kids. The legionary stays as a static exhibit (`schoolTrip.ts`, `legionaryStatue.ts`). Santtu chose the trip over keeping the fight.
+  - #63: the castellers became a castell you keep quiet for, then cheer by barking on the enxaneta's wave. The senglars became a sow and her young that you give a wide berth.
+- Santtu's port and strip notes:
+  - #64: the Port Badalona letters stand behind the potted palms.
+  - #65: Carrer d'Eduard Maristany. Past x 96 the strip's buildings moved 4 m seaward (z -10..-4); behind them run a 2.2 m footpath and a two-lane street up to the rail fence. The boardwalk is the strip's promenade now, so the shopfronts face it.
+  - #67: Plaça del Pati de Vela replaces the unmarked block at x 214..228. It has a grassy incline, a bronze statue on a tall plinth and a walkable red footbridge over the tracks to the Rambla (`patiDeVelaGeom.ts`). Where the bridge crosses, the fence and track colliders are lowered and the track-band clamp leaves walkers on the deck alone. `patiWaypoint()` keeps the human on the stairs through the turns.
+- #66: the third-person (follow) camera (`camera.ts`). It only recenters while Millie runs roughly away from it. The controls keep their yaw while a direction is held. Near walls the boom eases in and out instead of snapping.
 
-**Rules that changed:**
-- AGENTS.md rule 6: real public place names and landmarks are fine where they really are. Businesses get made-up, parody names. The Home door stays generic.
+**What Santtu cares about (keep doing this):**
+- **Wide open spaces.** Never squeeze a street, path or square. Use realistic widths (a two-lane street is about 6 m, plus footpaths), and move or shrink other things to make room.
+- **The camera.** "A misbehaving camera can ruin even an otherwise good game." Check any change that moves Millie or the camera in the follow camera too, not only the default street camera.
+- **Real geography.** Real public places and landmarks stay where they really are. Businesses get made-up, parody names (AGENTS.md rule 6). The hilltop Home stays a generic door.
+- **Way of working.** One PR per step, verified in the preview, merged only on Santtu's go-ahead. Commits have no AI attribution, and the CI `attribution` job enforces it.
 
 **Still open, in Santtu's order:**
-1. **Phase E, the quests:** done (#60-#63). Each kept its goal id, so saved progress carries over.
-2. **Santtu's notes on the port and the strip** (in the roadmap), one PR each:
-   - The Port Badalona letters behind the potted palms (#64).
-   - Carrer d'Eduard Maristany, a two-lane street with a footpath between the strip's buildings and the railway; the strip moved 4 m seaward to make the room, and the boardwalk is its promenade (#65).
-   - Plaça del Pati de Vela, with a grassy incline, the statue on its plinth and a small red footbridge over the tracks (`feat/walk-pati-de-vela`, stacked on #65).
-3. **Optional fill.** The inland blocks around Gorg, Pep Ventura and Coll i Pujol, and Sant Roc on the horizon.
-4. **The big rework.** Stretch the map so every area has room, with buildings you can walk around and streets on both sides of the tracks. Re-architect it from what this version taught, and let that feed PoLR 2.
+1. **Optional fill.** The inland blocks around Gorg, Pep Ventura and Coll i Pujol, and Sant Roc on the horizon.
+2. **The big rework.** Stretch the map so every area has room, with buildings you can walk around and streets and sidewalks on both sides of the tracks. Re-architect it from what this version taught, and let that feed PoLR 2 (maybe in Godot). Plan it with Santtu before building.
+3. Smaller polish as it comes up. Santtu tends to send notes from walk-throughs and screenshots; act on them one PR each.
 
 **Known issues:**
 - The leash lies in loops for a moment after a teleport or a metro arrival. A real fix needs simulated rope height.
-- Some wide, high views go over the 770 draw-call budget: looking down Carrer del Mar or from the hill. Spawn sits around 590-630.
-- The streets between the new blocks (Pep Ventura, Rambla del Gorg) are scenery, not walkable.
-- The C-31 and Màgica are scenery only.
+- Some wide views go over the 770 draw-call budget: looking down Carrer del Mar, from the hill, or along Carrer d'Eduard Maristany (up to about 850). Spawn sits around 580-640.
+- The streets between the inland blocks (Pep Ventura, Rambla del Gorg) are scenery, not walkable. So are the C-31 and Màgica.
+- The weekly sync PR (`chore/sync-projects`) is opened by the Actions token, so CI never runs on it until it lands on main. Its "coriolis: missing asset" note is a known false alarm: the coriolis repo has no `web/build/`, and the site keeps its own copies in `public/coriolis/`.
 - Nothing has been tested on real phones yet.
+
+**Testing tips (learned this round):**
+- **Steering in the follow camera.** Keys are camera-relative and the camera turns, so steer from `camera.matrixWorld`: forward is `-m[8], -m[10]`. Each few frames, hold whichever of W, A, S, D points most toward the target. In the street camera W is -z, S +z, A -x, D +x.
+- **Checking passability.** For "can Millie get through here", call `__walk.collide({x, z}, 0.3, y)` at sample points. If the point moves, something blocks it. It's faster and more reliable than driving her.
+- **Busy spots.** The street sweeper's event on Carrer del Mar holds the human still, so don't use it for movement tests. Benches and café tables on the boardwalk can snag scripted routes.
+- **The preview pane.** If it is hidden, or two game tabs are open, `tick()` slows down a lot and long scripts time out. Close extra tabs and keep each call under about 300 frames.
+- **Draw calls.** Measure them against main at the same spots: stash your change, build, measure, then restore it.
+
+**Housekeeping:**
+- Several old agent worktrees remain under `.claude/worktrees/`: `pati-de-vela` (merged), `lucid-jennings-6fe2b6` (merged) and `wf_23e98836-89b-1` to `-11`. Remove them with `git worktree remove`, not by deleting folders: `pati-de-vela` links `node_modules` to the main checkout, so deleting its folder could reach through into the main checkout's `node_modules`. Ask Santtu before removing the `wf_*` ones.
+- Merged feature branches are still on the remote.
 
 ## Next up
 
