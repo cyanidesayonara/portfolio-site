@@ -4,10 +4,10 @@
       "repo": "cyanidesayonara/path-of-leash-resistance",
       "defaultBranch": "main",
       "latestTag": "v1.78",
-      "latestCommitSha": "c3e67d2",
-      "latestCommitDate": "2026-11-29",
-      "commits": 2319,
-      "mergedPrs": 671,
+      "latestCommitSha": "412fd9b",
+      "latestCommitDate": "2026-12-01",
+      "commits": 2332,
+      "mergedPrs": 676,
       "walksTotal": 56,
       "mainWalks": 55,
       "bossCount": 5,
@@ -17,8 +17,8 @@
       "repo": "cyanidesayonara/stemma",
       "defaultBranch": "main",
       "latestTag": "v3.3.0",
-      "latestCommitSha": "5799219",
-      "latestCommitDate": "2026-11-27"
+      "latestCommitSha": "e343d67",
+      "latestCommitDate": "2026-12-01"
     },
     "coriolis": {
       "repo": "cyanidesayonara/coriolis",
@@ -38,8 +38,8 @@
       "repo": "cyanidesayonara/dop3pod",
       "defaultBranch": "master",
       "latestTag": null,
-      "latestCommitSha": "f5745a2",
-      "latestCommitDate": "2026-11-27"
+      "latestCommitSha": "51dcdce",
+      "latestCommitDate": "2026-12-01"
     }
   }
 }
