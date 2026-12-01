@@ -1,0 +1,273 @@
+/*
+  Schema-driven Three.js builder for /walk v2.
+  Converts a TownMapV2 into chunked DirectBuilder geometry, District[] for the Streamer,
+  and BoxColliders in ColliderGrid.
+*/
+import * as THREE from 'three';
+import { DirectBuilder } from '../meshbuilder';
+import { bakeSteps, drain } from '../bake';
+import { M } from '../models';
+import { ColliderGrid, type District } from '../world';
+import { panotTextures, sandTexture, deckTexture, waterNormalTexture } from '../textures';
+import type { ParcelDefV2, SurfaceDefV2, TownMapV2 } from './schema';
+import { barrierBoxesV2, roadSegmentsV2, sampleFloorV2, sampleSurfaceV2 } from './worldPhysics';
+
+export interface BuiltWorldV2 {
+  map: TownMapV2;
+  grid: ColliderGrid;
+  districts: District[];
+  waterMat: THREE.MeshStandardMaterial;
+}
+
+function makeGroundPlane(
+  x0: number, x1: number, z0: number, z1: number, y: number,
+  mat: THREE.Material, tile: number, receiveShadow = true,
+): THREE.Mesh {
+  const w = Math.max(0.1, x1 - x0);
+  const d = Math.max(0.1, z1 - z0);
+  const g = new THREE.PlaneGeometry(w, d);
+  g.rotateX(-Math.PI / 2);
+  const uv = g.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, uv.getX(i) * (w / tile), uv.getY(i) * (d / tile));
+  }
+  const m = new THREE.Mesh(g, mat);
+  m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
+  m.receiveShadow = receiveShadow;
+  m.userData.noFade = true;
+  return m;
+}
+
+function hexNum(hex: string): number {
+  return parseInt(hex.replace('#', ''), 16);
+}
+
+function buildParcel(builder: DirectBuilder, p: ParcelDefV2, groundY: number, grid: ColliderGrid, districtId: string) {
+  const baseY = p.baseY ?? groundY;
+  const wallH = p.floors * 3.1 + 1.1;
+  const topY = baseY + wallH;
+  const wallCol = hexNum(p.color);
+  const roofCol = hexNum(p.roofColor);
+  const shutCol = hexNum(p.shutterColor);
+
+  // Main building mass + parapet/roof.
+  builder.addBox(p.x0, baseY, p.z0, p.x1, topY, p.z1, wallCol, { cast: true, receive: true });
+  builder.addBox(p.x0 - 0.15, topY, p.z0 - 0.15, p.x1 + 0.15, topY + 0.38, p.z1 + 0.15, roofCol, { cast: true, receive: true });
+
+  // Ground-floor shopfront band & procedural window shutters on each listed face.
+  const winW = 1.1;
+  const winH = 1.45;
+  for (const face of p.faces) {
+    const alongX = face === '+z' || face === '-z';
+    const span0 = alongX ? p.x0 : p.z0;
+    const span1 = alongX ? p.x1 : p.z1;
+    const fixed = face === '+z' ? p.z1 : face === '-z' ? p.z0 : face === '+x' ? p.x1 : p.x0;
+    const sign = face === '+z' || face === '+x' ? 1 : -1;
+
+    // Ground floor trim band.
+    if (alongX) {
+      builder.addBox(p.x0 + 0.4, baseY, fixed + (sign > 0 ? 0 : -0.08), p.x1 - 0.4, baseY + 3.0, fixed + (sign > 0 ? 0.08 : 0), 0x3b3833);
+    } else {
+      builder.addBox(fixed + (sign > 0 ? 0 : -0.08), baseY, p.z0 + 0.4, fixed + (sign > 0 ? 0.08 : 0), baseY + 3.0, p.z1 - 0.4, 0x3b3833);
+    }
+
+    for (let f = 1; f < p.floors; f++) {
+      const wy = baseY + 3.4 + (f - 1) * 3.1;
+      for (let u = span0 + 2.2; u <= span1 - 2.2; u += 3.6) {
+        if (alongX) {
+          builder.addBox(u - winW / 2, wy, fixed + (sign > 0 ? 0 : -0.08), u + winW / 2, wy + winH, fixed + (sign > 0 ? 0.08 : 0), 0x26323e);
+          builder.addBox(u - winW / 2 - 0.32, wy, fixed + (sign > 0 ? 0 : -0.07), u - winW / 2, wy + winH, fixed + (sign > 0 ? 0.07 : 0), shutCol);
+          builder.addBox(u + winW / 2, wy, fixed + (sign > 0 ? 0 : -0.07), u + winW / 2 + 0.32, wy + winH, fixed + (sign > 0 ? 0.07 : 0), shutCol);
+        } else {
+          builder.addBox(fixed + (sign > 0 ? 0 : -0.08), wy, u - winW / 2, fixed + (sign > 0 ? 0.08 : 0), wy + winH, u + winW / 2, 0x26323e);
+          builder.addBox(fixed + (sign > 0 ? 0 : -0.07), wy, u - winW / 2 - 0.32, fixed + (sign > 0 ? 0.07 : 0), wy + winH, u - winW / 2, shutCol);
+          builder.addBox(fixed + (sign > 0 ? 0 : -0.07), wy, u + winW / 2, fixed + (sign > 0 ? 0.07 : 0), wy + winH, u + winW / 2 + 0.32, shutCol);
+        }
+      }
+    }
+  }
+
+  grid.addBox({ x0: p.x0, x1: p.x1, z0: p.z0, z1: p.z1, minY: baseY, top: topY, kind: 'building', district: districtId });
+}
+
+/** Build a TownMapV2 into the Three.js scene, returning District[] and ColliderGrid. */
+export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2 {
+  const grid = new ColliderGrid(8);
+  const groundY = map.manifest.groundY;
+
+  const panot = panotTextures();
+  const sandTex = sandTexture();
+  const deckTex = deckTexture();
+  const waterNorm = waterNormalTexture();
+
+  const mats: Record<SurfaceDefV2['kind'], { mat: THREE.Material; tile: number }> = {
+    paving: { mat: M(0xffffff, 0.9, 0, { map: panot.map, bumpMap: panot.bumpMap, bumpScale: 0.03 }), tile: panot.tileMeters },
+    sidewalk: { mat: M(0xe3dccb, 0.92, 0, { map: panot.map, bumpMap: panot.bumpMap, bumpScale: 0.025 }), tile: panot.tileMeters },
+    asphalt: { mat: M(0x474542, 0.94), tile: 6 },
+    sand: { mat: M(0xf0deb2, 0.95, 0, { map: sandTex, bumpMap: sandTex, bumpScale: 0.04 }), tile: 5 },
+    grass: { mat: M(0x6f9154, 0.95), tile: 6 },
+    deck: { mat: M(0xb88b5a, 0.85, 0, { map: deckTex, bumpMap: deckTex, bumpScale: 0.03 }), tile: 4 },
+    water: {
+      mat: new THREE.MeshStandardMaterial({
+        color: 0x256d94, roughness: 0.22, metalness: 0.15, normalMap: waterNorm, normalScale: new THREE.Vector2(0.35, 0.35),
+      }),
+      tile: 12,
+    },
+  };
+
+  const asphaltMat = mats.asphalt.mat;
+  const sidewalkMat = mats.sidewalk.mat;
+  const stripeMat = M(0xf0ece0, 0.85);
+  const railMat = M(0x7c828a, 0.45, 0.65);
+
+  const districts: District[] = [];
+
+  for (const d of map.districts) {
+    const root = new THREE.Group();
+    root.name = d.id;
+    scene.add(root);
+
+    // 1. Surfaces
+    for (const s of d.surfaces) {
+      const { mat, tile } = mats[s.kind];
+      const y = s.elevation ?? groundY;
+      root.add(makeGroundPlane(s.x0, s.x1, s.z0, s.z1, y, mat, tile, s.kind !== 'water'));
+    }
+
+    // 2. Roads (carriageway + raised sidewalks + dashed centerline + crosswalks)
+    const builder = new DirectBuilder((d.bounds.z0 + d.bounds.z1) / 2);
+    for (const r of d.roads) {
+      for (const seg of roadSegmentsV2(r)) {
+        const c = seg.carriageway;
+        root.add(makeGroundPlane(c.x0, c.x1, c.z0, c.z1, groundY + 0.004, asphaltMat, 6));
+        if (seg.sidewalkLeft) {
+          const sw = seg.sidewalkLeft;
+          root.add(makeGroundPlane(sw.x0, sw.x1, sw.z0, sw.z1, groundY + seg.curbHeight, sidewalkMat, panot.tileMeters));
+          builder.addBox(sw.x0, groundY, sw.z0, sw.x1, groundY + seg.curbHeight, sw.z1, 0xb8b0a0, { receive: true });
+        }
+        if (seg.sidewalkRight) {
+          const sw = seg.sidewalkRight;
+          root.add(makeGroundPlane(sw.x0, sw.x1, sw.z0, sw.z1, groundY + seg.curbHeight, sidewalkMat, panot.tileMeters));
+          builder.addBox(sw.x0, groundY, sw.z0, sw.x1, groundY + seg.curbHeight, sw.z1, 0xb8b0a0, { receive: true });
+        }
+        // Dashed lane divider
+        if (seg.axis === 'x') {
+          const zMid = (c.z0 + c.z1) / 2;
+          for (let x = c.x0 + 2; x < c.x1 - 2; x += 6) {
+            const dash = makeGroundPlane(x, Math.min(x + 2.6, c.x1 - 1), zMid - 0.07, zMid + 0.07, groundY + 0.01, stripeMat, 2, false);
+            root.add(dash);
+          }
+        } else {
+          const xMid = (c.x0 + c.x1) / 2;
+          for (let z = c.z0 + 2; z < c.z1 - 2; z += 6) {
+            const dash = makeGroundPlane(xMid - 0.07, xMid + 0.07, z, Math.min(z + 2.6, c.z1 - 1), groundY + 0.01, stripeMat, 2, false);
+            root.add(dash);
+          }
+        }
+        // Crosswalks
+        for (const cw of seg.crosswalks) {
+          if (seg.axis === 'x') {
+            for (let z = cw.z0 + 0.3; z < cw.z1 - 0.3; z += 0.9) {
+              root.add(makeGroundPlane(cw.x0, cw.x1, z, z + 0.45, groundY + 0.012, stripeMat, 2, false));
+            }
+          } else {
+            for (let x = cw.x0 + 0.3; x < cw.x1 - 0.3; x += 0.9) {
+              root.add(makeGroundPlane(x, x + 0.45, cw.z0, cw.z1, groundY + 0.012, stripeMat, 2, false));
+            }
+          }
+        }
+      }
+    }
+
+    // 3. Railway tracks inside this district
+    for (const tz of map.manifest.tracks) {
+      if (tz < d.bounds.z0 || tz > d.bounds.z1) continue;
+      for (const offset of [-0.72, 0.72]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(d.bounds.x1 - d.bounds.x0, 0.14, 0.1), railMat);
+        rail.position.set((d.bounds.x0 + d.bounds.x1) / 2, groundY + 0.08, tz + offset);
+        root.add(rail);
+      }
+    }
+
+    // 4. Walk-around parcels
+    for (const p of d.parcels) {
+      buildParcel(builder, p, groundY, grid, d.id);
+    }
+
+    // 5. Barriers (rail fences, guardrails, canal walls)
+    for (const b of d.barriers) {
+      const y0 = b.baseY ?? groundY;
+      for (let i = 1; i < b.points.length; i++) {
+        const [ax, az] = b.points[i - 1];
+        const [bx, bz] = b.points[i];
+        const len = Math.hypot(bx - ax, bz - az);
+        if (len < 0.05) continue;
+        if (Math.abs(az - bz) < 0.05) {
+          builder.addBox(Math.min(ax, bx), y0 + b.height - 0.12, az - 0.08, Math.max(ax, bx), y0 + b.height, az + 0.08, 0x3b444b);
+          builder.addBox(Math.min(ax, bx), y0 + b.height * 0.45, az - 0.06, Math.max(ax, bx), y0 + b.height * 0.55, az + 0.06, 0x566068);
+          for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x += 3) {
+            builder.addBox(x - 0.05, y0, az - 0.05, x + 0.05, y0 + b.height, az + 0.05, 0x3b444b);
+          }
+        } else if (Math.abs(ax - bx) < 0.05) {
+          builder.addBox(ax - 0.08, y0 + b.height - 0.12, Math.min(az, bz), ax + 0.08, y0 + b.height, Math.max(az, bz), 0x3b444b);
+          for (let z = Math.min(az, bz); z <= Math.max(az, bz); z += 3) {
+            builder.addBox(ax - 0.05, y0, z - 0.05, ax + 0.05, y0 + b.height, z + 0.05, 0x3b444b);
+          }
+        }
+      }
+    }
+    for (const boxCol of barrierBoxesV2(d.id, d.barriers, groundY)) {
+      grid.addBox(boxCol);
+    }
+
+    // 6. Crossings (underpasses and footbridges)
+    for (const c of d.crossings) {
+      if (c.kind === 'footbridge' || c.kind === 'bridge') {
+        const span = c.axis === 'z' ? c.z1 - c.z0 : c.x1 - c.x0;
+        const steps = 12;
+        for (let s = 0; s < steps; s++) {
+          const t0 = s / steps;
+          const t1 = (s + 1) / steps;
+          const tm = (t0 + t1) / 2;
+          const rampFrac = 0.25;
+          let u = 1;
+          if (tm < rampFrac) u = tm / rampFrac;
+          else if (tm > 1 - rampFrac) u = (1 - tm) / rampFrac;
+          const y = c.approachY + (c.deckY - c.approachY) * u;
+          if (c.axis === 'z') {
+            const zA = c.z0 + span * t0;
+            const zB = c.z0 + span * t1;
+            builder.addBox(c.x0, y - 0.22, zA, c.x1, y, zB, 0xc93b32, { cast: true, receive: true });
+            builder.addBox(c.x0, y, zA, c.x0 + 0.12, y + 1.0, zB, 0xa82e26);
+            builder.addBox(c.x1 - 0.12, y, zA, c.x1, y + 1.0, zB, 0xa82e26);
+          } else {
+            const xA = c.x0 + span * t0;
+            const xB = c.x0 + span * t1;
+            builder.addBox(xA, y - 0.22, c.z0, xB, y, c.z1, 0xc93b32, { cast: true, receive: true });
+          }
+        }
+      } else if (c.kind === 'underpass') {
+        root.add(makeGroundPlane(c.x0, c.x1, c.z0, c.z1, c.deckY, mats.paving.mat, panot.tileMeters));
+        builder.addBox(c.x0 - 0.3, c.deckY, c.z0, c.x0, c.approachY + 0.6, c.z1, 0x9a9384);
+        builder.addBox(c.x1, c.deckY, c.z0, c.x1 + 0.3, c.approachY + 0.6, c.z1, 0x9a9384);
+      }
+    }
+
+    drain(builder.flushSteps(root));
+    drain(bakeSteps(root, (d.bounds.z0 + d.bounds.z1) / 2));
+
+    districts.push({
+      id: d.id,
+      label: d.label,
+      bounds: d.bounds,
+      root,
+      floor: (x, z, y) => sampleFloorV2(map, x, z, y),
+      surface: (x, z, y) => sampleSurfaceV2(map, x, z, y),
+      built: true,
+      baked: true,
+      state: 'live',
+    });
+  }
+
+  return { map, grid, districts, waterMat: mats.water.mat as THREE.MeshStandardMaterial };
+}
