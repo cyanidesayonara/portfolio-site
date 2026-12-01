@@ -263,11 +263,20 @@ export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2
         builder.addBox(x0, groundY, z0, x1, groundY + 3.2, z1, 0xf2eee4, { cast: true, receive: true });
         builder.addBox(x0 - 0.25, groundY + 3.2, z0 - 0.25, x1 + 0.25, groundY + 3.65, z1 + 0.25, col, { cast: true, receive: true });
         grid.addBox({ x0, x1, z0, z1, minY: groundY, top: groundY + 3.65, kind: 'booth', district: d.id });
-      } else if (a.id === 'distillery' && a.meta?.chimneyX !== undefined && a.meta?.chimneyZ !== undefined) {
+      } else if (a.meta?.chimneyX !== undefined && a.meta?.chimneyZ !== undefined) {
         const cx = Number(a.meta.chimneyX), cz = Number(a.meta.chimneyZ);
-        builder.addBox(cx - 1.5, groundY, cz - 1.5, cx + 1.5, groundY + 38, cz + 1.5, 0xb5694e, { cast: true, receive: true });
-        builder.addBox(cx - 1.8, groundY + 37.2, cz - 1.8, cx + 1.8, groundY + 38.4, cz + 1.8, 0x6e4234);
-        grid.addBox({ x0: cx - 1.5, x1: cx + 1.5, z0: cz - 1.5, z1: cz + 1.5, minY: groundY, top: groundY + 38, kind: 'landmark', district: d.id });
+        const ch = Number(a.meta.chimneyH ?? 38);
+        builder.addBox(cx - 1.5, groundY, cz - 1.5, cx + 1.5, groundY + ch, cz + 1.5, 0xb5694e, { cast: true, receive: true });
+        builder.addBox(cx - 1.8, groundY + ch - 0.8, cz - 1.8, cx + 1.8, groundY + ch + 0.4, cz + 1.8, 0x6e4234);
+        grid.addBox({ x0: cx - 1.5, x1: cx + 1.5, z0: cz - 1.5, z1: cz + 1.5, minY: groundY, top: groundY + ch, kind: 'landmark', district: d.id });
+      } else if (a.kind === 'metro') {
+        const x0 = a.x - 3.0, x1 = a.x + 3.0, z0 = a.z - 1.2, z1 = a.z + 1.2;
+        builder.addBox(x0, groundY, z0 - 0.15, x1, groundY + 1.05, z0, 0x7a808a);
+        builder.addBox(x0, groundY, z1, x1, groundY + 1.05, z1 + 0.15, 0x7a808a);
+        builder.addBox(x1, groundY, z0, x1 + 0.15, groundY + 1.05, z1, 0x7a808a);
+        builder.addBox(x0 - 0.5, groundY, z0 - 0.3, x0 - 0.25, groundY + 3.4, z0 - 0.05, 0x9b2d8f);
+        builder.addBox(x0 - 0.75, groundY + 2.7, z0 - 0.35, x0, groundY + 3.4, z0, 0x9b2d8f);
+        grid.addBox({ x0, x1, z0, z1, minY: groundY, top: groundY + 1.1, kind: 'metro', district: d.id });
       } else if (a.id === 'pier') {
         if (a.meta?.ringZ !== undefined) {
           const rz = Number(a.meta.ringZ);

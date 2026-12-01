@@ -1,0 +1,36 @@
+{
+  "id": "cansolei",
+  "label": "Parc de Can Solei",
+  "bounds": { "x0": -360, "x1": -160, "z0": 280, "z1": 460 },
+  "surfaces": [
+    { "id": "companys-ground", "kind": "paving", "x0": -360, "x1": -160, "z0": 280, "z1": 298, "elevation": 0.12, "mapColor": "#cfc3ad" },
+    { "id": "cansolei-lawn", "kind": "grass", "x0": -360, "x1": -160, "z0": 298, "z1": 460, "elevation": 0.12, "mapColor": "#7a9a5e" },
+    { "id": "cansolei-path-ns", "kind": "paving", "x0": -204, "x1": -196, "z0": 298, "z1": 452, "elevation": 0.14, "mapColor": "#d8cdb2" },
+    { "id": "cansolei-path-ew", "kind": "paving", "x0": -352, "x1": -168, "z0": 368, "z1": 376, "elevation": 0.14, "mapColor": "#d8cdb2" },
+    { "id": "cansolei-pond", "kind": "water", "x0": -316, "x1": -276, "z0": 324, "z1": 356, "elevation": -0.25, "mapColor": "#2d6a92" }
+  ],
+  "roads": [
+    {
+      "id": "av-president-companys",
+      "name": "Avinguda del President Companys",
+      "points": [[-356, 288], [-164, 288]],
+      "carriagewayWidth": 6.5,
+      "sidewalkLeft": 2.75,
+      "sidewalkRight": 2.75,
+      "curbHeight": 0.14,
+      "crosswalks": [-276, -200]
+    }
+  ],
+  "parcels": [
+    { "id": "ca-larnus", "x0": -264, "x1": -236, "z0": 404, "z1": 428, "floors": 3, "color": "#e0b878", "roofColor": "#a85c42", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true },
+    { "id": "can-solei", "x0": -336, "x1": -306, "z0": 410, "z1": 432, "floors": 2, "color": "#f1ece0", "roofColor": "#b2563a", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["+x", "-x", "+z", "-z"], "walkAround": true }
+  ],
+  "barriers": [],
+  "crossings": [],
+  "anchors": [
+    { "id": "companys", "kind": "poi", "label": "Av. del President Companys", "x": -260, "z": 288, "color": "#f4f1ea" },
+    { "id": "park", "kind": "poi", "label": "Parc de Can Solei", "x": -240, "z": 350, "color": "#8bcb3c" },
+    { "id": "villa", "kind": "poi", "label": "Ca l'Arnús", "x": -250, "z": 416, "color": "#e0b878" },
+    { "id": "masia", "kind": "poi", "label": "Can Solei", "x": -321, "z": 421, "color": "#f1ece0" }
+  ]
+}
