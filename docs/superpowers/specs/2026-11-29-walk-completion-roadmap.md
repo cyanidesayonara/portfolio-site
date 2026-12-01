@@ -109,7 +109,7 @@ On the map:
 - The Trafalgar del Mar restaurant is just southwest of the hotel.
 - The square sits at the root of the marina's long east breakwater.
 
-Build the square, the sign and the hotel together at the marina's land edge (game x about 258..275), clear of El Mico's arena.
+Build the square, the sign and the hotel together at the marina's land edge (game x about 258..275), clear of El Mico's arena (now the kickabout's quay).
 
 ## Phase C: metro stations, each in its own square
 
@@ -181,7 +181,7 @@ Goal ids stay the same so saved progress keeps working; only labels and content 
 
 **Deferred (Santtu, 2026-11-29):** leave the quest changes for last, after the other phases.
 
-Status: the four lane chases are reskinned on `feat/walk-realistic-chases` (same mechanics and goal ids): La Fàbrica's runaway bins became the morning delivery rush (workers running hand trucks of crates), Sant Pau's butane bottles became storm runoff surging down the gutters, Gorg's shopping carts became a worker pushing a trolley train, and Ronda's delivery scooters got their riders. Still open: El Mico (boss → port kickabout), the Guardian (or a school trip), the boat wake (Llevant swell), castellers and senglars relabels.
+Status: the four lane chases are reskinned on `feat/walk-realistic-chases` (same mechanics and goal ids): La Fàbrica's runaway bins became the morning delivery rush (workers running hand trucks of crates), Sant Pau's butane bottles became storm runoff surging down the gutters, Gorg's shopping carts became a worker pushing a trolley train, and Ronda's delivery scooters got their riders. El Mico's boss became the port kickabout on `feat/walk-port-kickabout`: three kids shoot at a goal of two backpacks by the canal end of Moll de Llevant, and Millie stops their shots (six shots; ground shots, lobs that drop late and feints that switch corners; three saves win, four goals lose). Still open: the Guardian (or a school trip), the boat wake (Llevant swell), castellers and senglars relabels.
 
 ## Phase F: leash and character polish
 
@@ -228,7 +228,7 @@ Characters, in order of visual return for the effort, all inside the 770-call sp
 
 ## Notes from Santtu's walk-through (2026-11-29)
 
-- **Port Badalona square:** the letters should stand behind the rows of potted palms, at the back of the square. Rearrange when El Mico's arena is reworked.
+- **Port Badalona square:** the letters should stand behind the rows of potted palms, at the back of the square. Rearrange alongside the kickabout's quay.
 - **Behind the strip:** there should be a street and a footpath between the strip's buildings (restaurants, cafés, hotel) and the railway.
 - **Plaça del Pati de Vela:** around or after the unmarked block between the pizzeria and Tapes i Més, a square with a grassy incline and the bronze statue on a tall plinth, plus a small red footbridge over the tracks.
 - **More room:** stretch the map so each area has more space. You should be able to walk around buildings on all sides, with streets and sidewalks on the far side of the tracks too. Today it feels squeezed.
