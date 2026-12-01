@@ -38,7 +38,7 @@ export const inMarinaPipica = (x: number, z: number) => inMarinaPipicaLocal(x - 
 const PIP = SEAFRONT_LAYOUT.pipica4 ? shiftX(SEAFRONT_LAYOUT.pipica4, -MARINA_DX) : MARINA_PIPICA;
 
 /**
- * Anchors shared between marina geometry (marina.ts) and its runtime (marinaLife.ts, micoBoss.ts),
+ * Anchors shared between marina geometry (marina.ts) and its runtime (marinaLife.ts, kickabout.ts),
  * in the marina's local frame. MARINA below is the same in world coordinates.
  */
 export const MARINA_LOCAL = {
@@ -323,7 +323,7 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     place(tSign, (TX0 + TX1) / 2, Y + 2.95, TZ0 - 1.35);
   }
 
-  // ---- Moll de Llevant: open boss plaza, crane, mooring bollards, safety rails ----
+  // ---- Moll de Llevant: the open quay (the kids' kickabout), crane, mooring bollards, safety rails ----
   for (const [bx, bz] of MARINA_LOCAL.arenaBollards) {
     const b = makeBollard();
     b.scale.setScalar(1.25);

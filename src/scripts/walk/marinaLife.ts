@@ -2,7 +2,7 @@
   The Marina & Breakwater at runtime: moored boats gently bobbing on the harbor
   swell, a flashing green beacon atop Far del Port, a sailor looking for his
   lifebuoy, a fisherman beset by crate gulls, Bimba the playmate in pipica 4,
-  Boss #1 (El Mico de Bronze) at West Quay, and the Harbor Boat Wake Surge chase.
+  the kids' kickabout on Moll de Llevant, and the Harbor Boat Wake Surge chase.
 */
 import * as THREE from 'three';
 import { makePerson, makeBird, makeDog, M, box, cyl, sphere, rod, shadowed } from './models';
@@ -10,7 +10,7 @@ import { collapseRig } from './bake';
 // Runs in the marina's local frame (game3d.ts passes localFrame views): local anchors and predicates.
 import { MARINA_LOCAL as MARINA, PONTOON_Y, BREAKWATER_Y } from './marina';
 import { MARINA_GROUND_Y, MARINA_WATER_Y, PONTOON_A, PONTOON_B, inMarinaPipica } from './marinaGeom';
-import { createMicoBoss } from './micoBoss';
+import { createKickabout } from './kickabout';
 import { WakeChaseState } from './wakeLogic';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
@@ -234,11 +234,11 @@ export function createMarinaLife(ctx: MarinaCtx) {
     tagCd: 0,
   };
 
-  // ---- Boss #1: El Mico de Bronze (West Quay) + Wake Chase ----
+  // ---- The kickabout on Moll de Llevant + Wake Chase ----
   const wake = new WakeChaseState();
   const wakeBoat = add(makeWakeBoat());
   const wakeWave = add(makeWakeWave());
-  const mico = createMicoBoss({
+  const kickabout = createKickabout({
     addObject: add,
     hud,
     audio,
@@ -250,7 +250,6 @@ export function createMarinaLife(ctx: MarinaCtx) {
     completeGoal: ctx.completeGoal,
     onDone: ctx.onDone,
     burst: ctx.burst,
-    onHitDog: (vx, vz, vy) => ctx.onHitDog?.(vx, vz, vy),
     canStart: () => (ctx.canStartThreat?.() ?? true) && !wake.active,
   });
 
@@ -259,7 +258,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
     for (const k in saidT) saidT[k] -= dt;
     const near = dist(dog, MARINA.center) < VIEW;
     for (const o of all) o.visible = near;
-    mico.update(dt, time, near);
+    kickabout.update(dt, time, near);
 
     if (!near) {
       if (wake.active) wake.reset();
@@ -280,7 +279,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
     if (!wake.active) {
       const trig = wake.canTrigger(
         dog.x, dog.z,
-        !(ctx.canStartThreat?.() ?? true) || mico.active,
+        !(ctx.canStartThreat?.() ?? true) || kickabout.active,
         ctx.offLeash(),
       );
       if (trig) {
@@ -459,7 +458,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
   };
 
   const bark = () => {
-    if (mico.bark()) return;
+    if (kickabout.bark()) return;
     if (quests.gulls) return;
     if (dist(dog, MARINA.cratePos) > 7 || !gulls.some((g) => !g.gone)) return;
     for (const g of gulls) {
@@ -477,10 +476,10 @@ export function createMarinaLife(ctx: MarinaCtx) {
     finishQuest('gulls', 'CRATES GUARDED', 4);
   };
 
-  const onWhirl = (poleX: number, poleZ: number) => mico.onWhirl(poleX, poleZ);
+  const onWhirl = (_poleX: number, _poleZ: number) => false;
 
   const prompt = (): { key: string; label: string } | null => {
-    const mp = mico.prompt();
+    const mp = kickabout.prompt();
     if (mp) return mp;
     if (!dog.carrying && !quests.buoy && !buoy.held && dist(dog, buoy) < 1.2) {
       return { key: 'G', label: 'Pick up the lifebuoy' };
@@ -503,7 +502,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
     wake.reset();
     wakeBoat.visible = false;
     wakeWave.visible = false;
-    mico.reset();
+    kickabout.reset();
   };
 
   const restore = (doneKeys: ReadonlySet<string>) => {
@@ -517,7 +516,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
     if (doneKeys.has('marina:pontoonB')) pontoons.b = true;
     if (doneKeys.has('marina:lighthouse')) lighthouseDone = true;
     if (doneKeys.has('marina:wake')) wakeDone = true;
-    mico.restore(doneKeys);
+    kickabout.restore(doneKeys);
     doneCount = Number(quests.buoy) + Number(quests.gulls) + Number(quests.playmate);
     boatsCount = Number(pontoons.a) + Number(pontoons.b);
   };
@@ -530,19 +529,19 @@ export function createMarinaLife(ctx: MarinaCtx) {
     onWhirl,
     prompt,
     banner,
-    busy: () => mico.active || wake.active,
+    busy: () => kickabout.active || wake.active,
     wakeActive: () => wake.active,
     reset,
     restore,
-    quests: () => ({ ...quests, lighthouse: lighthouseDone, wake: wakeDone, mico: mico.state.defeatedOnce, pontoons: { ...pontoons } }),
+    quests: () => ({ ...quests, lighthouse: lighthouseDone, wake: wakeDone, kickabout: kickabout.state.wonOnce, pontoons: { ...pontoons } }),
     bubbles: () => [
       { id: 'sailor', x: MARINA.sailor.x, y: PONTOON_Y + 2.1, z: MARINA.sailor.z },
       { id: 'fisherman', x: MARINA.fisherman.x, y: Y + 2.1, z: MARINA.fisherman.z },
       { id: 'playmate', x: playmate.x, y: Y + 1.0, z: playmate.z },
-      { id: 'mico', x: mico.state.x, y: Y + 3.0, z: mico.state.z },
+      { id: 'kids', x: kickabout.bubbleAt().x, y: Y + 1.6, z: kickabout.bubbleAt().z },
     ],
     debug: {
-      buoy, gulls, playmate, pontoons, mico, wake,
+      buoy, gulls, playmate, pontoons, kickabout, wake,
       get lighthouseDone() { return lighthouseDone; },
       get wakeDone() { return wakeDone; },
     },

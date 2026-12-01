@@ -432,7 +432,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     },
   });
   const hillDistrict = level.districts.find((d) => d.id === HILL.id)!;
-  // The Marina & Breakwater: moored boats, lighthouse, buoy, crate gulls, El Mico boss & wake chase.
+  // The Marina & Breakwater: moored boats, lighthouse, buoy, crate gulls, the kids' kickabout and the wake chase.
   // The port's runtime works in the marina's local frame (marinaOffset.ts); it sees the world through these views.
   const marinaFrame = localFrame(scene, MARINA_DX);
   marina = createMarinaLife({
@@ -3122,7 +3122,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       get dogSwimming() { return dogSwimming; },
       get humanSwimming() { return humanSwimming; },
       plaza, hill, marina, gorg, ronda, fabrica, santpau, strays,
-      get mico() { return marina.debug.mico; },
+      get kickabout() { return marina.debug.kickabout; },
       get wake() { return marina.debug.wake; },
       get mosaic() { return hill.debug.mosaic; },
       get senglars() { return hill.debug.senglars; },

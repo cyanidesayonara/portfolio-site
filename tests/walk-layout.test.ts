@@ -9,7 +9,7 @@ import { GN_LINK, GN_SQUARE, GN_STREET, clampGorgNord, inGorgNord } from '../src
 import { HILL_DX, shiftX } from '../src/scripts/walk/hillOffset.ts';
 import { MARINA_DX } from '../src/scripts/walk/marinaOffset.ts';
 import { BREAKWATER, CANAL } from '../src/scripts/walk/marinaGeom.ts';
-import { MICO_ARENA as MICO_ARENA_LOCAL } from '../src/scripts/walk/micoLogic.ts';
+import { KICK_AREA as KICK_AREA_LOCAL } from '../src/scripts/walk/kickaboutLogic.ts';
 
 /*
   Guards for the map re-orientation (docs/superpowers/specs/2026-11-28-walk-reorientation-design.md):
@@ -171,8 +171,8 @@ describe('the port (re-orientation step 3)', () => {
     assert.ok(canal.x0 - stem.x1 < 40, 'the canal opens close to the breakwater root');
   });
 
-  it('keeps El Mico de Bronze and the lighthouse inside the port', () => {
-    const a = MICO_ARENA_LOCAL;
+  it('keeps the kickabout and the lighthouse inside the port', () => {
+    const a = KICK_AREA_LOCAL;
     assert.ok(inside(marina.bounds, a.x0 + MARINA_DX, a.z0) && inside(marina.bounds, a.x1 + MARINA_DX, a.z1));
     assert.ok(inside(marina.bounds, poiPos(layout, 'marina', 'lighthouse').x, poiPos(layout, 'marina', 'lighthouse').z));
   });
