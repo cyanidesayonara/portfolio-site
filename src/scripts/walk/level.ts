@@ -31,7 +31,7 @@ import { RONDA, inRondaPipica, makeRondaDistrict } from './ronda';
 import { MARINA_CLAMP } from './marinaGeom';
 import { GORG_DX, RONDA_DZ } from './marinaOffset';
 import { SANTPAU, inSantPauPipica, makeSantPauDistrict } from './santpau';
-import { PATI, PATI_LAWN, PATI_STATUE, PATI_BRIDGE, PATI_STAIRS, PATI_CROSSING, PATI_GROUND_Y, lawnY, patiFloor, onPatiSteel } from './patiDeVelaGeom';
+import { PATI, PATI_LAWN, PATI_STATUE, PATI_BRIDGE, PATI_STAIRS, PATI_CROSSING, PATI_GROUND_Y, lawnY, patiFloor, onPatiSteel, patiWaypoint } from './patiDeVelaGeom';
 import { HILL_DX } from './hillOffset';
 import { GORG_CLAMP } from './gorgGeom';
 import { RONDA_CLAMP } from './rondaGeom';
@@ -571,7 +571,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       rail.position.set(px, B.y + 1.03, pcz);
       root.add(rail);
       // Rails stop walkers stepping off the deck; they only act up at deck height (walkers below pass).
-      boxes.push({ x0: px - 0.08, x1: px + 0.08, z0: pz0, z1: pz1, top: B.y + 1.1, minY: B.y - 1.0, kind: 'wall' });
+      // The -x rail's collider sits just outside the deck edge: someone turning off a stair top
+      // onto the deck then meets its side and slides along it, instead of its end face head-on.
+      const [cx0, cx1] = px < bcx ? [B.x0 - 0.3, B.x0 - 0.14] : [px - 0.08, px + 0.08];
+      boxes.push({ x0: cx0, x1: cx1, z0: pz0, z1: pz1, top: B.y + 1.1, minY: B.y - 1.0, kind: 'wall' });
     }
     for (const pz of [B.z0 + 0.3, B.z1 - 0.3]) {
       for (const px of [B.x0 + 0.2, B.x1 - 0.2]) {
@@ -2215,7 +2218,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
 
   return {
     root, layout: SEAFRONT_LAYOUT, boxes, circles, poles, stops, mounds, lampSpots, lampGlass, litWindowMat, wetMats,
-    floor, surface, inPipica, pipicaAt, pipicaBenches, clampBounds, ramps: RAMPS, grid, districts, districtAt, addRuntimeCircle,
+    floor, surface, inPipica, pipicaAt, pipicaBenches, clampBounds, patiWaypoint, ramps: RAMPS, grid, districts, districtAt, addRuntimeCircle,
     churchLandmark,
     /** Where the build time goes (ms): building props, splitting into districts, instancing + baking. */
     timings: { build: tBuilt - T0, split: tSplit - tBuilt, bake: tBaked - tSplit },

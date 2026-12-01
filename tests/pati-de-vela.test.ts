@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PATI, PATI_LAWN, PATI_BRIDGE, PATI_STAIRS, PATI_GROUND_Y, patiFloor, onPatiSteel, stairY,
+  PATI, PATI_LAWN, PATI_BRIDGE, PATI_STAIRS, PATI_GROUND_Y, patiFloor, onPatiSteel, stairY, patiWaypoint,
 } from '../src/scripts/walk/patiDeVelaGeom.ts';
 
 const G = PATI_GROUND_Y;
@@ -54,4 +54,26 @@ describe('Plaça del Pati de Vela', () => {
     assert.ok(PATI_BRIDGE.y - G > 5.8 + 0.5, 'clears the catenary');
     assert.ok(PATI_STAIRS[1].z0 > 14.3, 'the Rambla stair is clear of the fence');
   });
+
+  it('routes the human along the stair and deck centerlines through the turns', () => {
+    const [S, N] = PATI_STAIRS;
+    const zs = (S.z0 + S.z1) / 2, zn = (N.z0 + N.z1) / 2;
+    const on = (s: (typeof PATI_STAIRS)[number], x: number) => ({ x, y: stairY(s, x), z: (s.z0 + s.z1) / 2 });
+    const deck = (z: number) => ({ x: (PATI_BRIDGE.x0 + PATI_BRIDGE.x1) / 2, y: PATI_BRIDGE.y, z });
+    // Both on the ground far from the bridge, or both on the deck: straight at Millie.
+    assert.equal(patiWaypoint({ x: 0, y: G, z: 0 }, { x: 2, y: G, z: 0 }), null);
+    assert.equal(patiWaypoint(deck(2), deck(8)), null);
+    // Human on the square's stair, Millie out on the deck: keep climbing the stair's middle.
+    const up = patiWaypoint(on(S, 222), deck(3))!;
+    assert.ok(up.x > S.x1 && Math.abs(up.z - zs) < 1e-9);
+    // Human on the deck, Millie on the Rambla stair: walk to that stair's top first, then down it.
+    const toTop = patiWaypoint(deck(2), on(N, 222))!;
+    assert.ok(Math.abs(toTop.z - zn) < 1e-9 && toTop.x >= PATI_BRIDGE.x0);
+    const downN = patiWaypoint(deck(zn), on(N, 222))!;
+    assert.ok(downN.x < N.x0 && Math.abs(downN.z - zn) < 1e-9);
+    // Human on the ground by the square, Millie up on the deck: round to the foot of the stair.
+    const foot = patiWaypoint({ x: 214, y: G, z: -8 }, deck(0))!;
+    assert.ok(foot.x < S.x0 && Math.abs(foot.z - zs) < 1e-9);
+  });
 });
+

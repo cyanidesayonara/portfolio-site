@@ -228,9 +228,9 @@ Characters, in order of visual return for the effort, all inside the 770-call sp
 
 ## Notes from Santtu's walk-through (2026-11-29)
 
-- **Port Badalona square:** the letters should stand behind the rows of potted palms, at the back of the square. Rearrange alongside the kickabout's quay.
-- **Behind the strip:** there should be a street and a footpath between the strip's buildings (restaurants, cafés, hotel) and the railway.
-- **Plaça del Pati de Vela:** around or after the unmarked block between the pizzeria and Tapes i Més, a square with a grassy incline and the bronze statue on a tall plinth, plus a small red footbridge over the tracks.
+- **Port Badalona square:** the letters should stand behind the rows of potted palms, at the back of the square. Rearrange alongside the kickabout's quay. Done (#64): two rows of palms on the promenade side, the letters at the back.
+- **Behind the strip:** there should be a street and a footpath between the strip's buildings (restaurants, cafés, hotel) and the railway. Done (#65): Carrer d'Eduard Maristany, two lanes and a footpath; the strip moved 4 m seaward and its shops face the boardwalk (Santtu: keep areas wide open).
+- **Plaça del Pati de Vela:** around or after the unmarked block between the pizzeria and Tapes i Més, a square with a grassy incline and the bronze statue on a tall plinth, plus a small red footbridge over the tracks. Done on `feat/walk-pati-de-vela`: the square replaces the unmarked block, with the lawn, an unnamed bronze figure on a 3.2 m plinth, and a walkable red footbridge with a stair on each side of the tracks.
 - **More room:** stretch the map so each area has more space. You should be able to walk around buildings on all sides, with streets and sidewalks on the far side of the tracks too. Today it feels squeezed.
 - **A later rework:** take the lessons from this version and re-architect the whole map to work better and look more realistic. This is a big update for after the current roadmap, and it may be where PoLR 2's map starts.
 

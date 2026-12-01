@@ -1587,7 +1587,12 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       if (human.state !== 'walk' && human.state !== 'sit' && human.stateT > 4.2) human.state = 'walk';
       if (human.state === 'sit' && human.seated && human.stateT > 4.2) { human.state = 'walk'; human.seated = false; human.seat = null; }
       // Follow the dog loosely; give in to a steady pull.
-      const dx = dog.x - human.x, dz = dog.z - human.z, d = Math.hypot(dx, dz);
+      // d is the distance to Millie; dx/dz point where to walk (via the footbridge's turns when
+      // either of them is on it), scaled so dx / d stays a unit direction.
+      const d = Math.hypot(dog.x - human.x, dog.z - human.z);
+      const wp = level.patiWaypoint(human, dog);
+      const ax = (wp ? wp.x : dog.x) - human.x, az = (wp ? wp.z : dog.z) - human.z, al = Math.hypot(ax, az) || 1;
+      const dx = (ax / al) * d, dz = (az / al) * d;
       const pulling = tension > 3;
       human.giveIn = clamp(human.giveIn + (pulling ? dt * 0.6 : -dt * 0.4), 0, 1);
       if (!holdStill && d > 2.4) { wantX = dx / d; wantZ = dz / d; }
