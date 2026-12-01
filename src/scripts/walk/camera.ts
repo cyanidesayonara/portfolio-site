@@ -37,3 +37,18 @@ export function easeYawToward(controlYaw: number, cameraYaw: number, dt: number)
   const step = CONTROL_EASE * dt;
   return Math.abs(d) <= step ? cameraYaw : controlYaw + Math.sign(d) * step;
 }
+
+/** How fast the camera boom shortens toward a wall-safe length, and lengthens back (1/s). */
+export const BOOM_IN = 5;
+export const BOOM_OUT = 1.4;
+
+/**
+ * Ease a camera distance toward its target: in fairly quickly (a wall is coming between the camera
+ * and Millie), out slowly (it has passed), so the camera never pops in one frame. `grow` swaps
+ * the roles, for a value (like a lift) that should rise quickly and settle slowly.
+ */
+export function easeBoom(current: number, target: number, dt: number, grow = false): number {
+  const closing = grow ? target > current : target < current;
+  const rate = closing ? BOOM_IN : BOOM_OUT;
+  return current + (target - current) * (1 - Math.exp(-rate * dt));
+}

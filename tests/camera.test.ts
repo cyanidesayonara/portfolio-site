@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { followRecenterRate, easeYawToward, FOLLOW_RECENTER, CONTROL_EASE } from '../src/scripts/walk/camera.ts';
+import { followRecenterRate, easeYawToward, easeBoom, FOLLOW_RECENTER, CONTROL_EASE } from '../src/scripts/walk/camera.ts';
 
 const deg = (d: number) => (d * Math.PI) / 180;
 
@@ -37,5 +37,19 @@ describe('Follow camera rules', () => {
       cam += Math.min(1, dt * followRecenterRate(heading - cam)) * (heading - cam);
     }
     assert.equal(cam, 0);
+  });
+
+  it('eases the camera boom in and out instead of snapping when a wall comes between', () => {
+    const dt = 1 / 60;
+    // A wall cuts the safe length from 6.5 m to 2 m: no single frame moves the camera more than 0.4 m.
+    let b = 6.5, maxStep = 0;
+    for (let i = 0; i < 60; i++) { const n = easeBoom(b, 2, dt); maxStep = Math.max(maxStep, Math.abs(n - b)); b = n; }
+    assert.ok(maxStep < 0.4, `step ${maxStep}`);
+    assert.ok(b < 2.3, 'gets in close within a second');
+    // Once clear it goes back out more slowly than it came in.
+    const out1 = easeBoom(2, 6.5, dt) - 2, in1 = 6.5 - easeBoom(6.5, 2, dt);
+    assert.ok(out1 < in1);
+    // A lift rises quickly and settles slowly.
+    assert.ok(easeBoom(0, 2, dt, true) - 0 > 2 - easeBoom(2, 0, dt, true));
   });
 });

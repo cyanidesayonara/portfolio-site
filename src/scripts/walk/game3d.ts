@@ -18,7 +18,7 @@ import {
   YANK_TIME, YANK_SHORTEN, YANK_REACT, YANK_HUMAN_MASS, yankRest, yankReact,
 } from './leash';
 import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube } from './ropeTube';
-import { followRecenterRate, easeYawToward } from './camera';
+import { followRecenterRate, easeYawToward, easeBoom } from './camera';
 import { buildLevelSteps, runSliced, LEVEL_STEPS, PIPICA, WATER_Y, RAMBLA_Y, GROUND_Y, TRAIN_Y, TRAIN_Z, type Level } from './level';
 import { Streamer, type District } from './world';
 import {
@@ -2901,6 +2901,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   };
 
   let followYaw = -Math.PI / 2;
+  // Smoothed camera distances: walls that come between the camera and Millie turn see-through,
+  // so the camera can ease in and out instead of snapping (camera.ts easeBoom).
+  let followBack = 6.5, streetBack = 10.5, streetLift = 0;
 
   const frameBooth = (sx: number, sy: number, sz: number, spanW: number, minBack = 5.8) => {
     const vw = host.clientWidth || 1;
@@ -2937,18 +2940,19 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       else if (sp2() > 0.4 && !whirl) followYaw = angLerp(followYaw, dog.heading, Math.min(1, dt * followRecenterRate(dog.heading - followYaw)));
       camYaw = followYaw + Math.PI / 2;
       const back = 6.5 * camZoom;
-      let bx = dog.x - Math.cos(followYaw) * back, bz = dog.z - Math.sin(followYaw) * back;
-      // Pull in so walls never come between the camera and Millie.
+      // Pull in so walls don't come between the camera and Millie, easing rather than snapping.
+      let safe = back;
       const steps = 12;
       for (let i = 1; i <= steps; i++) {
         const t = i / steps;
-        const px = lerp(dog.x, bx, t), pz = lerp(dog.z, bz, t);
+        const px = dog.x - Math.cos(followYaw) * back * t, pz = dog.z - Math.sin(followYaw) * back * t;
         if (level.grid.boxesNear(px, pz, 0.3).some((b) => b.top > dog.y + 3 && px > b.x0 - 0.3 && px < b.x1 + 0.3 && pz > b.z0 - 0.3 && pz < b.z1 + 0.3)) {
-          const tt = (i - 1) / steps;
-          bx = lerp(dog.x, bx, tt); bz = lerp(dog.z, bz, tt);
+          safe = back * Math.max(0.25, (i - 1) / steps);
           break;
         }
       }
+      followBack = camSnap ? safe : easeBoom(followBack, safe, dt);
+      const bx = dog.x - Math.cos(followYaw) * followBack, bz = dog.z - Math.sin(followYaw) * followBack;
       const camFloor = level.floor(bx, bz, dog.y + 12);
       camWantPos.set(bx, Math.max(dog.y + (inTunnel ? 1.6 : 3.2 * camPitch * Math.sqrt(camZoom)), camFloor + 1.2), bz);
       camWantLook.set(dog.x + Math.cos(followYaw) * 3, dog.y + 0.9, dog.z + Math.sin(followYaw) * 3);
@@ -2966,19 +2970,25 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const portrait = clamp(1 / Math.max(0.4, camera.aspect), 1, 1.5);
       let height = lerp(8.2 * portrait * camZoom, 2.0, tunnelT);
       let back = lerp(10.5 * portrait * camZoom, 6.0, tunnelT);
-      // Narrow streets: pull in toward Millie and climb so walls never block the view.
+      // Narrow streets: pull in toward Millie and climb so walls never block the view (eased).
+      const fullBack = back;
+      let lift = 0;
       if (tunnelT < 0.2) {
         for (let k = 0.5; k <= back; k += 0.5) {
           const pz = dog.z + k;
           if (level.grid.boxesNear(dog.x, pz, 1).some((b) => b.kind === 'building' && b.top > dog.y + 4 && dog.x > b.x0 - 1 && dog.x < b.x1 + 1 && pz > b.z0 - 0.8 && pz < b.z1 + 0.8)) {
             // Walls in between turn see-through (fade.ts), so only ease in a little.
             const clear = Math.max(6.5, k - 0.8);
-            height += Math.min(2.5, (back - clear) * 0.6);
+            lift = Math.min(2.5, (back - clear) * 0.6);
             back = clear;
             break;
           }
         }
       }
+      streetBack = camSnap ? back : easeBoom(streetBack, back, dt);
+      streetLift = camSnap ? lift : easeBoom(streetLift, lift, dt, true);
+      back = Math.min(fullBack, streetBack);
+      height += streetLift;
       // In the tunnel, sit a little to the side so the human doesn't fill the frame.
       camWantPos.set(dog.x + tunnelT * 1.1, dog.y + height, dog.z + back);
       camWantLook.set(dog.x, dog.y + lerp(0.6, 1.1, tunnelT), dog.z - lerp(2.6, 9, tunnelT));
