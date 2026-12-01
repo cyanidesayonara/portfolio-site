@@ -199,6 +199,26 @@ try {
     try { await fetch(`http://127.0.0.1:${CDP_PORT}/json/close/${targetId}`, { method: 'PUT' }); } catch {}
   }
 
+  // 3. Check 3D walk v2 via /walk?v2&walktest at 800x600
+  {
+    const { cdp, targetId, errors } = await openTab();
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 800, height: 600, deviceScaleFactor: 1, mobile: false });
+    await cdp.send('Page.navigate', { url: `${BASE_URL}/walk?v2&walktest` });
+    await waitFor(cdp, 'Boolean(window.__walk && window.__walk.version === "v2" && window.__walk.goals)');
+    await evalJs(cdp, 'window.__walk.tick(4)');
+    const v2Info = await evalJs(cdp, `(() => {
+      const w = window.__walk;
+      return { version: w.version, calls: w.info.calls, goals: w.goals.length, area: w.area };
+    })()`);
+    console.log('SMOKE_WALK_V2:', v2Info);
+    assert(v2Info.version === 'v2', `Expected v2 version, got ${v2Info.version}`);
+    assert(v2Info.calls > 0 && v2Info.calls < 300, `Expected v2 draw calls < 300 (got ${v2Info.calls})`);
+    assert(v2Info.goals >= 30, `Expected >= 30 goals in v2 (got ${v2Info.goals})`);
+    assert(errors.length === 0, `3D walk v2 console errors: ${errors.join('; ')}`);
+    cdp.close();
+    try { await fetch(`http://127.0.0.1:${CDP_PORT}/json/close/${targetId}`, { method: 'PUT' }); } catch {}
+  }
+
   console.log('SMOKE_OK');
 } finally {
   try { chrome?.kill('SIGKILL'); } catch {}
