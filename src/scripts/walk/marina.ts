@@ -287,9 +287,11 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   yield;
 
   // ---- The Port Badalona square at the port's corner, in front of the hotel ----
-  // Big blue letters on a white plinth facing the promenade, rows of palms in white planters
-  // behind them, the breakwater promenade starting to their left, and a seafood restaurant with
-  // a made-up name (businesses in the game parody real ones rather than use them).
+  // The promenade comes in from the beach past the hotel: two rows of palms in white planters
+  // first, then the big blue letters on their white plinth at the back of the square (Santtu's
+  // walk-through note), facing the promenade, with the kickabout's quay and the masts beyond.
+  // The breakwater promenade starts to their left, and a seafood restaurant has a made-up name
+  // (businesses in the game parody real ones rather than use them).
   root.add(env.ground(-214, -206.3, -14, 3.6, Y + 0.004, M(0xdcc6a0, 0.9), 4));
   {
     const letters = makeLetterSign([{ text: 'Port', indent: 0.35 }, { text: 'Badalona' }], { color: 0x2f86d6, height: 1.45, depth: 0.32 });
@@ -301,11 +303,13 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     letters.mesh.position.y = 0.55;
     sign.add(letters.mesh);
     // Facing -x (toward the promenade), reading toward +z: the breakwater is on the left.
-    const sz = -7, sx = -210.8;
+    const sz = -7, sx = -207.9;
     place(sign, sx, Y, sz, -Math.PI / 2);
     addBox({ x0: sx - 0.6, x1: sx + 0.6, z0: sz - plinthW / 2, z1: sz + plinthW / 2, top: Y + 0.55 + letters.height, kind: 'statue' });
   }
-  for (const [i, [px, pz]] of ([[-207.6, -11.6], [-207.6, -8.2], [-207.6, -4.8], [-207.6, -1.4], [-212.6, 1.9], [-209.6, 1.9]] as [number, number][]).entries()) {
+  const palmRows: [number, number][] = [];
+  for (const px of [-212.4, -210.2]) for (const pz of [-11.4, -8.0, -4.6, -1.2]) palmRows.push([px, pz]);
+  for (const [i, [px, pz]] of palmRows.entries()) {
     place(makePottedPalm(7 + i), px, Y, pz, i * 1.3);
     addCircle(px, pz, 0.62, Y + 0.8, 'tree', true, false);
   }
