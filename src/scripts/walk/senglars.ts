@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { M, box, cyl, sphere, shadowed } from './models';
 import { collapseRig } from './bake';
-import { hillFloorLocal as hillFloor } from './hill';
+import { hillFloorLocal } from './hill';
 import { SenglarsState, SENGLARS_BERTH, SENGLARS_YOUNG_BERTH } from './senglarsLogic';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
@@ -27,6 +27,7 @@ export interface SenglarsCtx {
   burst: (x: number, y: number, z: number, color: number, n?: number, spd?: number, up?: number, life?: number, g?: number) => void;
   onHitDog: (vx: number, vz: number, vy?: number) => void;
   canStart: () => boolean;
+  floor?: (x: number, z: number) => number;
 }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -117,6 +118,7 @@ function makeBoar(young = false) {
 
 /** Instantiates and drives the senglars on Dalt de la Vila's climb. */
 export function createSenglars(ctx: SenglarsCtx) {
+  const hillFloor = ctx.floor ?? hillFloorLocal;
   const state = new SenglarsState();
   const boars = state.boars.map((b) => {
     const m = makeBoar(b.young);

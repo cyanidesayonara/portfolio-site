@@ -28,9 +28,9 @@ export interface SchoolTripCtx {
   onDone?: (key: string) => void;
   burst: (x: number, y: number, z: number, color: number, n?: number, spd?: number, up?: number, life?: number, g?: number) => void;
   canStart: () => boolean;
+  midY?: number;
 }
 
-const Y = HILL.midY;
 const KID_NAMES = ['Pau', 'Laia', 'Jan'];
 const KID_LOOKS = [
   { top: 0x2f8a5a, trousers: 0x1c2340, hair: 0x2a1d14, hairStyle: 'short' as const, skin: 0xe0ac7e },
@@ -47,6 +47,7 @@ const TALK_LINES = [
 ];
 
 export function createSchoolTrip(ctx: SchoolTripCtx) {
+  const Y = ctx.midY ?? HILL.midY;
   const state = new SchoolTripState();
   const medallion = ctx.addObject(buildMedallion());
   medallion.position.set(TRIP_STATUE.x, Y + 0.015, TRIP_STATUE.z);
