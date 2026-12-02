@@ -7,10 +7,11 @@ import * as THREE from 'three';
 import { makePerson, makeDog, M, box, cyl, shadowed } from './models';
 import { collapseRig } from './bake';
 import { SANTPAU } from './santpau';
-import { SANTPAU_GROUND_Y, SANTPAU_STREET, inSantPauPipica } from './santpauGeom';
+import { SANTPAU_GROUND_Y } from './santpauGeom';
 import {
-  BottleRushState, BOTTLE_LANES, BOTTLE_START_Z, BOTTLE_END_Z, BOTTLE_TRIGGER,
+  BottleRushState, V1_BOTTLE_RUSH_LAYOUT,
   EsmoletState, ESMOLET_BARK_R, ListenState, LISTEN_R, LISTEN_TIME,
+  type BottleRushLayout,
 } from './santpauLogic';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
@@ -20,6 +21,31 @@ export type SantPauItem = 'santpauSheet';
 export const isSantPauItem = (c: string | null): c is SantPauItem => c === 'santpauSheet';
 
 type P = { x: number; z: number };
+type Rect = { x0: number; x1: number; z0: number; z1: number };
+
+export interface SantPauLayout {
+  groundY: number;
+  viewRadius: number;
+  center: P;
+  pipica: Rect;
+  neighbor: P;
+  sheetPos: P;
+  musician: P;
+  esmolet: P;
+  bottles: BottleRushLayout;
+}
+
+export const V1_SANTPAU_LAYOUT: SantPauLayout = {
+  groundY: SANTPAU_GROUND_Y,
+  viewRadius: 110,
+  center: SANTPAU.center,
+  pipica: SANTPAU.pipica,
+  neighbor: SANTPAU.neighbor,
+  sheetPos: SANTPAU.sheetPos,
+  musician: SANTPAU.musician,
+  esmolet: SANTPAU.esmolet,
+  bottles: V1_BOTTLE_RUSH_LAYOUT,
+};
 
 export interface SantPauCtx {
   scene: THREE.Scene;
@@ -37,10 +63,9 @@ export interface SantPauCtx {
   offLeash: () => boolean;
   canStartThreat?: () => boolean;
   onHitDog?: (vx: number, vz: number, vy?: number) => void;
+  layout?: SantPauLayout;
 }
 
-const Y = SANTPAU_GROUND_Y;
-const VIEW = 110;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const dist = (a: P, b: P) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -107,6 +132,11 @@ function makeGrinderCart() {
 
 /** Instantiates and updates Sant Pau i Prim's people, quests and the bottle rush. */
 export function createSantPauLife(ctx: SantPauCtx) {
+  const L = ctx.layout ?? V1_SANTPAU_LAYOUT;
+  const Y = L.groundY;
+  const VIEW = L.viewRadius;
+  const inPipica = (x: number, z: number) =>
+    x > L.pipica.x0 && x < L.pipica.x1 && z > L.pipica.z0 && z < L.pipica.z1;
   const { scene, hud, audio, dog } = ctx;
   const all: THREE.Object3D[] = [];
   const add = <T extends THREE.Object3D>(o: T) => { scene.add(o); all.push(o); return o; };
@@ -140,27 +170,27 @@ export function createSantPauLife(ctx: SantPauCtx) {
   };
 
   // ---- People ----
-  const neighbor = person({ top: 0x9e4c47, trousers: 0x40455c, hair: 0xd8d8d8, hairStyle: 'bun', prop: 'none', height: 0.95 }, SANTPAU.neighbor.x, SANTPAU.neighbor.z, Math.PI);
-  const musician = person({ top: 0x2a2f3d, trousers: 0x3a404c, hair: 0x6b4026, hairStyle: 'short', prop: 'none' }, SANTPAU.musician.x, SANTPAU.musician.z, -Math.PI / 2);
+  const neighbor = person({ top: 0x9e4c47, trousers: 0x40455c, hair: 0xd8d8d8, hairStyle: 'bun', prop: 'none', height: 0.95 }, L.neighbor.x, L.neighbor.z, Math.PI);
+  const musician = person({ top: 0x2a2f3d, trousers: 0x3a404c, hair: 0x6b4026, hairStyle: 'short', prop: 'none' }, L.musician.x, L.musician.z, -Math.PI / 2);
   const accordion = add(box(0.5, 0.42, 0.26, M(0xc93b32, 0.5)));
-  accordion.position.set(SANTPAU.musician.x, Y + 0.95, SANTPAU.musician.z - 0.35);
-  const esmolet = person({ top: 0x5f7a5a, trousers: 0x2a2f3d, hair: 0x8a8a8a, hairStyle: 'short', prop: 'none' }, SANTPAU.esmolet.x, SANTPAU.esmolet.z, 0);
+  accordion.position.set(L.musician.x, Y + 0.95, L.musician.z - 0.35);
+  const esmolet = person({ top: 0x5f7a5a, trousers: 0x2a2f3d, hair: 0x8a8a8a, hairStyle: 'short', prop: 'none' }, L.esmolet.x, L.esmolet.z, 0);
   const cart = add(makeGrinderCart());
-  cart.position.set(SANTPAU.esmolet.x + 1.1, Y, SANTPAU.esmolet.z);
+  cart.position.set(L.esmolet.x + 1.1, Y, L.esmolet.z);
 
-  const PP = SANTPAU.pipica;
+  const PP = L.pipica;
   const playmateM = makeDog({ fur: 0x2a2624, dark: 0x1a1816, muzzle: 0xc98b4a, paws: 0xc98b4a, collar: 0x1fc9b7, scale: 0.7, ears: 'prick' });
   add(collapseRig(playmateM.group));
   const playmate = { x: (PP.x0 + PP.x1) / 2, z: (PP.z0 + PP.z1) / 2, tx: PP.x0 + 3, tz: PP.z0 + 3, heading: 0, t: 1.0 };
 
   // ---- Props and state ----
   const sheetM = add(makeSheet());
-  const sheet = { x: SANTPAU.sheetPos.x, z: SANTPAU.sheetPos.z, held: false };
+  const sheet = { x: L.sheetPos.x, z: L.sheetPos.z, held: false };
   const listen = new ListenState();
   const sharpener = new EsmoletState();
 
-  const bottles = new BottleRushState();
-  const bottleMeshes = BOTTLE_LANES.map(() => {
+  const bottles = new BottleRushState(L.bottles);
+  const bottleMeshes = L.bottles.lanes.map(() => {
     const m = makeRunoffSurge();
     scene.add(m.group);
     return m;
@@ -177,7 +207,7 @@ export function createSantPauLife(ctx: SantPauCtx) {
 
   const update = (dt: number, time: number) => {
     for (const k in saidT) saidT[k] -= dt;
-    const near = dist(dog, SANTPAU.center) < VIEW;
+    const near = dist(dog, L.center) < VIEW;
     for (const o of all) o.visible = near;
     if (!near) {
       if (bottles.active) bottles.reset();
@@ -191,7 +221,7 @@ export function createSantPauLife(ctx: SantPauCtx) {
     accordion.scale.x = 1 + Math.sin(time * 5) * 0.18;
 
     // Goal: a romp in the Placeta's pipicà.
-    if (!romped && inSantPauPipica(dog.x, dog.z)) {
+    if (!romped && inPipica(dog.x, dog.z)) {
       romped = true;
       ctx.onDone?.('santpau:pipica');
       ctx.addBones(2, 'PLACETA ROMP');
@@ -199,7 +229,7 @@ export function createSantPauLife(ctx: SantPauCtx) {
     }
 
     // Quest 1: the bedsheet that blew off a balcony.
-    if (!quests.sheet && !sheet.held && dist(dog, SANTPAU.neighbor) < 4.5) {
+    if (!quests.sheet && !sheet.held && dist(dog, L.neighbor) < 4.5) {
       say('neighbor', 'El vent se m’ha endut el llençol cap al carrer de Prim!', 2.6, 'paper', 10);
     }
     if (sheet.held) {
@@ -213,27 +243,27 @@ export function createSantPauLife(ctx: SantPauCtx) {
 
     // Quest 2: sit by the accordion player.
     {
-      const d = dist(dog, SANTPAU.musician);
+      const d = dist(dog, L.musician);
       if (!quests.music && d < 6) say('musician', 'Seu una estona i et toco una havanera.', 2.4, 'paper', 12);
       if (listen.step(dt, d, Math.hypot(dog.vx, dog.vz))) {
         say('musician', 'Per a tu, gosseta!', 2.4, 'win');
         audio.chime();
-        ctx.burst(SANTPAU.musician.x, Y + 1.8, SANTPAU.musician.z, 0xffc93c, 16, 2.2, 2.4, 0.7, 4);
+        ctx.burst(L.musician.x, Y + 1.8, L.musician.z, 0xffc93c, 16, 2.2, 2.4, 0.7, 4);
         finishQuest('music', 'A TUNE FOR MILLIE', 4);
       }
       if (!quests.music && d <= LISTEN_R && listen.t > 0) {
-        ctx.telegraphs.ring(SANTPAU.musician.x, Y + 0.05, SANTPAU.musician.z, LISTEN_R, clamp(listen.t / LISTEN_TIME, 0, 1), 0xffc93c);
+        ctx.telegraphs.ring(L.musician.x, Y + 0.05, L.musician.z, LISTEN_R, clamp(listen.t / LISTEN_TIME, 0, 1), 0xffc93c);
       }
     }
 
     // Quest 3: the knife sharpener's whistle.
     if (!quests.esmolet) {
-      if (sharpener.step(dt) && dist(dog, SANTPAU.esmolet) < 16) {
+      if (sharpener.step(dt) && dist(dog, L.esmolet) < 16) {
         say('esmolet', 'Fiu-fiu-fiuuu! L’esmolet!', 2.6, 'loud');
         audio.whoosh(0.4);
       }
-      if (sharpener.whistling && dist(dog, SANTPAU.esmolet) < ESMOLET_BARK_R + 4) {
-        ctx.telegraphs.ring(SANTPAU.esmolet.x, Y + 0.05, SANTPAU.esmolet.z, ESMOLET_BARK_R, 1, 0x5eea8c);
+      if (sharpener.whistling && dist(dog, L.esmolet) < ESMOLET_BARK_R + 4) {
+        ctx.telegraphs.ring(L.esmolet.x, Y + 0.05, L.esmolet.z, ESMOLET_BARK_R, 1, 0x5eea8c);
       }
     }
 
@@ -245,7 +275,7 @@ export function createSantPauLife(ctx: SantPauCtx) {
       playmate.tz = rand(PP.z0 + 1.4, PP.z1 - 1.4);
     }
     const pdx = playmate.tx - playmate.x, pdz = playmate.tz - playmate.z, pdd = Math.hypot(pdx, pdz);
-    const psp = pdd > 0.4 ? (inSantPauPipica(dog.x, dog.z) && ctx.offLeash() ? 3.8 : 2.1) : 0;
+    const psp = pdd > 0.4 ? (inPipica(dog.x, dog.z) && ctx.offLeash() ? 3.8 : 2.1) : 0;
     if (pdd > 0.4) {
       playmate.x += (pdx / pdd) * psp * dt;
       playmate.z += (pdz / pdd) * psp * dt;
@@ -296,13 +326,13 @@ export function createSantPauLife(ctx: SantPauCtx) {
         const bm = bottleMeshes[i];
         if (bottles.phase === 'warning') {
           const fill = clamp(bottles.t / Math.max(0.01, bottles.warnDur) - b.delay * 0.25, 0.08, 1);
-          ctx.telegraphs.lane(b.x, BOTTLE_START_Z - 1, b.x, BOTTLE_END_Z, Y + 0.05, 1.3, fill, 0x3d8fc8);
+          ctx.telegraphs.lane(b.x, L.bottles.startZ - 1, b.x, L.bottles.endZ, Y + 0.05, 1.3, fill, 0x3d8fc8);
           bm.group.visible = true;
-          bm.group.position.set(b.x, Y, BOTTLE_START_Z);
+          bm.group.position.set(b.x, Y, L.bottles.startZ);
           bm.group.rotation.set(0, 0, 0);
           bm.holder.scale.set(1, 0.4 + 0.6 * fill, 0.3 + 0.7 * fill);
         } else if (b.active && !b.passed) {
-          ctx.telegraphs.lane(b.x, b.z, b.x, BOTTLE_END_Z, Y + 0.05, 1.2, 0.9, 0x2a7ab8);
+          ctx.telegraphs.lane(b.x, b.z, b.x, L.bottles.endZ, Y + 0.05, 1.2, 0.9, 0x2a7ab8);
           bm.group.visible = true;
           bm.group.position.set(b.x, Y, b.z);
           bm.group.rotation.set(0, 0, 0);
@@ -311,7 +341,7 @@ export function createSantPauLife(ctx: SantPauCtx) {
           bm.group.visible = false;
         }
       }
-      ctx.telegraphs.beacon(SANTPAU_STREET.midX, Y + 0.06, 100, 1.1, time, 0x5eea8c);
+      ctx.telegraphs.beacon(L.bottles.street.midX, Y + 0.06, L.bottles.beaconZ, 1.1, time, 0x5eea8c);
     } else {
       for (const bm of bottleMeshes) bm.group.visible = false;
     }
@@ -333,9 +363,9 @@ export function createSantPauLife(ctx: SantPauCtx) {
     sheet.held = false;
     sheet.x = fx;
     sheet.z = fz;
-    if (!quests.sheet && dist({ x: fx, z: fz }, SANTPAU.neighbor) < 3.4) {
-      sheet.x = SANTPAU.neighbor.x - 0.6;
-      sheet.z = SANTPAU.neighbor.z;
+    if (!quests.sheet && dist({ x: fx, z: fz }, L.neighbor) < 3.4) {
+      sheet.x = L.neighbor.x - 0.6;
+      sheet.z = L.neighbor.z;
       say('neighbor', 'El meu llençol! Que n’ets, d’espavilada.', 2.4, 'win');
       finishQuest('sheet', 'SHEET RETURNED', 4);
     }
@@ -344,14 +374,16 @@ export function createSantPauLife(ctx: SantPauCtx) {
     return true;
   };
 
-  const inStreetTrigger = () =>
-    dog.x >= SANTPAU_STREET.x0 && dog.x <= SANTPAU_STREET.x1 && dog.z >= BOTTLE_TRIGGER.z0 - 10 && dog.z <= BOTTLE_TRIGGER.z1;
+  const inStreetTrigger = () => {
+    const st = L.bottles.street, tr = L.bottles.trigger;
+    return dog.x >= st.x0 && dog.x <= st.x1 && dog.z >= tr.z0 - 10 && dog.z <= tr.z1;
+  };
 
   const bark = (): boolean => {
-    if (dist(dog, SANTPAU.center) >= VIEW) return false;
-    if (!quests.esmolet && sharpener.bark(dist(dog, SANTPAU.esmolet))) {
+    if (dist(dog, L.center) >= VIEW) return false;
+    if (!quests.esmolet && sharpener.bark(dist(dog, L.esmolet))) {
       say('esmolet', 'Ja surten! Gràcies, bonica.', 2.4, 'win');
-      ctx.burst(SANTPAU.esmolet.x, Y + 1.6, SANTPAU.esmolet.z, 0x5eea8c, 12, 2.2, 2.0, 0.5, 5);
+      ctx.burst(L.esmolet.x, Y + 1.6, L.esmolet.z, 0x5eea8c, 12, 2.2, 2.0, 0.5, 5);
       audio.chime();
       finishQuest('esmolet', 'NEIGHBORS CALLED OUT', 4);
       return true;
@@ -369,7 +401,7 @@ export function createSantPauLife(ctx: SantPauCtx) {
   };
 
   const barkPrompt = (): string | null => {
-    if (!quests.esmolet && sharpener.whistling && dist(dog, SANTPAU.esmolet) < ESMOLET_BARK_R) return 'Bark with the knife sharpener';
+    if (!quests.esmolet && sharpener.whistling && dist(dog, L.esmolet) < ESMOLET_BARK_R) return 'Bark with the knife sharpener';
     if (!bottles.active && bottles.cooldown <= 0 && (ctx.canStartThreat?.() ?? true) && inStreetTrigger()) {
       return bottles.survivedOnce ? 'Bark at the gurgling drain again' : 'Bark at the gurgling drain';
     }
@@ -382,8 +414,8 @@ export function createSantPauLife(ctx: SantPauCtx) {
 
   const reset = () => {
     sheet.held = false;
-    sheet.x = quests.sheet ? SANTPAU.neighbor.x - 0.6 : SANTPAU.sheetPos.x;
-    sheet.z = quests.sheet ? SANTPAU.neighbor.z : SANTPAU.sheetPos.z;
+    sheet.x = quests.sheet ? L.neighbor.x - 0.6 : L.sheetPos.x;
+    sheet.z = quests.sheet ? L.neighbor.z : L.sheetPos.z;
     bottles.reset();
     autoRushUsed = false;
     for (const bm of bottleMeshes) bm.group.visible = false;
@@ -392,8 +424,8 @@ export function createSantPauLife(ctx: SantPauCtx) {
   const restore = (doneKeys: ReadonlySet<string>) => {
     if (doneKeys.has('santpau:sheet')) {
       quests.sheet = true;
-      sheet.x = SANTPAU.neighbor.x - 0.6;
-      sheet.z = SANTPAU.neighbor.z;
+      sheet.x = L.neighbor.x - 0.6;
+      sheet.z = L.neighbor.z;
     }
     if (doneKeys.has('santpau:music')) { quests.music = true; listen.done = true; }
     if (doneKeys.has('santpau:esmolet')) { quests.esmolet = true; sharpener.answered = true; }
@@ -416,9 +448,9 @@ export function createSantPauLife(ctx: SantPauCtx) {
     bottlesActive: () => bottles.active,
     quests: () => ({ ...quests }),
     bubbles: () => [
-      { id: 'neighbor', x: SANTPAU.neighbor.x, y: Y + 2.0, z: SANTPAU.neighbor.z },
-      { id: 'musician', x: SANTPAU.musician.x, y: Y + 2.1, z: SANTPAU.musician.z },
-      { id: 'esmolet', x: SANTPAU.esmolet.x, y: Y + 2.1, z: SANTPAU.esmolet.z },
+      { id: 'neighbor', x: L.neighbor.x, y: Y + 2.0, z: L.neighbor.z },
+      { id: 'musician', x: L.musician.x, y: Y + 2.1, z: L.musician.z },
+      { id: 'esmolet', x: L.esmolet.x, y: Y + 2.1, z: L.esmolet.z },
     ],
     debug: {
       bottles, sharpener, listen, sheet, playmate,

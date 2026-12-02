@@ -6,7 +6,7 @@
     calls the neighbors out.
   - ListenState: sit still by the accordion player long enough and he plays a tune.
 */
-import { SANTPAU_STREET, onSantPauStreet } from './santpauGeom.ts';
+import { SANTPAU_STREET } from './santpauGeom.ts';
 
 /** Bottle lanes: two along each gutter, clear of the middle of the street (x = -122). */
 export const BOTTLE_LANES = [-125.0, -123.6, -120.4, -119.0] as const;
@@ -16,6 +16,24 @@ export const BOTTLE_HIT_R = 0.9;
 export const BOTTLE_COOLDOWN = 18;
 /** Where a rush can start: the upper part of the street, above the side street. */
 export const BOTTLE_TRIGGER = { z0: 96, z1: 116 } as const;
+
+export interface BottleRushLayout {
+  street: { x0: number; x1: number; z0: number; z1: number; midX: number };
+  lanes: readonly [number, number, number, number];
+  startZ: number;
+  endZ: number;
+  trigger: { z0: number; z1: number };
+  beaconZ: number;
+}
+
+export const V1_BOTTLE_RUSH_LAYOUT: BottleRushLayout = {
+  street: SANTPAU_STREET,
+  lanes: BOTTLE_LANES,
+  startZ: BOTTLE_START_Z,
+  endZ: BOTTLE_END_Z,
+  trigger: BOTTLE_TRIGGER,
+  beaconZ: 100,
+};
 
 export interface BottleEntity {
   lane: number;
@@ -38,6 +56,7 @@ export interface BottleStepResult {
 }
 
 export class BottleRushState {
+  readonly layout: BottleRushLayout;
   active = false;
   phase: 'idle' | 'warning' | 'rolling' = 'idle';
   t = 0;
@@ -48,20 +67,22 @@ export class BottleRushState {
   maxWaves = 2;
   bottles: BottleEntity[] = [];
 
-  constructor() {
-    this.bottles = this.make(1, SANTPAU_STREET.midX);
+  constructor(layout: BottleRushLayout = V1_BOTTLE_RUSH_LAYOUT) {
+    this.layout = layout;
+    this.bottles = this.make(1, layout.street.midX);
   }
 
   /** The lanes nearest Millie roll first, so each wave asks for a step to the middle. */
   private make(waveNum: number, dogX: number): BottleEntity[] {
     const speed = 7.2 + waveNum * 1.2;
-    const lanes = BOTTLE_LANES.map((_, i) => i);
-    const ranked = [...lanes].sort((a, b) => Math.abs(BOTTLE_LANES[a] - dogX) - Math.abs(BOTTLE_LANES[b] - dogX));
+    const { lanes: bLanes, startZ } = this.layout;
+    const lanes = bLanes.map((_, i) => i);
+    const ranked = [...lanes].sort((a, b) => Math.abs(bLanes[a] - dogX) - Math.abs(bLanes[b] - dogX));
     const gap = waveNum === 1 ? 0.5 : 0.35;
     const delays = new Map<number, number>();
     ranked.forEach((lane, rank) => delays.set(lane, rank * gap));
     return lanes.map((lane) => ({
-      lane, x: BOTTLE_LANES[lane], z: BOTTLE_START_Z, speed, delay: delays.get(lane) ?? 0, active: false, passed: false, roll: 0,
+      lane, x: bLanes[lane], z: startZ, speed, delay: delays.get(lane) ?? 0, active: false, passed: false, roll: 0,
     }));
   }
 
@@ -74,12 +95,13 @@ export class BottleRushState {
   }
 
   canTrigger(dog: { x: number; z: number }, blocked: boolean): boolean {
+    const { street, trigger } = this.layout;
     return !this.active && this.cooldown <= 0 && !blocked
-      && dog.x >= SANTPAU_STREET.x0 && dog.x <= SANTPAU_STREET.x1
-      && dog.z >= BOTTLE_TRIGGER.z0 && dog.z <= BOTTLE_TRIGGER.z1;
+      && dog.x >= street.x0 && dog.x <= street.x1
+      && dog.z >= trigger.z0 && dog.z <= trigger.z1;
   }
 
-  start(dogX: number = SANTPAU_STREET.midX) {
+  start(dogX: number = this.layout.street.midX) {
     this.active = true;
     this.setupWave(1, dogX);
   }
@@ -97,7 +119,7 @@ export class BottleRushState {
     this.t = 0;
     this.cooldown = 0;
     this.wave = 0;
-    this.bottles = this.make(1, SANTPAU_STREET.midX);
+    this.bottles = this.make(1, this.layout.street.midX);
   }
 
   step(dt: number, dog: { x: number; z: number }): BottleStepResult {
@@ -106,7 +128,8 @@ export class BottleRushState {
       if (this.cooldown > 0) this.cooldown = Math.max(0, this.cooldown - dt);
       return out;
     }
-    if (!onSantPauStreet(dog.x, dog.z)) {
+    const st = this.layout.street;
+    if (dog.x < st.x0 || dog.x > st.x1 || dog.z < st.z0 || dog.z > st.z1) {
       this.stop();
       out.leftStreet = true;
       return out;
@@ -131,7 +154,7 @@ export class BottleRushState {
         this.stop();
         return out;
       }
-      if (b.z <= BOTTLE_END_Z) {
+      if (b.z <= this.layout.endZ) {
         b.passed = true;
         b.active = false;
       }
