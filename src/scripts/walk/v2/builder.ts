@@ -9,7 +9,7 @@ import { bakeSteps, drain } from '../bake';
 import { M, makeMonkeyStatue } from '../models';
 import { makeCitySkyline, makeInlandHills } from '../horizon';
 import { ColliderGrid, type District } from '../world';
-import { panotTextures, sandTexture, deckTexture, waterNormalTexture } from '../textures';
+import { panotTextures, sandTexture, deckTexture, waterNormalTexture, signTexture } from '../textures';
 import type { ParcelDefV2, SurfaceDefV2, TownMapV2 } from './schema';
 import { barrierBoxesV2, roadSegmentsV2, sampleFloorV2, sampleSurfaceV2 } from './worldPhysics';
 
@@ -41,6 +41,37 @@ function makeGroundPlane(
 
 function hexNum(hex: string): number {
   return parseInt(hex.replace('#', ''), 16);
+}
+
+function addLamp(builder: DirectBuilder, grid: ColliderGrid, districtId: string, x: number, z: number, y: number) {
+  builder.addBox(x - 0.06, y, z - 0.06, x + 0.06, y + 4.4, z + 0.06, 0x3a3f48, { cast: true });
+  builder.addBox(x - 0.22, y + 4.4, z - 0.22, x + 0.22, y + 4.78, z + 0.22, 0xffe3a8);
+  grid.addCircle({
+    x, z, r: 0.16, top: y + 4.78, kind: 'lamp', canPee: true, canWhirl: true, marked: false,
+    district: districtId, obstacle: { x, z, r: 0.16, kind: 'pole' },
+  });
+}
+
+function addTree(builder: DirectBuilder, grid: ColliderGrid, districtId: string, x: number, z: number, y: number, palm: boolean) {
+  const trunkH = palm ? 5.0 : 3.4;
+  builder.addBox(x - 0.14, y, z - 0.14, x + 0.14, y + trunkH, z + 0.14, 0x6f533a, { cast: true });
+  if (palm) {
+    builder.addBox(x - 1.5, y + trunkH, z - 0.35, x + 1.5, y + trunkH + 0.35, z + 0.35, 0x55873e, { cast: true });
+    builder.addBox(x - 0.35, y + trunkH, z - 1.5, x + 0.35, y + trunkH + 0.35, z + 1.5, 0x55873e, { cast: true });
+  } else {
+    builder.addBox(x - 1.35, y + trunkH, z - 1.35, x + 1.35, y + trunkH + 2.2, z + 1.35, 0x4d7c3f, { cast: true });
+  }
+  grid.addCircle({
+    x, z, r: 0.28, top: y + trunkH + 2.0, kind: 'tree', canPee: true, canWhirl: false, marked: false,
+    district: districtId, obstacle: { x, z, r: 0.28, kind: 'pole' },
+  });
+}
+
+function addBench(builder: DirectBuilder, grid: ColliderGrid, districtId: string, x: number, z: number, y: number) {
+  builder.addBox(x - 0.9, y + 0.36, z - 0.28, x + 0.9, y + 0.48, z + 0.28, 0x8a613c, { cast: true });
+  builder.addBox(x - 0.85, y, z - 0.24, x - 0.72, y + 0.36, z + 0.24, 0x3a3f48);
+  builder.addBox(x + 0.72, y, z - 0.24, x + 0.85, y + 0.36, z + 0.24, 0x3a3f48);
+  grid.addBox({ x0: x - 0.9, x1: x + 0.9, z0: z - 0.3, z1: z + 0.3, minY: y, top: y + 0.55, kind: 'bench', district: districtId });
 }
 
 function buildParcel(builder: DirectBuilder, p: ParcelDefV2, groundY: number, grid: ColliderGrid, districtId: string) {
@@ -276,6 +307,13 @@ export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2
         const x0 = a.x - w / 2, x1 = a.x + w / 2, z0 = a.z - 3.4, z1 = a.z + 3.4;
         builder.addBox(x0, groundY, z0, x1, groundY + 3.2, z1, 0xf2eee4, { cast: true, receive: true });
         builder.addBox(x0 - 0.25, groundY + 3.2, z0 - 0.25, x1 + 0.25, groundY + 3.65, z1 + 0.25, col, { cast: true, receive: true });
+        const sign = new THREE.Mesh(
+          new THREE.PlaneGeometry(Math.min(w - 0.8, 7.2), 1.6),
+          new THREE.MeshBasicMaterial({ map: signTexture(a.label, String(a.meta?.sub ?? ''), a.color ?? '#3d73c7', { aspect: 4 }) }),
+        );
+        sign.position.set(a.x, groundY + 2.1, z1 + 0.04);
+        sign.userData.dynamic = true;
+        root.add(sign);
         grid.addBox({ x0, x1, z0, z1, minY: groundY, top: groundY + 3.65, kind: 'booth', district: d.id });
       } else if (a.meta?.chimneyX !== undefined && a.meta?.chimneyZ !== undefined) {
         const cx = Number(a.meta.chimneyX), cz = Number(a.meta.chimneyZ);
@@ -324,6 +362,55 @@ export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2
         builder.addBox(a.x - 1.2, hy, a.z - 0.3, a.x + 1.2, hy + 2.5, a.z + 0.3, 0x7a5132, { cast: true, receive: true });
         builder.addBox(a.x - 1.4, hy + 2.5, a.z - 0.4, a.x + 1.4, hy + 2.85, a.z + 0.4, 0xb2563a);
         grid.addBox({ x0: a.x - 1.2, x1: a.x + 1.2, z0: a.z - 0.3, z1: a.z + 0.3, minY: hy, top: hy + 2.85, kind: 'home', district: d.id });
+      }
+    }
+
+    // 8. Street furniture, lamps, trees, and benches
+    if (d.id === 'seafront') {
+      addLamp(builder, grid, d.id, -29.5, -15.5, groundY);
+      for (let x = -320; x <= 380; x += 28) {
+        if (Math.abs(x + 29.5) > 8) addLamp(builder, grid, d.id, x, -15.5, groundY);
+      }
+      for (let x = -300; x <= 360; x += 40) addBench(builder, grid, d.id, x, -11.5, groundY);
+    } else if (d.id === 'rambla') {
+      for (let x = -320; x <= 380; x += 24) {
+        if (x > 56 && x < 94) continue;
+        addTree(builder, grid, d.id, x, 48, groundY, true);
+        addTree(builder, grid, d.id, x, 64, groundY, true);
+      }
+      for (let x = -320; x <= 380; x += 32) addLamp(builder, grid, d.id, x, 56, groundY);
+    } else if (d.id === 'town') {
+      for (const z of [84, 118, 152]) {
+        addLamp(builder, grid, d.id, -4.2, z, groundY);
+        addLamp(builder, grid, d.id, 4.2, z, groundY);
+      }
+    } else if (d.id === 'plaza') {
+      for (const z of [182, 200, 218]) {
+        addTree(builder, grid, d.id, -38, z, groundY, false);
+        addTree(builder, grid, d.id, 38, z, groundY, false);
+      }
+      for (const x of [34, 86]) {
+        addTree(builder, grid, d.id, x, 266, groundY, false);
+        addLamp(builder, grid, d.id, x, 276, groundY);
+      }
+    } else if (d.id === 'gorgnord') {
+      for (let z = 184; z <= 324; z += 22) {
+        addTree(builder, grid, d.id, 476, z, groundY, false);
+        addTree(builder, grid, d.id, 492, z, groundY, false);
+      }
+    } else if (d.id === 'collipujol') {
+      for (let z = 186; z <= 440; z += 24) {
+        addTree(builder, grid, d.id, 212, z, groundY, false);
+        addTree(builder, grid, d.id, 228, z, groundY, false);
+      }
+    } else if (d.id === 'cansolei') {
+      for (const [tx, tz] of [[-220, 314], [-250, 336], [-210, 390], [-320, 388], [-280, 440], [-180, 420]]) {
+        addTree(builder, grid, d.id, tx, tz, groundY, false);
+      }
+    } else if (d.id === 'hill') {
+      for (const x of [-120, -60]) {
+        addLamp(builder, grid, d.id, x, 404, 10.4);
+        addLamp(builder, grid, d.id, x, 434, 10.4);
       }
     }
 

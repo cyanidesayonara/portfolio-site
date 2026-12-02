@@ -9,7 +9,7 @@ import { createSkySystem } from '../sky';
 import { WalkAudio } from '../audio';
 import { createGoalSystem } from '../goals';
 import { Hud } from '../hud';
-import { Leash, applyTug, capStretch } from '../leash';
+import { Leash, applyTug, capStretch, WhirlDetector, type Obstacle } from '../leash';
 import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube } from '../ropeTube';
 import { followRecenterRate, easeYawToward } from '../camera';
 import { makeDog, makePerson, blobShadow, MILLIE, HUMAN_LOOK, type DogModel, type PersonModel } from '../models';
@@ -99,6 +99,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   const minimap = new MinimapV2(host, built.map);
 
   let bones = 0;
+  let marked = 0;
   const saving = !walktest || searchParams.has('walksave');
   const goalSys = createGoalSystem({
     hud,
@@ -169,6 +170,9 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   scene.add(rope);
 
   let offLeash = false;
+  const whirlDet = new WhirlDetector();
+  const nearbyPoles = (x: number, z: number, r: number): Obstacle[] =>
+    built.grid.circlesNear(x, z, r).filter((c) => c.obstacle).map((c) => c.obstacle!);
   let camMode: CamMode = 'street';
   let camYaw = 0;
   let controlYaw = 0;
@@ -208,6 +212,17 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     }
   };
 
+  const triggerMark = () => {
+    const spots = built.grid.circlesNear(dog.x, dog.z, 2.0);
+    const target = spots.find((c) => c.canPee && !c.marked);
+    if (!target) return;
+    target.marked = true;
+    marked++;
+    audio.pee();
+    hud.shout('MARKED!', 'good');
+    goalSys.bumpGoal('mark', marked);
+  };
+
   const triggerInteract = (keyDigit?: number) => {
     const near = nearestAnchorV2(built.map, dog.x, dog.z, ['booth', 'metro', 'station'], 9);
     if (!near) return;
@@ -236,6 +251,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     if (e.code === 'KeyM') { minimap.toggle(); return; }
     if (e.code === 'Tab') { e.preventDefault(); hud.toggleGoals(); return; }
     if (e.code === 'KeyE') { triggerBark(); return; }
+    if (e.code === 'Space') { e.preventDefault(); triggerMark(); return; }
     if (e.code === 'Enter') { triggerInteract(); return; }
     if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') {
       triggerInteract(Number(e.code.slice(-1)));
@@ -359,13 +375,18 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     human.y = sampleFloorV2(built.map, human.x, human.z, human.y);
 
     if (!offLeash) {
+      const obs = nearbyPoles(dog.x, dog.z, 6);
+      const humanPoles = nearbyPoles(human.x, human.z, 2.5);
       const subDt = dt / 2;
       for (let k = 0; k < 2; k++) {
-        leash.step(dog, human, [], subDt);
+        leash.step(dog, human, obs, subDt);
         applyTug(leash, dog, human, {
-          dogMass: 1, humanMass: 4, dogPulling: len > 0, planted: false, dt: subDt, poles: [],
+          dogMass: 1, humanMass: 4, dogPulling: len > 0, planted: false, dt: subDt, poles: humanPoles,
         });
         capStretch(leash, dog, human, 1, 4);
+        if (whirlDet.update(leash, human, subDt)) {
+          finishGoal('whirl', 3, 'POLE WHIRL!');
+        }
       }
     }
 
@@ -482,6 +503,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       dog,
       human,
       leash,
+      grid: built.grid,
       goals,
       get area() { return goalSys.getArea(); },
       get offLeash() { return offLeash; },
