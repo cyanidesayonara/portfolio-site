@@ -93,7 +93,10 @@ export interface CrossingDefV2 {
   waypoints: Pt2[];
 }
 
-export type AnchorKind = 'poi' | 'pipica' | 'metro' | 'station' | 'booth' | 'quest' | 'spawn' | 'fountain' | 'home';
+export type AnchorKind =
+  | 'poi' | 'pipica' | 'metro' | 'station' | 'booth' | 'quest' | 'spawn' | 'fountain' | 'home'
+  // Gameplay markers: a buried find to dig up, and a pipicà hurdle (crossed along x). Not drawn on the minimap.
+  | 'find' | 'hurdle';
 
 export interface AnchorDefV2 {
   id: string;
