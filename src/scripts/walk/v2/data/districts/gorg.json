@@ -33,7 +33,7 @@
     { "id": "canal", "kind": "poi", "label": "Canal", "x": 484, "z": 55, "color": "#1fc9b7" },
     { "id": "galeria", "kind": "poi", "label": "Galeria", "x": 441, "z": 113, "color": "#ffb020" },
     { "id": "pavello", "kind": "poi", "label": "Pavelló", "x": 543, "z": 139, "color": "#3d73c7" },
-    { "id": "pipica5", "kind": "pipica", "label": "Pipicà", "x": 517, "z": 53, "color": "#8bcb3c" },
+    { "id": "pipica5", "kind": "pipica", "label": "Pipicà", "x": 517, "z": 53, "color": "#8bcb3c", "meta": { "gate": "x0" } },
     { "id": "pipica5-bowl", "kind": "fountain", "label": "Water bowl", "x": 509, "z": 47, "meta": { "bowl": true } },
     { "id": "fountain-gorg", "kind": "fountain", "label": "Drinking fountain", "x": 502, "z": 66 },
     { "id": "gorg-shopper", "kind": "quest", "label": "Shopper", "x": 462, "z": 102 },

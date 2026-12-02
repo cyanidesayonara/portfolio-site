@@ -25,7 +25,7 @@
   ],
   "anchors": [
     { "id": "port", "kind": "poi", "label": "El Port", "x": 548, "z": -16, "color": "#3d73c7" },
-    { "id": "pipica4", "kind": "pipica", "label": "Pipicà", "x": 517, "z": -13, "color": "#8bcb3c" },
+    { "id": "pipica4", "kind": "pipica", "label": "Pipicà", "x": 517, "z": -13, "color": "#8bcb3c", "meta": { "gate": "z1" } },
     { "id": "pipica4-bowl", "kind": "fountain", "label": "Water bowl", "x": 510, "z": -8, "meta": { "bowl": true } },
     { "id": "fountain-port", "kind": "fountain", "label": "Drinking fountain", "x": 580, "z": -14 },
     { "id": "port-sailor", "kind": "quest", "label": "Sailor", "x": 555, "z": -56, "y": -0.55 },

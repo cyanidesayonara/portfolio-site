@@ -85,7 +85,7 @@
   "anchors": [
     { "id": "fabrica-ave", "kind": "poi", "label": "Av. de la Fàbrica", "x": 188, "z": 118, "color": "#f4f1ea" },
     { "id": "fabrica-chimney", "kind": "poi", "label": "Xemeneia", "x": 262, "z": 146, "color": "#d98c2b", "meta": { "chimneyX": 262, "chimneyZ": 146, "chimneyH": 32 } },
-    { "id": "pipica7", "kind": "pipica", "label": "Pipicà", "x": 251, "z": 121, "color": "#8bcb3c" },
+    { "id": "pipica7", "kind": "pipica", "label": "Pipicà", "x": 251, "z": 121, "color": "#8bcb3c", "meta": { "gate": "x0" } },
     { "id": "pipica7-bowl", "kind": "fountain", "label": "Water bowl", "x": 241, "z": 127, "meta": { "bowl": true } },
     { "id": "fountain-fabrica", "kind": "fountain", "label": "Drinking fountain", "x": 212, "z": 144 },
     { "id": "fabrica-baker", "kind": "quest", "label": "Forn del Barri", "x": 176.5, "z": 97 },

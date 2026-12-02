@@ -13,6 +13,7 @@ import { panotTextures, sandTexture, deckTexture, waterNormalTexture, signTextur
 import type { ParcelDefV2, SurfaceDefV2, TownMapV2 } from './schema';
 import { barrierBoxesV2, gradeAtV2, roadSegmentsV2, sampleFloorV2, sampleSurfaceV2 } from './worldPhysics';
 import { BOOTH_H, BOOTH_ROOF, boothLayout } from './boothLayout';
+import { PIPICA_FENCE_COLLIDER_H, PIPICA_FENCE_H, pipicasV2, type PipicaV2 } from './pipicaLayout';
 
 export interface BuiltWorldV2 {
   map: TownMapV2;
@@ -83,6 +84,76 @@ function addBench(builder: DirectBuilder, grid: ColliderGrid, districtId: string
   builder.addBox(x - 0.85, y, z - 0.24, x - 0.72, y + 0.36, z + 0.24, 0x3a3f48);
   builder.addBox(x + 0.72, y, z - 0.24, x + 0.85, y + 0.36, z + 0.24, 0x3a3f48);
   grid.addBox({ x0: x - 0.9, x1: x + 0.9, z0: z - 0.3, z1: z + 0.3, minY: y, top: y + 0.55, kind: 'bench', district: districtId });
+}
+
+const PIPICA_FENCE_COL = 0x2f6b4f;
+
+/** v1's pipicà fence: thin green bars under a top rail, a gate between two posts, a sign and the human's bench. */
+function buildPipica(builder: DirectBuilder, grid: ColliderGrid, map: TownMapV2, root: THREE.Object3D, p: PipicaV2) {
+  const cx = (p.rect.x0 + p.rect.x1) / 2, cz = (p.rect.z0 + p.rect.z1) / 2;
+  // Sample the ground just inside the fence, so graded parks (the beach) keep their bars on the grass.
+  const floorAt = (x: number, z: number) => {
+    const ix = x + Math.sign(cx - x) * 0.05, iz = z + Math.sign(cz - z) * 0.05;
+    return sampleFloorV2(map, ix, iz, 20);
+  };
+  for (const [ax, az, bx, bz] of p.fence) {
+    const len = Math.hypot(bx - ax, bz - az);
+    let lo = Infinity, hi = -Infinity;
+    for (let s = 0; s <= len + 1e-6; s += 0.25) {
+      const t = len > 0 ? s / len : 0;
+      const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+      const y = floorAt(x, z);
+      lo = Math.min(lo, y);
+      hi = Math.max(hi, y);
+      // Default shadow flags, so the bars merge into the chunk's existing mesh instead of adding a draw call.
+      builder.addBox(x - 0.015, y, z - 0.015, x + 0.015, y + PIPICA_FENCE_H, z + 0.015, PIPICA_FENCE_COL);
+    }
+    const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz);
+    // The top rail follows the ground in 2 m pieces.
+    const steps = Math.max(1, Math.ceil(len / 2));
+    for (let i = 0; i < steps; i++) {
+      const t0 = i / steps, t1 = (i + 1) / steps;
+      const px0 = ax + (bx - ax) * t0, pz0 = az + (bz - az) * t0, px1 = ax + (bx - ax) * t1, pz1 = az + (bz - az) * t1;
+      const y = floorAt((px0 + px1) / 2, (pz0 + pz1) / 2) + PIPICA_FENCE_H;
+      builder.addBox(Math.min(px0, px1) - 0.03, y - 0.06, Math.min(pz0, pz1) - 0.03, Math.max(px0, px1) + 0.03, y, Math.max(pz0, pz1) + 0.03, PIPICA_FENCE_COL);
+    }
+    grid.addBox({ x0: x0 - 0.1, x1: x1 + 0.1, z0: z0 - 0.1, z1: z1 + 0.1, minY: lo - 0.5, top: hi + PIPICA_FENCE_COLLIDER_H, kind: 'fence', district: p.district });
+  }
+  // Gate posts either side of the gap.
+  const alongX = p.side === 'z0' || p.side === 'z1';
+  for (const sgn of [-1, 1]) {
+    const gx = alongX ? p.gate.x + sgn * p.gate.halfW : p.gate.x;
+    const gz = alongX ? p.gate.z : p.gate.z + sgn * p.gate.halfW;
+    const y = floorAt(gx, gz);
+    builder.addBox(gx - 0.08, y, gz - 0.08, gx + 0.08, y + 1.6, gz + 0.08, PIPICA_FENCE_COL);
+  }
+  // The sign hangs on the fence beside the gate, facing out.
+  {
+    const off = p.gate.halfW + 1.6;
+    const sx = alongX ? p.gate.x - off : p.gate.x;
+    const sz = alongX ? p.gate.z : p.gate.z - off;
+    const out = p.side === 'x0' || p.side === 'z0' ? -1 : 1;
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.2, 0.7),
+      new THREE.MeshBasicMaterial({ map: signTexture('Pipicà', 'Off-leash area', '#8bcb3c', { aspect: 2.2 / 0.7 }) }),
+    );
+    sign.position.set(sx + (alongX ? 0 : out * 0.06), floorAt(sx, sz) + 1.75, sz + (alongX ? out * 0.06 : 0));
+    sign.rotation.y = alongX ? (out > 0 ? 0 : Math.PI) : (out > 0 ? Math.PI / 2 : -Math.PI / 2);
+    sign.userData.dynamic = true;
+    root.add(sign);
+  }
+  // The human's bench, long side along the fence.
+  {
+    const { x, z } = p.bench;
+    const y = sampleFloorV2(map, x, z, 20);
+    const hx = alongX ? 0.9 : 0.28, hz = alongX ? 0.28 : 0.9;
+    builder.addBox(x - hx, y + 0.36, z - hz, x + hx, y + 0.48, z + hz, 0x8a613c);
+    for (const sgn of [-1, 1]) {
+      const lx = alongX ? x + sgn * 0.78 : x, lz = alongX ? z : z + sgn * 0.78;
+      builder.addBox(lx - (alongX ? 0.07 : 0.24), y, lz - (alongX ? 0.24 : 0.07), lx + (alongX ? 0.07 : 0.24), y + 0.36, lz + (alongX ? 0.24 : 0.07), 0x3a3f48);
+    }
+    grid.addBox({ x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz, minY: y, top: y + 0.55, kind: 'bench', district: p.district });
+  }
 }
 
 function buildParcel(builder: DirectBuilder, p: ParcelDefV2, groundY: number, grid: ColliderGrid, districtId: string) {
@@ -165,6 +236,7 @@ export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2
 
   const districts: District[] = [];
   const lampSpots: THREE.Vector3[] = [];
+  const pipicas = pipicasV2(map);
 
   for (const d of map.districts) {
     const root = new THREE.Group();
@@ -275,6 +347,9 @@ export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2
     }
     for (const boxCol of barrierBoxesV2(d.id, d.barriers, groundY)) {
       grid.addBox(boxCol);
+    }
+    for (const p of pipicas) {
+      if (p.district === d.id) buildPipica(builder, grid, map, root, p);
     }
 
     // 6. Crossings (underpasses and footbridges)

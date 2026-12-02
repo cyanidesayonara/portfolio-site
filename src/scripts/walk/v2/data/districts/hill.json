@@ -27,7 +27,7 @@
   ],
   "anchors": [
     { "id": "museu", "kind": "poi", "label": "Museu", "x": -57, "z": 350, "y": 5.2, "color": "#ffb020" },
-    { "id": "pipica3", "kind": "pipica", "label": "Pipicà", "x": -121, "z": 350, "y": 5.2, "color": "#8bcb3c" },
+    { "id": "pipica3", "kind": "pipica", "label": "Pipicà", "x": -121, "z": 350, "y": 5.2, "color": "#8bcb3c", "meta": { "gate": "x1" } },
     { "id": "church", "kind": "poi", "label": "Església", "x": -95, "z": 422, "y": 10.4, "color": "#f4f1ea", "meta": { "belltowerX": -80, "belltowerZ": 424 } },
     { "id": "mirador", "kind": "poi", "label": "Mirador", "x": -66, "z": 398, "y": 10.4, "color": "#1fc9b7" },
     { "id": "home", "kind": "home", "label": "Home", "x": -130, "z": 416, "y": 10.4, "color": "#8bcb3c" },

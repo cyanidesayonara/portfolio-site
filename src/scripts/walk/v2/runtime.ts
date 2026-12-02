@@ -32,6 +32,7 @@ import {
   BOOTH_HREFS, METRO_STATIONS_V2, anchorsByKindV2, findAnchorV2, nearestAnchorV2, v2DistrictToArea,
 } from './anchors';
 import { collideFreeWalkV2, sampleFloorV2, sampleSurfaceV2, sampleWaterV2 } from './worldPhysics';
+import { pipicaAtV2, pipicasV2 } from './pipicaLayout';
 import { createLife, type LifeLayout } from '../life';
 import lifeLayout from './data/life.json';
 import { TelegraphPool, FeelState } from '../telegraph';
@@ -636,6 +637,10 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   scene.add(rope);
 
   let offLeash = false;
+  // The fenced pipicàs: which one Millie is running in, and whether the human has sat down on its bench.
+  const pipicas = pipicasV2(built.map);
+  let pipIdx = -1;
+  let humanSeated = false;
   const whirlDet = new WhirlDetector();
   const nearbyPoles = (x: number, z: number, r: number): Obstacle[] =>
     built.grid.circlesNear(x, z, r).filter((c) => c.obstacle).map((c) => c.obstacle!);
@@ -799,6 +804,8 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     const y = sampleFloorV2(built.map, x, z, yHint ?? dog.y);
     dog.x = x; dog.z = z; dog.y = y; dog.vx = 0; dog.vz = 0; dog.vy = 0; dog.onGround = true;
     human.x = x + 0.7; human.z = z + 1.8; human.y = y;
+    offLeash = false;
+    humanSeated = false;
     leash.reset(dog, human);
     camSnap = true;
     updateCamera(0, false);
@@ -1254,14 +1261,26 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       dog.heading = angLerp(dog.heading, targetHeading, Math.min(1, 12 * dt));
     }
 
-    // Check off-leash pipicà zones
-    const nearPipica = nearestAnchorV2(built.map, dog.x, dog.z, ['pipica'], 13);
-    if (!offLeash && nearPipica && nearPipica.dist < 11) {
+    // Pipicà gate (as in v1): off the leash inside the fence, clipped back on the moment she leaves.
+    const inP = pipicaAtV2(pipicas, dog.x, dog.z);
+    if (inP >= 0 && !offLeash) {
       offLeash = true;
+      pipIdx = inP;
       hud.shout('OFF LEASH!', 'good');
-    } else if (offLeash && (!nearPipica || nearPipica.dist > 13)) {
+      audio.pickup();
+    } else if (inP < 0 && offLeash) {
       offLeash = false;
+      humanSeated = false;
+      if (Math.hypot(dog.x - human.x, dog.z - human.z) > leash.rest * 1.1) {
+        // She left some other way than past the bench: the human catches up first.
+        human.x = dog.x - Math.cos(dog.heading) * 1.5;
+        human.z = dog.z - Math.sin(dog.heading) * 1.5;
+        collideFreeWalkV2(built.grid, built.map, human, HUMAN_R, dog.y + 0.3, STEP_UP, events.dynamicBoxes());
+        human.y = sampleFloorV2(built.map, human.x, human.z, dog.y + 0.3);
+      }
       leash.reset(dog, human);
+      humanSay('Leash back on!', 1.4);
+      audio.click();
     }
 
     // Human follows Millie comfortably outside tight leash slack
@@ -1269,7 +1288,24 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     const hdz = dog.z - human.z;
     const dist = Math.hypot(hdx, hdz);
     humanSpeed = 0;
-    if (human.stumbleT > 0) {
+    if (offLeash && pipicas[pipIdx]) {
+      // Wait on the bench by the pipicà's gate.
+      const b = pipicas[pipIdx].bench;
+      const bd = Math.hypot(b.x - human.x, b.z - human.z);
+      // Near the bench they walk through its collider (see onBench below) and sit down.
+      if (!humanSeated && bd > 0.3) {
+        const sp = Math.min(HUMAN_WALK, bd * 2.5);
+        humanSpeed = sp;
+        human.x += ((b.x - human.x) / bd) * sp * dt;
+        human.z += ((b.z - human.z) / bd) * sp * dt;
+        human.heading = angLerp(human.heading, Math.atan2(b.z - human.z, b.x - human.x), Math.min(1, 8 * dt));
+      } else {
+        humanSeated = true;
+        human.x += (b.x - human.x) * Math.min(1, 10 * dt);
+        human.z += (b.z - human.z) * Math.min(1, 10 * dt);
+        human.heading = angLerp(human.heading, b.heading, Math.min(1, 8 * dt));
+      }
+    } else if (human.stumbleT > 0) {
       human.stumbleT = Math.max(0, human.stumbleT - dt);
       human.x += human.vx * dt;
       human.vx *= Math.max(0, 1 - dt * 5);
@@ -1281,7 +1317,10 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       human.z += (hdz / dist) * sp * dt;
       human.heading = angLerp(human.heading, Math.atan2(hdz, hdx), Math.min(1, 8 * dt));
     }
-    collideFreeWalkV2(built.grid, built.map, human, HUMAN_R, human.y, STEP_UP, events.dynamicBoxes());
+    // Sitting, or just getting up, the human is inside the bench's collider: let them walk off it.
+    const onBench = humanSeated || (pipicas[pipIdx] !== undefined
+      && Math.hypot(pipicas[pipIdx].bench.x - human.x, pipicas[pipIdx].bench.z - human.z) < 1.25);
+    if (!onBench) collideFreeWalkV2(built.grid, built.map, human, HUMAN_R, human.y, STEP_UP, events.dynamicBoxes());
     {
       const hGround = sampleFloorV2(built.map, human.x, human.z, human.y);
       const hWater = sampleWaterV2(built.map, human.x, human.z, human.y);
@@ -1451,7 +1490,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     humanM.group.rotation.y = -human.heading + Math.PI / 2;
     humanM.animate(simTime, {
       speed: humanSpeed,
-      pose: humanSwimming ? 'swim' : human.stumbleT > 0 ? 'stumble' : events.chase?.kind === 'neteja' ? 'phone' : 'walk',
+      pose: humanSwimming ? 'swim' : human.stumbleT > 0 ? 'stumble' : humanSeated ? 'sit' : events.chase?.kind === 'neteja' ? 'phone' : 'walk',
       scared: !!events.chase || plaza.chasing() || hill.busy() || marina.busy() || gorg.busy() || ronda.busy() || fabrica.busy() || santpau.busy(),
     });
     humanShadow.visible = !humanSwimming;
@@ -1585,6 +1624,8 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       goals,
       get area() { return goalSys.getArea(); },
       get offLeash() { return offLeash; },
+      pipicas,
+      get humanSeated() { return humanSeated; },
       lampCount: built.lampSpots.length,
       map: built.map,
       camera,

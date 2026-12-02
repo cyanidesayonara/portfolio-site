@@ -34,7 +34,7 @@
   "anchors": [
     { "id": "plaza", "kind": "poi", "label": "Plaça del Mercat", "x": 0, "z": 196, "color": "#f4f1ea" },
     { "id": "market", "kind": "poi", "label": "Mercat", "x": 0, "z": 236, "color": "#e5487a" },
-    { "id": "pipica2", "kind": "pipica", "label": "Pipicà", "x": 27, "z": 213, "color": "#8bcb3c" },
+    { "id": "pipica2", "kind": "pipica", "label": "Pipicà", "x": 27, "z": 213, "color": "#8bcb3c", "meta": { "gate": "x0" } },
     { "id": "baetulo", "kind": "poi", "label": "Baetulo", "x": -48, "z": 269, "color": "#c97b4a" },
     { "id": "metro-pompeu-fabra", "kind": "metro", "label": "Pompeu Fabra", "x": 60, "z": 269, "color": "#9b2d8f" },
     { "id": "castellers", "kind": "quest", "label": "Castellers", "x": 0, "z": 208, "color": "#c8322a" },
