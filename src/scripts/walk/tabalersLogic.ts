@@ -9,10 +9,27 @@ export const TABALERS_X1 = 26;
 export const TABALERS_BEAT_DUR = 1.1;
 export const TABALERS_RADIUS = 5.0;
 
+export interface TabalersLayout {
+  z: number;
+  x0: number;
+  x1: number;
+  startX: number;
+  visMinZ: number;
+}
+
+export const V1_TABALERS_LAYOUT: TabalersLayout = {
+  z: TABALERS_Z,
+  x0: TABALERS_X0,
+  x1: TABALERS_X1,
+  startX: -18,
+  visMinZ: 8,
+};
+
 /** Patrols along the Rambla, pulsing downbeat shockwaves unless braved with a bark. */
 export class TabalersState {
-  x = -18;
-  z = TABALERS_Z;
+  readonly layout: TabalersLayout;
+  x: number;
+  z: number;
   dir: 1 | -1 = 1;
   speed = 1.9;
   beatT = 0;
@@ -20,13 +37,19 @@ export class TabalersState {
   spookCooldown = 0;
   bravedOnce = false;
 
+  constructor(layout: TabalersLayout = V1_TABALERS_LAYOUT) {
+    this.layout = layout;
+    this.x = layout.startX;
+    this.z = layout.z;
+  }
+
   get beatPhase(): number {
     return (this.beatT % TABALERS_BEAT_DUR) / TABALERS_BEAT_DUR;
   }
 
   reset() {
-    this.x = -18;
-    this.z = TABALERS_Z;
+    this.x = this.layout.startX;
+    this.z = this.layout.z;
     this.dir = 1;
     this.beatT = 0;
     this.calmedT = 0;
@@ -45,8 +68,8 @@ export class TabalersState {
   /** Advance march & beat clock; returns whether a downbeat landed and whether it spooked Millie. */
   step(dt: number, dog: { x: number; z: number }, busy: boolean): { beatHit: boolean; spooked: boolean } {
     this.x += this.dir * this.speed * dt;
-    if (this.x >= TABALERS_X1) { this.x = TABALERS_X1; this.dir = -1; }
-    if (this.x <= TABALERS_X0) { this.x = TABALERS_X0; this.dir = 1; }
+    if (this.x >= this.layout.x1) { this.x = this.layout.x1; this.dir = -1; }
+    if (this.x <= this.layout.x0) { this.x = this.layout.x0; this.dir = 1; }
 
     if (this.calmedT > 0) this.calmedT = Math.max(0, this.calmedT - dt);
     if (this.spookCooldown > 0) this.spookCooldown = Math.max(0, this.spookCooldown - dt);

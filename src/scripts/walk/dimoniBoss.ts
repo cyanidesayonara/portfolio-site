@@ -6,7 +6,7 @@
 */
 import * as THREE from 'three';
 import { sphere } from './models';
-import { DimoniState, DIMONI_POS, DIMONI_MAX_PLAYER_HITS } from './dimoniLogic';
+import { DimoniState, V1_DIMONI_LAYOUT, DIMONI_MAX_PLAYER_HITS, type DimoniLayout } from './dimoniLogic';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
 import type { FeelState, TelegraphPool } from './telegraph';
@@ -40,13 +40,16 @@ export interface DimoniBossCtx {
   onVictory: () => void;
   fireworksT: () => number;
   canStart: () => boolean;
+  layout?: DimoniLayout;
 }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** Creates and drives the multi-phase El Dimoni Gegant beach boss. */
 export function createDimoniBoss(ctx: DimoniBossCtx) {
-  const state = new DimoniState();
+  const layout = ctx.layout ?? V1_DIMONI_LAYOUT;
+  const pos = layout.pos;
+  const state = new DimoniState(layout);
   let wasBossBarOn = false;
 
   const cinderMat = new THREE.MeshBasicMaterial({ color: 0xff8a2a });
@@ -79,9 +82,9 @@ export function createDimoniBoss(ctx: DimoniBossCtx) {
 
   const spawnDevils = () => {
     ctx.devils.forEach((bd, i) => {
-      const a = Math.atan2(ctx.dog.z - DIMONI_POS.z, ctx.dog.x - DIMONI_POS.x) + (i - 1) * 0.9;
-      bd.x = DIMONI_POS.x + Math.cos(a) * 6.4;
-      bd.z = DIMONI_POS.z + Math.sin(a) * 6.4;
+      const a = Math.atan2(ctx.dog.z - pos.z, ctx.dog.x - pos.x) + (i - 1) * 0.9;
+      bd.x = pos.x + Math.cos(a) * 6.4;
+      bd.z = pos.z + Math.sin(a) * 6.4;
       bd.person.group.visible = true;
       ctx.hud.say(bd.id, i === 1 ? 'Visca!' : 'Foc!', 1.5, 'loud');
     });
@@ -91,13 +94,13 @@ export function createDimoniBoss(ctx: DimoniBossCtx) {
     ctx.audio.bark();
     ctx.feel.hitstop(res === 'defeated' ? 0.12 : 0.09);
     ctx.feel.kick(res === 'defeated' ? 0.48 : 0.36);
-    ctx.burst(DIMONI_POS.x, 2.2, DIMONI_POS.z, 0xbfe6ff, 34, 4.4, 4.6, 0.9, 4);
+    ctx.burst(pos.x, 2.2, pos.z, 0xbfe6ff, 34, 4.4, 4.6, 0.9, 4);
     if (res === 'defeated') {
       cinders.forEach((m) => { m.visible = false; });
       hideBarIfNeeded();
       ctx.hud.shout('DIMONI EXTINGUISHED! +12', 'loud');
       ctx.audio.goal();
-      ctx.audio.firework(DIMONI_POS);
+      ctx.audio.firework(pos);
       ctx.addBones(12);
       ctx.onDone?.('seafront:dimoni');
       ctx.completeGoal('dimoni');
@@ -121,7 +124,7 @@ export function createDimoniBoss(ctx: DimoniBossCtx) {
       5,
     );
     ctx.humanSay('Into the waves to soak up water — quick!', 2.4, 'loud');
-    ctx.audio.firework(DIMONI_POS);
+    ctx.audio.firework(pos);
     ctx.audio.hey();
     ctx.feel.kick(0.28);
     return true;
@@ -137,7 +140,7 @@ export function createDimoniBoss(ctx: DimoniBossCtx) {
       return;
     }
     if (events.cinderVolley) {
-      ctx.audio.firework(DIMONI_POS);
+      ctx.audio.firework(pos);
       ctx.hud.say('dimoni', 'Espurnes!', 1.2, 'loud');
     }
     if (events.laneVolley) {
@@ -156,7 +159,7 @@ export function createDimoniBoss(ctx: DimoniBossCtx) {
       ctx.feel.kick(0.24);
     }
     if (events.playerHit) {
-      applyHit(DIMONI_POS.x, DIMONI_POS.z, events.playerHit);
+      applyHit(pos.x, pos.z, events.playerHit);
     }
     if (events.bossWon) {
       cinders.forEach((m) => { m.visible = false; });
@@ -179,9 +182,9 @@ export function createDimoniBoss(ctx: DimoniBossCtx) {
 
     if (Math.random() < dt * 24) {
       ctx.burst(
-        DIMONI_POS.x + (Math.random() - 0.5) * 2.6,
-        ctx.floor(DIMONI_POS.x, DIMONI_POS.z, 0) + 1.2 + Math.random() * 2.6,
-        DIMONI_POS.z + (Math.random() - 0.5) * 2.6,
+        pos.x + (Math.random() - 0.5) * 2.6,
+        ctx.floor(pos.x, pos.z, 0) + 1.2 + Math.random() * 2.6,
+        pos.z + (Math.random() - 0.5) * 2.6,
         Math.random() < 0.5 ? 0xff7a2a : 0xffd25a,
         1, 0.8, 3.2, 0.65, -0.8,
       );
@@ -189,10 +192,11 @@ export function createDimoniBoss(ctx: DimoniBossCtx) {
 
     // Guide beacon: shoreline when dry, bonfire when soaked.
     if (ctx.dog.wet >= 0.35) {
-      const fy = ctx.floor(DIMONI_POS.x, DIMONI_POS.z, 0);
-      ctx.telegraphs.beacon(DIMONI_POS.x, fy + 0.08, DIMONI_POS.z, 6.4, time, 0xffc93c);
+      const fy = ctx.floor(pos.x, pos.z, 0);
+      ctx.telegraphs.beacon(pos.x, fy + 0.08, pos.z, 6.4, time, 0xffc93c);
     } else {
-      ctx.telegraphs.beacon(clamp(ctx.dog.x, -40, 62), ctx.waterY + 0.06, -58.5, 2.9, time, 0x1fc9b7);
+      const sb = layout.shoreBeacon;
+      ctx.telegraphs.beacon(clamp(ctx.dog.x, sb.x0, sb.x1), ctx.waterY + 0.06, sb.z, 2.9, time, 0x1fc9b7);
     }
 
     state.cinders.forEach((c, idx) => {
@@ -229,7 +233,7 @@ export function createDimoniBoss(ctx: DimoniBossCtx) {
   };
 
   const bark = () => {
-    if (state.state === 'dormant' && ctx.fireworksT() <= 0 && Math.hypot(ctx.dog.x - DIMONI_POS.x, ctx.dog.z - DIMONI_POS.z) < 7.5) {
+    if (state.state === 'dormant' && ctx.fireworksT() <= 0 && Math.hypot(ctx.dog.x - pos.x, ctx.dog.z - pos.z) < 7.5) {
       return startBattle();
     }
     if (!state.active) return false;
@@ -237,7 +241,7 @@ export function createDimoniBoss(ctx: DimoniBossCtx) {
     const douse = state.tryDouse(ctx.dog.x, ctx.dog.z, ctx.dog.wet);
     if (douse === 'hit' || douse === 'defeated') {
       ctx.consumeWet();
-      ctx.audio.splash(DIMONI_POS);
+      ctx.audio.splash(pos);
       handlePhaseDamage(douse, 'DIMONI DOUSED');
       return true;
     }
@@ -256,14 +260,14 @@ export function createDimoniBoss(ctx: DimoniBossCtx) {
   };
 
   const prompt = (): { key: string; label: string } | null => {
-    if (state.state === 'dormant' && ctx.fireworksT() <= 0 && ctx.canStart() && Math.hypot(ctx.dog.x - DIMONI_POS.x, ctx.dog.z - DIMONI_POS.z) < 7.5) {
+    if (state.state === 'dormant' && ctx.fireworksT() <= 0 && ctx.canStart() && Math.hypot(ctx.dog.x - pos.x, ctx.dog.z - pos.z) < 7.5) {
       return { key: 'E', label: state.defeatedOnce ? 'Rematch El Dimoni' : 'Challenge El Dimoni' };
     }
     if (!state.active) return null;
-    if (ctx.dog.wet >= 0.35 && Math.hypot(ctx.dog.x - DIMONI_POS.x, ctx.dog.z - DIMONI_POS.z) < 9.5) {
+    if (ctx.dog.wet >= 0.35 && Math.hypot(ctx.dog.x - pos.x, ctx.dog.z - pos.z) < 9.5) {
       return { key: 'E', label: 'Douse El Dimoni!' };
     }
-    if (state.counterCooldown <= 0 && Math.hypot(ctx.dog.x - DIMONI_POS.x, ctx.dog.z - DIMONI_POS.z) < 13.5 && ctx.devils.some((d) => Math.hypot(d.x - ctx.dog.x, d.z - ctx.dog.z) < 4.0)) {
+    if (state.counterCooldown <= 0 && Math.hypot(ctx.dog.x - pos.x, ctx.dog.z - pos.z) < 13.5 && ctx.devils.some((d) => Math.hypot(d.x - ctx.dog.x, d.z - ctx.dog.z) < 4.0)) {
       return { key: 'E', label: 'Counter-bark devil!' };
     }
     return null;

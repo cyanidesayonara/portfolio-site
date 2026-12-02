@@ -69,6 +69,7 @@
   "barriers": [],
   "crossings": [],
   "anchors": [
-    { "id": "carrer-del-mar", "kind": "poi", "label": "Carrer del Mar", "x": 0, "z": 118, "color": "#f4f1ea" }
+    { "id": "carrer-del-mar", "kind": "poi", "label": "Carrer del Mar", "x": 0, "z": 118, "color": "#f4f1ea" },
+    { "id": "sweeper", "kind": "quest", "label": "La Neteja", "x": 0, "z": 118, "color": "#5ab4ff", "meta": { "z0": 78, "z1": 160 } }
   ]
 }

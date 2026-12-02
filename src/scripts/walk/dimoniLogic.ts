@@ -9,6 +9,24 @@ export const DIMONI_MAX_PLAYER_HITS = 3;
 export const DIMONI_FLEE_Z = -15.5;
 export const DIMONI_FLEE_DIST = 44;
 
+export interface DimoniLayout {
+  pos: { x: number; z: number };
+  fleeZ: number;
+  fleeDist: number;
+  cinderBounds: { x0: number; x1: number; z0: number; z1: number };
+  drySandZ: number;
+  shoreBeacon: { x0: number; x1: number; z: number };
+}
+
+export const V1_DIMONI_LAYOUT: DimoniLayout = {
+  pos: DIMONI_POS,
+  fleeZ: DIMONI_FLEE_Z,
+  fleeDist: DIMONI_FLEE_DIST,
+  cinderBounds: { x0: -16, x1: 66, z0: -56, z1: -21 },
+  drySandZ: -57.5,
+  shoreBeacon: { x0: -40, x1: 62, z: -58.5 },
+};
+
 export interface DimoniCinder {
   active: boolean;
   sx: number;
@@ -60,6 +78,7 @@ const inRectLane = (px: number, pz: number, x0: number, z0: number, x1: number, 
 
 /** Multi-phase beach boss controller for El Dimoni Gegant. */
 export class DimoniState {
+  readonly layout: DimoniLayout;
   state: 'dormant' | 'active' | 'victory' | 'defeated' = 'dormant';
   hp = DIMONI_MAX_HP;
   maxHp = DIMONI_MAX_HP;
@@ -71,12 +90,18 @@ export class DimoniState {
   victoryT = 0;
   defeatedOnce = false;
 
-  cinders: DimoniCinder[] = Array.from({ length: 4 }, () => ({
-    active: false, sx: DIMONI_POS.x, sz: DIMONI_POS.z, tx: 0, tz: 0, t: 0, dur: 1.05, r: 2.0,
-  }));
-  lanes: DimoniFlameLane[] = Array.from({ length: 2 }, () => ({
-    active: false, sx: DIMONI_POS.x, sz: DIMONI_POS.z, tx: 0, tz: 0, t: 0, dur: 1.05, halfW: 1.35,
-  }));
+  cinders: DimoniCinder[];
+  lanes: DimoniFlameLane[];
+
+  constructor(layout: DimoniLayout = V1_DIMONI_LAYOUT) {
+    this.layout = layout;
+    this.cinders = Array.from({ length: 4 }, () => ({
+      active: false, sx: layout.pos.x, sz: layout.pos.z, tx: 0, tz: 0, t: 0, dur: 1.05, r: 2.0,
+    }));
+    this.lanes = Array.from({ length: 2 }, () => ({
+      active: false, sx: layout.pos.x, sz: layout.pos.z, tx: 0, tz: 0, t: 0, dur: 1.05, halfW: 1.35,
+    }));
+  }
 
   get phase(): 1 | 2 | 3 {
     if (this.hp <= 1) return 3;
@@ -133,7 +158,7 @@ export class DimoniState {
   /** Splash wet coat water onto the bonfire embers by barking close to El Dimoni. */
   tryDouse(dogX: number, dogZ: number, dogWet: number): 'hit' | 'defeated' | 'dry' | 'none' {
     if (this.state !== 'active') return 'none';
-    if (!inCircle(dogX, dogZ, DIMONI_POS.x, DIMONI_POS.z, 9.5)) return 'none';
+    if (!inCircle(dogX, dogZ, this.layout.pos.x, this.layout.pos.z, 9.5)) return 'none';
     if (dogWet < 0.35) return 'dry';
     return this.applyDamage(1.0);
   }
@@ -141,7 +166,7 @@ export class DimoniState {
   /** Deflect a nearby chasing devil's ember spark back onto El Dimoni. */
   tryDevilCounter(dogX: number, dogZ: number, devils: readonly { x: number; z: number }[]): 'hit' | 'defeated' | 'none' {
     if (this.state !== 'active' || this.counterCooldown > 0) return 'none';
-    if (!inCircle(dogX, dogZ, DIMONI_POS.x, DIMONI_POS.z, 13.5)) return 'none';
+    if (!inCircle(dogX, dogZ, this.layout.pos.x, this.layout.pos.z, 13.5)) return 'none';
     const nearDevil = devils.some((d) => inCircle(d.x, d.z, dogX, dogZ, 4.0));
     if (!nearDevil) return 'none';
     return this.applyDamage(4.5);
@@ -168,14 +193,15 @@ export class DimoniState {
     const leadX = dog.x + (dog.vx ?? 0) * 0.35;
     const leadZ = dog.z + (dog.vz ?? 0) * 0.35;
     let spawned = 0;
+    const { x0, x1, z0, z1 } = this.layout.cinderBounds;
     for (let i = 0; i < count; i++) {
       const c = this.cinders[i];
       if (!c) continue;
       c.active = true;
-      c.sx = DIMONI_POS.x;
-      c.sz = DIMONI_POS.z;
-      c.tx = clamp(leadX + offsets[i][0], -16, 66);
-      c.tz = clamp(leadZ + offsets[i][1], -56, -21);
+      c.sx = this.layout.pos.x;
+      c.sz = this.layout.pos.z;
+      c.tx = clamp(leadX + offsets[i][0], x0, x1);
+      c.tz = clamp(leadZ + offsets[i][1], z0, z1);
       c.t = 0;
       c.dur = (this.phase === 3 ? 0.92 : 1.08) + i * 0.12;
       c.r = 2.05;
@@ -185,7 +211,7 @@ export class DimoniState {
   }
 
   private spawnFlameLanes(dog: { x: number; z: number }): number {
-    const baseAng = Math.atan2(dog.z - DIMONI_POS.z, dog.x - DIMONI_POS.x);
+    const baseAng = Math.atan2(dog.z - this.layout.pos.z, dog.x - this.layout.pos.x);
     const angles = this.phase === 3 ? [baseAng - 0.36, baseAng + 0.36] : [baseAng];
     let spawned = 0;
     for (let i = 0; i < angles.length; i++) {
@@ -193,10 +219,10 @@ export class DimoniState {
       if (!l) continue;
       const a = angles[i];
       l.active = true;
-      l.sx = DIMONI_POS.x + Math.cos(a) * 3.0;
-      l.sz = DIMONI_POS.z + Math.sin(a) * 3.0;
-      l.tx = DIMONI_POS.x + Math.cos(a) * 18.5;
-      l.tz = DIMONI_POS.z + Math.sin(a) * 18.5;
+      l.sx = this.layout.pos.x + Math.cos(a) * 3.0;
+      l.sz = this.layout.pos.z + Math.sin(a) * 3.0;
+      l.tx = this.layout.pos.x + Math.cos(a) * 18.5;
+      l.tz = this.layout.pos.z + Math.sin(a) * 18.5;
       l.t = 0;
       l.dur = this.phase === 1 ? 1.15 : 0.98;
       l.halfW = 1.35;
@@ -227,7 +253,7 @@ export class DimoniState {
     }
     if (this.state !== 'active') return events;
 
-    if (dog.z > DIMONI_FLEE_Z || !inCircle(dog.x, dog.z, DIMONI_POS.x, DIMONI_POS.z, DIMONI_FLEE_DIST)) {
+    if (dog.z > this.layout.fleeZ || !inCircle(dog.x, dog.z, this.layout.pos.x, this.layout.pos.z, this.layout.fleeDist)) {
       this.reset();
       events.fled = true;
       return events;
@@ -260,7 +286,7 @@ export class DimoniState {
     }
 
     // Contact check with fire devils on dry sand (sea cools them off).
-    if (dog.z > -57.5 && devils.some((d) => inCircle(dog.x, dog.z, d.x, d.z, 1.0))) {
+    if (dog.z > this.layout.drySandZ && devils.some((d) => inCircle(dog.x, dog.z, d.x, d.z, 1.0))) {
       this.applyPlayerHit(events, 'devil');
       if (!this.active) return events;
     }

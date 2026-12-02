@@ -76,7 +76,12 @@ export class MinimapV2 {
     return cv;
   }
 
-  draw(dog: { x: number; z: number; heading: number }, human: { x: number; z: number }, camYaw = 0) {
+  draw(
+    dog: { x: number; z: number; heading: number },
+    human: { x: number; z: number },
+    camYaw = 0,
+    markers?: readonly { x: number; z: number; color: string }[],
+  ) {
     const cv = this.canvas;
     const w = (this.big ? 360 : 156) * Math.min(window.devicePixelRatio || 1, 2);
     const h = this.big ? Math.round(w * ((this.bounds.z1 - this.bounds.z0) / (this.bounds.x1 - this.bounds.x0))) : w;
@@ -103,6 +108,14 @@ export class MinimapV2 {
           g.fill();
         }
       }
+      if (markers) {
+        for (const m of markers) {
+          g.fillStyle = m.color;
+          g.beginPath();
+          g.arc(toX(m.x), toY(m.z), 4.5, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
       g.fillStyle = '#e5487a';
       g.beginPath(); g.arc(toX(human.x), toY(human.z), 4.5, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#ffb020';
@@ -116,6 +129,14 @@ export class MinimapV2 {
     g.rotate(camYaw);
     g.scale(w / span, h / span);
     g.drawImage(this.plan, -toPlanX(dog.x), -toPlanY(dog.z));
+    if (markers) {
+      for (const m of markers) {
+        g.fillStyle = m.color;
+        g.beginPath();
+        g.arc((m.x - dog.x) * PPM, (m.z - dog.z) * PPM, 4.5, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
     g.fillStyle = '#e5487a';
     g.beginPath(); g.arc((human.x - dog.x) * PPM, (human.z - dog.z) * PPM, 4.5, 0, Math.PI * 2); g.fill();
     g.restore();
