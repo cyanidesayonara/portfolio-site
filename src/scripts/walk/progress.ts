@@ -37,7 +37,13 @@ export const areaOfDistrict = (districtId: string) =>
 /** Bones for finishing every goal in an area. */
 export const AREA_BONUS = 5;
 
-const KEY = 'walk3d-progress-v1';
+/** v1's save. Never rename it: players' progress lives under it. */
+export const PROGRESS_KEY = 'walk3d-progress-v1';
+/**
+ * /walk?v2 saves apart from v1: its goals are not checked the same way yet, so sharing
+ * v1's save would let v2 tick off v1 goals. Merge them once both check every goal alike.
+ */
+export const PROGRESS_KEY_V2 = 'walk3d-v2-progress-v1';
 
 export interface Saved {
   v: 1;
@@ -47,9 +53,9 @@ export interface Saved {
   done?: string[];
 }
 
-export function loadProgress(): Saved | null {
+export function loadProgress(key = PROGRESS_KEY): Saved | null {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return null;
     const s = JSON.parse(raw) as Saved;
     if (s?.v !== 1 || typeof s.goals !== 'object') return null;
@@ -59,15 +65,15 @@ export function loadProgress(): Saved | null {
   }
 }
 
-export function saveProgress(goals: GoalRow[], bones: number, done?: Iterable<string>) {
+export function saveProgress(goals: GoalRow[], bones: number, done?: Iterable<string>, key = PROGRESS_KEY) {
   const s: Saved = { v: 1, goals: {}, bones };
   for (const g of goals) {
     if (g.done || g.count) s.goals[g.id] = g.target ? { done: g.done, count: g.count ?? 0 } : { done: g.done };
   }
   if (done) s.done = [...done];
-  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage blocked */ }
+  try { localStorage.setItem(key, JSON.stringify(s)); } catch { /* storage blocked */ }
 }
 
-export function clearProgress() {
-  try { localStorage.removeItem(KEY); } catch { /* storage blocked */ }
+export function clearProgress(key = PROGRESS_KEY) {
+  try { localStorage.removeItem(key); } catch { /* storage blocked */ }
 }

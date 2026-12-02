@@ -13,6 +13,8 @@ export interface GoalSystemOpts {
   getBones: () => number;
   addBones: (n: number) => void;
   setBones: (n: number) => void;
+  /** localStorage key for saved progress (defaults to v1's). */
+  storageKey?: string;
 }
 
 /** Owns walk goals, completion fanfare, area switching, and localStorage sync. */
@@ -60,7 +62,7 @@ export function createGoalSystem(opts: GoalSystemOpts) {
     else showGoals();
   };
 
-  const saved = saving ? loadProgress() : null;
+  const saved = saving ? loadProgress(opts.storageKey) : null;
   const doneKeys = new Set<string>(saved?.done ?? []);
   const markDone = (key: string) => {
     if (doneKeys.has(key)) return;
@@ -115,7 +117,7 @@ export function createGoalSystem(opts: GoalSystemOpts) {
     const flush = () => {
       if (progressDirty && !resetting) {
         progressDirty = false;
-        saveProgress(goals, opts.getBones(), doneKeys);
+        saveProgress(goals, opts.getBones(), doneKeys, opts.storageKey);
       }
     };
     let lastBones = opts.getBones();
@@ -142,7 +144,7 @@ export function createGoalSystem(opts: GoalSystemOpts) {
   hud.onResetProgress = () => {
     if (!window.confirm('Reset your saved walk progress? Goals and bones start over.')) return;
     resetting = true;
-    clearProgress();
+    clearProgress(opts.storageKey);
     progressDirty = false;
     location.reload();
   };

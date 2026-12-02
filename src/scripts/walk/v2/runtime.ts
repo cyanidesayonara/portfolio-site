@@ -11,7 +11,8 @@ import { createGoalSystem } from '../goals';
 import { Hud } from '../hud';
 import { Leash, applyTug, capStretch, WhirlDetector, type Obstacle } from '../leash';
 import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube } from '../ropeTube';
-import { followRecenterRate, easeYawToward } from '../camera';
+import { followRecenterRate, easeYawToward, easeBoom } from '../camera';
+import { PROGRESS_KEY_V2 } from '../progress';
 import {
   makeDog, makePerson, makeTrain, blobShadow, MILLIE, HUMAN_LOOK, NPC_TOPS, NPC_HAIRS, NPC_SKINS,
   type DogModel, type PersonModel, type PersonLook,
@@ -37,6 +38,8 @@ const WALK = 3.0;
 const RUN = 5.6;
 const HUMAN_WALK = 1.45;
 const STEP_UP = 0.35;
+const FOLLOW_BACK = 6.5;
+const HILL_QUEST_KEYS = ['hill:bell', 'hill:mirador'];
 
 const MOVE: Record<string, [number, number]> = {
   ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1],
@@ -111,6 +114,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     getBones: () => bones,
     addBones: (n) => { bones += n; },
     setBones: (n) => { bones = n; },
+    storageKey: PROGRESS_KEY_V2,
   });
   const { goals, completeGoal, markDone } = goalSys;
 
@@ -121,6 +125,15 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       hud.shout(`${shoutText} +${reward}`, 'good');
       completeGoal(id);
     }
+  };
+
+  // One step of a multi-step goal (like hill_quests: the bell and the mirador), counted by done keys.
+  const finishStep = (id: string, doneKey: string, stepKeys: string[], reward: number, shoutText: string) => {
+    if (goalSys.doneKeys.has(doneKey)) return;
+    markDone(doneKey);
+    bones += reward;
+    hud.shout(`${shoutText} +${reward}`, 'good');
+    goalSys.bumpGoal(id, stepKeys.filter((k) => goalSys.doneKeys.has(k)).length);
   };
 
   // Resolve initial spawn from ?via=train, ?via=metro&at=..., or default boardwalk spawn
@@ -217,34 +230,126 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   const whirlDet = new WhirlDetector();
   const nearbyPoles = (x: number, z: number, r: number): Obstacle[] =>
     built.grid.circlesNear(x, z, r).filter((c) => c.obstacle).map((c) => c.obstacle!);
+  // Cameras, with v1's rules (camera.ts). followYaw is the heading the follow camera looks
+  // along; camYaw is the matching control frame (forward is (sin, -cos)), 0 for the street camera.
   let camMode: CamMode = 'street';
   let camYaw = 0;
   let controlYaw = 0;
-  let followDrag = 0;
+  let followYaw = -Math.PI / 2;
+  let camPitch = 1;
+  let camHandsOff = 0;
+  let followBack = FOLLOW_BACK;
+  let camSnap = true;
   const camPos = new THREE.Vector3(dog.x, dog.y + 8, dog.z + 11);
   const camLook = new THREE.Vector3(dog.x, dog.y + 0.6, dog.z);
+  const camWantPos = new THREE.Vector3();
+  const camWantLook = new THREE.Vector3();
+
+  const camBtn = root.querySelector<HTMLButtonElement>('[data-camera]');
+  const camLabel = () => (camMode === 'street'
+    ? (camBtn?.dataset.camStreet ?? 'Cam: Street')
+    : (camBtn?.dataset.camFollow ?? 'Cam: Follow'));
+  const setCamMode = (m: CamMode) => {
+    camMode = m;
+    if (camBtn) camBtn.textContent = camLabel();
+  };
+  const toggleCam = () => setCamMode(camMode === 'street' ? 'follow' : 'street');
+  camBtn?.addEventListener('click', toggleCam);
+  setCamMode('street');
+
+  // Drag or [ ] to orbit (switching to the follow camera); the auto-follow waits while you look around.
+  const orbitBy = (dYaw: number, dPitch = 0) => {
+    if (camMode !== 'follow') { followYaw = -Math.PI / 2; setCamMode('follow'); }
+    followYaw += dYaw;
+    camPitch = Math.min(2.2, Math.max(0.45, camPitch + dPitch));
+    camHandsOff = 2;
+  };
+
+  // Shorten the follow boom so walls don't come between the camera and Millie.
+  const followSafeBack = (back: number) => {
+    const cx = Math.cos(followYaw);
+    const cz = Math.sin(followYaw);
+    const steps = 12;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const px = dog.x - cx * back * t;
+      const pz = dog.z - cz * back * t;
+      const hit = built.grid.boxesNear(px, pz, 0.3).some((b) =>
+        b.top > dog.y + 3 && px > b.x0 - 0.3 && px < b.x1 + 0.3 && pz > b.z0 - 0.3 && pz < b.z1 + 0.3);
+      if (hit) return back * Math.max(0.25, (i - 1) / steps);
+    }
+    return back;
+  };
+
+  const updateCamera = (dt: number, moveHeld: boolean) => {
+    if (camMode === 'follow') {
+      if (keys.has('BracketLeft')) orbitBy(-dt * 1.8);
+      if (keys.has('BracketRight')) orbitBy(dt * 1.8);
+      if (camHandsOff > 0) camHandsOff -= dt;
+      else if (dog.speed > 0.4) {
+        followYaw = angLerp(followYaw, dog.heading, Math.min(1, dt * followRecenterRate(dog.heading - followYaw)));
+      }
+      camYaw = followYaw + Math.PI / 2;
+      const safe = followSafeBack(FOLLOW_BACK);
+      followBack = camSnap ? safe : easeBoom(followBack, safe, dt);
+      const bx = dog.x - Math.cos(followYaw) * followBack;
+      const bz = dog.z - Math.sin(followYaw) * followBack;
+      const camFloor = sampleFloorV2(built.map, bx, bz, dog.y + 12);
+      camWantPos.set(bx, Math.max(dog.y + 3.2 * camPitch, camFloor + 1.2), bz);
+      camWantLook.set(dog.x + Math.cos(followYaw) * 3, dog.y + 0.9, dog.z + Math.sin(followYaw) * 3);
+    } else {
+      camYaw = 0;
+      camWantPos.set(dog.x, dog.y + 8.5, dog.z + 11.5);
+      camWantLook.set(dog.x, dog.y + 0.6, dog.z - 2.0);
+    }
+    // Controls keep their yaw while a direction is held, easing toward the camera; snap when let go.
+    if (!moveHeld || camSnap || camMode !== 'follow') controlYaw = camYaw;
+    else controlYaw = easeYawToward(controlYaw, camYaw, camHandsOff > 0 ? dt * 6 : dt);
+    if (camSnap) {
+      camPos.copy(camWantPos);
+      camLook.copy(camWantLook);
+      camSnap = false;
+    } else {
+      const follow = camMode === 'follow';
+      camPos.lerp(camWantPos, Math.min(1, (follow ? 10 : 8) * dt));
+      camLook.lerp(camWantLook, Math.min(1, (follow ? 12 : 10) * dt));
+    }
+  };
 
   const keys = new Set<string>();
-  let active = walktest;
+  let drag: { id: number; x: number; y: number; moved: boolean } | null = null;
+  const releaseAll = () => { keys.clear(); drag = null; };
 
-  const setActive = (on: boolean) => {
-    active = on;
-    host.classList.toggle('focused', on);
-  };
-  setActive(walktest);
-
-  host.addEventListener('pointerdown', () => {
-    setActive(true);
-    host.focus();
+  host.addEventListener('pointerdown', (e) => {
+    if (e.target !== renderer.domElement) return;
+    host.focus({ preventScroll: true });
+    if (e.pointerType !== 'touch' && e.button !== 0) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
   });
+  host.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      try { renderer.domElement.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+    }
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    orbitBy(dx * 0.006, dy * 0.006);
+  });
+  const endDrag = (e: PointerEvent) => { if (drag && e.pointerId === drag.id) drag = null; };
+  host.addEventListener('pointerup', endDrag);
+  host.addEventListener('pointercancel', endDrag);
 
   const teleportTo = (x: number, z: number, yHint?: number) => {
     const y = sampleFloorV2(built.map, x, z, yHint ?? dog.y);
     dog.x = x; dog.z = z; dog.y = y; dog.vx = 0; dog.vz = 0;
     human.x = x + 0.7; human.z = z + 1.8; human.y = y;
     leash.reset(dog, human);
-    camPos.set(x, y + 8.5, z + 11.5);
-    camLook.set(x, y + 0.6, z - 2.0);
+    camSnap = true;
+    updateCamera(0, false);
   };
 
   let simTime = 0;
@@ -259,7 +364,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     hud.shout('WOOF!', 'plain');
     const church = findAnchorV2(built.map, 'church');
     if (church && Math.hypot(dog.x - church.x, dog.z - church.z) < 18 && dog.y > 8) {
-      finishGoal('hill_quests', 3, 'Campanar bell!', 'hill:bell');
+      finishStep('hill_quests', 'hill:bell', HILL_QUEST_KEYS, 3, 'Campanar bell!');
     }
   };
 
@@ -297,9 +402,14 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     }
   };
 
-  window.addEventListener('keydown', (e) => {
-    if (e.code === 'Escape') { setActive(false); return; }
-    if (!active && !walktest) return;
+  // Keys drive the game only while the stage has focus (as in v1); buttons inside it keep
+  // Enter, Space and Tab for themselves.
+  host.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement;
+    if (t !== host && !(t.closest('button') && !['Enter', 'NumpadEnter', 'Space', 'Tab'].includes(e.code))) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'Tab' && e.shiftKey) return;
+    if (e.code === 'Escape') { host.blur(); return; }
     if (e.code === 'KeyM') { minimap.toggle(); return; }
     if (e.code === 'Tab') { e.preventDefault(); hud.toggleGoals(); return; }
     if (e.code === 'KeyE') { triggerBark(); return; }
@@ -309,24 +419,20 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       triggerInteract(Number(e.code.slice(-1)));
       return;
     }
-    if (e.code === 'KeyC') {
-      camMode = camMode === 'street' ? 'follow' : 'street';
-      updateCamBtn();
-      return;
-    }
+    if (e.code === 'KeyC') { toggleCam(); return; }
+    if (MOVE[e.code]) e.preventDefault();
     keys.add(e.code);
   });
-  window.addEventListener('keyup', (e) => keys.delete(e.code));
-
-  const camBtn = root.querySelector<HTMLButtonElement>('[data-cam]');
-  const updateCamBtn = () => {
-    if (camBtn) camBtn.textContent = `Cam: ${camMode === 'street' ? 'Street' : 'Follow'}`;
-  };
-  camBtn?.addEventListener('click', () => {
-    camMode = camMode === 'street' ? 'follow' : 'street';
-    updateCamBtn();
+  host.addEventListener('keyup', (e) => keys.delete(e.code));
+  // After clicking a toolbar button, hand the keyboard straight back to the game.
+  host.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button');
+    if (b && host.contains(b) && e.detail > 0) host.focus({ preventScroll: true });
   });
-  updateCamBtn();
+  host.addEventListener('blur', releaseAll);
+  window.addEventListener('blur', releaseAll);
+  // ?walktest drives the game straight away, so take focus (and drop the "Click to play" hint).
+  if (walktest) host.focus({ preventScroll: true });
 
   root.querySelector<HTMLButtonElement>('[data-restart]')?.addEventListener('click', () => {
     teleportTo(defaultSpawn.x, defaultSpawn.z + 0.5, built.map.manifest.groundY);
@@ -373,9 +479,8 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       iz /= len;
     }
 
-    const yaw = camMode === 'follow' ? controlYaw : 0;
-    const c = Math.cos(yaw);
-    const s = Math.sin(yaw);
+    const c = Math.cos(controlYaw);
+    const s = Math.sin(controlYaw);
     const wx = ix * c - iz * s;
     const wz = ix * s + iz * c;
 
@@ -490,7 +595,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     }
     const mirador = findAnchorV2(built.map, 'mirador');
     if (mirador && Math.hypot(dog.x - mirador.x, dog.z - mirador.z) < 8 && dog.y > 9) {
-      finishGoal('hill_quests', 3, 'Mirador!', 'hill:mirador');
+      finishStep('hill_quests', 'hill:mirador', HILL_QUEST_KEYS, 3, 'Mirador!');
     }
     const home = findAnchorV2(built.map, 'home');
     if (home && Math.hypot(dog.x - home.x, dog.z - home.z) < 5 && dog.y > 9) {
@@ -510,13 +615,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     }
 
     hud.update(dt);
-
-    if (camMode === 'follow') {
-      const recenter = dog.speed > 0.4 ? followRecenterRate(dog.heading - camYaw) : 0;
-      if (recenter > 0) camYaw = angLerp(camYaw, dog.heading + Math.PI / 2, Math.min(1, dt * recenter));
-      if (len === 0 || followDrag <= 0) controlYaw = easeYawToward(controlYaw, camYaw, dt * 2.0);
-      else controlYaw = easeYawToward(controlYaw, camYaw, dt * 0.6);
-    }
+    updateCamera(dt, len > 0);
   };
 
   const renderFrame = (dt: number) => {
@@ -599,19 +698,6 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       ropeGeo.computeBoundingSphere();
     }
 
-    if (camMode === 'street') {
-      camPos.lerp(new THREE.Vector3(dog.x, dog.y + 8.5, dog.z + 11.5), Math.min(1, 8 * dt));
-      camLook.lerp(new THREE.Vector3(dog.x, dog.y + 0.6, dog.z - 2.0), Math.min(1, 10 * dt));
-    } else {
-      const dist = 6.2;
-      const desired = new THREE.Vector3(
-        dog.x + Math.sin(camYaw) * dist,
-        dog.y + 2.9,
-        dog.z + Math.cos(camYaw) * dist,
-      );
-      camPos.lerp(desired, Math.min(1, 10 * dt));
-      camLook.lerp(new THREE.Vector3(dog.x, dog.y + 0.9, dog.z), Math.min(1, 12 * dt));
-    }
     camera.position.copy(camPos);
     camera.lookAt(camLook);
 
@@ -623,7 +709,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     skySys.followTarget(camLook);
     skySys.updateRain(dt, camLook);
     streamer.update(dog.x, dog.z);
-    minimap.draw(dog, human, camMode === 'follow' ? camYaw : 0);
+    minimap.draw(dog, human, camYaw);
 
     renderer.render(scene, camera);
 
