@@ -38,6 +38,8 @@
   "crossings": [],
   "anchors": [
     { "id": "station", "kind": "station", "label": "Estació", "x": 75, "z": 48, "color": "#e5302a" },
-    { "id": "rambla-center", "kind": "poi", "label": "La Rambla", "x": 0, "z": 56, "color": "#f4f1ea" }
+    { "id": "rambla-center", "kind": "poi", "label": "La Rambla", "x": 0, "z": 56, "color": "#f4f1ea" },
+    { "id": "fountain-rambla-w", "kind": "fountain", "label": "Fountain", "x": -40, "z": 44.5, "color": "#6ec6e8" },
+    { "id": "fountain-rambla-e", "kind": "fountain", "label": "Fountain", "x": 150, "z": 44.5, "color": "#6ec6e8" }
   ]
 }

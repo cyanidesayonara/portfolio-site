@@ -11,7 +11,7 @@ import { makeCitySkyline, makeInlandHills } from '../horizon';
 import { ColliderGrid, type District } from '../world';
 import { panotTextures, sandTexture, deckTexture, waterNormalTexture, signTexture } from '../textures';
 import type { ParcelDefV2, SurfaceDefV2, TownMapV2 } from './schema';
-import { barrierBoxesV2, roadSegmentsV2, sampleFloorV2, sampleSurfaceV2 } from './worldPhysics';
+import { barrierBoxesV2, gradeAtV2, roadSegmentsV2, sampleFloorV2, sampleSurfaceV2 } from './worldPhysics';
 import { BOOTH_H, BOOTH_ROOF, boothLayout } from './boothLayout';
 
 export interface BuiltWorldV2 {
@@ -175,7 +175,20 @@ export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2
     for (const s of d.surfaces) {
       const { mat, tile } = mats[s.kind];
       const y = s.elevation ?? groundY;
-      root.add(makeGroundPlane(s.x0, s.x1, s.z0, s.z1, y, mat, tile, s.kind !== 'water'));
+      const plane = makeGroundPlane(s.x0, s.x1, s.z0, s.z1, y, mat, tile, s.kind !== 'water');
+      // A graded land surface slopes (water keeps a flat surface; its grade is the sea floor).
+      if (s.grade && s.kind !== 'water') {
+        const pos = plane.geometry.attributes.position as THREE.BufferAttribute;
+        for (let i = 0; i < pos.count; i++) {
+          const wx = plane.position.x + pos.getX(i);
+          const wz = plane.position.z + pos.getZ(i);
+          pos.setY(i, (gradeAtV2(s, wx, wz) ?? y) - y);
+        }
+        pos.needsUpdate = true;
+        plane.geometry.computeVertexNormals();
+        plane.geometry.computeBoundingSphere();
+      }
+      root.add(plane);
     }
 
     // 2. Roads (carriageway + raised sidewalks + dashed centerline + crosswalks)

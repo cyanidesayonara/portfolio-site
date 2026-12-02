@@ -14,7 +14,7 @@ import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube } fro
 import { followRecenterRate, easeYawToward, easeBoom } from '../camera';
 import { PROGRESS_KEY_V2 } from '../progress';
 import {
-  makeDog, makePerson, makeTrain, makeHurdle, makeSandMound, blobShadow, MILLIE, HUMAN_LOOK, NPC_TOPS, NPC_HAIRS, NPC_SKINS,
+  makeDog, makePerson, makeTrain, makeHurdle, makeSandMound, makeFountain, makeWaterBowl, blobShadow, MILLIE, HUMAN_LOOK, NPC_TOPS, NPC_HAIRS, NPC_SKINS,
   type DogModel, type PersonModel, type PersonLook,
 } from '../models';
 import { collapseRig } from '../bake';
@@ -30,7 +30,9 @@ import { TOWN_MAP_V2 } from './mapData';
 import {
   BOOTH_HREFS, METRO_STATIONS_V2, anchorsByKindV2, findAnchorV2, nearestAnchorV2, v2DistrictToArea,
 } from './anchors';
-import { collideFreeWalkV2, sampleFloorV2, sampleSurfaceV2 } from './worldPhysics';
+import { collideFreeWalkV2, sampleFloorV2, sampleSurfaceV2, sampleWaterV2 } from './worldPhysics';
+import { createLife, type LifeLayout } from '../life';
+import lifeLayout from './data/life.json';
 
 type CamMode = 'street' | 'follow';
 
@@ -41,6 +43,12 @@ const RUN = 5.6;
 const DIG_SPEED = 1.0;
 const JUMP_VY = 6.5;
 const GRAVITY = 17.5;
+// Swimming, as in v1: how deep the water must be before each swims, and how low they sit in it.
+const SWIM_DEPTH = 0.42;
+const SWIM_SINK = 0.38;
+const HUMAN_SWIM_DEPTH = 0.78;
+const HUMAN_SWIM_SINK = 0.68;
+const HUMAN_SWIM_SPEED = 1.15;
 const HUMAN_WALK = 1.45;
 const STEP_UP = 0.35;
 const FOLLOW_BACK = 6.5;
@@ -243,6 +251,19 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     built.grid.addBox({ x0: a.x - 0.05, x1: a.x + 0.05, z0: a.z - 0.6, z1: a.z + 0.6, minY: y, top: y + 0.5, kind: 'hurdle', district: a.districtId });
     return { x: a.x, z: a.z, y, index, cleared: goalSys.doneKeys.has(`hurdle:${index}`) };
   });
+  // Drinking fountains and the pipicà's water bowl: Millie drinks to refill her pee.
+  const fountains = anchorsByKindV2(built.map, 'fountain').map((a) => {
+    const y = sampleFloorV2(built.map, a.x, a.z, built.map.manifest.groundY);
+    const bowl = !!a.meta?.bowl;
+    const g = bowl ? makeWaterBowl() : makeFountain();
+    g.position.set(a.x, y, a.z);
+    if (!bowl) g.rotation.y = Math.PI / 2;
+    scene.add(collapseRig(g));
+    if (!bowl) {
+      built.grid.addCircle({ x: a.x, z: a.z, r: 0.25, top: y + 1.1, kind: 'fountain', canPee: true, canWhirl: false, marked: false, district: a.districtId });
+    }
+    return { x: a.x, z: a.z };
+  });
   const countDone = (prefix: string) => [...goalSys.doneKeys].filter((k) => k.startsWith(prefix)).length;
   goalSys.bumpGoal('finds', countDone('find:'));
   goalSys.bumpGoal('hurdles', countDone('hurdle:'));
@@ -255,6 +276,28 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     x: startPos.x + 0.7, y: startY, z: startPos.z + 2.2, vx: 0, vz: 0,
     heading: -Math.PI / 2,
   };
+
+  // Speech bubbles: the human's, and everyone in life.ts.
+  const humanSay = (t: string, ttl = 2, tone: 'paper' | 'win' | 'loud' = 'paper') => hud.say('human', t, ttl, tone);
+  const life = createLife({
+    scene,
+    layout: lifeLayout as LifeLayout,
+    floor: (x, z, y) => sampleFloorV2(built.map, x, z, y),
+    addCircle: (c) => {
+      const d = built.map.districts.find((q) => c.x >= q.bounds.x0 && c.x <= q.bounds.x1 && c.z >= q.bounds.z0 && c.z <= q.bounds.z1);
+      built.grid.addCircle({ ...c, district: d?.id });
+    },
+    hud,
+    audio,
+    dog,
+    human,
+    collide: (p, r, y) => collideFreeWalkV2(built.grid, built.map, p, r, y, STEP_UP),
+    onFriend: (name) => {
+      bones += 1;
+      hud.shout('NEW FRIEND', 'good');
+      humanSay(`Aww, hi ${name}!`, 1.6);
+    },
+  });
 
   const leash = new Leash(dog, human);
   const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd9403a, roughness: 0.6 });
@@ -447,13 +490,21 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   let peeT = 0;
   let humanSpeed = 0;
   let dogInWater = false;
+  let humanSwimming = false;
+  let humanToldCold = false;
+  // v1's pee meter: each mark costs a quarter, a drink refills it; quick marks build a streak.
+  let pee = 0.8;
+  let streak = 0;
+  let streakT = 0;
   const humanActor = { x: 0, y: 0, z: 0, heading: 0, speed: 0 };
+  const bubbleV = new THREE.Vector3();
   let digSfxCd = 0;
 
   const triggerBark = () => {
     barkT = 0.45;
     audio.bark();
     booths.bark(dog);
+    life.bark();
     hud.shout('WOOF!', 'plain');
     const church = findAnchorV2(built.map, 'church');
     if (church && Math.hypot(dog.x - church.x, dog.z - church.z) < 18 && dog.y > 8) {
@@ -462,15 +513,24 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   };
 
   const triggerMark = () => {
-    if (!dog.onGround || dogInWater) return;
-    const spots = built.grid.circlesNear(dog.x, dog.z, 2.0);
-    const target = spots.find((c) => c.canPee && !c.marked);
+    if (peeT > 0 || !dog.onGround || dogInWater) return;
+    if (pee < 0.2) {
+      audio.whine();
+      hud.banner('Out of pee: drink at a fountain', 'news');
+      return;
+    }
+    pee = Math.max(0, pee - 0.25);
     peeT = 1.1;
     audio.pee();
+    const spots = built.grid.circlesNear(dog.x, dog.z, 2.0);
+    const target = spots.find((c) => c.canPee && !c.marked);
     if (!target) return;
     target.marked = true;
     marked++;
-    hud.shout('MARKED!', 'good');
+    streak = streakT > 0 ? streak + 1 : 1;
+    streakT = 8;
+    bones += streak;
+    hud.shout(streak > 1 ? `MARKED x${streak}` : 'MARKED', 'good');
     goalSys.bumpGoal('mark', marked);
   };
 
@@ -751,7 +811,8 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
 
     const speedBoost = offLeash ? 1.35 : 1;
     const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    const targetSpeed = dog.digging ? DIG_SPEED : (running ? RUN : WALK) * speedBoost;
+    const surfMul = dogInWater ? 0.52 : sampleSurfaceV2(built.map, dog.x, dog.z, dog.y) === 'sand' ? 0.82 : 1;
+    const targetSpeed = dog.digging ? DIG_SPEED : (running ? RUN : WALK) * speedBoost * surfMul;
     const tvx = wx * targetSpeed;
     const tvz = wz * targetSpeed;
     dog.vx += (tvx - dog.vx) * Math.min(1, 14 * dt);
@@ -761,14 +822,15 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     dog.z += dog.vz * dt;
     collideFreeWalkV2(built.grid, built.map, dog, DOG_R, dog.y, STEP_UP);
 
-    const floorY = sampleFloorV2(built.map, dog.x, dog.z, dog.y);
+    const groundUnder = sampleFloorV2(built.map, dog.x, dog.z, dog.y);
     const surf = sampleSurfaceV2(built.map, dog.x, dog.z, dog.y);
-    dogInWater = surf === 'water';
-    if (dogInWater) {
-      dog.y += (built.map.manifest.seaLevel - 0.35 - dog.y) * Math.min(1, 10 * dt);
-      dog.vy = 0;
-      dog.onGround = true;
-    } else if (dog.vy > 0 || !dog.onGround || dog.y - floorY > STEP_UP) {
+    const waterY = sampleWaterV2(built.map, dog.x, dog.z, dog.y);
+    const wasInWater = dogInWater;
+    dogInWater = waterY !== null && waterY - groundUnder > SWIM_DEPTH;
+    if (dogInWater && !wasInWater) audio.splash({ x: dog.x, z: dog.z });
+    // Swimming, she floats at the surface; otherwise she stands on the ground (or the sea floor).
+    const floorY = dogInWater && waterY !== null ? waterY - SWIM_SINK : groundUnder;
+    if (dog.vy > 0 || !dog.onGround || dog.y - floorY > STEP_UP) {
       // In the air: a jump, or a drop taller than a curb.
       dog.vy -= GRAVITY * dt;
       dog.y += dog.vy * dt;
@@ -844,14 +906,42 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     const dist = Math.hypot(hdx, hdz);
     humanSpeed = 0;
     if (!offLeash && dist > 2.4) {
-      const sp = Math.min(HUMAN_WALK, (dist - 2.4) * 1.8);
+      const sp = Math.min(humanSwimming ? HUMAN_SWIM_SPEED : HUMAN_WALK, (dist - 2.4) * 1.8);
       humanSpeed = sp;
       human.x += (hdx / dist) * sp * dt;
       human.z += (hdz / dist) * sp * dt;
       human.heading = angLerp(human.heading, Math.atan2(hdz, hdx), Math.min(1, 8 * dt));
     }
     collideFreeWalkV2(built.grid, built.map, human, HUMAN_R, human.y, STEP_UP);
-    human.y = sampleFloorV2(built.map, human.x, human.z, human.y);
+    {
+      const hGround = sampleFloorV2(built.map, human.x, human.z, human.y);
+      const hWater = sampleWaterV2(built.map, human.x, human.z, human.y);
+      const wasSwimming = humanSwimming;
+      humanSwimming = hWater !== null && hWater - hGround > HUMAN_SWIM_DEPTH;
+      if (humanSwimming && !wasSwimming) {
+        audio.splash({ x: human.x, z: human.z });
+        if (!humanToldCold) {
+          humanSay(['Wait up, I’m swimming!', 'Hold on, coming in!', 'Brrr, okay, I’m swimming!'][Math.floor(Math.random() * 3)], 2.0);
+          humanToldCold = true;
+        }
+      } else if (hWater === null || hWater - hGround < 0.2) {
+        humanToldCold = false;
+      }
+      human.y = humanSwimming && hWater !== null ? hWater - HUMAN_SWIM_SINK : hGround;
+    }
+
+    // Pee: streaks run out, and a drink at a fountain or the bowl refills it.
+    if (streakT > 0) streakT -= dt;
+    else streak = 0;
+    for (const f of fountains) {
+      if (pee < 0.97 && Math.hypot(f.x - dog.x, f.z - dog.z) < 1.0) {
+        pee = 1;
+        audio.slurp();
+        hud.shout('SLURP', 'plain');
+      }
+    }
+
+    life.update(dt, simTime, skySys.getMode());
 
     // R1 train movement & station dwell
     if (trainStopTimer > 0) {
@@ -958,8 +1048,10 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
 
     humanM.group.position.set(human.x, human.y, human.z);
     humanM.group.rotation.y = -human.heading + Math.PI / 2;
-    humanM.animate(simTime, { speed: humanSpeed, pose: 'walk' });
+    humanM.animate(simTime, { speed: humanSpeed, pose: humanSwimming ? 'swim' : 'walk' });
+    humanShadow.visible = !humanSwimming;
     humanShadow.position.set(human.x, human.y + 0.02, human.z);
+    dogShadow.visible = !dogInWater;
 
     // Night lamp light pool: place 6 lights on closest lampSpots at night
     if (skySys.getMode() === 'night' && lampDistances.length > 0) {
@@ -1043,6 +1135,18 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     booths.update(dt, simTime, dog, humanActor, camPos, {
       offLeash, taut: leash.taut, barkT, sky: skySys.getMode(),
     });
+
+    // Speech bubbles follow whoever is talking.
+    const place = (id: string, x: number, y: number, z: number) => {
+      if (!hud.hasBubble(id)) return;
+      bubbleV.set(x, y, z).project(camera);
+      const w = host.clientWidth;
+      const h = host.clientHeight;
+      hud.placeBubble(id, (bubbleV.x * 0.5 + 0.5) * w, (-bubbleV.y * 0.5 + 0.5) * h, bubbleV.z < 1 && bubbleV.z > -1);
+    };
+    place('human', human.x, human.y + (humanSwimming ? 1.15 : 2.1), human.z);
+    for (const b of life.bubbles()) place(b.id, b.x, b.y, b.z);
+    hud.setVitals({ phones: 0, bones, pee, marked: Math.min(5, marked), streak, zoomies: 0, zoomMode: offLeash ? 'free' : 'normal', time: simTime });
 
     renderer.render(scene, camera);
 

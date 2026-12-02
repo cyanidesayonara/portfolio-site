@@ -23,6 +23,12 @@ export interface SurfaceDefV2 {
   z0: number;
   z1: number;
   elevation?: number;
+  /**
+   * A linear slope across the surface: the height at its x0/z0 edge (at0) and its x1/z1 edge
+   * (at1). On land it replaces elevation (a beach running down to the sea); on water it is the
+   * sea floor under the surface, and elevation stays the water's surface.
+   */
+  grade?: { axis: 'x' | 'z'; at0: number; at1: number };
   mapColor?: string;
 }
 
