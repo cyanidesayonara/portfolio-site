@@ -208,12 +208,14 @@ try {
     await evalJs(cdp, 'window.__walk.tick(4)');
     const v2Info = await evalJs(cdp, `(() => {
       const w = window.__walk;
-      return { version: w.version, calls: w.info.calls, goals: w.goals.length, area: w.area };
+      const nearPole = w.grid.circlesNear(w.dog.x, w.dog.z, 4).some((c) => c.canWhirl);
+      return { version: w.version, calls: w.info.calls, goals: w.goals.length, area: w.area, nearPole };
     })()`);
     console.log('SMOKE_WALK_V2:', v2Info);
     assert(v2Info.version === 'v2', `Expected v2 version, got ${v2Info.version}`);
-    assert(v2Info.calls > 0 && v2Info.calls < 300, `Expected v2 draw calls < 300 (got ${v2Info.calls})`);
+    assert(v2Info.calls > 0 && v2Info.calls < 250, `Expected v2 draw calls < 250 (got ${v2Info.calls})`);
     assert(v2Info.goals >= 30, `Expected >= 30 goals in v2 (got ${v2Info.goals})`);
+    assert(v2Info.nearPole, 'Expected whirl pole within 4m of v2 spawn');
     assert(errors.length === 0, `3D walk v2 console errors: ${errors.join('; ')}`);
     cdp.close();
     try { await fetch(`http://127.0.0.1:${CDP_PORT}/json/close/${targetId}`, { method: 'PUT' }); } catch {}
