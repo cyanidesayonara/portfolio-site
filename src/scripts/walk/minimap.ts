@@ -3,6 +3,7 @@
   with live markers on top. Small in the corner (centered on Millie, sea up,
   like the street camera), or the whole town when enlarged with [M].
 */
+import { t } from '../../i18n/game';
 import type { Level } from './level';
 
 export interface MapMarker {
@@ -33,7 +34,7 @@ export class Minimap {
   constructor(stage: HTMLElement, level: Level) {
     this.el = document.createElement('div');
     this.el.className = 'minimap';
-    this.el.innerHTML = '<canvas role="img" aria-label="Map of the seafront and town"></canvas><span class="mm-key"><kbd>M</kbd> Map</span>';
+    this.el.innerHTML = `<canvas role="img" aria-label="${t('Map of the seafront and town')}"></canvas><span class="mm-key"><kbd>M</kbd> ${t('Map')}</span>`;
     stage.appendChild(this.el);
     this.canvas = this.el.querySelector('canvas')!;
     this.ctx = this.canvas.getContext('2d')!;
@@ -190,7 +191,7 @@ export class Minimap {
       } else {
         g.beginPath(); g.arc(x, y, m.kind === 'stop' ? r : r * 0.8, 0, Math.PI * 2); g.fill(); g.stroke();
       }
-      if (m.label && (this.big || named.has(m))) labels.push({ x, y, text: this.big ? m.label : m.short ?? m.label, color: m.color });
+      if (m.label && (this.big || named.has(m))) labels.push({ x, y, text: t(this.big ? m.label : m.short ?? m.label), color: m.color });
     }
 
     // Millie and her human.

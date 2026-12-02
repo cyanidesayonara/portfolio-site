@@ -7,6 +7,7 @@
   frame; only things that sit above the characters (tree crowns, lamp
   heads, umbrellas) are drawn live.
 */
+import { t as tr } from '../../i18n/game';
 
 export type Stop = { id: string; label: string; kind: string; href: string; color: string; ink: string };
 
@@ -475,7 +476,7 @@ function drawMetro(c: CanvasRenderingContext2D, l: Extract<Lot, { type: 'metro' 
   c.fillText('L2', sx + 10.5, sy + 7.3);
   c.textAlign = 'left';
   c.font = `700 6.5px ${BODY}`;
-  c.fillText('METRO TO 3D SEAFRONT', sx + 22, sy + 7.5, sw - 26);
+  c.fillText(tr('METRO TO 3D SEAFRONT'), sx + 22, sy + 7.5, sw - 26);
 }
 
 /** The metro totem's sign, drawn above the characters like the lamp heads. */
@@ -743,7 +744,7 @@ function drawStation(c: CanvasRenderingContext2D, w: World, l: Extract<Lot, { ty
   c.font = `800 13px ${FONT}`;
   c.fillText('Estació', textX, 61.5, textW);
   c.font = `700 7px ${BODY}`;
-  c.fillText('TRAIN TO 3D SEAFRONT', textX, 71.5, textW);
+  c.fillText(tr('TRAIN TO 3D SEAFRONT'), textX, 71.5, textW);
   // Central arched entrance
   c.fillStyle = '#e9ddc2';
   c.beginPath();
@@ -787,9 +788,9 @@ function drawPark(c: CanvasRenderingContext2D, l: Extract<Lot, { type: 'park' }>
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.font = `800 13px ${FONT}`;
-  c.fillText('The park', l.x + 80, 104);
+  c.fillText(tr('The park'), l.x + 80, 104);
   c.font = `600 8px ${BODY}`;
-  c.fillText('OFF-LEASH AREA', l.x + 80, 117);
+  c.fillText(tr('OFF-LEASH AREA'), l.x + 80, 117);
 }
 
 function shadow(c: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number) {

@@ -4,6 +4,7 @@
   along the Rambla, the beach and the old pier. The leash, the
   human's moods and the pole whirl follow the real game's rules (leash.ts).
 */
+import { gameTextMisses, setGameLocale, t } from '../../i18n/game';
 import * as THREE from 'three';
 import { CoriolisSimulator, type SimKey, type SimCommand } from '../coriolis/sim';
 import { WalkAudio, STEM_GROUPS } from './audio';
@@ -97,6 +98,8 @@ const HUMAN_SWIM_DEPTH = 0.78, HUMAN_SWIM_SINK = 0.68, HUMAN_SWIM_SPEED = 1.15;
 export interface WalkOptions { home?: boolean }
 
 export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) {
+  // Runtime UI text follows the page's locale (src/i18n/game.ts); set it before the HUD is built.
+  setGameLocale(root.dataset.locale);
   if (new URLSearchParams(window.location.search).has('v2')) {
     const { startWalk3DV2 } = await import('./v2/runtime');
     return startWalk3DV2(root, options);
@@ -113,7 +116,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     root.classList.add('no-webgl');
     const msg = document.createElement('p');
     msg.className = 'webgl-fallback';
-    msg.textContent = 'This 3D walk needs WebGL, which this browser has turned off or doesn’t support.';
+    msg.textContent = t('This 3D walk needs WebGL, which this browser has turned off or doesn’t support.');
     host.replaceChildren(msg);
     return;
   }
@@ -3022,10 +3025,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const box = document.createElement('div');
       box.className = 'webgl-lost-box';
       const p = document.createElement('p');
-      p.textContent = '3D view paused while the graphics context resets.';
+      p.textContent = t('3D view paused while the graphics context resets.');
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.textContent = 'Reload page';
+      btn.textContent = t('Reload page');
       btn.addEventListener('click', () => location.reload());
       box.append(p, btn);
       lostOverlay.appendChild(box);
@@ -3085,6 +3088,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     (window as unknown as Record<string, unknown>).__walk = {
       dog, human, leash, level, goals, quest,
       get offLeash() { return offLeash; },
+      i18nMisses: gameTextMisses,
       get dogSwimming() { return dogSwimming; },
       get humanSwimming() { return humanSwimming; },
       plaza, hill, marina, gorg, ronda, fabrica, santpau, strays,

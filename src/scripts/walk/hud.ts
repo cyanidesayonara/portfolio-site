@@ -6,6 +6,8 @@
   Plain DOM so text stays crisp and accessible; styles live in Walk3D.astro.
 */
 
+import { t } from '../../i18n/game';
+
 export type Tone = 'plain' | 'good' | 'bad' | 'loud';
 
 export interface GoalRow {
@@ -60,9 +62,9 @@ export class Hud {
           <span class="phones" data-h="phones">${ICONS.phone}${ICONS.phone}${ICONS.phone}</span>
           <span class="bones"><span data-h="bones">0</span>${ICONS.bone}</span>
         </div>
-        <div class="row"><span class="ic pee">${ICONS.drop}</span><span class="lbl">PEE</span><span class="bar"><i data-h="pee"></i></span></div>
-        <div class="row"><span class="ic mk">${ICONS.drop}</span><span class="lbl">MARKED</span><span class="drops" data-h="marks">${ICONS.drop.repeat(5)}</span><span class="chip" data-h="streak" hidden></span></div>
-        <div class="row"><span class="ic zm">${ICONS.bolt}</span><span class="lbl">ZOOMIES</span><span class="bar"><i class="zoom" data-h="zoom"></i></span></div>
+        <div class="row"><span class="ic pee">${ICONS.drop}</span><span class="lbl">${t('PEE')}</span><span class="bar"><i data-h="pee"></i></span></div>
+        <div class="row"><span class="ic mk">${ICONS.drop}</span><span class="lbl">${t('MARKED')}</span><span class="drops" data-h="marks">${ICONS.drop.repeat(5)}</span><span class="chip" data-h="streak" hidden></span></div>
+        <div class="row"><span class="ic zm">${ICONS.bolt}</span><span class="lbl">${t('ZOOMIES')}</span><span class="bar"><i class="zoom" data-h="zoom"></i></span></div>
       </div>
       <div class="bossbar" data-h="boss" hidden>
         <div class="bh"><span class="bname" data-h="bname"></span><span class="bphase" data-h="bphase"></span></div>
@@ -75,7 +77,7 @@ export class Hud {
         <span class="garea" data-h="garea"></span>
         <ul data-h="glist"></ul>
       </button>
-      <button type="button" class="greset" data-h="greset" hidden>Reset saved progress</button>
+      <button type="button" class="greset" data-h="greset" hidden>${t('Reset saved progress')}</button>
       <div class="toasts" data-h="toasts" aria-live="polite"></div>
       <div class="banner" data-h="banner" aria-live="polite"><i class="dot"></i><span data-h="btext"></span></div>
       <div class="shouts" data-h="shouts" aria-hidden="true"></div>
@@ -141,14 +143,14 @@ export class Hud {
 
   setGoals(rows: GoalRow[], areas: GoalArea[] = [], current = '') {
     const done = rows.filter((r) => r.done).length;
-    this.els.gtitle.textContent = `GOALS ${done}/${rows.length}`;
+    this.els.gtitle.textContent = t(`GOALS ${done}/${rows.length}`);
     this.els.goals.classList.toggle('all', done === rows.length);
     this.els.gprog.style.width = `${(done / Math.max(1, rows.length)) * 100}%`;
     const row = (r: GoalRow) => {
       const meter = r.target && !r.done
         ? `<span class="gm"><i style="width:${Math.min(100, ((r.count ?? 0) / r.target) * 100)}%"></i></span><span class="gn">${r.count ?? 0}/${r.target}</span>`
         : '';
-      return `<li class="${r.done ? 'done' : ''}"><span class="tick">${r.done ? '✓' : ''}</span><span class="gl">${esc(r.label)}</span>${meter}</li>`;
+      return `<li class="${r.done ? 'done' : ''}"><span class="tick">${r.done ? '✓' : ''}</span><span class="gl">${esc(t(r.label))}</span>${meter}</li>`;
     };
     if (!areas.length) {
       this.els.garea.textContent = '';
@@ -159,19 +161,19 @@ export class Hud {
     const of = (id: string) => rows.filter((r) => r.area === id);
     const tally = (rs: GoalRow[]) => `${rs.filter((r) => r.done).length}/${rs.length}`;
     const here = areas.find((a) => a.id === current);
-    this.els.garea.textContent = here ? `${here.label} ${tally(of(here.id))}` : '';
+    this.els.garea.textContent = here ? `${t(here.label)} ${tally(of(here.id))}` : '';
     // The area Millie is in, in full; goals that work anywhere; then the rest summed up.
     const parts: string[] = [];
-    if (here) parts.push(`<li class="ah">${esc(here.label)}<span>${tally(of(here.id))}</span></li>`, ...of(here.id).map(row));
+    if (here) parts.push(`<li class="ah">${esc(t(here.label))}<span>${tally(of(here.id))}</span></li>`, ...of(here.id).map(row));
     const anywhere = of('any');
-    if (anywhere.length && current !== 'any') parts.push(`<li class="ah">Anywhere<span>${tally(anywhere)}</span></li>`, ...anywhere.map(row));
+    if (anywhere.length && current !== 'any') parts.push(`<li class="ah">${esc(t('Anywhere'))}<span>${tally(anywhere)}</span></li>`, ...anywhere.map(row));
     const others = areas.filter((a) => a.id !== current && a.id !== 'any' && of(a.id).length);
     if (others.length) {
-      parts.push('<li class="ah">Elsewhere</li>');
+      parts.push(`<li class="ah">${esc(t('Elsewhere'))}</li>`);
       for (const a of others) {
         const rs = of(a.id);
         const all = rs.every((r) => r.done);
-        parts.push(`<li class="asum${all ? ' done' : ''}"><span class="tick">${all ? '✓' : ''}</span><span class="gl">${esc(a.label)}</span><span class="gn">${tally(rs)}</span></li>`);
+        parts.push(`<li class="asum${all ? ' done' : ''}"><span class="tick">${all ? '✓' : ''}</span><span class="gl">${esc(t(a.label))}</span><span class="gn">${tally(rs)}</span></li>`);
       }
     }
     this.els.glist.innerHTML = parts.join('');
@@ -185,7 +187,7 @@ export class Hud {
     this.lastBanner = key;
     const b = this.els.banner;
     if (!text) { b.classList.remove('show'); return; }
-    this.els.btext.innerHTML = esc(text).replace(/\[([^\]]+)\]/g, (_m, k) => keycap(k));
+    this.els.btext.innerHTML = esc(t(text)).replace(/\[([^\]]+)\]/g, (_m, k) => keycap(k));
     b.dataset.tone = tone;
     b.classList.add('show');
   }
@@ -193,7 +195,7 @@ export class Hud {
   shout(text: string, tone: Tone = 'plain') {
     const el = document.createElement('div');
     el.className = `shout ${tone}`;
-    el.textContent = text;
+    el.textContent = t(text);
     this.els.shouts.appendChild(el);
     this.shouts.push({ el, t: 0 });
     while (this.shouts.length > 2) this.shouts.shift()!.el.remove();
@@ -203,7 +205,7 @@ export class Hud {
     const el = document.createElement('div');
     el.className = 'toast';
     el.style.setProperty('--ac', accent);
-    el.innerHTML = `<b>${esc(title)}</b><span>${esc(body)}</span>`;
+    el.innerHTML = `<b>${esc(t(title))}</b><span>${esc(t(body))}</span>`;
     this.els.toasts.appendChild(el);
     this.toasts.push({ el, t: 0, ttl });
     while (this.toasts.length > 2) this.toasts.shift()!.el.remove();
@@ -213,14 +215,14 @@ export class Hud {
     const c = this.els.combo;
     if (!text) { c.hidden = true; return; }
     c.hidden = false;
-    this.els.ctext.textContent = text;
+    this.els.ctext.textContent = t(text);
     this.els.cfill.style.width = `${Math.max(0, Math.min(1, frac)) * 100}%`;
     this.els.cfill.classList.toggle('low', frac < 0.35);
   }
 
   /** Bottom keycap prompts, e.g. [{key:'X', label:'Play the wall'}]. */
   prompts(items: { key: string; label: string }[]) {
-    const html = items.map((i) => `<button type="button" class="pi" data-prompt-key="${esc(i.key)}">${keycap(i.key)}<span>${esc(i.label)}</span></button>`).join('');
+    const html = items.map((i) => `<button type="button" class="pi" data-prompt-key="${esc(i.key)}">${keycap(i.key)}<span>${esc(t(i.label))}</span></button>`).join('');
     if (html === this.lastPrompt) return;
     this.lastPrompt = html;
     this.els.prompts.innerHTML = html;
@@ -241,10 +243,10 @@ export class Hud {
     }
     el.hidden = false;
     el.style.setProperty('--bac', state.accent ?? '#ffb020');
-    this.els.bname.textContent = state.name;
-    this.els.bphase.textContent = state.phase ?? '';
+    this.els.bname.textContent = t(state.name);
+    this.els.bphase.textContent = t(state.phase ?? '');
     this.els.bphase.hidden = !state.phase;
-    this.els.bsub.textContent = state.hint ?? '';
+    this.els.bsub.textContent = t(state.hint ?? '');
     const pct = Math.max(0, Math.min(1, state.hp / Math.max(1, state.maxHp))) * 100;
     this.els.bfill.style.width = `${pct.toFixed(1)}%`;
   }
@@ -258,7 +260,8 @@ export class Hud {
       b = { el, ttl, life: 0 };
       this.bubbles.set(id, b);
     }
-    b.el.textContent = text;
+    // Millie and her human speak the page's language; the townsfolk keep their Catalan.
+    b.el.textContent = id === 'human' || id === 'dog' ? t(text) : text;
     b.el.dataset.tone = tone;
     b.ttl = ttl;
     b.life = 0;

@@ -10,6 +10,7 @@
   screens a tap walks there and on-screen buttons run, dig, pee and bark.
 */
 import { PodcastPlayer } from '../podcast/player';
+import { setGameLocale, t as tr } from '../../i18n/game';
 import { mountPodControls, readPodLabels } from '../podcast/controls';
 import {
   WH, FACADE, WALK_TOP, LANE, CAR_LANES, FAR_CURB, FAR_EDGE,
@@ -67,6 +68,8 @@ const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 export function startStreet(fig: HTMLElement, stops: Stop[]) {
+  // Drawn UI text follows the page's locale (src/i18n/game.ts).
+  setGameLocale(fig.dataset.locale);
   const canvas = fig.querySelector('canvas');
   const ctx = canvas?.getContext('2d');
   const caption = fig.querySelector<HTMLElement>('[data-caption]');
@@ -220,10 +223,10 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       const palB = rbCtrl.querySelector<HTMLButtonElement>('[data-rb="pal"]');
       const sizeB = rbCtrl.querySelector<HTMLButtonElement>('[data-rb="size"]');
       const watchB = rbCtrl.querySelector<HTMLButtonElement>('[data-rb="watch"]');
-      if (palB) palB.textContent = `Pal: ${CAT_PALETTES[ms.palette].name}`;
+      if (palB) palB.textContent = `${tr('Pal')}: ${tr(CAT_PALETTES[ms.palette].name)}`;
       if (sizeB) sizeB.textContent = CAT_SIZES[ms.size].label;
       watchB?.setAttribute('aria-pressed', String(ms.watchOnly));
-      if (stat) stat.textContent = `Catches: ${ms.catches} · Tap screen to pounce`;
+      if (stat) stat.textContent = tr(`Catches: ${ms.catches} · Tap screen to pounce`);
     } else if (retroOpen === 'dopepod') {
       syncPod?.();
     } else if (retroOpen === 'stemma') {
@@ -232,10 +235,10 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       });
       const sndB = rbCtrl.querySelector<HTMLButtonElement>('[data-rb="sound"]');
       if (sndB) {
-        sndB.textContent = wantSound ? 'Sound: ON' : 'Sound: OFF';
+        sndB.textContent = tr(wantSound ? 'Sound: ON' : 'Sound: OFF');
         sndB.setAttribute('aria-pressed', String(wantSound));
       }
-      if (stat) stat.textContent = wantSound ? '8-bit 4-stem deck · click lanes or 1–4' : 'Sound is off · click a stem or Sound to play';
+      if (stat) stat.textContent = tr(wantSound ? '8-bit 4-stem deck · click lanes or 1–4' : 'Sound is off · click a stem or Sound to play');
     }
     renderRetroDrawer();
   };
@@ -276,10 +279,10 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       rbCtrl.setAttribute('aria-live', id === 'dopepod' ? 'off' : 'polite');
       if (id === 'eat-prey-nap') {
         rbCtrl.innerHTML = [
-          `<button type="button" data-rb="pal">Pal</button>`,
+          `<button type="button" data-rb="pal">${tr('Pal')}</button>`,
           `<button type="button" data-rb="size">40 mm</button>`,
-          `<button type="button" data-rb="watch" aria-pressed="false">Watch</button>`,
-          `<button type="button" class="rb-accent" data-rb="pounce">Pounce</button>`,
+          `<button type="button" data-rb="watch" aria-pressed="false">${tr('Watch')}</button>`,
+          `<button type="button" class="rb-accent" data-rb="pounce">${tr('Pounce')}</button>`,
           `<span class="rb-stat" data-rb-stat></span>`,
         ].join('');
       } else if (id === 'dopepod') {
@@ -298,29 +301,29 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
         rbCtrl.innerHTML = [
           `<div class="rb-coriolis">`,
           `  <div class="rb-dpad">`,
-          `    <button type="button" data-rb="key-Up" aria-label="Up">▲</button>`,
-          `    <button type="button" data-rb="key-Left" aria-label="Left">◀</button>`,
+          `    <button type="button" data-rb="key-Up" aria-label="${tr('Up')}">▲</button>`,
+          `    <button type="button" data-rb="key-Left" aria-label="${tr('Left')}">◀</button>`,
           `    <button type="button" class="rb-ok" data-rb="key-Select">OK</button>`,
-          `    <button type="button" data-rb="key-Right" aria-label="Right">▶</button>`,
-          `    <button type="button" data-rb="key-Down" aria-label="Down">▼</button>`,
+          `    <button type="button" data-rb="key-Right" aria-label="${tr('Right')}">▶</button>`,
+          `    <button type="button" data-rb="key-Down" aria-label="${tr('Down')}">▼</button>`,
           `  </div>`,
           `  <div class="rb-cmds">`,
-          `    <button type="button" data-rb="cmd-Menu">Menu</button>`,
-          `    <button type="button" data-rb="cmd-Settings">Settings</button>`,
-          `    <button type="button" data-rb="cmd-Next">Next</button>`,
-          `    <button type="button" data-rb="key-Back">Back</button>`,
+          `    <button type="button" data-rb="cmd-Menu">${tr('Menu')}</button>`,
+          `    <button type="button" data-rb="cmd-Settings">${tr('Settings')}</button>`,
+          `    <button type="button" data-rb="cmd-Next">${tr('Next')}</button>`,
+          `    <button type="button" data-rb="key-Back">${tr('Back')}</button>`,
           `  </div>`,
           `</div>`,
         ].join('');
       } else {
         rbCtrl.innerHTML = [
           `<div class="rb-stems">`,
-          `  <button type="button" data-rb="stem-vox" aria-pressed="true"><i class="rb-dot" style="--c:#e5487a"></i>Vox</button>`,
-          `  <button type="button" data-rb="stem-drums" aria-pressed="true"><i class="rb-dot" style="--c:#ffb020"></i>Drums</button>`,
-          `  <button type="button" data-rb="stem-bass" aria-pressed="true"><i class="rb-dot" style="--c:#1fc9b7"></i>Bass</button>`,
-          `  <button type="button" data-rb="stem-keys" aria-pressed="true"><i class="rb-dot" style="--c:#8bcb3c"></i>Keys</button>`,
+          `  <button type="button" data-rb="stem-vox" aria-pressed="true"><i class="rb-dot" style="--c:#e5487a"></i>${tr('Vox')}</button>`,
+          `  <button type="button" data-rb="stem-drums" aria-pressed="true"><i class="rb-dot" style="--c:#ffb020"></i>${tr('Drums')}</button>`,
+          `  <button type="button" data-rb="stem-bass" aria-pressed="true"><i class="rb-dot" style="--c:#1fc9b7"></i>${tr('Bass')}</button>`,
+          `  <button type="button" data-rb="stem-keys" aria-pressed="true"><i class="rb-dot" style="--c:#8bcb3c"></i>${tr('Keys')}</button>`,
           `</div>`,
-          `<button type="button" data-rb="sound">Sound</button>`,
+          `<button type="button" data-rb="sound">${tr('Sound')}</button>`,
           `<span class="rb-stat" data-rb-stat></span>`,
         ].join('');
       }
@@ -505,7 +508,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
   // ---- Talking -----------------------------------------------------------------------
   function say(who: P, text: string, lift: number, loud = false, ttl = 1.4) {
     for (const b of bubbles) if (b.who === who) b.ttl = 0;
-    bubbles.push({ text, ttl, who, lift, loud });
+    bubbles.push({ text: tr(text), ttl, who, lift, loud });
   }
 
   // ---- Input -------------------------------------------------------------------------
@@ -1190,6 +1193,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       else text = coarse ? `Tap ${near.stop.label} again to go in.` : `Press Enter to go into ${near.stop.label}.`;
     } else if (playing) text = coarse ? 'Tap to walk, tap a shop to visit it. RUN and DIG are held; PEE marks a spot (POOP when nature calls), BARK scatters the pigeons, GRAB picks up.' : 'Walk Millie up to a shop door to go in. Arrow keys work too.';
     else text = coarse ? 'Tap the street to take Millie for a walk.' : 'Click the street to take Millie for a walk.';
+    text = tr(text);
     if (caption!.textContent !== text) caption!.textContent = text;
   }
 
@@ -1547,7 +1551,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     const label = (y: number, text: string) => {
       c.fillStyle = '#e8e4da';
       c.font = `700 9px ${BODY}`;
-      c.fillText(text, 26, y);
+      c.fillText(tr(text), 26, y);
     };
     const bar = (y: number, v: number, color: string) => {
       c.fillStyle = 'rgba(255,255,255,0.14)';
@@ -1597,7 +1601,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     c.fillStyle = allDone ? '#ffb020' : '#f4f1ea';
     c.font = `800 11px ${FONT}`;
     c.textAlign = 'left';
-    c.fillText(allDone ? `ALL ${items.length}/${items.length} DONE!` : `GOALS ${done}/${items.length}`, 10, 13.5);
+    c.fillText(tr(allDone ? `ALL ${items.length}/${items.length} DONE!` : `GOALS ${done}/${items.length}`), 10, 13.5);
     keyBadge(gw - 8, 13, coarse ? (goalsOpen ? '–' : '+') : 'TAB');
     if (goalsOpen) {
       c.font = `600 10px ${BODY}`;
@@ -1615,7 +1619,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
         }
         c.fillStyle = d ? 'rgba(232, 228, 218, 0.45)' : '#f4f1ea';
         c.textAlign = 'left';
-        c.fillText(text, 28, y + 0.5);
+        c.fillText(tr(text), 28, y + 0.5);
       });
     }
     c.restore();
@@ -1624,7 +1628,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     const text = bannerText();
     if (text) {
       c.font = `800 ${small ? 10 : 12}px ${FONT}`;
-      const t = text.toUpperCase();
+      const t = tr(text).toUpperCase();
       const tw = c.measureText(t).width;
       const bw = tw + 34, bh = small ? 22 : 26;
       const bx = cssW / 2 - bw / 2, by = small ? 6 + 86 * k + 6 : 12;
@@ -1653,7 +1657,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       c.font = `800 9px ${FONT}`;
       c.textAlign = 'center';
       const plain = b.id === 'bark' || b.id === 'dig' || b.id === 'enter' || b.id === 'try';
-      c.fillText(b.label, b.x, b.y + (plain ? 0.5 : 8));
+      c.fillText(tr(b.label), b.x, b.y + (plain ? 0.5 : 8));
     }
 
     // Confetti & bold celebration card when all quests complete
@@ -1710,10 +1714,10 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       const tx = sx + (small ? 20 : 24);
       c.fillStyle = '#ffb020';
       c.font = `800 ${small ? 14 : 17}px ${FONT}`;
-      c.fillText('ALL 7 GOALS COMPLETE!', tx, -10, cw - (tx + cw / 2) - 14);
+      c.fillText(tr('ALL 7 GOALS COMPLETE!'), tx, -10, cw - (tx + cw / 2) - 14);
       c.fillStyle = '#f4f1ea';
       c.font = `600 ${small ? 10.5 : 12}px ${BODY}`;
-      c.fillText('Best walk ever! Next stop: Estació or Metro to 3D', tx, 12, cw - (tx + cw / 2) - 14);
+      c.fillText(tr('Best walk ever! Next stop: Estació or Metro to 3D'), tx, 12, cw - (tx + cw / 2) - 14);
       c.restore();
     }
     c.textAlign = 'left';
@@ -1919,6 +1923,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     c.fillRect(0, top, cssW, 3);
   }
   function drawRidePill(text: string) {
+    text = tr(text);
     c.font = `800 12px ${FONT}`;
     const w = Math.min(cssW - 24, c.measureText(text).width + 40);
     c.fillStyle = 'rgba(20, 27, 44, 0.92)';
@@ -2142,7 +2147,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       const stat = rbCtrl?.querySelector<HTMLElement>('[data-rb-stat]');
       if (stat) {
         const ms = eatSim.getMouseState();
-        const txt = `Catches: ${ms.catches} · Tap screen to pounce`;
+        const txt = tr(`Catches: ${ms.catches} · Tap screen to pounce`);
         if (stat.textContent !== txt) stat.textContent = txt;
       }
     } else if (retroOpen === 'dopepod') {
@@ -2160,7 +2165,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       rbCtx.fillRect(0, 16, 160, 2);
       rbCtx.fillStyle = '#f4f1ea';
       rbCtx.font = '700 9px ui-monospace, monospace';
-      rbCtx.fillText(wantSound ? 'STEMMA 8-BIT DECK' : 'STEMMA · SOUND OFF', 6, 11);
+      rbCtx.fillText(tr(wantSound ? 'STEMMA 8-BIT DECK' : 'STEMMA · SOUND OFF'), 6, 11);
       const cols = ['#e5487a', '#ffb020', '#1fc9b7', '#8bcb3c'];
       const names = ['VOX', 'DRM', 'BAS', 'KEY'];
       for (let i = 0; i < 4; i++) {

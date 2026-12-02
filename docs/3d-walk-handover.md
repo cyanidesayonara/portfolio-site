@@ -125,7 +125,7 @@ The map grew district by district over the real town, at roughly a quarter scale
 
 Work through these in small PRs, verified in the preview in both cameras, merged on Santtu's go-ahead. Ask Santtu which to take first.
 
-1. **Untranslated parts.** Santtu noticed parts of the 2D street and the 3D walk that are not translated yet (2026-12-02). Ask Santtu which ones are meant (UI text in Spanish and Catalan, or 2D features the 3D walk lacks), then audit both games for the rest.
+1. **Untranslated UI text (done, `fix/game-ui-translations`).** Both games built their runtime text in English only. `src/i18n/game.ts` now holds it keyed by the English, with Spanish and Catalan, and `t()` swaps it in where the text is shown: `hud.ts` (toasts, banners, shouts, combos, boss bars, prompts, goals, areas, static labels, and the human's and Millie's bubbles; the townsfolk keep their Catalan), the minimap, the loading and transit messages, the error notices, the booth panels, and the 2D street's drawn text, caption and mini-booth drawer. Keys with `{}` are templates. `tests/game-text.test.ts` scans both games for new UI strings and fails when one has no translation, so add every new string there; `?walktest` exposes `__walk.i18nMisses` for anything that slips through at runtime.
 2. **The leash after a teleport.** The leash lies in loops for a moment after a teleport or a metro arrival. A real fix needs simulated rope height.
 3. **Draw calls in wide views.** Looking down Carrer del Mar, from the hill, or along Carrer d'Eduard Maristany goes up to about 850, over the 770 budget. Spawn sits around 580-640.
 4. **Quiet corners.** Carrer del Progrés and the beach toward Montgat have no quests of their own.
