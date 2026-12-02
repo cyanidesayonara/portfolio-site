@@ -6,6 +6,7 @@
     { "id": "ronda-ground", "kind": "paving", "x0": 412, "x1": 600, "z0": 340, "z1": 376, "elevation": 0.12, "mapColor": "#cfc9bb" },
     { "id": "ronda-trench", "kind": "asphalt", "x0": 412, "x1": 600, "z0": 376, "z1": 402, "elevation": -4.0, "mapColor": "#5a564c" },
     { "id": "ronda-park", "kind": "grass", "x0": 412, "x1": 600, "z0": 402, "z1": 480, "elevation": 0.12, "mapColor": "#7a9a5e" },
+    { "id": "ronda-skate", "kind": "paving", "x0": 500, "x1": 526, "z0": 418, "z1": 438, "elevation": 0.12, "mapColor": "#c4beb0" },
     { "id": "pipica6", "kind": "grass", "x0": 440, "x1": 466, "z0": 428, "z1": 452, "elevation": 0.12, "mapColor": "#9bc46a" }
   ],
   "roads": [],
@@ -21,6 +22,13 @@
   ],
   "anchors": [
     { "id": "ronda-bridge", "kind": "poi", "label": "Pont de vianants", "x": 487, "z": 389, "color": "#1fc9b7" },
-    { "id": "pipica6", "kind": "pipica", "label": "Pipicà", "x": 453, "z": 440, "color": "#8bcb3c" }
+    { "id": "pipica6", "kind": "pipica", "label": "Pipicà", "x": 453, "z": 440, "color": "#8bcb3c" },
+    { "id": "pipica6-bowl", "kind": "fountain", "label": "Water bowl", "x": 444, "z": 432, "meta": { "bowl": true } },
+    { "id": "fountain-ronda", "kind": "fountain", "label": "Drinking fountain", "x": 476, "z": 412 },
+    { "id": "ronda-skater", "kind": "quest", "label": "Skater", "x": 513, "z": 416 },
+    { "id": "ronda-deck", "kind": "quest", "label": "Skateboard", "x": 500, "z": 366 },
+    { "id": "ronda-timid", "kind": "quest", "label": "Timid walker", "x": 487, "z": 372 },
+    { "id": "ronda-fetcher", "kind": "quest", "label": "Park fetch", "x": 484, "z": 446 },
+    { "id": "ronda-ball", "kind": "quest", "label": "Fetch ball", "x": 502, "z": 452 }
   ]
 }

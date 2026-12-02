@@ -46,6 +46,8 @@ import { createMarinaLife } from '../marinaLife';
 import { portLayoutV2 } from './portLayout';
 import { createGorgLife } from '../gorgLife';
 import { gorgLayoutV2 } from './gorgLayout';
+import { createRondaLife } from '../rondaLife';
+import { rondaLayoutV2 } from './rondaLayout';
 
 type CamMode = 'street' | 'follow';
 
@@ -299,6 +301,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   let hillBusy = false;
   let marinaBusy = false;
   let gorgBusy = false;
+  let rondaBusy = false;
   const events = createSeafrontEventsV2({
     scene,
     map: built.map,
@@ -310,7 +313,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     dog,
     human,
     offLeash: () => offLeash,
-    otherBusy: () => plazaBusy || hillBusy || marinaBusy || gorgBusy,
+    otherBusy: () => plazaBusy || hillBusy || marinaBusy || gorgBusy || rondaBusy,
     humanSay,
     addBones: (n) => { bones += n; },
     completeGoal,
@@ -368,7 +371,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     onDone: markDone,
     burst: particleSys.burst,
     offLeash: () => offLeash,
-    chaseFree: () => events.chaseFree() && !hillBusy && !marinaBusy && !gorgBusy,
+    chaseFree: () => events.chaseFree() && !hillBusy && !marinaBusy && !gorgBusy && !rondaBusy,
     chaseEnded: () => events.setChaseCooldown(10),
     collide: (p, r, y) => collideFreeWalkV2(built.grid, built.map, p, r, y, STEP_UP, events.dynamicBoxes()),
     feel,
@@ -392,7 +395,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     onDone: markDone,
     burst: particleSys.burst,
     offLeash: () => offLeash,
-    canStartThreat: () => events.chaseFree() && !plazaBusy && !marinaBusy && !gorgBusy,
+    canStartThreat: () => events.chaseFree() && !plazaBusy && !marinaBusy && !gorgBusy && !rondaBusy,
     onHitDog: (vx, vz, vy = 2.0) => {
       dog.vx += vx;
       dog.vz += vz;
@@ -452,7 +455,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     onDone: markDone,
     burst: particleSys.burst,
     offLeash: () => offLeash,
-    canStartThreat: () => events.chaseFree() && !plazaBusy && !hillBusy && !gorgBusy,
+    canStartThreat: () => events.chaseFree() && !plazaBusy && !hillBusy && !gorgBusy && !rondaBusy,
     onWet: () => { dog.wet = 1; },
     onHitDog: (vx, vz, vy = 2.5) => {
       dog.vx += vx;
@@ -495,7 +498,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     onDone: markDone,
     burst: particleSys.burst,
     offLeash: () => offLeash,
-    canStartThreat: () => events.chaseFree() && !plazaBusy && !hillBusy && !marinaBusy,
+    canStartThreat: () => events.chaseFree() && !plazaBusy && !hillBusy && !marinaBusy && !rondaBusy,
     onHitDog: (vx, vz, vy = 2.3) => {
       dog.vx += vx;
       dog.vz += vz;
@@ -505,6 +508,48 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     layout: gorgL,
   });
   if (goalSys.doneKeys.size) gorg.restore(goalSys.doneKeys);
+
+  // Ronda i Parc: skate quarter-pipe prop, trench traffic, Pont de vianants, park fetch, pipica 6 & scooters.
+  const rondaL = rondaLayoutV2(built.map);
+  {
+    const skateGroup = new THREE.Group();
+    const ry = rondaL.groundY;
+    const rx = rondaL.skater.x;
+    const rz = rondaL.skater.z + 10;
+    const base = box(6.0, 0.35, 3.2, M(0xc4beb0, 0.85));
+    base.position.set(rx, ry + 0.175, rz);
+    const lip = box(6.0, 0.9, 1.4, M(0xa69f91, 0.85));
+    lip.position.set(rx, ry + 0.625, rz + 0.9);
+    const coping = box(6.1, 0.08, 0.14, M(0x3b444b, 0.5));
+    coping.position.set(rx, ry + 1.09, rz + 0.25);
+    skateGroup.add(base, lip, coping);
+    built.grid.addBox({ x0: rx - 3.0, x1: rx + 3.0, z0: rz + 0.2, z1: rz + 1.6, minY: ry, top: ry + 1.15, kind: 'ramp', district: 'ronda' });
+    scene.add(collapseRig(skateGroup));
+  }
+  const ronda = createRondaLife({
+    scene,
+    hud,
+    audio,
+    telegraphs,
+    feel,
+    dog,
+    humanSay,
+    addBones: (n) => { bones += n; },
+    completeGoal,
+    bumpGoal: goalSys.bumpGoal,
+    onDone: markDone,
+    burst: particleSys.burst,
+    offLeash: () => offLeash,
+    canStartThreat: () => events.chaseFree() && !plazaBusy && !hillBusy && !marinaBusy && !gorgBusy,
+    onHitDog: (vx, vz, vy = 2.3) => {
+      dog.vx += vx;
+      dog.vz += vz;
+      dog.vy = Math.max(dog.vy, vy);
+      dog.onGround = false;
+    },
+    layout: rondaL,
+  });
+  if (goalSys.doneKeys.size) ronda.restore(goalSys.doneKeys);
   skySys.bindTargets({
     waterMat: built.waterMat,
     lampGlass: [],
@@ -727,6 +772,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     strays.bark();
     marina.bark();
     gorg.bark();
+    ronda.bark();
     particleSys.burst(dog.x + Math.cos(dog.heading) * 0.5, dog.y + 0.75, dog.z + Math.sin(dog.heading) * 0.5, 0xffb020, 5, 1.5, 1.2, 0.4, 2);
     hud.shout('WOOF!', 'plain');
   };
@@ -842,6 +888,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     hill.reset();
     marina.reset();
     gorg.reset();
+    ronda.reset();
     dog.carrying = null;
     teleportTo(defaultSpawn.x, defaultSpawn.z + 0.5, built.map.manifest.groundY);
   };
@@ -862,9 +909,9 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
         const fx = dog.x + Math.cos(dog.heading) * 0.65;
         const fz = dog.z + Math.sin(dog.heading) * 0.65;
         if (dog.carrying) {
-          if (!plaza.drop(fx, fz) && !marina.drop(fx, fz)) gorg.drop(fx, fz);
-        } else if (!plaza.pickup() && !marina.pickup()) {
-          gorg.pickup();
+          if (!plaza.drop(fx, fz) && !marina.drop(fx, fz) && !gorg.drop(fx, fz)) ronda.drop(fx, fz);
+        } else if (!plaza.pickup() && !marina.pickup() && !gorg.pickup()) {
+          ronda.pickup();
         }
         break;
       }
@@ -1206,12 +1253,14 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     hillBusy = hill.busy();
     marinaBusy = marina.busy();
     gorgBusy = gorg.busy();
+    rondaBusy = ronda.busy();
     events.update(dt, simTime, skySys.getMode());
     plaza.update(dt, simTime);
     hill.update(dt, simTime);
     strays.update(dt, simTime);
     marina.update(dt, simTime);
     gorg.update(dt, simTime);
+    ronda.update(dt, simTime);
     particleSys.update(dt);
 
     // R1 train movement & station dwell
@@ -1297,9 +1346,13 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       if (gp) prompts.push({ key: 'G', label: gp });
       const gb = gorg.barkPrompt();
       if (gb) prompts.push({ key: 'E', label: gb });
+      const rp = ronda.prompt();
+      if (rp) prompts.push({ key: 'G', label: rp });
+      const rb = ronda.barkPrompt();
+      if (rb) prompts.push({ key: 'E', label: rb });
     }
     hud.prompts(prompts);
-    hud.banner(booths.banner() ?? events.banner() ?? hill.banner() ?? marina.banner() ?? gorg.banner());
+    hud.banner(booths.banner() ?? events.banner() ?? hill.banner() ?? marina.banner() ?? gorg.banner() ?? ronda.banner());
 
     hud.update(dt);
     updateCamera(dt, len > 0);
@@ -1325,7 +1378,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     humanM.animate(simTime, {
       speed: humanSpeed,
       pose: humanSwimming ? 'swim' : human.stumbleT > 0 ? 'stumble' : events.chase?.kind === 'neteja' ? 'phone' : 'walk',
-      scared: !!events.chase || plaza.chasing() || hill.busy() || marina.busy() || gorg.busy(),
+      scared: !!events.chase || plaza.chasing() || hill.busy() || marina.busy() || gorg.busy() || ronda.busy(),
     });
     humanShadow.visible = !humanSwimming;
     humanShadow.position.set(human.x, human.y + 0.02, human.z);
@@ -1432,6 +1485,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     for (const b of hill.bubbles()) place(b.id, b.x, b.y, b.z);
     for (const b of marina.bubbles()) place(b.id, b.x, b.y, b.z);
     for (const b of gorg.bubbles()) place(b.id, b.x, b.y, b.z);
+    for (const b of ronda.bubbles()) place(b.id, b.x, b.y, b.z);
     hud.setVitals({ phones: human.phones, bones, pee, marked: Math.min(5, marked), streak, zoomies: 0, zoomMode: offLeash ? 'free' : 'normal', time: simTime });
 
     renderer.render(scene, camera);
@@ -1487,6 +1541,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       strays,
       marina,
       gorg,
+      ronda,
       render: () => renderer.render(scene, camera),
       get info() { return renderer.info.render; },
     };
