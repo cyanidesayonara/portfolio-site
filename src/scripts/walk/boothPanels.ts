@@ -75,14 +75,24 @@ export function createBoothPanels(opts: BoothPanelsOpts) {
   q('[data-c-exit]')?.addEventListener('click', () => {
     if (coriolisFocus) toggleCoriolis();
   });
-  root.querySelectorAll<HTMLButtonElement>('[data-c-key]').forEach((b) =>
-    b.addEventListener('click', () => {
-      const k = b.dataset.cKey as SimKey;
+  root.querySelectorAll<HTMLButtonElement>('[data-c-key]').forEach((b) => {
+    const k = b.dataset.cKey as SimKey;
+    const release = () => coriolis.setHeld(k, false);
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
       coriolis.setHeld(k, true);
       coriolis.key(k, opts.getTimeMs());
-      setTimeout(() => coriolis.setHeld(k, false), 120);
-    }),
-  );
+    });
+    b.addEventListener('pointerup', release);
+    b.addEventListener('pointercancel', release);
+    b.addEventListener('pointerleave', release);
+    b.addEventListener('click', (e) => {
+      if (e.detail !== 0) return;
+      coriolis.setHeld(k, true);
+      coriolis.key(k, opts.getTimeMs());
+      setTimeout(release, 120);
+    });
+  });
   root.querySelectorAll<HTMLButtonElement>('[data-c-cmd]').forEach((b) =>
     b.addEventListener('click', () => {
       coriolis.command(b.dataset.cCmd as SimCommand, opts.getTimeMs());
@@ -305,6 +315,9 @@ export function createBoothPanels(opts: BoothPanelsOpts) {
     if (open) {
       closeOtherBooths('stemma');
       if (!audio.on) setSound(true);
+      root.querySelectorAll<HTMLButtonElement>('[data-stem]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(!audio.muted[b.dataset.stem as StemGroup]));
+      });
       void audio.loadIndex().then(() => {
         renderSongs();
         renderCredit(audio.song());

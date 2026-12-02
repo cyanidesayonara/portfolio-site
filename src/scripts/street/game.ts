@@ -16,7 +16,7 @@ import {
   buildWorld, drawStatic, drawTops, drawMetroTop, drawNightLights, doorX, doorY,
   type Stop, type StopLot, type Circle,
 } from './world';
-import { StreetSound } from './audio';
+import { StreetSound, STREET_STEMS, type StreetStem } from './audio';
 import { trackVisibleViewport } from '../viewport';
 import {
   EatPreyNapSim, DopepodSim, CAT_PALETTES, CAT_SIZES,
@@ -182,7 +182,6 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
   const cCor = document.createElement('canvas');
   cCor.width = cCor.height = 128;
   const cCorCtx = cCor.getContext('2d')!;
-  const stemMuted = { vox: false, drums: false, bass: false, keys: false };
   const streetTofu = { offX: 0, hop: 0, vy: 0, cd: 1.2 };
   let retroOpen: RetroBoothId | null = null;
   let retroClock = 0;
@@ -228,15 +227,15 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     } else if (retroOpen === 'dopepod') {
       syncPod?.();
     } else if (retroOpen === 'stemma') {
-      (['vox', 'drums', 'bass', 'keys'] as const).forEach((k) => {
-        rbCtrl.querySelector<HTMLButtonElement>(`[data-rb="stem-${k}"]`)?.setAttribute('aria-pressed', String(!stemMuted[k]));
+      STREET_STEMS.forEach((k) => {
+        rbCtrl.querySelector<HTMLButtonElement>(`[data-rb="stem-${k}"]`)?.setAttribute('aria-pressed', String(!sound.muted[k]));
       });
       const sndB = rbCtrl.querySelector<HTMLButtonElement>('[data-rb="sound"]');
       if (sndB) {
         sndB.textContent = wantSound ? 'Sound: ON' : 'Sound: OFF';
         sndB.setAttribute('aria-pressed', String(wantSound));
       }
-      if (stat) stat.textContent = '8-bit 4-stem deck · click lanes to mute';
+      if (stat) stat.textContent = wantSound ? '8-bit 4-stem deck · click lanes or 1–4' : 'Sound is off · click a stem or Sound to play';
     }
     renderRetroDrawer();
   };
@@ -246,7 +245,10 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     retroOpen = null;
     podcast.stop();
     coriolis.clearHeld();
-    if (rbEl) rbEl.hidden = true;
+    if (rbEl) {
+      rbEl.hidden = true;
+      delete rbEl.dataset.boothId;
+    }
     sayCaption();
   };
 
@@ -259,6 +261,13 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     target = null;
     complete('booth', 'try an app booth');
     const stopObj = stops.find((s) => s.id === id);
+    if (rbEl) rbEl.dataset.boothId = id;
+    if (rbCanvas) {
+      const square = id === 'coriolis';
+      rbCanvas.width = square ? 128 : 160;
+      rbCanvas.height = square ? 128 : 100;
+      rbCanvas.classList.toggle('square', square);
+    }
     if (rbTitle) rbTitle.textContent = stopObj?.label ?? id;
     if (rbLink) rbLink.href = links.get(id)?.getAttribute('href') ?? stopObj?.href ?? '#';
     if (rbCtrl) {
@@ -270,7 +279,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
           `<button type="button" data-rb="pal">Pal</button>`,
           `<button type="button" data-rb="size">40 mm</button>`,
           `<button type="button" data-rb="watch" aria-pressed="false">Watch</button>`,
-          `<button type="button" data-rb="pounce">Pounce</button>`,
+          `<button type="button" class="rb-accent" data-rb="pounce">Pounce</button>`,
           `<span class="rb-stat" data-rb-stat></span>`,
         ].join('');
       } else if (id === 'dopepod') {
@@ -287,21 +296,30 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
         void podcast.open();
       } else if (id === 'coriolis') {
         rbCtrl.innerHTML = [
-          `<button type="button" data-rb="key-Up">Up</button>`,
-          `<button type="button" data-rb="key-Left">Left</button>`,
-          `<button type="button" data-rb="key-Select">OK</button>`,
-          `<button type="button" data-rb="key-Right">Right</button>`,
-          `<button type="button" data-rb="key-Down">Down</button>`,
-          `<button type="button" data-rb="cmd-Menu">Menu</button>`,
-          `<button type="button" data-rb="cmd-Next">Next</button>`,
-          `<button type="button" data-rb="key-Back">Back</button>`,
+          `<div class="rb-coriolis">`,
+          `  <div class="rb-dpad">`,
+          `    <button type="button" data-rb="key-Up" aria-label="Up">▲</button>`,
+          `    <button type="button" data-rb="key-Left" aria-label="Left">◀</button>`,
+          `    <button type="button" class="rb-ok" data-rb="key-Select">OK</button>`,
+          `    <button type="button" data-rb="key-Right" aria-label="Right">▶</button>`,
+          `    <button type="button" data-rb="key-Down" aria-label="Down">▼</button>`,
+          `  </div>`,
+          `  <div class="rb-cmds">`,
+          `    <button type="button" data-rb="cmd-Menu">Menu</button>`,
+          `    <button type="button" data-rb="cmd-Settings">Settings</button>`,
+          `    <button type="button" data-rb="cmd-Next">Next</button>`,
+          `    <button type="button" data-rb="key-Back">Back</button>`,
+          `  </div>`,
+          `</div>`,
         ].join('');
       } else {
         rbCtrl.innerHTML = [
-          `<button type="button" data-rb="stem-vox" aria-pressed="true">Vox</button>`,
-          `<button type="button" data-rb="stem-drums" aria-pressed="true">Drums</button>`,
-          `<button type="button" data-rb="stem-bass" aria-pressed="true">Bass</button>`,
-          `<button type="button" data-rb="stem-keys" aria-pressed="true">Keys</button>`,
+          `<div class="rb-stems">`,
+          `  <button type="button" data-rb="stem-vox" aria-pressed="true"><i class="rb-dot" style="--c:#e5487a"></i>Vox</button>`,
+          `  <button type="button" data-rb="stem-drums" aria-pressed="true"><i class="rb-dot" style="--c:#ffb020"></i>Drums</button>`,
+          `  <button type="button" data-rb="stem-bass" aria-pressed="true"><i class="rb-dot" style="--c:#1fc9b7"></i>Bass</button>`,
+          `  <button type="button" data-rb="stem-keys" aria-pressed="true"><i class="rb-dot" style="--c:#8bcb3c"></i>Keys</button>`,
+          `</div>`,
           `<button type="button" data-rb="sound">Sound</button>`,
           `<span class="rb-stat" data-rb-stat></span>`,
         ].join('');
@@ -316,6 +334,26 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     closeRetroBooth();
     fig.focus({ preventScroll: true });
   });
+  let heldCorBtn: SimKey | null = null;
+  rbCtrl?.addEventListener('pointerdown', (e) => {
+    if (retroOpen !== 'coriolis') return;
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-rb^="key-"]');
+    if (!btn) return;
+    const k = btn.dataset.rb!.slice(4) as SimKey;
+    heldCorBtn = k;
+    coriolis.setHeld(k, true);
+    coriolis.key(k, performance.now());
+    sound.hey();
+    renderRetroDrawer();
+  });
+  const releaseCorBtn = () => {
+    if (!heldCorBtn) return;
+    coriolis.setHeld(heldCorBtn, false);
+    heldCorBtn = null;
+  };
+  rbCtrl?.addEventListener('pointerup', releaseCorBtn);
+  rbCtrl?.addEventListener('pointercancel', releaseCorBtn);
+  rbCtrl?.addEventListener('pointerleave', releaseCorBtn);
   rbCtrl?.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-rb]');
     if (!btn || !retroOpen) return;
@@ -328,17 +366,21 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       const ms = eatSim.getMouseState();
       if (eatSim.pawAt(ms.u, ms.v) === 'catch') sound.pickup(); else sound.hey();
     } else if (act.startsWith('key-')) {
-      const k = act.slice(4) as SimKey;
-      coriolis.setHeld(k, true);
-      coriolis.key(k, nowMs);
-      setTimeout(() => coriolis.setHeld(k, false), 110);
-      sound.hey();
+      // Pointer clicks already ran via pointerdown; handle keyboard Enter/Space activation here.
+      if (e.detail === 0) {
+        const k = act.slice(4) as SimKey;
+        coriolis.setHeld(k, true);
+        coriolis.key(k, nowMs);
+        setTimeout(() => coriolis.setHeld(k, false), 110);
+        sound.hey();
+      }
     } else if (act.startsWith('cmd-')) {
       coriolis.command(act.slice(4) as SimCommand, nowMs);
       sound.pickup();
     } else if (act.startsWith('stem-')) {
-      const k = act.slice(5) as keyof typeof stemMuted;
-      stemMuted[k] = !stemMuted[k];
+      const k = act.slice(5) as StreetStem;
+      if (!wantSound) setSound(true);
+      sound.toggleStem(k);
       sound.hey();
     } else if (act === 'sound') {
       setSound(!wantSound);
@@ -346,9 +388,18 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     syncRetroControls();
   });
   rbCanvas?.addEventListener('pointerdown', (e) => {
-    if (retroOpen !== 'eat-prey-nap') return;
     const rect = rbCanvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
+    if (retroOpen === 'stemma') {
+      const py = clamp((e.clientY - rect.top) / rect.height, 0, 0.999);
+      const lane = Math.max(0, Math.min(3, Math.floor((py * 100 - 20) / 19)));
+      if (!wantSound) setSound(true);
+      sound.toggleStem(STREET_STEMS[lane]);
+      sound.hey();
+      syncRetroControls();
+      return;
+    }
+    if (retroOpen !== 'eat-prey-nap') return;
     const pu = clamp((e.clientX - rect.left) / rect.width, 0, 1);
     const pv = clamp((e.clientY - rect.top) / rect.height, 0, 1);
     if (eatSim.pawAt(pu, pv) === 'catch') sound.pickup(); else sound.hey();
@@ -2002,7 +2053,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
           c.fillStyle = '#0b1430';
           c.fillRect(bx, wy, ww, wh);
           for (let i = 0; i < 4; i++) {
-            const on = !stemMuted[keys[i]];
+            const on = !sound.muted[keys[i]];
             const segs = on ? 1 + Math.round(Math.abs(Math.sin(t * 5 + i * 1.4 + (bx === w2x ? 1.7 : 0))) * 4) : 1;
             c.fillStyle = on ? cols[i] : '#2c3850';
             for (let s = 0; s < segs; s++) {
@@ -2099,9 +2150,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       rbCtx.drawImage(podSim.canvas, 0, 0);
     } else if (retroOpen === 'coriolis') {
       coriolis.renderToCanvas(cCorCtx, 1, 0);
-      rbCtx.fillStyle = '#050814';
-      rbCtx.fillRect(0, 0, 160, 100);
-      rbCtx.drawImage(cCor, 0, 0, 128, 128, 30, 0, 100, 100);
+      rbCtx.drawImage(cCor, 0, 0);
     } else {
       rbCtx.fillStyle = '#0b1430';
       rbCtx.fillRect(0, 0, 160, 100);
@@ -2111,18 +2160,20 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       rbCtx.fillRect(0, 16, 160, 2);
       rbCtx.fillStyle = '#f4f1ea';
       rbCtx.font = '700 9px ui-monospace, monospace';
-      rbCtx.fillText('STEMMA 8-BIT DECK', 6, 11);
+      rbCtx.fillText(wantSound ? 'STEMMA 8-BIT DECK' : 'STEMMA · SOUND OFF', 6, 11);
       const cols = ['#e5487a', '#ffb020', '#1fc9b7', '#8bcb3c'];
-      const keys = ['vox', 'drums', 'bass', 'keys'] as const;
       const names = ['VOX', 'DRM', 'BAS', 'KEY'];
       for (let i = 0; i < 4; i++) {
-        const y = 24 + i * 18;
-        const on = !stemMuted[keys[i]];
+        const y = 23 + i * 19;
+        const stem = STREET_STEMS[i];
+        const on = !sound.muted[stem];
+        const lv = sound.stemLevel(stem);
         rbCtx.fillStyle = on ? cols[i] : '#3a4a75';
         rbCtx.fillText(names[i], 6, y + 10);
+        const lit = Math.round(lv * 16);
         for (let s = 0; s < 16; s++) {
-          const active = on && ((s + Math.floor(retroClock * 10 + i * 3)) % 5 !== 0);
-          rbCtx.fillStyle = active ? cols[i] : '#1c2a4d';
+          const active = on && (wantSound ? s < lit || (lv > 0.05 && (s + Math.floor(retroClock * 10 + i * 3)) % 4 === 0) : false);
+          rbCtx.fillStyle = active ? cols[i] : on ? '#1c2a4d' : '#121a30';
           rbCtx.fillRect(34 + s * 7, y + 3, 5, 10);
         }
       }
@@ -2394,16 +2445,31 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
         };
         const nowMs = performance.now();
         if (!e.repeat && code === 'KeyM') { coriolis.command('Menu', nowMs); return; }
+        if (!e.repeat && code === 'KeyS') { coriolis.command('Settings', nowMs); return; }
+        if (!e.repeat && code === 'KeyC') { coriolis.command('Overlay', nowMs); return; }
+        if (!e.repeat && code === 'KeyR') { coriolis.rotate(nowMs); return; }
         if (!e.repeat && code === 'Space') { coriolis.command('Next', nowMs); return; }
         if (ck[code]) {
           coriolis.setHeld(ck[code], true);
           coriolis.key(ck[code], nowMs);
-          setTimeout(() => coriolis.setHeld(ck[code], false), 110);
         }
-      } else if (!e.repeat && retroOpen === 'eat-prey-nap' && (code === 'Space' || code === 'Enter')) {
-        const ms = eatSim.getMouseState();
-        if (eatSim.pawAt(ms.u, ms.v) === 'catch') sound.pickup();
-        syncRetroControls();
+      } else if (!e.repeat && retroOpen === 'eat-prey-nap') {
+        if (code === 'KeyP' || code === 'KeyC') { eatSim.cyclePalette(); sound.pickup(); syncRetroControls(); }
+        else if (code === 'KeyS') { eatSim.cycleSize(); sound.pickup(); syncRetroControls(); }
+        else if (code === 'KeyW') { eatSim.toggleWatchOnly(); sound.hey(); syncRetroControls(); }
+        else if (code === 'Space' || code === 'Enter') {
+          const ms = eatSim.getMouseState();
+          if (eatSim.pawAt(ms.u, ms.v) === 'catch') sound.pickup();
+          syncRetroControls();
+        }
+      } else if (!e.repeat && retroOpen === 'stemma' && code.startsWith('Digit')) {
+        const idx = Number(code.slice(5)) - 1;
+        if (idx >= 0 && idx < STREET_STEMS.length) {
+          if (!wantSound) setSound(true);
+          sound.toggleStem(STREET_STEMS[idx]);
+          sound.hey();
+          syncRetroControls();
+        }
       } else if (!e.repeat && retroOpen === 'dopepod' && code === 'Space') {
         togglePod();
       } else if (!e.repeat && retroOpen === 'dopepod' && (code === 'ArrowRight' || code === 'ArrowLeft')) {
@@ -2436,8 +2502,21 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     else if (code === 'KeyG' || code === 'PageDown') { takeLeash(); doPickup(); }
     else if (code === 'KeyR' && playing) restart();
   });
-  fig.addEventListener('keyup', (e) => held.delete(e.code));
-  fig.addEventListener('blur', () => held.clear());
+  fig.addEventListener('keyup', (e) => {
+    held.delete(e.code);
+    if (retroOpen === 'coriolis') {
+      const ck: Record<string, SimKey> = {
+        ArrowUp: 'Up', KeyW: 'Up', ArrowDown: 'Down', KeyS: 'Down',
+        ArrowLeft: 'Left', KeyA: 'Left', ArrowRight: 'Right', KeyD: 'Right',
+        Enter: 'Select', NumpadEnter: 'Select', Backspace: 'Back',
+      };
+      if (ck[e.code]) coriolis.setHeld(ck[e.code], false);
+    }
+  });
+  fig.addEventListener('blur', () => {
+    held.clear();
+    coriolis.clearHeld();
+  });
   let steerId: number | null = null;
   // How far up a tap can send her: the shopfronts stop her at the pavement, but the park is open lawn.
   const topAt = (wx: number) => (wx > world.park.x + 12 ? 36 : WALK_TOP);

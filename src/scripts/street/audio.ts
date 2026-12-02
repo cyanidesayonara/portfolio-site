@@ -17,7 +17,13 @@ const CHORDS = [
   { bass: 40, notes: [52, 56, 59, 64] }, // E
 ];
 const ARP = [0, 1, 2, 3, 2, 1, 2, 1];
-// A short melody over the second time round, in eighths (null = rest).
+// A gentle opening phrase on bars 0-3 and full melody on bars 4-7, in eighths (null = rest).
+const SOFT_TUNE: (number | null)[][] = [
+  [69, null, 72, null, 71, null, null, null],
+  [67, null, 71, null, 69, null, null, null],
+  [65, null, 69, null, 67, null, null, null],
+  [64, null, 68, null, 71, null, null, null],
+];
 const TUNE: (number | null)[][] = [
   [76, null, 74, 72, 74, null, 72, 71],
   [74, null, 71, 69, 71, null, 67, null],
@@ -27,15 +33,26 @@ const TUNE: (number | null)[][] = [
 const BPM = 104;
 const EIGHTH = 60 / BPM / 2;
 
+export type StreetStem = 'vox' | 'drums' | 'bass' | 'keys';
+export const STREET_STEMS: readonly StreetStem[] = ['vox', 'drums', 'bass', 'keys'];
+
 export class StreetSound {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private music: GainNode | null = null;
+  private stemGains: Record<StreetStem, GainNode> | null = null;
   private sfx: GainNode | null = null;
   private noise: AudioBuffer | null = null;
   private timer = 0;
   private next = 0;
   private step = 0;
+  private stemEnergy: Record<StreetStem, { level: number; at: number }> = {
+    vox: { level: 0, at: 0 },
+    drums: { level: 0, at: 0 },
+    bass: { level: 0, at: 0 },
+    keys: { level: 0, at: 0 },
+  };
+  readonly muted: Record<StreetStem, boolean> = { vox: false, drums: false, bass: false, keys: false };
   on = false;
 
   private setup() {
@@ -49,6 +66,18 @@ export class StreetSound {
     this.music = ctx.createGain();
     this.music.gain.value = 0.32;
     this.music.connect(this.master);
+    const makeStem = (k: StreetStem) => {
+      const g = ctx.createGain();
+      g.gain.value = this.muted[k] ? 0 : 1;
+      g.connect(this.music!);
+      return g;
+    };
+    this.stemGains = {
+      vox: makeStem('vox'),
+      drums: makeStem('drums'),
+      bass: makeStem('bass'),
+      keys: makeStem('keys'),
+    };
     this.sfx = ctx.createGain();
     this.sfx.gain.value = 0.7;
     this.sfx.connect(this.master);
@@ -79,6 +108,34 @@ export class StreetSound {
     if (this.music && this.ctx) this.music.gain.setTargetAtTime(0.32 * v, this.ctx.currentTime, 0.3);
   }
 
+  /** Mute or unmute one of the four 8-bit stems immediately. */
+  setStemMuted(stem: StreetStem, muted: boolean) {
+    this.muted[stem] = muted;
+    const g = this.stemGains?.[stem];
+    if (g && this.ctx) g.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, 0.02);
+  }
+
+  /** Toggle a stem and return its new muted state. */
+  toggleStem(stem: StreetStem): boolean {
+    const next = !this.muted[stem];
+    this.setStemMuted(stem, next);
+    return next;
+  }
+
+  /** Decayed note activity (0..1) for the stemma 8-bit deck meter. */
+  stemLevel(stem: StreetStem): number {
+    if (!this.on || this.muted[stem]) return 0;
+    const e = this.stemEnergy[stem];
+    const age = Math.max(0, (performance.now() - e.at) / 1000);
+    return Math.max(0, e.level * Math.exp(-age * 6));
+  }
+
+  private bumpStem(stem: StreetStem, amount: number) {
+    const now = performance.now();
+    const cur = this.stemLevel(stem);
+    this.stemEnergy[stem] = { level: Math.min(1, Math.max(cur, amount)), at: now };
+  }
+
   pause() {
     if (this.on) void this.ctx?.suspend();
   }
@@ -93,20 +150,43 @@ export class StreetSound {
   // ---- Music ---------------------------------------------------------------------
   private schedule() {
     const ctx = this.ctx;
-    if (!ctx || !this.on || ctx.state !== 'running') return;
+    const stems = this.stemGains;
+    if (!ctx || !stems || !this.on || ctx.state !== 'running') return;
     while (this.next < ctx.currentTime + 0.25) {
       const bar = Math.floor(this.step / 8) % 8;
       const chord = CHORDS[bar % 4];
       const e = this.step % 8;
       const t = this.next;
-      if (e === 0 || e === 4) this.tone(midi(chord.bass - 12 + (e === 4 ? 7 : 0)), t, 0.42, 'triangle', 0.32, this.music!);
-      if (e % 2 === 1) this.tone(midi(chord.bass), t, 0.18, 'triangle', 0.12, this.music!);
-      this.tone(midi(chord.notes[ARP[e]]), t, 0.3, 'triangle', 0.1, this.music!, 2600);
-      if (bar >= 4) {
-        const n = TUNE[bar - 4][e];
-        if (n !== null) this.tone(midi(n), t, 0.34, 'square', 0.05, this.music!, 1800);
+
+      if (e === 0 || e === 4) {
+        this.tone(midi(chord.bass - 12 + (e === 4 ? 7 : 0)), t, 0.42, 'triangle', 0.32, stems.bass);
+        this.bumpStem('bass', 0.95);
       }
-      if (e % 2 === 1) this.hiss(t, 0.03, 0.05, 7000, 'highpass', this.music!);
+      if (e % 2 === 1) {
+        this.tone(midi(chord.bass), t, 0.18, 'triangle', 0.12, stems.bass);
+        this.bumpStem('bass', 0.55);
+      }
+
+      this.tone(midi(chord.notes[ARP[e]]), t, 0.3, 'triangle', 0.1, stems.keys, 2600);
+      this.bumpStem('keys', e % 2 === 0 ? 0.85 : 0.6);
+
+      const n = bar >= 4 ? TUNE[bar - 4][e] : SOFT_TUNE[bar][e];
+      if (n !== null) {
+        this.tone(midi(n), t, bar >= 4 ? 0.34 : 0.24, 'square', bar >= 4 ? 0.055 : 0.032, stems.vox, 1800);
+        this.bumpStem('vox', bar >= 4 ? 0.95 : 0.65);
+      }
+
+      if (e === 0 || e === 4) {
+        this.tone(130, t, 0.11, 'sine', 0.22, stems.drums, 0, 45);
+        this.bumpStem('drums', 0.95);
+      } else if (e === 2 || e === 6) {
+        this.hiss(t, 0.05, 0.06, 1800, 'bandpass', stems.drums);
+        this.bumpStem('drums', 0.72);
+      } else if (e % 2 === 1) {
+        this.hiss(t, 0.03, 0.05, 7000, 'highpass', stems.drums);
+        this.bumpStem('drums', 0.45);
+      }
+
       this.next += EIGHTH;
       this.step = (this.step + 1) % 64;
     }
