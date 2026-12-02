@@ -94,6 +94,7 @@ Opt-in behind `/walk?v2` (dynamic `import('./v2/runtime')` at the top of `startW
 | `builder.ts` | `buildTownMapV2()` converting `TownMapV2` into chunked `DirectBuilder` geometry, `ColliderGrid`, `District[]`, booth signboards, batched street furniture (lamps, trees, benches), landmarks, horizons, and exported `lampSpots`. |
 | `anchors.ts` | `BOOTH_HREFS`, `METRO_STATIONS_V2`, anchor lookup helpers, and `v2DistrictToArea()`. |
 | `minimapV2.ts` | Schema-driven minimap renderer. |
+| `boothLayout.ts`, `booths.ts` | The boardwalk pavilions: `boothLayout()` (pure) places each pavilion's screen, door and use spot from its anchor at v1's sizes; the builder merges the bodies, frames and doors, and `createBoothsV2()` adds the live screens (v1's `booths.ts` textures and the Coriolis wall), stemma's level bars, Tofu, and v1's four panels from `boothPanels.ts`, opened in place with X, with v1's camera framing. |
 | `runtime.ts` | `startWalk3DV2()`: 120 Hz leash & pole-whirl physics, 8 off-leash pipicàs, `walk3d-progress-v1` goals, booth/metro/train transit, 6-light night lamp pool, 3-car R1 commuter train with station dwell/doors at `Estació`, 12 distance-culled patrolling pedestrians, and Millie/human gait animations. |
 
 `src/scripts/viewport.ts` sizes both games' window-filling fullscreen mode from `visualViewport`. `src/scripts/walk/fullscreen.ts` holds the 3D walk's two fullscreen modes and the `?fs=` restore, shared by v1 and v2. `src/components/Walk3D.astro` holds the markup, toolbar, panels and all HUD CSS, and lazy-loads `game3d`. `src/pages/walk.astro` is the page. The home page (`src/pages/index.astro`) still uses the 2D `StreetMap.astro`.
@@ -154,8 +155,9 @@ The re-orientation (#36, #38-#44), the completion roadmap (`docs/superpowers/spe
 - #79: `/walk?v2` 6-light night lamp pool, 3-car R1 commuter train, 12 distance-culled patrolling pedestrians, and Millie/human gait animations (82-138 draw calls at spawn, against the spec's `<= 770` budget).
 - #81: `/walk?v2` fixes: the follow camera on v1's `camera.ts` rules (it used to run Millie in circles), focus-gated keys, the toolbar camera button, `hill_quests` counting both steps, and its own save key (`walk3d-v2-progress-v1`, `PROGRESS_KEY_V2`).
 - Seafront parity part 1 (`feat/walk-v2-seafront-controls`): v1's key map (Q mark, Space dig, V jump, E bark, 1-3 weather, R restart, N next song, `-`/`=` and wheel zoom), the touch stick and buttons, the Sound / Next song / Fill window / Fullscreen buttons (`fullscreen.ts`, now shared with v1), departures that keep the locale, sound and fullscreen mode, the three beach finds and the three pipicà hurdles as `find` / `hurdle` anchors in `seafront.json` (v1's `find:<n>` / `hurdle:<n>` done keys), and pausing while off-screen.
+- Seafront parity part 1b (`feat/walk-v2-booth-panels`): the boardwalk booths. Pavilions at v1's 3.9 m with the sign above the roof, live screens on every pavilion (the Leash booth's 2D mirror included), the Coriolis LED wall, stemma's level bars, Tofu on her cushion, and the Coriolis, Eat Prey Nap, dopepod and stemma panels opened in place with X (tap the Eat Prey Nap screen to pounce). Prompts are v1's tappable pills.
 
-**`/walk?v2` versus v1 (reviewed 2026-12-02).** v2 is a clean, Godot-portable foundation, not yet a replacement for v1. It has the full map, free walking, the leash and pole whirl, v1's controls (keys, touch, toolbar, both cameras), pipicàs, booth/metro/train links, proximity goals, beach finds and pipicà hurdles, the train and patrolling pedestrians. It does not yet have the boardwalk booth panels (Enter at a booth still opens the project page), any of v1's district quests, chases or set pieces (castellers, tabalers, senglars, school trip, kickabout, swell, the lane chases, the pier gulls, El Dimoni), the ambient NPCs of `life.ts`, the human's swimming, the pee meter and fountains, a loading bar, or the leash correction. Flipping `/walk` to v2 before those are ported would remove most of the gameplay.
+**`/walk?v2` versus v1 (reviewed 2026-12-02).** v2 is a clean, Godot-portable foundation, not yet a replacement for v1. It has the full map, free walking, the leash and pole whirl, v1's controls (keys, touch, toolbar, both cameras), the boardwalk booths with their live screens and panels, pipicàs, booth/metro/train links, proximity goals, beach finds and pipicà hurdles, the train and patrolling pedestrians. It does not yet have any of v1's district quests, chases or set pieces (castellers, tabalers, senglars, school trip, kickabout, swell, the lane chases, the pier gulls, El Dimoni), the ambient NPCs of `life.ts`, the human's swimming, the pee meter and fountains, a loading bar, or the leash correction. Flipping `/walk` to v2 before those are ported would remove most of the gameplay.
 
 **What Santtu cares about (keep doing this):**
 - **Wide open spaces.** Never squeeze a street, path or square. Use realistic widths (a two-lane street is about 6 m, plus footpaths), and move or shrink other things to make room.
@@ -164,12 +166,11 @@ The re-orientation (#36, #38-#44), the completion roadmap (`docs/superpowers/spe
 - **Way of working.** One PR per step, verified in the preview, merged only on Santtu's go-ahead. Commits have no AI attribution, and the CI `attribution` job enforces it.
 
 **Still open, in Santtu's order:**
-1. Seafront parity part 1b: the four boardwalk booth panels in place (`boothPanels.ts`, live screens from `booths.ts` on the v2 pavilions, `frameBooth()`), which also unlocks the `coriolis` and `stemma` goals.
-2. Seafront parity part 2: `life.ts` ambient NPCs, the pier gulls, El Dimoni Gegant, the human's swimming, the pee meter and fountains, the sweeper and cyclists.
-3. Then the other districts one by one (quests, chases, set pieces), driving each from `TownMapV2` anchors and keeping the schema clean for PoLR 2.0 (Godot).
-4. Playtest `/walk?v2` and flip default `/walk` from v1 to v2 only once it reaches parity and Santtu gives the go-ahead.
-5. Test on real phones and tablets.
-6. Continue drafting regular blog posts (`draft: true`) about active projects and publish only when Santtu approves each one.
+1. Seafront parity part 2: `life.ts` ambient NPCs, the pier gulls, El Dimoni Gegant, the human's swimming, the pee meter and fountains, the sweeper and cyclists.
+2. Then the other districts one by one (quests, chases, set pieces), driving each from `TownMapV2` anchors and keeping the schema clean for PoLR 2.0 (Godot).
+3. Playtest `/walk?v2` and flip default `/walk` from v1 to v2 only once it reaches parity and Santtu gives the go-ahead.
+4. Test on real phones and tablets.
+5. Continue drafting regular blog posts (`draft: true`) about active projects and publish only when Santtu approves each one.
 
 **Known issues:**
 - The leash lies in loops for a moment after a teleport or a metro arrival. A real fix needs simulated rope height.
