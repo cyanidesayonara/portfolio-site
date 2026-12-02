@@ -28,7 +28,7 @@ import {
 } from './models';
 import { makeTofu, makeDevil } from './props';
 import { Minimap, type MapMarker } from './minimap';
-import { createLife } from './life';
+import { createLife, V1_LIFE_LAYOUT } from './life';
 import { createPlazaLife, type PlazaItem } from './plazaLife';
 import { createHillLife } from './hillLife';
 import { HILL } from './hill';
@@ -402,7 +402,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   });
   // Ambient life: dog walkers, joggers, the beach, neighbors, kids (life.ts).
   const life = createLife({
-    scene, level, hud, audio, dog, human,
+    scene, layout: V1_LIFE_LAYOUT, floor: level.floor, addCircle: level.addRuntimeCircle, hud, audio, dog, human,
     collide: (p, r, y) => collide(p, r, y),
     onFriend: (name) => { addBones(1); hud.shout('NEW FRIEND', 'good'); humanSay(`Aww, hi ${name}!`, 1.6); },
   });

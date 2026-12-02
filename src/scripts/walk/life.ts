@@ -11,7 +11,6 @@
   only costs draw calls where you can actually see it.
 */
 import * as THREE from 'three';
-import type { Level } from './level';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
 import { makeDog, makePerson, NPC_HAIRS, NPC_SKINS, NPC_TOPS, M, type DogLook } from './models';
@@ -29,9 +28,68 @@ const angLerp = (a: number, b: number, t: number) => {
 };
 
 type P = { x: number; z: number };
+type Path = [number, number][];
+
+/**
+ * Where everyone goes. v1's positions are V1_LIFE_LAYOUT below; /walk?v2 reads its own
+ * from v2/data/life.json. Paths are walked back and forth.
+ */
+export interface LifeLayout {
+  /** The sea's surface, for the swimmers and the paddle boarder. */
+  waterY: number;
+  /** Four dog walkers (Coco, Lola, Rocky, Bimba), in that order. */
+  dogPaths: Path[];
+  /** Three joggers. */
+  joggerPaths: Path[];
+  /** The coconut seller's beat on the sand, and the point on it where she starts. */
+  sellerPath: Path;
+  sellerStart: number;
+  /** The two palas players. */
+  palas: [P, P];
+  /** The swimmers' patch of sea, and the paddle boarder's line beyond it. */
+  swimArea: { x0: number; x1: number; z0: number; z1: number };
+  sup: { x0: number; x1: number; z: number };
+  /** Neighbors on chairs; face +1 looks toward +z, -1 toward -z. */
+  seats: { x: number; z: number; face: number }[];
+  /** Where the two kids play tag. */
+  tag: P;
+}
+
+export const V1_LIFE_LAYOUT: LifeLayout = {
+  waterY: -1.6,
+  dogPaths: [
+    [[-86, 1.6], [-50, 1.2], [-6, 1.6]],
+    [[6, 1.4], [40, 1.8], [86, 1.4]],
+    [[-86, 23.8], [-62, 23.6], [-36, 24.2]],
+    [[0.6, 38], [0.4, 62], [0.6, 84]],
+  ],
+  joggerPaths: [
+    [[6, -0.2], [86, -0.2]],
+    [[6, 0.7], [86, 0.7]],
+    [[-86, -0.4], [-6, -0.6]],
+  ],
+  sellerPath: [[-44, -45.5], [-34, -45.6], [-26, -44.2], [58, -44.2], [62, -42.4], [66, -44.2], [86, -44.2]],
+  sellerStart: 3,
+  palas: [{ x: -15, z: -48.5 }, { x: -8.5, z: -48.5 }],
+  swimArea: { x0: -75, x1: 75, z0: -84, z1: -68 },
+  sup: { x0: -60, x1: 60, z: -98 },
+  seats: [
+    { x: -24, z: 50.6, face: 1 }, { x: 24, z: 55.4, face: -1 }, { x: -8, z: 73.4, face: -1 }, { x: 8, z: 86.6, face: 1 }, { x: -22, z: 91.4, face: -1 },
+  ],
+  tag: { x: -44, z: 26.5 },
+};
+
+export interface LifeCollider {
+  x: number; z: number; r: number; top: number; kind: string; canPee: boolean; canWhirl: boolean; marked: boolean;
+}
+
 export interface LifeCtx {
   scene: THREE.Scene;
-  level: Level;
+  layout: LifeLayout;
+  /** The walkable floor height at (x, z), given a height hint. */
+  floor: (x: number, z: number, y: number) => number;
+  /** Add a collider for someone who stands still (palas players, neighbors' chairs). */
+  addCircle: (c: LifeCollider) => void;
   hud: Hud;
   audio: WalkAudio;
   dog: { x: number; y: number; z: number };
@@ -71,8 +129,8 @@ function giveWay(w: P, ctx: LifeCtx, dt: number, r = 1.0) {
 const handOf = (x: number, z: number, h: number) => ({ x: x + 0.3 * Math.cos(h) + 0.25 * Math.sin(h), z: z + 0.3 * Math.sin(h) - 0.25 * Math.cos(h) });
 
 export function createLife(ctx: LifeCtx) {
-  const { scene, level, hud, audio, dog } = ctx;
-  const floorAt = (x: number, z: number, y = 0.5) => level.floor(x, z, y);
+  const { scene, layout, hud, audio, dog } = ctx;
+  const floorAt = (x: number, z: number, y = 0.5) => ctx.floor(x, z, y);
   const bubbles: { id: string; x: number; y: number; z: number }[] = [];
   const person = (look: Parameters<typeof makePerson>[0]) => {
     const m = makePerson(look);
@@ -89,11 +147,11 @@ export function createLife(ctx: LifeCtx) {
   let clock = 0;
 
   // ---- Dog walkers ------------------------------------------------------------------------
-  const DOGS: { name: string; look: DogLook; path: [number, number][] }[] = [
-    { name: 'Coco', look: { fur: 0xc98b4a, dark: 0x8a5a2a, muzzle: 0xe8c79a, paws: 0xf4efe2, collar: 0x1fc9b7, scale: 0.8, ears: 'prick' }, path: [[-86, 1.6], [-50, 1.2], [-6, 1.6]] },
-    { name: 'Lola', look: { fur: 0xf4f1ea, dark: 0xd8cfc0, muzzle: 0xf4f1ea, paws: 0xf4f1ea, collar: 0xe5487a, scale: 0.62, ears: 'drop' }, path: [[6, 1.4], [40, 1.8], [86, 1.4]] },
-    { name: 'Rocky', look: { fur: 0x5b4636, dark: 0x2a1f18, muzzle: 0x8a6e58, paws: 0x2a1f18, collar: 0xffb020, scale: 1.1, ears: 'drop' }, path: [[-86, 23.8], [-62, 23.6], [-36, 24.2]] },
-    { name: 'Bimba', look: { fur: 0x9a9a9a, dark: 0x5a5a5a, muzzle: 0xd8d8d8, paws: 0xf0f0f0, collar: 0x3d73c7, scale: 0.72, ears: 'prick' }, path: [[0.6, 38], [0.4, 62], [0.6, 84]] },
+  const DOGS: { name: string; look: DogLook; path: Path }[] = [
+    { name: 'Coco', look: { fur: 0xc98b4a, dark: 0x8a5a2a, muzzle: 0xe8c79a, paws: 0xf4efe2, collar: 0x1fc9b7, scale: 0.8, ears: 'prick' }, path: layout.dogPaths[0] },
+    { name: 'Lola', look: { fur: 0xf4f1ea, dark: 0xd8cfc0, muzzle: 0xf4f1ea, paws: 0xf4f1ea, collar: 0xe5487a, scale: 0.62, ears: 'drop' }, path: layout.dogPaths[1] },
+    { name: 'Rocky', look: { fur: 0x5b4636, dark: 0x2a1f18, muzzle: 0x8a6e58, paws: 0x2a1f18, collar: 0xffb020, scale: 1.1, ears: 'drop' }, path: layout.dogPaths[2] },
+    { name: 'Bimba', look: { fur: 0x9a9a9a, dark: 0x5a5a5a, muzzle: 0xd8d8d8, paws: 0xf0f0f0, collar: 0x3d73c7, scale: 0.72, ears: 'prick' }, path: layout.dogPaths[3] },
   ];
   const walkers = DOGS.map((def, k) => {
     const p = anyone({ prop: Math.random() < 0.4 ? 'phone' : 'none', leash: true });
@@ -114,7 +172,7 @@ export function createLife(ctx: LifeCtx) {
   // ---- Joggers ----------------------------------------------------------------------------
   const joggers = [0, 1, 2].map((k) => {
     const p = anyone({ shorts: true, top: pickOne([0xe5487a, 0x1fc9b7, 0xffb020, 0xf4f1ea, 0x3d73c7]), shoes: 0xf4f1ea, hairStyle: pickOne(['ponytail', 'short', 'bun']) });
-    const path: [number, number][] = k === 2 ? [[-86, -0.4], [-6, -0.6]] : [[6, -0.2 + k * 0.9], [86, -0.2 + k * 0.9]];
+    const path = layout.joggerPaths[k];
     const i = k % 2;
     return { p, id: `jg${k}`, saidT: 0, w: { x: path[i][0], z: path[i][1], heading: 0, path, i: 1 - i, dir: 1, speed: rand(2.6, 3.1), pause: 0 } as Pather };
   });
@@ -130,13 +188,16 @@ export function createLife(ctx: LifeCtx) {
       c.position.set(-0.06 + k * 0.06, 0.74, -0.34 + (k - 1) * 0.04);
       p.group.add(c);
     }
-    const path: [number, number][] = [[-44, -45.5], [-34, -45.6], [-26, -44.2], [58, -44.2], [62, -42.4], [66, -44.2], [86, -44.2]];
-    return { p, id: 'coco', callT: rand(2, 6), w: { x: 0, z: -44.2, heading: 0, path, i: 3, dir: 1, speed: 0.75, pause: 0 } as Pather };
+    const path = layout.sellerPath;
+    const i = layout.sellerStart;
+    // v1 starts her between path points, at x 0 on the long straight.
+    const sx = layout === V1_LIFE_LAYOUT ? 0 : path[i][0];
+    return { p, id: 'coco', callT: rand(2, 6), w: { x: sx, z: path[i][1], heading: 0, path, i, dir: 1, speed: 0.75, pause: 0 } as Pather };
   })();
 
   // ---- Palas on the beach -----------------------------------------------------------------
   const palas = (() => {
-    const a = { x: -15, z: -48.5 }, b = { x: -8.5, z: -48.5 };
+    const [a, b] = layout.palas;
     const players = [a, b].map((pos, k) => {
       const p = anyone({ shorts: true, top: k ? 0x1fc9b7 : 0xffb020 });
       const bat = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.03, 14), M(k ? 0xe5487a : 0x3d73c7, 0.5));
@@ -149,13 +210,14 @@ export function createLife(ctx: LifeCtx) {
     });
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), M(0xffe08a, 0.4));
     scene.add(ball);
-    level.addRuntimeCircle({ x: a.x, z: a.z, r: 0.3, top: 2, kind: 'person', canPee: false, canWhirl: false, marked: false });
-    level.addRuntimeCircle({ x: b.x, z: b.z, r: 0.3, top: 2, kind: 'person', canPee: false, canWhirl: false, marked: false });
+    ctx.addCircle({ x: a.x, z: a.z, r: 0.3, top: 2, kind: 'person', canPee: false, canWhirl: false, marked: false });
+    ctx.addCircle({ x: b.x, z: b.z, r: 0.3, top: 2, kind: 'person', canPee: false, canWhirl: false, marked: false });
     return { a, b, players, ball, t: 0, from: 0, hits: 0, paused: 0, saidT: 0 };
   })();
 
   // ---- Swimmers and a paddle boarder ------------------------------------------------------
-  const WATER_Y = -1.6;
+  const WATER_Y = layout.waterY;
+  const SW = layout.swimArea;
   const capCols = [0xe5487a, 0xffb020, 0xf4f1ea, 0x3d73c7, 0x1fc9b7];
   const capGeo = new THREE.SphereGeometry(0.128, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
   const swimmers = Array.from({ length: 6 }, (_, k) => {
@@ -172,7 +234,7 @@ export function createLife(ctx: LifeCtx) {
     cap.position.y = 0.06;
     p.head.add(cap);
     scene.add(collapseRig(p.group));
-    return { p, x: rand(-70, 70), z: rand(-68, -84), dir: Math.random() < 0.5 ? 1 : -1, speed: rand(0.3, 0.6), seed: rand(0, 6) };
+    return { p, x: rand(SW.x0 + 5, SW.x1 - 5), z: rand(SW.z0, SW.z1), dir: Math.random() < 0.5 ? 1 : -1, speed: rand(0.3, 0.6), seed: rand(0, 6) };
   });
   const sup = (() => {
     const p = anyone({ shorts: true, top: 0x3d3d45 });
@@ -187,13 +249,11 @@ export function createLife(ctx: LifeCtx) {
     paddle.add(blade);
     paddle.position.set(0.2, 1.0, 0.35);
     p.group.add(paddle);
-    return { p, paddle, x: -20, z: -98, dir: 1 }; // out beyond the buoy line
+    return { p, paddle, x: (layout.sup.x0 + layout.sup.x1) / 2 - 20, z: layout.sup.z, dir: 1 }; // out beyond the buoy line
   })();
 
   // ---- Neighbors sitting out in the side streets -----------------------------------------
-  const SEATS: { x: number; z: number; face: number }[] = [
-    { x: -24, z: 50.6, face: 1 }, { x: 24, z: 55.4, face: -1 }, { x: -8, z: 73.4, face: -1 }, { x: 8, z: 86.6, face: 1 }, { x: -22, z: 91.4, face: -1 },
-  ];
+  const SEATS = layout.seats;
   const chairM = M(0x8a5a3a, 0.8);
   const seniors = SEATS.map((s, k) => {
     const p = anyone({ hair: pickOne([0x8a8a8a, 0xd8d8d8, 0xb0b0b0]), hairStyle: pickOne(['short', 'bun', 'bald']), top: pickOne([0x667a5c, 0x855c85, 0x4c6185, 0xc7bda8, 0x9e4c47]), height: 0.95 });
@@ -212,13 +272,13 @@ export function createLife(ctx: LifeCtx) {
       chair.add(leg);
     }
     p.group.add(chair);
-    level.addRuntimeCircle({ x: s.x, z: s.z, r: 0.4, top: 1.6, kind: 'chair', canPee: false, canWhirl: false, marked: false });
+    ctx.addCircle({ x: s.x, z: s.z, r: 0.4, top: 1.6, kind: 'chair', canPee: false, canWhirl: false, marked: false });
     return { p, s, id: `sn${k}`, saidT: rand(0, 4), look: 0 };
   });
 
   // ---- Kids playing tag on the Rambla -----------------------------------------------------
   const tag = (() => {
-    const c = { x: -44, z: 26.5 };
+    const c = layout.tag;
     const kids = [0, 1].map((k) => anyone({ height: 0.6, shorts: true, top: k ? 0xe5487a : 0x8bcb3c, hairStyle: k ? 'ponytail' : 'short' }));
     return { c, kids, a: 0, w: 1.4, flipT: 5, stop: 0, saidT: 0, pos: [{ x: c.x, z: c.z, h: 0 }, { x: c.x, z: c.z, h: 0 }] };
   })();
@@ -393,8 +453,8 @@ export function createLife(ctx: LifeCtx) {
     // Swimmers.
     for (const s of swimmers) {
       s.x += s.dir * s.speed * dt;
-      if (s.x > 75) s.dir = -1;
-      if (s.x < -75) s.dir = 1;
+      if (s.x > SW.x1) s.dir = -1;
+      if (s.x < SW.x0) s.dir = 1;
       const vis = beachOut && (near(s.x, s.z) || Math.abs(dog.z - s.z) < 60);
       s.p.group.visible = vis;
       if (!vis) continue;
@@ -404,8 +464,8 @@ export function createLife(ctx: LifeCtx) {
     }
     {
       sup.x += sup.dir * 0.6 * dt;
-      if (sup.x > 60) sup.dir = -1;
-      if (sup.x < -60) sup.dir = 1;
+      if (sup.x > layout.sup.x1) sup.dir = -1;
+      if (sup.x < layout.sup.x0) sup.dir = 1;
       sup.p.group.visible = beachOut && Math.abs(dog.z - sup.z) < 70;
       if (sup.p.group.visible) {
         sup.p.group.position.set(sup.x, WATER_Y + 0.1 + Math.sin(time * 1.1) * 0.05, sup.z);

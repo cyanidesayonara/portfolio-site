@@ -3,7 +3,7 @@
   Zero Three.js imports so node --test and external tools can run it directly.
 */
 import type {
-  BarrierDefV2, BoundsV2, CrossingDefV2, RoadDefV2, SurfaceKind, TownMapV2,
+  BarrierDefV2, BoundsV2, CrossingDefV2, RoadDefV2, SurfaceDefV2, SurfaceKind, TownMapV2,
 } from './schema';
 
 export interface BoxLike {
@@ -110,7 +110,22 @@ export function crossingFloorV2(c: CrossingDefV2, x: number, z: number, currentY
   return y;
 }
 
-/** Sample walkable ground height at (x, z) for a walker currently at height `currentY`. */
+/** Height of a graded surface at (x, z), or undefined when it has no grade. */
+export function gradeAtV2(s: SurfaceDefV2, x: number, z: number): number | undefined {
+  const g = s.grade;
+  if (!g) return undefined;
+  const t = g.axis === 'x' ? (x - s.x0) / (s.x1 - s.x0) : (z - s.z0) / (s.z1 - s.z0);
+  return g.at0 + (g.at1 - g.at0) * Math.min(1, Math.max(0, t));
+}
+
+/** How deep ungraded water is below its surface (the port basin, the canal, ponds). */
+export const DEEP_WATER = 3;
+
+/**
+ * Sample walkable ground height at (x, z) for a walker currently at height `currentY`.
+ * Over water this is the floor under it (its grade, or DEEP_WATER below the surface);
+ * sampleWaterV2 gives the surface.
+ */
 export function sampleFloorV2(map: TownMapV2, x: number, z: number, currentY: number): number {
   const groundY = map.manifest.groundY;
   for (const d of map.districts) {
@@ -127,14 +142,14 @@ export function sampleFloorV2(map: TownMapV2, x: number, z: number, currentY: nu
         if (inRect(seg.carriageway, x, z)) return groundY;
       }
     }
-    let hitWater = false;
+    let water: SurfaceDefV2 | null = null;
     for (let i = d.surfaces.length - 1; i >= 0; i--) {
       const s = d.surfaces[i];
       if (!inRect(s, x, z)) continue;
-      if (s.kind === 'water') { hitWater = true; continue; }
-      return s.elevation ?? groundY;
+      if (s.kind === 'water') { water ??= s; continue; }
+      return gradeAtV2(s, x, z) ?? s.elevation ?? groundY;
     }
-    if (hitWater) return map.manifest.seaLevel;
+    if (water) return gradeAtV2(water, x, z) ?? (water.elevation ?? map.manifest.seaLevel) - DEEP_WATER;
   }
   return groundY;
 }
@@ -167,6 +182,19 @@ export function sampleSurfaceV2(map: TownMapV2, x: number, z: number, currentY: 
     }
   }
   return 'paving';
+}
+
+/** The water's surface height at (x, z), or null when (x, z) is not water. */
+export function sampleWaterV2(map: TownMapV2, x: number, z: number, currentY: number): number | null {
+  if (sampleSurfaceV2(map, x, z, currentY) !== 'water') return null;
+  for (const d of map.districts) {
+    if (!inRect(d.bounds, x, z)) continue;
+    for (let i = d.surfaces.length - 1; i >= 0; i--) {
+      const s = d.surfaces[i];
+      if (s.kind === 'water' && inRect(s, x, z)) return s.elevation ?? map.manifest.seaLevel;
+    }
+  }
+  return map.manifest.seaLevel;
 }
 
 /** Convert linear barrier polylines into thin BoxCollider entries for ColliderGrid. */
