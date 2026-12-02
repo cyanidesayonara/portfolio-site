@@ -14,6 +14,24 @@ export const BIN_COOLDOWN = 18;
 /** Where a rush can start: the upper half of the avenue. */
 export const BIN_TRIGGER = { z0: 70, z1: 92 } as const;
 
+export interface BinRushLayout {
+  avenue: { x0: number; x1: number; z0: number; z1: number; midX: number };
+  lanes: readonly [number, number, number, number];
+  startZ: number;
+  endZ: number;
+  trigger: { z0: number; z1: number };
+  beaconZ: number;
+}
+
+export const V1_BIN_RUSH_LAYOUT: BinRushLayout = {
+  avenue: FABRICA_AVENUE,
+  lanes: BIN_LANES,
+  startZ: BIN_START_Z,
+  endZ: BIN_END_Z,
+  trigger: BIN_TRIGGER,
+  beaconZ: 70,
+};
+
 export interface BinEntity {
   lane: number;
   x: number;
@@ -36,14 +54,15 @@ export interface BinStepResult {
   leftAvenue: boolean;
 }
 
-const onAvenue = (x: number, z: number) =>
-  x >= FABRICA_AVENUE.x0 - 0.5 && x <= FABRICA_AVENUE.x1 + 0.5 && z >= FABRICA_AVENUE.z0 - 1 && z <= FABRICA_AVENUE.z1 + 1;
+const onAvenueAt = (x: number, z: number, av: BinRushLayout['avenue']) =>
+  x >= av.x0 - 0.5 && x <= av.x1 + 0.5 && z >= av.z0 - 1 && z <= av.z1 + 1;
 
 /**
   Waves of bins rolling south (toward the Rambla) down all four lanes. The tree line
   down the middle of the avenue (and the very edges) stay clear: that is where to duck.
 */
 export class BinRushState {
+  readonly layout: BinRushLayout;
   active = false;
   phase: 'idle' | 'warning' | 'rolling' = 'idle';
   t = 0;
@@ -54,22 +73,24 @@ export class BinRushState {
   maxWaves = 2;
   bins: BinEntity[] = [];
 
-  constructor() {
-    this.bins = this.makeBins(1, 118);
+  constructor(layout: BinRushLayout = V1_BIN_RUSH_LAYOUT) {
+    this.layout = layout;
+    this.bins = this.makeBins(1, layout.avenue.midX);
   }
 
   /** Lanes nearest Millie roll first so each wave asks for a sidestep, then another. */
   private makeBins(waveNum: number, dogX: number): BinEntity[] {
     const speed = 6.8 + waveNum * 1.1;
-    const lanes = BIN_LANES.map((_, i) => i);
-    const ranked = [...lanes].sort((a, b) => Math.abs(BIN_LANES[a] - dogX) - Math.abs(BIN_LANES[b] - dogX));
+    const { lanes: binLanes, startZ } = this.layout;
+    const lanes = binLanes.map((_, i) => i);
+    const ranked = [...lanes].sort((a, b) => Math.abs(binLanes[a] - dogX) - Math.abs(binLanes[b] - dogX));
     const gap = waveNum === 1 ? 0.55 : 0.4;
     const delays = new Map<number, number>();
     ranked.forEach((lane, rank) => delays.set(lane, rank * gap));
     return lanes.map((lane) => ({
       lane,
-      x: BIN_LANES[lane],
-      z: BIN_START_Z,
+      x: binLanes[lane],
+      z: startZ,
       speed,
       delay: delays.get(lane) ?? 0,
       active: false,
@@ -87,18 +108,19 @@ export class BinRushState {
   }
 
   canTrigger(dog: { x: number; z: number }, blocked: boolean): boolean {
+    const { avenue, trigger } = this.layout;
     return (
       !this.active
       && this.cooldown <= 0
       && !blocked
-      && dog.x >= FABRICA_AVENUE.x0
-      && dog.x <= FABRICA_AVENUE.x1
-      && dog.z >= BIN_TRIGGER.z0
-      && dog.z <= BIN_TRIGGER.z1
+      && dog.x >= avenue.x0
+      && dog.x <= avenue.x1
+      && dog.z >= trigger.z0
+      && dog.z <= trigger.z1
     );
   }
 
-  start(dogX: number = FABRICA_AVENUE.midX) {
+  start(dogX: number = this.layout.avenue.midX) {
     this.active = true;
     this.setupWave(1, dogX);
   }
@@ -116,7 +138,7 @@ export class BinRushState {
     this.t = 0;
     this.cooldown = 0;
     this.wave = 0;
-    this.bins = this.makeBins(1, FABRICA_AVENUE.midX);
+    this.bins = this.makeBins(1, this.layout.avenue.midX);
   }
 
   step(dt: number, dog: { x: number; z: number }): BinStepResult {
@@ -127,7 +149,7 @@ export class BinRushState {
       return out;
     }
 
-    if (!onAvenue(dog.x, dog.z)) {
+    if (!onAvenueAt(dog.x, dog.z, this.layout.avenue)) {
       this.stop();
       out.leftAvenue = true;
       return out;
@@ -154,7 +176,7 @@ export class BinRushState {
         this.stop();
         return out;
       }
-      if (b.z <= BIN_END_Z) {
+      if (b.z <= this.layout.endZ) {
         b.passed = true;
         b.active = false;
       }
