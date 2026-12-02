@@ -42,6 +42,8 @@ import { plazaLayoutV2 } from './plazaLayout';
 import { createHillLife } from '../hillLife';
 import { createStrays } from '../strays';
 import { hillLayoutV2, straySpotsV2 } from './hillLayout';
+import { createMarinaLife } from '../marinaLife';
+import { portLayoutV2 } from './portLayout';
 
 type CamMode = 'street' | 'follow';
 
@@ -293,6 +295,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   const particleSys = createParticles(scene);
   let plazaBusy = false;
   let hillBusy = false;
+  let marinaBusy = false;
   const events = createSeafrontEventsV2({
     scene,
     map: built.map,
@@ -304,7 +307,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     dog,
     human,
     offLeash: () => offLeash,
-    otherBusy: () => plazaBusy || hillBusy,
+    otherBusy: () => plazaBusy || hillBusy || marinaBusy,
     humanSay,
     addBones: (n) => { bones += n; },
     completeGoal,
@@ -362,7 +365,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     onDone: markDone,
     burst: particleSys.burst,
     offLeash: () => offLeash,
-    chaseFree: () => events.chaseFree(),
+    chaseFree: () => events.chaseFree() && !marinaBusy,
     chaseEnded: () => events.setChaseCooldown(10),
     collide: (p, r, y) => collideFreeWalkV2(built.grid, built.map, p, r, y, STEP_UP, events.dynamicBoxes()),
     feel,
@@ -386,7 +389,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     onDone: markDone,
     burst: particleSys.burst,
     offLeash: () => offLeash,
-    canStartThreat: () => events.chaseFree(),
+    canStartThreat: () => events.chaseFree() && !plazaBusy && !marinaBusy,
     onHitDog: (vx, vz, vy = 2.0) => {
       dog.vx += vx;
       dog.vz += vz;
@@ -410,6 +413,53 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     hill.restore(goalSys.doneKeys);
     strays.restore(goalSys.doneKeys);
   }
+
+  // El Port: fish crates, terrace café set, moored boats, lighthouse beacon, kickabout & swell.
+  const portL = portLayoutV2(built.map);
+  {
+    const portProps = new THREE.Group();
+    const my = portL.groundY;
+    const cx = portL.cratePos.x;
+    const cz = portL.cratePos.z;
+    const crate1 = box(2.6, 0.95, 2.0, M(0x8c6442, 0.85));
+    crate1.position.set(cx, my + 0.475, cz);
+    const crate2 = box(1.6, 0.5, 1.2, M(0x284c75, 0.85));
+    crate2.position.set(cx - 0.3, my + 1.2, cz);
+    portProps.add(crate1, crate2);
+    built.grid.addBox({ x0: cx - 1.4, x1: cx + 1.4, z0: cz - 1.1, z1: cz + 1.1, minY: my, top: my + 1.45, kind: 'crates', district: 'port' });
+
+    const cs = makeCafeSet(0x284c75);
+    cs.position.set(portL.terraceLocal.x, my, portL.terraceLocal.z);
+    portProps.add(cs);
+    built.grid.addCircle({ x: portL.terraceLocal.x, z: portL.terraceLocal.z, r: 0.5, top: my + 0.8, kind: 'table', canPee: false, canWhirl: false, marked: false, district: 'port' });
+    scene.add(collapseRig(portProps));
+  }
+  const marina = createMarinaLife({
+    scene,
+    hud,
+    audio,
+    telegraphs,
+    feel,
+    dog,
+    human,
+    humanSay,
+    addBones: (n) => { bones += n; },
+    completeGoal,
+    bumpGoal: goalSys.bumpGoal,
+    onDone: markDone,
+    burst: particleSys.burst,
+    offLeash: () => offLeash,
+    canStartThreat: () => events.chaseFree() && !plazaBusy && !hillBusy,
+    onWet: () => { dog.wet = 1; },
+    onHitDog: (vx, vz, vy = 2.5) => {
+      dog.vx += vx;
+      dog.vz += vz;
+      dog.vy = Math.max(dog.vy, vy);
+      dog.onGround = false;
+    },
+    layout: portL,
+  });
+  if (goalSys.doneKeys.size) marina.restore(goalSys.doneKeys);
   skySys.bindTargets({
     waterMat: built.waterMat,
     lampGlass: [],
@@ -630,6 +680,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     plaza.bark();
     hill.bark();
     strays.bark();
+    marina.bark();
     particleSys.burst(dog.x + Math.cos(dog.heading) * 0.5, dog.y + 0.75, dog.z + Math.sin(dog.heading) * 0.5, 0xffb020, 5, 1.5, 1.2, 0.4, 2);
     hud.shout('WOOF!', 'plain');
   };
@@ -743,6 +794,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     events.reset();
     plaza.reset();
     hill.reset();
+    marina.reset();
     dog.carrying = null;
     teleportTo(defaultSpawn.x, defaultSpawn.z + 0.5, built.map.manifest.groundY);
   };
@@ -759,10 +811,16 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       case 'KeyV': doJump(); break;
       case 'KeyQ': case 'Delete': triggerMark(); break;
       case 'KeyE': triggerBark(); break;
-      case 'KeyG':
-        if (dog.carrying) plaza.drop(dog.x + Math.cos(dog.heading) * 0.65, dog.z + Math.sin(dog.heading) * 0.65);
-        else plaza.pickup();
+      case 'KeyG': {
+        const fx = dog.x + Math.cos(dog.heading) * 0.65;
+        const fz = dog.z + Math.sin(dog.heading) * 0.65;
+        if (dog.carrying) {
+          if (!plaza.drop(fx, fz)) marina.drop(fx, fz);
+        } else if (!plaza.pickup()) {
+          marina.pickup();
+        }
         break;
+      }
       case 'KeyC': toggleCam(); break;
       case 'Tab': hud.toggleGoals(); break;
       case 'KeyM': minimap.toggle(); break;
@@ -1099,10 +1157,12 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     life.update(dt, simTime, skySys.getMode());
     plazaBusy = plaza.chasing();
     hillBusy = hill.busy();
+    marinaBusy = marina.busy();
     events.update(dt, simTime, skySys.getMode());
     plaza.update(dt, simTime);
     hill.update(dt, simTime);
     strays.update(dt, simTime);
+    marina.update(dt, simTime);
     particleSys.update(dt);
 
     // R1 train movement & station dwell
@@ -1157,10 +1217,6 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     if (pier && Math.abs(dog.x - pier.x) < 10 && dog.z < -178) {
       finishGoal('pier', 3, 'Pont del Petroli!');
     }
-    const lighthouse = findAnchorV2(built.map, 'lighthouse');
-    if (lighthouse && Math.hypot(dog.x - lighthouse.x, dog.z - lighthouse.z) < 10) {
-      finishGoal('marina_lighthouse', 3, 'Far del Port!', 'marina:lighthouse');
-    }
 
     // Prompts (tappable pills, as in v1) and the banner.
     const prompts: { key: string; label: string }[] = [];
@@ -1186,9 +1242,11 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       if (pb) prompts.push({ key: 'E', label: pb });
       const hp = hill.prompt();
       if (hp) prompts.push(hp);
+      const mp = marina.prompt();
+      if (mp) prompts.push(mp);
     }
     hud.prompts(prompts);
-    hud.banner(booths.banner() ?? events.banner() ?? hill.banner());
+    hud.banner(booths.banner() ?? events.banner() ?? hill.banner() ?? marina.banner());
 
     hud.update(dt);
     updateCamera(dt, len > 0);
@@ -1214,7 +1272,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     humanM.animate(simTime, {
       speed: humanSpeed,
       pose: humanSwimming ? 'swim' : human.stumbleT > 0 ? 'stumble' : events.chase?.kind === 'neteja' ? 'phone' : 'walk',
-      scared: !!events.chase || plaza.chasing() || hill.busy(),
+      scared: !!events.chase || plaza.chasing() || hill.busy() || marina.busy(),
     });
     humanShadow.visible = !humanSwimming;
     humanShadow.position.set(human.x, human.y + 0.02, human.z);
@@ -1319,6 +1377,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     for (const b of events.bubbles()) place(b.id, b.x, b.y, b.z);
     for (const b of plaza.bubbles()) place(b.id, b.x, b.y, b.z);
     for (const b of hill.bubbles()) place(b.id, b.x, b.y, b.z);
+    for (const b of marina.bubbles()) place(b.id, b.x, b.y, b.z);
     hud.setVitals({ phones: human.phones, bones, pee, marked: Math.min(5, marked), streak, zoomies: 0, zoomMode: offLeash ? 'free' : 'normal', time: simTime });
 
     renderer.render(scene, camera);
@@ -1372,6 +1431,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       plaza,
       hill,
       strays,
+      marina,
       render: () => renderer.render(scene, camera),
       get info() { return renderer.info.render; },
     };

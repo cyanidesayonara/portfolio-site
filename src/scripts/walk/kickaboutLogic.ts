@@ -22,6 +22,18 @@ export const KICK_START_R = 6.5;
 export type KickStateName = 'idle' | 'setup' | 'windup' | 'flight' | 'result' | 'won' | 'lost';
 export type ShotKind = 'ground' | 'lob' | 'feint';
 
+export interface KickaboutLayout {
+  goal: { x: number; z0: number; z1: number };
+  spot: { x: number; z: number };
+  area: { x0: number; x1: number; z0: number; z1: number; slack: number };
+}
+
+export const V1_KICKABOUT_LAYOUT: KickaboutLayout = {
+  goal: KICK_GOAL,
+  spot: KICK_SPOT,
+  area: KICK_AREA,
+};
+
 export interface KickStepEvents {
   kicked?: ShotKind;
   feinted?: boolean;
@@ -55,6 +67,7 @@ function lcg(seed: number) {
 }
 
 export class KickaboutState {
+  readonly layout: KickaboutLayout;
   state: KickStateName = 'idle';
   stateT = 0;
   dur = 0;
@@ -66,18 +79,22 @@ export class KickaboutState {
   kind: ShotKind = 'ground';
   speed = 10;
   /** Where the shot is aimed on the goal line (z), and where it was first shown for a feint. */
-  aimZ = KICK_SPOT.z;
-  shownZ = KICK_SPOT.z;
+  aimZ: number;
+  shownZ: number;
   feintDone = false;
   /** The ball, in the marina's local frame; vx/vz/vy are used once it is deflected or rolls on. */
-  ball = { x: KICK_SPOT.x, y: 0, z: KICK_SPOT.z, vx: 0, vy: 0, vz: 0, live: false, loose: false };
+  ball: { x: number; y: number; z: number; vx: number; vy: number; vz: number; live: boolean; loose: boolean };
   flightT = 0;
   flightDur = 1;
   lastResult: 'save' | 'goal' | null = null;
   wonOnce = false;
   private rand: () => number;
 
-  constructor(seed = Date.now()) {
+  constructor(seed = Date.now(), layout: KickaboutLayout = V1_KICKABOUT_LAYOUT) {
+    this.layout = layout;
+    this.aimZ = layout.spot.z;
+    this.shownZ = layout.spot.z;
+    this.ball = { x: layout.spot.x, y: 0, z: layout.spot.z, vx: 0, vy: 0, vz: 0, live: false, loose: false };
     this.rand = lcg(seed);
   }
 
@@ -96,7 +113,7 @@ export class KickaboutState {
   }
 
   private placeBall() {
-    Object.assign(this.ball, { x: KICK_SPOT.x, y: 0, z: KICK_SPOT.z, vx: 0, vy: 0, vz: 0, live: false, loose: false });
+    Object.assign(this.ball, { x: this.layout.spot.x, y: 0, z: this.layout.spot.z, vx: 0, vy: 0, vz: 0, live: false, loose: false });
   }
 
   start() {
@@ -130,7 +147,7 @@ export class KickaboutState {
 
   /** The kicker picks a corner, away from where Millie stands when she is off-center. */
   private pickAim(dogZ: number) {
-    const lo = KICK_GOAL.z0 + MOUTH_MARGIN, hi = KICK_GOAL.z1 - MOUTH_MARGIN;
+    const lo = this.layout.goal.z0 + MOUTH_MARGIN, hi = this.layout.goal.z1 - MOUTH_MARGIN;
     const mid = (lo + hi) / 2;
     const side = Math.abs(dogZ - mid) > 0.6 ? (dogZ < mid ? 1 : -1) : (this.rand() < 0.5 ? -1 : 1);
     const depth = 0.55 + this.rand() * 0.45;
@@ -141,6 +158,7 @@ export class KickaboutState {
   step(dt: number, dog: { x: number; z: number; y?: number }): KickStepEvents {
     const ev: KickStepEvents = {};
     const b = this.ball;
+    const { goal, spot, area } = this.layout;
 
     // A loose ball (saved, or past the line) rolls on and settles, whatever the state.
     if (b.loose) {
@@ -151,8 +169,8 @@ export class KickaboutState {
       if (b.y === 0) { b.vy = Math.abs(b.vy) > 2 ? -b.vy * 0.35 : 0; }
       const f = Math.exp(-2.2 * dt);
       b.vx *= f; b.vz *= f;
-      b.x = clamp(b.x, KICK_AREA.x0, KICK_AREA.x1);
-      b.z = clamp(b.z, KICK_AREA.z0, KICK_AREA.z1);
+      b.x = clamp(b.x, area.x0, area.x1);
+      b.z = clamp(b.z, area.z0, area.z1);
     }
 
     if (this.state === 'idle') return ev;
@@ -163,8 +181,8 @@ export class KickaboutState {
       return ev;
     }
 
-    const s = KICK_AREA.slack;
-    if (dog.x < KICK_AREA.x0 - s || dog.x > KICK_AREA.x1 + s || dog.z < KICK_AREA.z0 - s || dog.z > KICK_AREA.z1 + s) {
+    const s = area.slack;
+    if (dog.x < area.x0 - s || dog.x > area.x1 + s || dog.z < area.z0 - s || dog.z > area.z1 + s) {
       this.reset();
       ev.quit = true;
       return ev;
@@ -182,13 +200,13 @@ export class KickaboutState {
       case 'windup':
         // A feint shows one corner, then switches to the other just before the kick.
         if (this.kind === 'feint' && !this.feintDone && this.stateT >= this.dur * 0.6) {
-          const mid = (KICK_GOAL.z0 + KICK_GOAL.z1) / 2;
-          this.aimZ = clamp(mid - (this.shownZ - mid), KICK_GOAL.z0 + MOUTH_MARGIN, KICK_GOAL.z1 - MOUTH_MARGIN);
+          const mid = (goal.z0 + goal.z1) / 2;
+          this.aimZ = clamp(mid - (this.shownZ - mid), goal.z0 + MOUTH_MARGIN, goal.z1 - MOUTH_MARGIN);
           this.feintDone = true;
           ev.feinted = true;
         }
         if (this.stateT >= this.dur) {
-          const d = Math.hypot(KICK_GOAL.x - KICK_SPOT.x, this.aimZ - KICK_SPOT.z);
+          const d = Math.hypot(goal.x - spot.x, this.aimZ - spot.z);
           this.flightDur = d / this.speed;
           this.flightT = 0;
           b.live = true;
@@ -201,8 +219,8 @@ export class KickaboutState {
         this.flightT += dt;
         const u = this.flightT / this.flightDur;
         const uc = Math.min(1, u);
-        b.x = KICK_SPOT.x + (KICK_GOAL.x - KICK_SPOT.x) * uc;
-        b.z = KICK_SPOT.z + (this.aimZ - KICK_SPOT.z) * uc;
+        b.x = spot.x + (goal.x - spot.x) * uc;
+        b.z = spot.z + (this.aimZ - spot.z) * uc;
         // A lob rises over the first half and drops to about knee height at the line.
         b.y = this.kind === 'lob' ? Math.sin(uc * Math.PI * 0.82) * 1.8 + uc * 0.15 : 0.11;
 
@@ -226,7 +244,7 @@ export class KickaboutState {
           b.live = false;
           b.loose = true;
           b.vx = this.speed * 0.5;
-          b.vz = ((this.aimZ - KICK_SPOT.z) / this.flightDur) * 0.5;
+          b.vz = ((this.aimZ - spot.z) / this.flightDur) * 0.5;
           b.vy = 0;
           ev.scored = { x: b.x, z: b.z };
           this.enter('result', 1.3);
