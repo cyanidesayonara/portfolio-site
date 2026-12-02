@@ -64,6 +64,12 @@
     { "id": "sant-pau", "kind": "poi", "label": "Carrer de Sant Pau", "x": -200, "z": 120, "color": "#f4f1ea" },
     { "id": "prim", "kind": "poi", "label": "Carrer de Prim", "x": -276, "z": 120, "color": "#f4f1ea" },
     { "id": "placeta", "kind": "poi", "label": "Placeta", "x": -228, "z": 118, "color": "#e3b45c" },
-    { "id": "pipica8", "kind": "pipica", "label": "Pipicà", "x": -248, "z": 117, "color": "#8bcb3c" }
+    { "id": "pipica8", "kind": "pipica", "label": "Pipicà", "x": -248, "z": 117, "color": "#8bcb3c" },
+    { "id": "pipica8-bowl", "kind": "fountain", "label": "Water bowl", "x": -241, "z": 123, "meta": { "bowl": true } },
+    { "id": "fountain-santpau", "kind": "fountain", "label": "Drinking fountain", "x": -218, "z": 108 },
+    { "id": "santpau-neighbor", "kind": "quest", "label": "Neighbor", "x": -194, "z": 175 },
+    { "id": "santpau-sheet", "kind": "quest", "label": "Bedsheet", "x": -276, "z": 195 },
+    { "id": "santpau-musician", "kind": "quest", "label": "Accordion player", "x": -222, "z": 124 },
+    { "id": "santpau-esmolet", "kind": "quest", "label": "Knife sharpener", "x": -273.5, "z": 96 }
   ]
 }
