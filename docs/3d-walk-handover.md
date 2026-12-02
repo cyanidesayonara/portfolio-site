@@ -4,7 +4,7 @@ For the next agent picking up the 3D "Path of Leash Resistance" walk on Santtu's
 
 ## Ground rules
 
-- **Branch:** everything is on `main` and deployed: PR #4 (Phase 4 hill), PR #5 (fullscreen modes and the train handoff), PR #6 (the metro link between both games), PR #7 (Phase 5), PR #8 (this handover) and PR #9 (swimming, booths, module split, blog posts and CI tests). Branch from an up-to-date `main` for new work, commit as you go and push.
+- **Branch:** everything up to PR #79 is on `main` and deployed (see **Where things stand** below). Branch from an up-to-date `main` for new work, one PR per step, commit as you go and push.
 - **Never merge to `main` without Santtu's explicit go-ahead.** Merging deploys the site to GitHub Pages (`.github/workflows/pages-deploy.yml`).
 - **Commit messages & PRs:** authored only by Santtu Nykänen. Never add `Co-authored-by` trailers or any AI/agent attribution anywhere (see `AGENTS.md`).
 - **Copy:** American English, professional. Santtu is a generalist developer, not a "game maker". Never invent stats or facts.
@@ -119,8 +119,8 @@ Squeezing distances (roughly a quarter scale) and skipping side streets is fine.
 | 6 | done (merged in PR #20) | Streamable Marina & Breakwater (`marinaGeom.ts`, `marina.ts`, `marinaLife.ts`): quays, pontoons, Far del Port, fourth pipicà, three marina quests. Follow-ups: boardwalk Leash booth mirror & lighting (PR #22); Boss #1 El Mico de Bronze + Chase #1 Harbor Boat Wake Surge (PR #23); Boss #2 El Dimoni Gegant, Plaça Castellers, Rambla Tabalers (PR #24); Boss #3 Roman Mosaic Guardian + Chase #2 Senglars (PR #25). |
 | 7 | done (merged in PR #26) | Streamable Canal i Galeria / Gorg west of the Rambla: turquoise canal & twin bridges, tramway, Galeria arcade, Pista + Pavelló, fifth pipicà (Nala), three quests, Runaway Shopping Carts chase. |
 | 8 | done (merged in PR #27) | Streamable Ronda i Parc north of Gorg: sunken highway trench with ambient cars/buses, Pont de vianants overpass, urban park + skate ramp, sixth pipicà, three quests (skateboard, timid walker, park fetch), runaway delivery scooters chase. |
-| 9 | in progress (`feat/walk-phase9-fabrica`) | Streamable La Fàbrica past the Rambla's +x end (`x 96..176`, `z 33.5..104`): the Rambla is walkable to a new end rail at `x 140`; pedestrianized Avinguda de la Fàbrica with a tree line, Forn / Farmàcia / Ferreteria shop fronts, a chimney square with an old brick factory chimney, seventh pipicà, three quests (bread bag, kid's ball, Ferreteria shutter), runaway recycling bins chase. Draw calls 408-561 around the district once baked; it does not build at spawn. |
-| 10 | in progress (re-orientation, PRs #38-#44) | The map re-oriented to match the real town (`docs/superpowers/specs/2026-11-28-walk-reorientation-design.md`), then Sant Pau i Prim on the Montgat side: Placeta and eighth pipicà, bedsheet / accordion / knife-sharpener quests, runaway butane bottles chase, three goals (39 in all). |
+| 9 | done (merged in PR #35) | Streamable La Fàbrica past the Rambla's +x end (`x 96..176`, `z 33.5..104`): the Rambla is walkable to a new end rail at `x 140`; pedestrianized Avinguda de la Fàbrica with a tree line, Forn / Farmàcia / Ferreteria shop fronts, a chimney square with an old brick factory chimney, seventh pipicà, three quests (bread bag, kid's ball, Ferreteria shutter), runaway recycling bins chase. Draw calls 408-561 around the district once baked; it does not build at spawn. |
+| 10 | done (re-orientation, merged in PRs #36, #38-#44) | The map re-oriented to match the real town (`docs/superpowers/specs/2026-11-28-walk-reorientation-design.md`), then Sant Pau i Prim on the Montgat side: Placeta and eighth pipicà, bedsheet / accordion / knife-sharpener quests, runaway butane bottles chase, three goals (39 in all). |
 
 **Measured costs (headless SwiftShader `?walktest`):**
 - **Build:** ~1.5 s total build time (`LEVEL_STEPS = 53`), longest single step ~54 ms (`Districts`). Streaming slices stay ~0.2 ms at rest and ~1.5 ms max step when streaming `addTestDistrict()`.
@@ -151,7 +151,9 @@ The re-orientation (#36, #38-#44), the completion roadmap (`docs/superpowers/spe
 - #71-#76: `/walk?v2` Stages 0-5 (`docs/superpowers/specs/2026-12-01-walk-v2-map-rework.md`) — Godot-portable `TownMapV2` schema, free-walk physics, `DirectBuilder` builder, all 17 districts tiling `960 m x 740 m`, gameplay/transit/goals wiring, and `SMOKE_WALK_V2` check.
 - #77: `draft: true` blog post `src/content/blog/rearchitecting-walk-for-godot-portability.md`.
 - #78: `/walk?v2` street furniture (batched lamps, trees, benches), booth signboards, and pole-whirl / mark goal wiring.
-- #79: `/walk?v2` 6-light night lamp pool, 3-car R1 commuter train, 12 distance-culled patrolling pedestrians, and Millie/human gait animations (~137 draw calls at spawn vs 250 budget).
+- #79: `/walk?v2` 6-light night lamp pool, 3-car R1 commuter train, 12 distance-culled patrolling pedestrians, and Millie/human gait animations (82-138 draw calls at spawn, against the spec's `<= 770` budget).
+
+**`/walk?v2` versus v1 (reviewed 2026-12-02).** v2 is a clean, Godot-portable foundation, not yet a replacement for v1. It has the full map, free walking, the leash and pole whirl, pipicàs, booth/metro/train links, proximity goals, the train and patrolling pedestrians. It does not yet have any of v1's district quests, chases or set pieces (castellers, tabalers, senglars, school trip, kickabout, swell, the lane chases), the ambient NPCs of `life.ts`, the human's swimming, a loading bar, the follow camera's wall easing and drag-to-orbit, or the leash correction. Flipping `/walk` to v2 before those are ported would remove most of the gameplay.
 
 **What Santtu cares about (keep doing this):**
 - **Wide open spaces.** Never squeeze a street, path or square. Use realistic widths (a two-lane street is about 6 m, plus footpaths), and move or shrink other things to make room.
@@ -160,10 +162,11 @@ The re-orientation (#36, #38-#44), the completion roadmap (`docs/superpowers/spe
 - **Way of working.** One PR per step, verified in the preview, merged only on Santtu's go-ahead. Commits have no AI attribution, and the CI `attribution` job enforces it.
 
 **Still open, in Santtu's order:**
-1. Playtest `/walk?v2` and flip default `/walk` from v1 to v2 once Santtu gives the go-ahead.
-2. Port or expand interactive district quests/events on `/walk?v2` as needed, and keep `TownMapV2` clean for PoLR 2.0 (Godot).
-3. Test on real phones and tablets.
-4. Continue drafting regular blog posts (`draft: true`) about active projects and publish only when Santtu approves each one.
+1. Fix the `/walk?v2` bugs listed under **Known issues**.
+2. Bring `/walk?v2` up to v1 parity district by district (quests, chases, set pieces, ambient life, camera), driving each from `TownMapV2` anchors and keeping the schema clean for PoLR 2.0 (Godot).
+3. Playtest `/walk?v2` and flip default `/walk` from v1 to v2 only once it reaches parity and Santtu gives the go-ahead.
+4. Test on real phones and tablets.
+5. Continue drafting regular blog posts (`draft: true`) about active projects and publish only when Santtu approves each one.
 
 **Known issues:**
 - The leash lies in loops for a moment after a teleport or a metro arrival. A real fix needs simulated rope height.
@@ -171,6 +174,12 @@ The re-orientation (#36, #38-#44), the completion roadmap (`docs/superpowers/spe
 - The streets between the inland blocks (Pep Ventura, Rambla del Gorg) are scenery, not walkable. So are the C-31 and Màgica.
 - The weekly sync PR (`chore/sync-projects`) is opened by the Actions token, so CI never runs on it until it lands on main. Its "coriolis: missing asset" note is a known false alarm: the coriolis repo has no `web/build/`, and the site keeps its own copies in `public/coriolis/`.
 - Nothing has been tested on real phones yet.
+- **`/walk?v2` bugs (`v2/runtime.ts`):**
+  - The toolbar camera button does nothing: the runtime queries `[data-cam]`, but `Walk3D.astro` marks it `data-camera`. Only the `C` key switches cameras.
+  - `hill_quests` has a target of 2, but `finishGoal()` completes it on the first event (bell or mirador).
+  - v2 saves to the same `walk3d-progress-v1` key as v1 but checks its goals by proximity alone (Home, pier, lighthouse, mirador, the bell), so playing v2 can tick off v1 goals and done keys without the v1 quests behind them. Give v2 its own save key until the two match.
+  - The follow camera never sets `followDrag` and has no wall easing (`easeBoom`); `[`/`]` orbit is not wired.
+  - The "Click to play" overlay stays up in `?walktest`.
 
 **Testing tips (learned this round):**
 - **Steering in the follow camera.** Keys are camera-relative and the camera turns, so steer from `camera.matrixWorld`: forward is `-m[8], -m[10]`. Each few frames, hold whichever of W, A, S, D points most toward the target. In the street camera W is -z, S +z, A -x, D +x.
@@ -185,8 +194,8 @@ The re-orientation (#36, #38-#44), the completion roadmap (`docs/superpowers/spe
 
 ## Next up
 
-0. **Re-orient the map to match the real town (redesign, Santtu 2026-11-28):** the goal is a miniaturized but still recognizable version of the real town. The sea is -z and the default camera faces it, so +x is southwest (toward Barcelona) and -x is northeast (toward Montgat). The port/marina, Gorg and the old oil pier lie southwest of the station along the tracks, so they belong on the +x side; today Marina, Gorg and Ronda are on -x, which is backwards. Plan the overall layout from a real map before adding more districts. La Fàbrica (Phase 9) is named neutrally and fits the +x side. The agreed plan is `docs/superpowers/specs/2026-11-28-walk-reorientation-design.md` (PR #36). Step 0 (prep, no visible change) routes the seams, minimap markers, bones and safety clamps through `level.ts` `EDGE`, `placements.ts` and the district `*_CLAMP` constants; step 1 moves the old pier to x 165..169 (with the bronze monkey and the fish bucket), the old distillery and its chimney between the tracks and the promenade beside it (`seafront` landmarks), flips the horizon, and runs the promenade, boardwalk, beach and railway on to an end rail and rock groin at x 200. Step 2 moves Dalt de la Vila 48 m toward -x (`HILL_DX`, as far as it can go while Gorg and Ronda still sit at x <= -104; roadmap Phase D later moved it on to -62, its real place), reopens Carrer Major's north side at the foot of the climb (x -51..-45), fills the freed slot behind Carrer Major with plain blocks, and moves the metro entrance to a square there. Until step 4, the hill stays a stand-in (not unloaded) from Gorg and Ronda. Step 3 moves the port to the +x end of the beach (`MARINA_DX = 472`): the beach, promenade, boardwalk and railway run on to it, and the promenade's old -x end is closed by a rail. Step 4 moves Canal i Galeria and Ronda i Parc inland of the port, runs the Rambla on to them, closes its -x end, fills the gap with Carrer del Progrés (blocks only), adds the shopping center beyond Ronda, and adds the second and third metro entrances with the station menu. Step 5a runs the Rambla, the promenade, the beach and the railway on northeast toward Montgat to end rails at x -204 (rock groin at -194), and adds Sant Pau i Prim (`santpau`, blocks only via `blocksDistrict.ts`): Carrer de Sant Pau and Carrer de Prim inland from the Rambla with a side street between them. Step 5b gives Sant Pau i Prim its Placeta, the eighth pipicà, three quests and the butane bottle chase (Phase 10). Still open: moving the hill further toward -x (`HILL_DX`), and Carrer del Progrés / the beach toward Montgat have no quests of their own yet.
-1. **Metro entrances (re-orientation step 2 done for the first):** the entrance now stands off Carrer Major where the real L2 terminus is; arriving by metro warms the plaza and the hill during the loading bar. The plan adds two more entrances at the real L2 stops toward Gorg (step 4), with a station picker. All signs stay generic ("Metro", "L2", "SORTIDA"); the real station names stay off screen.
+0. **Re-orientation and metro entrances (done):** the map matches the real town (`docs/superpowers/specs/2026-11-28-walk-reorientation-design.md`, PRs #36, #38-#44, roadmap Phase D), with the three L2 entrances and the station picker (`metro.ts`). Still open on v1: Carrer del Progrés and the beach toward Montgat have no quests of their own yet.
+1. **`/walk?v2` parity:** see **Still open** above.
 2. **Test on real phones and tablets:** fullscreen modes, touch buttons, audio by ear. Nothing has been verified on hardware yet. Also check that real fullscreen comes back on the first key press or tap after the train (automation can't produce a real user gesture).
 3. **Plaça del Mercat and Dalt de la Vila reference pass:** cream/ochre renders and dark green shutters on plaza and hill blocks; Noucentista market hall (arched porch, round windows, wavy parapet); ochre church with pale portal and octagon campanar + tile cupola. Stall glimpse only — no walkable market interior.
 4. **Sounds (done):** dig / pee / flutter / firework / honk / howl / whine clips in `public/audio/sfx` (see `CREDITS.md`) are wired in the 3D walk; dig scrapes while digging and Ronda trench traffic honks occasionally. The 2D street keeps its synthesized 8-bit effects on purpose (it now also scrapes while digging).
