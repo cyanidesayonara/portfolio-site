@@ -6,6 +6,18 @@
 */
 import { RONDA_BRIDGE, RONDA_TRAFFIC } from './rondaGeom.ts';
 
+export interface TrafficLayout {
+  x0: number;
+  x1: number;
+  laneZ: readonly [number, number, number];
+}
+
+export const V1_TRAFFIC_LAYOUT: TrafficLayout = {
+  x0: RONDA_TRAFFIC.x0,
+  x1: RONDA_TRAFFIC.x1,
+  laneZ: RONDA_TRAFFIC.laneZ,
+};
+
 export interface TrafficVehicle {
   lane: number;
   x: number;
@@ -21,21 +33,25 @@ export interface TrafficStepEvents {
 
 /** Ambient trench traffic — no dog hits; the life layer adds occasional horns. */
 export class TrafficState {
+  readonly layout: TrafficLayout;
   vehicles: TrafficVehicle[] = [];
 
-  constructor() {
+  constructor(layout: TrafficLayout = V1_TRAFFIC_LAYOUT) {
+    this.layout = layout;
     this.reset();
   }
 
   reset() {
-    const lanes = RONDA_TRAFFIC.laneZ;
+    const { x0, x1, laneZ: lanes } = this.layout;
+    const span = x1 - x0;
+    const at = (u: number) => x0 + span * u;
     this.vehicles = [
-      { lane: 0, x: -210, z: lanes[0], dir: 1, speed: 11.5, kind: 'car' },
-      { lane: 1, x: -160, z: lanes[1], dir: -1, speed: 9.2, kind: 'bus' },
-      { lane: 2, x: -130, z: lanes[2], dir: 1, speed: 13.0, kind: 'car' },
-      { lane: 0, x: -145, z: lanes[0], dir: 1, speed: 10.4, kind: 'car' },
-      { lane: 1, x: -190, z: lanes[1], dir: -1, speed: 8.6, kind: 'bus' },
-      { lane: 2, x: -175, z: lanes[2], dir: 1, speed: 12.2, kind: 'car' },
+      { lane: 0, x: at(6 / 102), z: lanes[0], dir: 1, speed: 11.5, kind: 'car' },
+      { lane: 1, x: at(56 / 102), z: lanes[1], dir: -1, speed: 9.2, kind: 'bus' },
+      { lane: 2, x: at(86 / 102), z: lanes[2], dir: 1, speed: 13.0, kind: 'car' },
+      { lane: 0, x: at(71 / 102), z: lanes[0], dir: 1, speed: 10.4, kind: 'car' },
+      { lane: 1, x: at(26 / 102), z: lanes[1], dir: -1, speed: 8.6, kind: 'bus' },
+      { lane: 2, x: at(41 / 102), z: lanes[2], dir: 1, speed: 12.2, kind: 'car' },
     ];
   }
 
@@ -43,11 +59,11 @@ export class TrafficState {
     let passed = 0;
     for (const v of this.vehicles) {
       v.x += v.dir * v.speed * dt;
-      if (v.dir > 0 && v.x > RONDA_TRAFFIC.x1) {
-        v.x = RONDA_TRAFFIC.x0;
+      if (v.dir > 0 && v.x > this.layout.x1) {
+        v.x = this.layout.x0;
         passed++;
-      } else if (v.dir < 0 && v.x < RONDA_TRAFFIC.x0) {
-        v.x = RONDA_TRAFFIC.x1;
+      } else if (v.dir < 0 && v.x < this.layout.x0) {
+        v.x = this.layout.x1;
         passed++;
       }
     }
@@ -82,8 +98,37 @@ export interface ScooterStepResult {
   escaped: boolean;
 }
 
+export interface ScooterRushLayout {
+  lanes: readonly [number, number, number];
+  startZ: number;
+  endZ: number;
+  safeSouthZ: number;
+  safeNorthZ: number;
+  safeWestX: number;
+  safeEastX: number;
+  trigger: { x0: number; x1: number; z0: number; z1: number };
+  bark: { x0: number; x1: number; z0: number; z1: number };
+  beaconSouth: { x: number; z: number };
+  beaconNorth: { x: number; z: number };
+}
+
+export const V1_SCOOTER_RUSH_LAYOUT: ScooterRushLayout = {
+  lanes: SCOOTER_LANES,
+  startZ: SCOOTER_START_Z,
+  endZ: SCOOTER_END_Z,
+  safeSouthZ: SCOOTER_SAFE_SOUTH_Z,
+  safeNorthZ: SCOOTER_SAFE_NORTH_Z,
+  safeWestX: SCOOTER_SAFE_WEST_X,
+  safeEastX: SCOOTER_SAFE_EAST_X,
+  trigger: { x0: RONDA_BRIDGE.x0 - 2, x1: RONDA_BRIDGE.x1 + 2, z0: 120, z1: 136 },
+  bark: { x0: RONDA_BRIDGE.x0 - 4, x1: RONDA_BRIDGE.x1 + 4, z0: 118, z1: 150 },
+  beaconSouth: { x: -165, z: 126.0 },
+  beaconNorth: { x: -165, z: 154.0 },
+};
+
 /** Runaway delivery scooters charging north across the Pont de vianants approaches. */
 export class ScooterRushState {
+  readonly layout: ScooterRushLayout;
   active = false;
   phase: 'idle' | 'warning' | 'charging' = 'idle';
   t = 0;
@@ -93,15 +138,20 @@ export class ScooterRushState {
   wave = 0;
   maxWaves = 2;
 
-  scooters: ScooterEntity[] = SCOOTER_LANES.map((x, lane) => ({
-    lane,
-    x,
-    z: SCOOTER_START_Z,
-    speed: 8.4,
-    delay: lane * 0.48,
-    active: false,
-    passed: false,
-  }));
+  scooters: ScooterEntity[];
+
+  constructor(layout: ScooterRushLayout = V1_SCOOTER_RUSH_LAYOUT) {
+    this.layout = layout;
+    this.scooters = layout.lanes.map((x, lane) => ({
+      lane,
+      x,
+      z: layout.startZ,
+      speed: 8.4,
+      delay: lane * 0.48,
+      active: false,
+      passed: false,
+    }));
+  }
 
   private setupWave(waveNum: number, dogX: number) {
     this.wave = waveNum;
@@ -109,17 +159,18 @@ export class ScooterRushState {
     this.t = 0;
     this.warnDur = waveNum === 1 ? 1.3 : 0.95;
     const speed = 7.6 + waveNum * 1.0;
+    const { lanes, startZ } = this.layout;
     const ranked = [0, 1, 2].sort(
-      (a, b) => Math.abs(SCOOTER_LANES[a] - dogX) - Math.abs(SCOOTER_LANES[b] - dogX),
+      (a, b) => Math.abs(lanes[a] - dogX) - Math.abs(lanes[b] - dogX),
     );
     const delays = [0, 0, 0];
     ranked.forEach((laneIdx, rank) => {
       delays[laneIdx] = rank * 0.48;
     });
-    this.scooters = SCOOTER_LANES.map((x, lane) => ({
+    this.scooters = lanes.map((x, lane) => ({
       lane,
       x,
-      z: SCOOTER_START_Z,
+      z: startZ,
       speed,
       delay: delays[lane],
       active: false,
@@ -129,26 +180,28 @@ export class ScooterRushState {
 
   /** Trigger zone: south approach to the overpass. */
   canTrigger(dog: { x: number; z: number }, blocked: boolean): boolean {
+    const tr = this.layout.trigger;
     return (
       !this.active
       && this.cooldown <= 0
       && !blocked
-      && dog.x >= RONDA_BRIDGE.x0 - 2
-      && dog.x <= RONDA_BRIDGE.x1 + 2
-      && dog.z >= 120
-      && dog.z <= 136
+      && dog.x >= tr.x0
+      && dog.x <= tr.x1
+      && dog.z >= tr.z0
+      && dog.z <= tr.z1
     );
   }
 
   tryBarkStart(dog: { x: number; z: number }, blocked: boolean): boolean {
+    const bk = this.layout.bark;
     if (
       this.active
       || this.cooldown > 0
       || blocked
-      || dog.x < RONDA_BRIDGE.x0 - 4
-      || dog.x > RONDA_BRIDGE.x1 + 4
-      || dog.z < 118
-      || dog.z > 150
+      || dog.x < bk.x0
+      || dog.x > bk.x1
+      || dog.z < bk.z0
+      || dog.z > bk.z1
     ) {
       return false;
     }
@@ -156,7 +209,7 @@ export class ScooterRushState {
     return true;
   }
 
-  start(dogX = -165) {
+  start(dogX = this.layout.lanes[1]) {
     this.active = true;
     this.setupWave(1, dogX);
   }
@@ -168,8 +221,8 @@ export class ScooterRushState {
     this.cooldown = 0;
     this.wave = 0;
     for (let i = 0; i < this.scooters.length; i++) {
-      this.scooters[i].x = SCOOTER_LANES[i];
-      this.scooters[i].z = SCOOTER_START_Z;
+      this.scooters[i].x = this.layout.lanes[i];
+      this.scooters[i].z = this.layout.startZ;
       this.scooters[i].active = false;
       this.scooters[i].passed = false;
     }
@@ -191,10 +244,10 @@ export class ScooterRushState {
     this.t += dt;
 
     if (
-      dog.z <= SCOOTER_SAFE_SOUTH_Z
-      || dog.z >= SCOOTER_SAFE_NORTH_Z
-      || dog.x <= SCOOTER_SAFE_WEST_X
-      || dog.x >= SCOOTER_SAFE_EAST_X
+      dog.z <= this.layout.safeSouthZ
+      || dog.z >= this.layout.safeNorthZ
+      || dog.x <= this.layout.safeWestX
+      || dog.x >= this.layout.safeEastX
     ) {
       this.active = false;
       this.phase = 'idle';
@@ -228,7 +281,7 @@ export class ScooterRushState {
         out.hit = hitPos;
         return out;
       }
-      if (s.z >= SCOOTER_END_Z) {
+      if (s.z >= this.layout.endZ) {
         s.passed = true;
         s.active = false;
       }

@@ -8,8 +8,11 @@ import { makePerson, makeDog, M, box, cyl, sphere, shadowed, type PersonModel } 
 import { collapseRig } from './bake';
 // Runs in Ronda's local frame (game3d.ts passes localFrame views): local anchors and predicates.
 import { RONDA_LOCAL as RONDA } from './ronda';
-import { RONDA_BRIDGE, RONDA_GROUND_Y, RONDA_TRENCH, RONDA_TRENCH_Y, inRondaPipica, onRondaBridge } from './rondaGeom';
-import { TrafficState, ScooterRushState, SCOOTER_LANES } from './rondaLogic';
+import { RONDA_BRIDGE, RONDA_GROUND_Y, RONDA_TRENCH, RONDA_TRENCH_Y } from './rondaGeom';
+import {
+  TrafficState, ScooterRushState, V1_TRAFFIC_LAYOUT, V1_SCOOTER_RUSH_LAYOUT,
+  type TrafficLayout, type ScooterRushLayout,
+} from './rondaLogic';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
 import type { FeelState, TelegraphPool } from './telegraph';
@@ -18,6 +21,44 @@ export type RondaItem = 'rondaDeck';
 export const isRondaItem = (c: string | null): c is RondaItem => c === 'rondaDeck';
 
 type P = { x: number; z: number };
+type Rect = { x0: number; x1: number; z0: number; z1: number };
+
+export interface RondaLayout {
+  groundY: number;
+  trenchY: number;
+  viewRadius: number;
+  center: P;
+  trench: Rect;
+  bridge: Rect;
+  pipica: Rect;
+  parkBounds: Rect;
+  skater: P;
+  deckPos: P;
+  timid: P;
+  fetcher: P;
+  ballPos: P;
+  traffic: TrafficLayout;
+  scooters: ScooterRushLayout;
+  floorY?: (x: number, z: number) => number;
+}
+
+export const V1_RONDA_LAYOUT: RondaLayout = {
+  groundY: RONDA_GROUND_Y,
+  trenchY: RONDA_TRENCH_Y,
+  viewRadius: 115,
+  center: RONDA.center,
+  trench: RONDA_TRENCH,
+  bridge: RONDA_BRIDGE,
+  pipica: RONDA.pipica,
+  parkBounds: { x0: -210, x1: -120, z0: 150, z1: 192 },
+  skater: RONDA.skater,
+  deckPos: RONDA.deckPos,
+  timid: RONDA.timid,
+  fetcher: RONDA.fetcher,
+  ballPos: RONDA.ballPos,
+  traffic: V1_TRAFFIC_LAYOUT,
+  scooters: V1_SCOOTER_RUSH_LAYOUT,
+};
 
 export interface RondaCtx {
   scene: THREE.Scene;
@@ -35,17 +76,14 @@ export interface RondaCtx {
   offLeash: () => boolean;
   canStartThreat?: () => boolean;
   onHitDog?: (vx: number, vz: number, vy?: number) => void;
+  layout?: RondaLayout;
 }
 
-const Y = RONDA_GROUND_Y;
-const VIEW = 115;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const dist = (a: P, b: P) => Math.hypot(a.x - b.x, a.z - b.z);
 /** On the overpass or the pavement right beside the trench, where trench horns carry. */
 const HONK_MARGIN = 6;
-const nearTrench = (x: number, z: number) =>
-  x >= RONDA_TRENCH.x0 && x <= RONDA_TRENCH.x1 && z >= RONDA_TRENCH.z0 - HONK_MARGIN && z <= RONDA_TRENCH.z1 + HONK_MARGIN;
 const angLerp = (a: number, b: number, t: number) => {
   let d = b - a;
   while (d > Math.PI) d -= Math.PI * 2;
@@ -137,6 +175,16 @@ function makeFetchBall() {
 
 /** Instantiates and updates Ronda i Parc runtime life, quests, traffic, and scooter rush. */
 export function createRondaLife(ctx: RondaCtx) {
+  const L = ctx.layout ?? V1_RONDA_LAYOUT;
+  const Y = L.groundY;
+  const VIEW = L.viewRadius;
+  const surfY = L.floorY ?? (() => Y);
+  const inRect = (r: Rect, x: number, z: number) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
+  const nearTrench = (x: number, z: number) =>
+    x >= L.trench.x0 && x <= L.trench.x1 && z >= L.trench.z0 - HONK_MARGIN && z <= L.trench.z1 + HONK_MARGIN;
+  const onBridge = (x: number, z: number) => inRect(L.bridge, x, z);
+  const inPipica = (x: number, z: number) =>
+    x > L.pipica.x0 && x < L.pipica.x1 && z > L.pipica.z0 && z < L.pipica.z1;
   const { scene, hud, audio, dog } = ctx;
   const all: THREE.Object3D[] = [];
   const add = <T extends THREE.Object3D>(o: T) => { scene.add(o); all.push(o); return o; };
@@ -177,18 +225,18 @@ export function createRondaLife(ctx: RondaCtx) {
   // ---- NPCs ----
   const skater = person(
     { top: 0xff6a1a, trousers: 0x1e2433, hair: 0x1a1410, hairStyle: 'short', prop: 'none', shorts: true },
-    RONDA.skater.x, Y, RONDA.skater.z, Math.PI,
+    L.skater.x, Y, L.skater.z, Math.PI,
   );
   const timid = person(
     { top: 0xe8eef2, trousers: 0x2a2f3d, hair: 0xc9a26b, hairStyle: 'bun', prop: 'phone', height: 0.94 },
-    RONDA.timid.x, Y, RONDA.timid.z, Math.PI / 2,
+    L.timid.x, Y, L.timid.z, Math.PI / 2,
   );
   const fetcher = person(
     { top: 0x8bcb3c, trousers: 0x3a404c, hair: 0x5c3a21, hairStyle: 'ponytail', prop: 'none' },
-    RONDA.fetcher.x, Y, RONDA.fetcher.z, 0,
+    L.fetcher.x, Y, L.fetcher.z, 0,
   );
 
-  const PP = RONDA.pipica;
+  const PP = L.pipica;
   const playmateM = makeDog({
     fur: 0xb8a090, dark: 0x6b5a48, muzzle: 0xf4efe2, paws: 0xf4efe2, collar: 0x1fc9b7, scale: 0.7, ears: 'prick',
   });
@@ -203,40 +251,40 @@ export function createRondaLife(ctx: RondaCtx) {
   };
 
   // ---- Props ----
-  const traffic = new TrafficState();
+  const traffic = new TrafficState(L.traffic);
   const trafficMeshes = traffic.vehicles.map((v) => {
     const m = makeCar(v.kind);
     add(m);
-    m.position.set(v.x, RONDA_TRENCH_Y + 0.05, v.z);
+    m.position.set(v.x, L.trenchY + 0.05, v.z);
     return m;
   });
 
   const deckM = add(makeSkateboard());
-  const deck = { x: RONDA.deckPos.x, z: RONDA.deckPos.z, held: false };
+  const deck = { x: L.deckPos.x, z: L.deckPos.z, held: false };
 
   const ballM = add(makeFetchBall());
   const fball = {
-    x: RONDA.ballPos.x, y: Y + 0.12, z: RONDA.ballPos.z,
+    x: L.ballPos.x, y: Y + 0.12, z: L.ballPos.z,
     vx: 0, vy: 0, vz: 0, flying: false,
   };
 
   // Timid pedestrian crossing state.
   const timidState = {
     phase: 'waiting' as 'waiting' | 'crossing' | 'done',
-    z: RONDA.timid.z,
+    z: L.timid.z,
     progress: 0,
   };
 
-  const scooterRush = new ScooterRushState();
-  const scooterMeshes = SCOOTER_LANES.map(() => {
+  const scooterRush = new ScooterRushState(L.scooters);
+  const scooterMeshes = L.scooters.lanes.map(() => {
     const m = makeScooter();
     scene.add(m);
     return m;
   });
 
   const throwFetch = () => {
-    const dx = RONDA.fetcher.x - fball.x;
-    const dz = RONDA.fetcher.z - fball.z;
+    const dx = L.fetcher.x - fball.x;
+    const dz = L.fetcher.z - fball.z;
     const flightT = 0.85;
     fball.vx = dx / flightT;
     fball.vz = dz / flightT;
@@ -247,7 +295,7 @@ export function createRondaLife(ctx: RondaCtx) {
 
   const update = (dt: number, time: number) => {
     for (const k in saidT) saidT[k] -= dt;
-    const near = dist(dog, RONDA.center) < VIEW;
+    const near = dist(dog, L.center) < VIEW;
     for (const o of all) o.visible = near;
     if (!near) {
       if (scooterRush.active) scooterRush.reset();
@@ -267,7 +315,7 @@ export function createRondaLife(ctx: RondaCtx) {
     for (let i = 0; i < traffic.vehicles.length; i++) {
       const v = traffic.vehicles[i];
       const m = trafficMeshes[i];
-      m.position.set(v.x, RONDA_TRENCH_Y + 0.05, v.z);
+      m.position.set(v.x, L.trenchY + 0.05, v.z);
       m.rotation.y = v.dir > 0 ? -Math.PI / 2 : Math.PI / 2;
     }
     trafficHonkCd -= dt;
@@ -281,7 +329,7 @@ export function createRondaLife(ctx: RondaCtx) {
     }
 
     // Bridge crossing goal.
-    if (!crossedBridge && onRondaBridge(dog.x, dog.z)) {
+    if (!crossedBridge && onBridge(dog.x, dog.z)) {
       crossedBridge = true;
       ctx.onDone?.('ronda:bridgeCross');
       ctx.addBones(3, 'OVERPASS');
@@ -289,7 +337,7 @@ export function createRondaLife(ctx: RondaCtx) {
     }
 
     // Quest 1: skateboard return.
-    if (!quests.deck && !deck.held && dist(dog, RONDA.skater) < 4.5) {
+    if (!quests.deck && !deck.held && dist(dog, L.skater) < 4.5) {
       say('skater', 'He perdut el monopatí al sud del pont!', 2.2, 'paper', 10);
     }
     if (deck.held) {
@@ -297,25 +345,25 @@ export function createRondaLife(ctx: RondaCtx) {
       deckM.position.set(mp.x, mp.y, mp.z);
       deckM.rotation.y = -dog.heading;
     } else {
-      deckM.position.set(deck.x, Y + (quests.deck ? 0.02 : 0.04 + Math.sin(time * 3) * 0.04), deck.z);
+      deckM.position.set(deck.x, surfY(deck.x, deck.z) + (quests.deck ? 0.02 : 0.04 + Math.sin(time * 3) * 0.04), deck.z);
       deckM.rotation.y = quests.deck ? 0 : time * 1.1;
     }
 
     // Quest 2: bark to coax timid pedestrian across.
-    if (!quests.bridge && timidState.phase === 'waiting' && dist(dog, RONDA.timid) < 5.0) {
+    if (!quests.bridge && timidState.phase === 'waiting' && dist(dog, L.timid) < 5.0) {
       say('timid', 'El pont em fa por… Guau?', 2.2, 'paper', 10);
     }
     if (timidState.phase === 'crossing') {
       // Cross at the reported 1.4 m/s walking pace, facing the bridge (+z).
-      const crossLen = RONDA_BRIDGE.z1 + 2 - RONDA.timid.z;
+      const crossLen = L.bridge.z1 + 2 - L.timid.z;
       timidState.progress += (dt * 1.4) / crossLen;
-      timidState.z = RONDA.timid.z + timidState.progress * crossLen;
-      timid.group.position.set(RONDA.timid.x, Y, timidState.z);
+      timidState.z = L.timid.z + timidState.progress * crossLen;
+      timid.group.position.set(L.timid.x, surfY(L.timid.x, timidState.z), timidState.z);
       timid.group.rotation.y = -Math.PI / 2;
       if (timidState.progress >= 1) {
         timidState.phase = 'done';
-        timidState.z = RONDA_BRIDGE.z1 + 2;
-        timid.group.position.set(RONDA.timid.x, Y, timidState.z);
+        timidState.z = L.bridge.z1 + 2;
+        timid.group.position.set(L.timid.x, surfY(L.timid.x, timidState.z), timidState.z);
         say('timid', 'Gràcies! Ja estic a l’altra banda!', 2.4, 'win');
         finishQuest('bridge', 'BRIDGE COURAGE', 4);
       }
@@ -331,22 +379,22 @@ export function createRondaLife(ctx: RondaCtx) {
       }
       fball.vx *= Math.max(0, 1 - dt * 1.8);
       fball.vz *= Math.max(0, 1 - dt * 1.8);
-      fball.x = clamp(fball.x + fball.vx * dt, -210, -120);
-      fball.z = clamp(fball.z + fball.vz * dt, 150, 192);
+      fball.x = clamp(fball.x + fball.vx * dt, L.parkBounds.x0, L.parkBounds.x1);
+      fball.z = clamp(fball.z + fball.vz * dt, L.parkBounds.z0, L.parkBounds.z1);
       fball.y = Y + 0.12;
     } else {
       fball.vy -= 12 * dt;
       fball.x += fball.vx * dt;
       fball.y += fball.vy * dt;
       fball.z += fball.vz * dt;
-      if (!quests.fetch && dist({ x: fball.x, z: fball.z }, RONDA.fetcher) < 1.6 && fball.y < Y + 1.2) {
+      if (!quests.fetch && dist({ x: fball.x, z: fball.z }, L.fetcher) < 1.6 && fball.y < Y + 1.2) {
         say('fetcher', 'Bon llançament!', 2.2, 'win');
-        ctx.burst(RONDA.fetcher.x, Y + 1.2, RONDA.fetcher.z, 0xffb020, 14, 2.4, 2.2, 0.6, 5);
+        ctx.burst(L.fetcher.x, Y + 1.2, L.fetcher.z, 0xffb020, 14, 2.4, 2.2, 0.6, 5);
         audio.chime();
         finishQuest('fetch', 'PARK FETCH', 4);
         fball.flying = false;
-        fball.x = RONDA.fetcher.x + 0.5;
-        fball.z = RONDA.fetcher.z + 0.4;
+        fball.x = L.fetcher.x + 0.5;
+        fball.z = L.fetcher.z + 0.4;
         fball.y = Y + 0.12;
         fball.vx = fball.vy = fball.vz = 0;
       }
@@ -365,7 +413,7 @@ export function createRondaLife(ctx: RondaCtx) {
     }
     ballM.position.set(fball.x, fball.y, fball.z);
     ballM.rotation.x += dt * 5;
-    if (!quests.fetch && dist(dog, RONDA.fetcher) < 4.5) {
+    if (!quests.fetch && dist(dog, L.fetcher) < 4.5) {
       say('fetcher', 'Tira’m la pilota [E]!', 2.0, 'paper', 10);
     }
 
@@ -377,7 +425,7 @@ export function createRondaLife(ctx: RondaCtx) {
       playmate.tz = rand(PP.z0 + 1.4, PP.z1 - 1.4);
     }
     const pdx = playmate.tx - playmate.x, pdz = playmate.tz - playmate.z, pdd = Math.hypot(pdx, pdz);
-    const psp = pdd > 0.4 ? (inRondaPipica(dog.x, dog.z) && ctx.offLeash() ? 3.8 : 2.1) : 0;
+    const psp = pdd > 0.4 ? (inPipica(dog.x, dog.z) && ctx.offLeash() ? 3.8 : 2.1) : 0;
     if (pdd > 0.4) {
       playmate.x += (pdx / pdd) * psp * dt;
       playmate.z += (pdz / pdd) * psp * dt;
@@ -393,7 +441,7 @@ export function createRondaLife(ctx: RondaCtx) {
       hud.shout('SCOOTERS LOOSE!', 'loud');
       ctx.humanSay('Delivery scooters — dodge!', 2.2, 'loud');
       hud.toast('Runaway scooters', 'Sidestep off the approach or dash north/south to the green zone!', '#ff6b5a', 4);
-      audio.honk({ x: -165, z: 128 });
+      audio.honk({ x: L.scooters.lanes[1], z: L.scooters.startZ });
       ctx.feel.kick(0.22);
     }
     const sev = scooterRush.step(dt, dog);
@@ -427,22 +475,22 @@ export function createRondaLife(ctx: RondaCtx) {
     }
 
     if (scooterRush.active) {
-      ctx.telegraphs.beacon(-165, Y + 0.06, 154.0, 2.3, time, 0x5eea8c);
-      ctx.telegraphs.beacon(-165, Y + 0.06, 126.0, 2.1, time, 0x5eea8c);
+      ctx.telegraphs.beacon(L.scooters.beaconNorth.x, Y + 0.06, L.scooters.beaconNorth.z, 2.3, time, 0x5eea8c);
+      ctx.telegraphs.beacon(L.scooters.beaconSouth.x, Y + 0.06, L.scooters.beaconSouth.z, 2.1, time, 0x5eea8c);
       for (let i = 0; i < scooterRush.scooters.length; i++) {
         const st = scooterRush.scooters[i];
         const sm = scooterMeshes[i];
         if (scooterRush.phase === 'warning') {
           const fill = clamp(scooterRush.t / Math.max(0.01, scooterRush.warnDur) - st.delay * 0.25, 0.08, 1);
-          ctx.telegraphs.lane(st.x, 128.0, st.x, 152.0, Y + 0.05, 1.85, fill, 0xff5a36);
+          ctx.telegraphs.lane(st.x, L.scooters.startZ - 0.5, st.x, L.scooters.endZ - 0.5, surfY(st.x, L.scooters.startZ) + 0.05, 1.85, fill, 0xff5a36);
           sm.visible = true;
-          sm.position.set(st.x, Y, 128.5);
+          sm.position.set(st.x, surfY(st.x, L.scooters.startZ), L.scooters.startZ);
           sm.rotation.y = -Math.PI / 2 + Math.sin(time * 12 + i) * 0.06;
           (sm.userData.rider as PersonModel).animate(time, { speed: 0, pose: 'scoot' });
         } else if (st.active && !st.passed) {
-          ctx.telegraphs.lane(st.x, st.z, st.x, 152.0, Y + 0.05, 1.8, 0.92, 0xff3b2f);
+          ctx.telegraphs.lane(st.x, st.z, st.x, L.scooters.endZ - 0.5, surfY(st.x, st.z) + 0.05, 1.8, 0.92, 0xff3b2f);
           sm.visible = true;
-          sm.position.set(st.x, Y, st.z);
+          sm.position.set(st.x, surfY(st.x, st.z), st.z);
           sm.rotation.y = -Math.PI / 2; // the model faces +x; the rush runs along +z
           (sm.userData.rider as PersonModel).animate(time, { speed: 0, pose: 'scoot' });
         } else {
@@ -470,9 +518,9 @@ export function createRondaLife(ctx: RondaCtx) {
     deck.held = false;
     deck.x = fx;
     deck.z = fz;
-    if (!quests.deck && dist({ x: fx, z: fz }, RONDA.skater) < 3.4) {
-      deck.x = RONDA.skater.x + 0.5;
-      deck.z = RONDA.skater.z + 0.4;
+    if (!quests.deck && dist({ x: fx, z: fz }, L.skater) < 3.4) {
+      deck.x = L.skater.x + 0.5;
+      deck.z = L.skater.z + 0.4;
       say('skater', 'Gràcies! El monopatí ha tornat!', 2.4, 'win');
       finishQuest('deck', 'DECK RETURNED', 4);
     }
@@ -482,12 +530,12 @@ export function createRondaLife(ctx: RondaCtx) {
   };
 
   const bark = (): boolean => {
-    if (dist(dog, RONDA.center) >= VIEW) return false;
+    if (dist(dog, L.center) >= VIEW) return false;
     if (!fball.flying && dist(dog, fball) < 2.4) {
       throwFetch();
       return true;
     }
-    if (!quests.bridge && timidState.phase === 'waiting' && dist(dog, RONDA.timid) < 5.5) {
+    if (!quests.bridge && timidState.phase === 'waiting' && dist(dog, L.timid) < 5.5) {
       timidState.phase = 'crossing';
       say('timid', 'D’acord… vaig!', 1.8, 'loud');
       audio.bark();
@@ -495,7 +543,7 @@ export function createRondaLife(ctx: RondaCtx) {
     }
     if (scooterRush.tryBarkStart(dog, !(ctx.canStartThreat?.() ?? true))) {
       hud.shout('SCOOTERS LOOSE!', 'loud');
-      audio.honk({ x: -165, z: 128 });
+      audio.honk({ x: L.scooters.lanes[1], z: L.scooters.startZ });
       return true;
     }
     return false;
@@ -508,15 +556,16 @@ export function createRondaLife(ctx: RondaCtx) {
 
   const barkPrompt = (): string | null => {
     if (!quests.fetch && !fball.flying && dist(dog, fball) < 2.4) return 'Throw the ball!';
-    if (!quests.bridge && timidState.phase === 'waiting' && dist(dog, RONDA.timid) < 5.5) return 'Encourage the walker';
+    if (!quests.bridge && timidState.phase === 'waiting' && dist(dog, L.timid) < 5.5) return 'Encourage the walker';
+    const bk = L.scooters.bark;
     if (
       !scooterRush.active
       && scooterRush.cooldown <= 0
       && (ctx.canStartThreat?.() ?? true)
-      && dog.x >= -180
-      && dog.x <= -150
-      && dog.z >= 118
-      && dog.z <= 150
+      && dog.x >= bk.x0
+      && dog.x <= bk.x1
+      && dog.z >= bk.z0
+      && dog.z <= bk.z1
     ) {
       return scooterRush.survivedOnce ? 'Rattle the scooters again' : 'Startle the delivery scooters';
     }
@@ -531,18 +580,18 @@ export function createRondaLife(ctx: RondaCtx) {
 
   const reset = () => {
     deck.held = false;
-    deck.x = quests.deck ? RONDA.skater.x + 0.5 : RONDA.deckPos.x;
-    deck.z = quests.deck ? RONDA.skater.z + 0.4 : RONDA.deckPos.z;
-    fball.x = RONDA.ballPos.x;
-    fball.z = RONDA.ballPos.z;
+    deck.x = quests.deck ? L.skater.x + 0.5 : L.deckPos.x;
+    deck.z = quests.deck ? L.skater.z + 0.4 : L.deckPos.z;
+    fball.x = L.ballPos.x;
+    fball.z = L.ballPos.z;
     fball.y = Y + 0.12;
     fball.vx = fball.vy = fball.vz = 0;
     fball.flying = false;
     if (!quests.bridge) {
       timidState.phase = 'waiting';
       timidState.progress = 0;
-      timidState.z = RONDA.timid.z;
-      timid.group.position.set(RONDA.timid.x, Y, RONDA.timid.z);
+      timidState.z = L.timid.z;
+      timid.group.position.set(L.timid.x, Y, L.timid.z);
       timid.group.rotation.y = -Math.PI / 2;
     }
     traffic.reset();
@@ -556,16 +605,16 @@ export function createRondaLife(ctx: RondaCtx) {
     if (doneKeys.has('ronda:bridge')) {
       quests.bridge = true;
       timidState.phase = 'done';
-      timidState.z = RONDA_BRIDGE.z1 + 2;
-      timid.group.position.set(RONDA.timid.x, Y, timidState.z);
+      timidState.z = L.bridge.z1 + 2;
+      timid.group.position.set(L.timid.x, Y, timidState.z);
     }
     if (doneKeys.has('ronda:fetch')) quests.fetch = true;
     if (doneKeys.has('ronda:bridgeCross')) crossedBridge = true;
     if (doneKeys.has('ronda:scooters')) scooterRush.survivedOnce = true;
     doneCount = Number(quests.deck) + Number(quests.bridge) + Number(quests.fetch);
     if (quests.deck) {
-      deck.x = RONDA.skater.x + 0.5;
-      deck.z = RONDA.skater.z + 0.4;
+      deck.x = L.skater.x + 0.5;
+      deck.z = L.skater.z + 0.4;
     }
   };
 
@@ -583,9 +632,9 @@ export function createRondaLife(ctx: RondaCtx) {
     scootersActive: () => scooterRush.active,
     quests: () => ({ ...quests }),
     bubbles: () => [
-      { id: 'skater', x: RONDA.skater.x, y: Y + 2.1, z: RONDA.skater.z },
-      { id: 'timid', x: RONDA.timid.x, y: Y + 2.1, z: timidState.z },
-      { id: 'fetcher', x: RONDA.fetcher.x, y: Y + 2.1, z: RONDA.fetcher.z },
+      { id: 'skater', x: L.skater.x, y: Y + 2.1, z: L.skater.z },
+      { id: 'timid', x: L.timid.x, y: surfY(L.timid.x, timidState.z) + 2.1, z: timidState.z },
+      { id: 'fetcher', x: L.fetcher.x, y: Y + 2.1, z: L.fetcher.z },
     ],
     debug: {
       traffic,
