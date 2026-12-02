@@ -12,6 +12,7 @@ import { ColliderGrid, type District } from '../world';
 import { panotTextures, sandTexture, deckTexture, waterNormalTexture, signTexture } from '../textures';
 import type { ParcelDefV2, SurfaceDefV2, TownMapV2 } from './schema';
 import { barrierBoxesV2, roadSegmentsV2, sampleFloorV2, sampleSurfaceV2 } from './worldPhysics';
+import { BOOTH_H, BOOTH_ROOF, boothLayout } from './boothLayout';
 
 export interface BuiltWorldV2 {
   map: TownMapV2;
@@ -313,19 +314,32 @@ export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2
     // 7. Landmarks & boardwalk booths from anchors
     for (const a of d.anchors) {
       if (a.kind === 'booth') {
+        // The body, roof and sign; the live screens themselves are added by v2/booths.ts.
         const w = Number(a.meta?.w ?? 10);
         const col = a.color ? hexNum(a.color) : 0x3d73c7;
-        const x0 = a.x - w / 2, x1 = a.x + w / 2, z0 = a.z - 3.4, z1 = a.z + 3.4;
-        builder.addBox(x0, groundY, z0, x1, groundY + 3.2, z1, 0xf2eee4, { cast: true, receive: true });
-        builder.addBox(x0 - 0.25, groundY + 3.2, z0 - 0.25, x1 + 0.25, groundY + 3.65, z1 + 0.25, col, { cast: true, receive: true });
+        const L = boothLayout(a);
+        const { x0, x1, z0, z1 } = L;
+        const top = groundY + BOOTH_H;
+        builder.addBox(x0, groundY, z0, x1, top, z1, a.id === 'coriolis' ? 0x101933 : 0xf2eee4, { cast: true, receive: true });
+        builder.addBox(x0 - 0.25, top, z0 - 0.25, x1 + 0.25, top + BOOTH_ROOF, z1 + 0.25, col, { cast: true, receive: true });
+        // Screen frame (Coriolis: the LED wall's bezel) and the door.
+        const s = L.screen;
+        const bez = a.id === 'coriolis' ? 0.2 : 0.08;
+        builder.addBox(s.x - s.w / 2 - bez, groundY + s.y - s.h / 2 - bez, z1, s.x + s.w / 2 + bez, groundY + s.y + s.h / 2 + bez, s.z - 0.01, 0x0b1224);
+        if (L.door) {
+          const dr = L.door;
+          builder.addBox(dr.x - dr.w / 2, groundY, z1, dr.x + dr.w / 2, groundY + dr.h, z1 + 0.06, col);
+          builder.addBox(dr.x - dr.w / 2 - 0.1, groundY + dr.h, z1, dr.x + dr.w / 2 + 0.1, groundY + dr.h + 0.12, z1 + 0.1, col);
+        }
+        const signW = Math.min(w * 0.85, 7.5);
         const sign = new THREE.Mesh(
-          new THREE.PlaneGeometry(Math.min(w - 0.8, 7.2), 1.6),
-          new THREE.MeshBasicMaterial({ map: signTexture(a.label, String(a.meta?.sub ?? ''), a.color ?? '#3d73c7', { aspect: 4 }) }),
+          new THREE.PlaneGeometry(signW, 0.85),
+          new THREE.MeshBasicMaterial({ map: signTexture(a.label, String(a.meta?.sub ?? ''), a.color ?? '#3d73c7', { aspect: signW / 0.85 }) }),
         );
-        sign.position.set(a.x, groundY + 2.1, z1 + 0.04);
+        sign.position.set(a.x, top + BOOTH_ROOF + 0.5, z1 + 0.26);
         sign.userData.dynamic = true;
         root.add(sign);
-        grid.addBox({ x0, x1, z0, z1, minY: groundY, top: groundY + 3.65, kind: 'booth', district: d.id });
+        grid.addBox({ x0, x1, z0, z1, minY: groundY, top: top + BOOTH_ROOF, kind: 'booth', district: d.id });
       } else if (a.meta?.chimneyX !== undefined && a.meta?.chimneyZ !== undefined) {
         const cx = Number(a.meta.chimneyX), cz = Number(a.meta.chimneyZ);
         const ch = Number(a.meta.chimneyH ?? 38);

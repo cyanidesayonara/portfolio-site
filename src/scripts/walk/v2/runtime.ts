@@ -24,6 +24,7 @@ import { createFullscreen } from '../fullscreen';
 import { playDepartureDoors } from '../transit';
 import type { WalkOptions } from '../game3d';
 import { buildTownMapV2 } from './builder';
+import { createBoothsV2 } from './booths';
 import { MinimapV2 } from './minimapV2';
 import { TOWN_MAP_V2 } from './mapData';
 import {
@@ -331,8 +332,28 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     return back;
   };
 
+  // v1's framing for an open booth: straight in front, pulled back to fit the screen.
+  const frameBooth = (sx: number, sy: number, sz: number, spanW: number, minBack: number) => {
+    const vw = host.clientWidth || 1;
+    const vh = host.clientHeight || 1;
+    const aspect = vw / vh;
+    const portrait = vh > vw * 1.05;
+    const compact = vw < 760 || vh < 520;
+    const halfTanY = Math.tan(THREE.MathUtils.degToRad(camera.fov) * 0.5);
+    const needZ = (spanW * 0.5) / (halfTanY * Math.max(0.32, aspect));
+    const back = Math.max(minBack, needZ * (compact ? 1.12 : 1.0));
+    const visH = 2 * back * halfTanY;
+    const lookDrop = portrait ? visH * 0.16 : compact ? visH * 0.13 : 0;
+    camWantPos.set(sx, Math.max(built.map.manifest.groundY + 1.25, sy + (compact ? 0.3 : 0)), sz + back);
+    camWantLook.set(sx, sy - lookDrop, sz);
+  };
+
   const updateCamera = (dt: number, moveHeld: boolean) => {
-    if (camMode === 'follow') {
+    const bf = booths.frame();
+    if (bf) {
+      camYaw = 0;
+      frameBooth(bf.x, bf.y, bf.z, bf.span, bf.minBack);
+    } else if (camMode === 'follow') {
       if (keys.has('BracketLeft')) orbitBy(-dt * 1.8);
       if (keys.has('BracketRight')) orbitBy(dt * 1.8);
       if (camHandsOff > 0) camHandsOff -= dt;
@@ -359,6 +380,9 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       camPos.copy(camWantPos);
       camLook.copy(camWantLook);
       camSnap = false;
+    } else if (bf) {
+      camPos.lerp(camWantPos, Math.min(1, 5 * dt));
+      camLook.lerp(camWantLook, Math.min(1, 5 * dt));
     } else {
       const follow = camMode === 'follow';
       camPos.lerp(camWantPos, Math.min(1, (follow ? 10 : 8) * dt));
@@ -372,6 +396,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   let drag: { id: number; x: number; y: number; moved: boolean } | null = null;
   const releaseAll = () => {
     keys.clear();
+    booths.clearHeld();
     drag = null;
     touchVec.x = touchVec.z = 0;
     root.querySelectorAll<HTMLButtonElement>('[data-touch]').forEach((b) => b.classList.remove('held'));
@@ -399,7 +424,12 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     drag.y = e.clientY;
     orbitBy(dx * 0.006, dy * 0.006);
   });
-  const endDrag = (e: PointerEvent) => { if (drag && e.pointerId === drag.id) drag = null; };
+  const endDrag = (e: PointerEvent) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const wasTap = !drag.moved && e.type === 'pointerup';
+    drag = null;
+    if (wasTap) booths.tap(e.clientX, e.clientY, renderer.domElement, camera, dog);
+  };
   host.addEventListener('pointerup', endDrag);
   host.addEventListener('pointercancel', endDrag);
 
@@ -417,11 +447,13 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   let peeT = 0;
   let humanSpeed = 0;
   let dogInWater = false;
+  const humanActor = { x: 0, y: 0, z: 0, heading: 0, speed: 0 };
   let digSfxCd = 0;
 
   const triggerBark = () => {
     barkT = 0.45;
     audio.bark();
+    booths.bark(dog);
     hud.shout('WOOF!', 'plain');
     const church = findAnchorV2(built.map, 'church');
     if (church && Math.hypot(dog.x - church.x, dog.z - church.z) < 18 && dog.y > 8) {
@@ -443,7 +475,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   };
 
   const doJump = () => {
-    if (!dog.onGround || dogInWater) return;
+    if (!dog.onGround || dogInWater || booths.focused()) return;
     dog.vy = JUMP_VY;
     dog.onGround = false;
     audio.jump();
@@ -453,30 +485,26 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   const soundBtn = root.querySelector<HTMLButtonElement>('[data-sound]');
   const setSound = (on: boolean) => {
     if (on) audio.enable();
-    else audio.disable();
+    else {
+      audio.disable();
+      booths.podcast.stop();
+    }
     if (soundBtn) {
       soundBtn.setAttribute('aria-pressed', String(on));
       soundBtn.textContent = on ? (soundBtn.dataset.labelOn ?? 'Sound on') : (soundBtn.dataset.labelOff ?? 'Sound off');
     }
   };
   soundBtn?.addEventListener('click', () => setSound(!audio.on));
-  const nextSong = async () => {
-    const list = await audio.loadIndex();
-    if (!list.length) return;
-    const i = list.findIndex((x) => x.id === audio.songId);
-    // With sound off, N starts the current song instead of skipping it.
-    const nx = audio.on ? list[(i + 1) % list.length] : (list[i] ?? list[0]);
-    audio.songId = nx.id;
-    if (!audio.on) {
-      audio.musicOn = true;
-      setSound(true);
-    } else if (!audio.musicOn) audio.setMusicOn(true);
-    else void audio.playSong(nx.id);
-    hud.toast('Now playing', `${nx.title} by ${nx.credit_as ?? nx.artist}`);
-  };
-  root.querySelector('[data-next-song]')?.addEventListener('click', () => {
-    void nextSong();
-    host.focus({ preventScroll: true });
+  const booths = createBoothsV2({
+    scene,
+    map: built.map,
+    root,
+    host,
+    hud,
+    audio,
+    completeGoal,
+    setSound,
+    getTimeMs: () => simTime * 1000,
   });
   const fs = createFullscreen({ root, host });
 
@@ -492,6 +520,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     if (departing) return;
     departing = true;
     releaseAll();
+    booths.podcast.stop();
     if (ride === 'train') audio.trainHorn(); else audio.chime();
     const dest = new URL(withLocale(href), location.origin);
     if (audio.on) dest.searchParams.set('sound', '1');
@@ -534,6 +563,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   // Enter, Space and Tab for themselves.
   const onKey = (code: string, e?: KeyboardEvent) => {
     const repeat = e?.repeat ?? false;
+    if (booths.onKey(code, e, repeat, simTime * 1000)) return;
     if (MOVE[code] || ['Space', 'Tab', 'Enter', 'ShiftLeft', 'ShiftRight'].includes(code)) e?.preventDefault();
     keys.add(code);
     if (repeat) return;
@@ -544,7 +574,8 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       case 'KeyC': toggleCam(); break;
       case 'Tab': hud.toggleGoals(); break;
       case 'KeyM': minimap.toggle(); break;
-      case 'KeyN': void nextSong(); break;
+      case 'KeyN': void booths.panels.nextSong(); break;
+      case 'KeyX': booths.toggleNear(dog); break;
       case 'Minus': case 'NumpadSubtract': zoomBy(1.15); break;
       case 'Equal': case 'NumpadAdd': zoomBy(1 / 1.15); break;
       case 'BracketLeft': case 'BracketRight': orbitBy(0); break;
@@ -557,6 +588,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       case 'KeyR': restart(); break;
       case 'Escape':
         if (minimap.enlarged) minimap.toggle(false);
+        else if (booths.escape()) break;
         else if (fs.full) fs.setFull(false);
         else host.blur();
         break;
@@ -570,7 +602,19 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     if (e.code === 'Tab' && e.shiftKey) return;
     onKey(e.code, e);
   });
-  host.addEventListener('keyup', (e) => keys.delete(e.code));
+  const onKeyUp = (code: string) => {
+    keys.delete(code);
+    booths.onKeyUp(code);
+  };
+  host.addEventListener('keyup', (e) => onKeyUp(e.code));
+  // The HUD's prompt pills are tappable: they press their key.
+  hud.onPrompt = (k) => {
+    const code = ({ X: 'KeyX', Enter: 'Enter', E: 'KeyE', Space: 'Space', 1: 'Digit1', 2: 'Digit2', 3: 'Digit3' } as Record<string, string>)[k];
+    if (!code) return;
+    if (code === 'Space') digPulse = Math.max(digPulse, 0.3);
+    onKey(code);
+    onKeyUp(code);
+  };
   // After clicking a toolbar button, hand the keyboard straight back to the game.
   host.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('button');
@@ -650,7 +694,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       if (code === 'Space') digPulse = Math.max(digPulse, 0.28);
       onKey(code);
     });
-    const up = () => { b.classList.remove('held'); keys.delete(code); };
+    const up = () => { b.classList.remove('held'); onKeyUp(code); };
     b.addEventListener('pointerup', up);
     b.addEventListener('pointercancel', up);
   });
@@ -689,6 +733,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     for (const [k, [dx, dz]] of Object.entries(MOVE)) {
       if (keys.has(k)) { ix += dx; iz += dz; }
     }
+    if (booths.anyOpen()) ix = iz = 0;
     let len = Math.hypot(ix, iz);
     if (len < 0.05) {
       ix = iz = 0;
@@ -873,17 +918,24 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       finishGoal('hill_top', 5, 'Home!', 'hill:home');
     }
 
-    // Contextual anchor prompt
-    const nearPrompt = nearestAnchorV2(built.map, dog.x, dog.z, ['booth', 'metro', 'station'], 9);
+    // Prompts (tappable pills, as in v1) and the banner.
+    const prompts: { key: string; label: string }[] = [];
+    const bp = booths.prompt(dog);
+    if (bp) prompts.push(bp);
+    const nearPrompt = booths.focused() ? null : nearestAnchorV2(built.map, dog.x, dog.z, ['booth', 'metro', 'station'], 9);
     if (nearPrompt?.kind === 'booth') {
-      hud.banner(`[Enter] Visit ${nearPrompt.label}`);
+      prompts.push({ key: 'Enter', label: `Visit ${nearPrompt.label}` });
     } else if (nearPrompt?.kind === 'metro') {
-      hud.banner('[Enter] Metro to 2D street · [1] Pompeu Fabra [2] Pep Ventura [3] Gorg');
+      prompts.push({ key: 'Enter', label: 'Metro to 2D street' });
+      METRO_STATIONS_V2.forEach((m, i) => {
+        if (m.id !== nearPrompt.id) prompts.push({ key: String(i + 1), label: `Metro to ${m.label}` });
+      });
     } else if (nearPrompt?.kind === 'station') {
-      hud.banner('[Enter] R1 Train to 2D street');
-    } else {
-      hud.banner(null);
+      prompts.push({ key: 'Enter', label: 'Ride train to 2D street' });
     }
+    if (!booths.focused() && mounds.some((m) => !m.dug && Math.hypot(m.x - dog.x, m.z - dog.z) < 1.8)) prompts.push({ key: 'Space', label: 'Dig' });
+    hud.prompts(prompts);
+    hud.banner(booths.banner());
 
     hud.update(dt);
     updateCamera(dt, len > 0);
@@ -982,6 +1034,15 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     skySys.updateRain(dt, camLook);
     streamer.update(dog.x, dog.z);
     minimap.draw(dog, human, camYaw);
+
+    humanActor.x = human.x;
+    humanActor.y = human.y;
+    humanActor.z = human.z;
+    humanActor.heading = human.heading;
+    humanActor.speed = humanSpeed;
+    booths.update(dt, simTime, dog, humanActor, camPos, {
+      offLeash, taut: leash.taut, barkT, sky: skySys.getMode(),
+    });
 
     renderer.render(scene, camera);
 
