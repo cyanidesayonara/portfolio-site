@@ -8,6 +8,7 @@
   car into an underground platform on the way in, and a walk down the stairs
   before the doors close on the way out (`playDepartureDoors(..., 'metro')`).
 */
+import { t } from '../../i18n/game';
 
 export type Ride = 'train' | 'metro';
 
@@ -43,7 +44,7 @@ export function createTransitOverlay(host: HTMLElement, opts: TransitOpts): Tran
 
   const labelEl = document.createElement('span');
   labelEl.className = 'transit-msg';
-  labelEl.textContent = metro ? 'Metro L2 · Heading to the seafront…' : opts.viaTrain ? 'R1 · Heading to the seafront…' : 'Building the seafront…';
+  labelEl.textContent = t(metro ? 'Metro L2 · Heading to the seafront…' : opts.viaTrain ? 'R1 · Heading to the seafront…' : 'Building the seafront…');
 
   const track = document.createElement('i');
   const bar = document.createElement('b');
@@ -52,7 +53,7 @@ export function createTransitOverlay(host: HTMLElement, opts: TransitOpts): Tran
   const skipBtn = document.createElement('button');
   skipBtn.type = 'button';
   skipBtn.className = 'skip';
-  skipBtn.textContent = 'Skip';
+  skipBtn.textContent = t('Skip');
   skipBtn.hidden = true;
 
   const doorL = document.createElement('div');
@@ -89,11 +90,11 @@ export function createTransitOverlay(host: HTMLElement, opts: TransitOpts): Tran
       const targetP = worldReady ? Math.min(1, Math.max(loadPct / 100, elapsed / DWELL_MS)) : (loadPct / 100) * 0.86;
       visP += (targetP - visP) * 0.16;
       if (elapsed > DWELL_MS * 0.56 && visP > 0.55) {
-        labelEl.textContent = metro ? 'Arriving at the metro…' : 'Approaching Estació…';
+        labelEl.textContent = t(metro ? 'Arriving at the metro…' : 'Approaching Estació…');
       }
     } else {
       visP = Math.max(visP, loadPct / 100);
-      if (customLabel) labelEl.textContent = customLabel;
+      if (customLabel) labelEl.textContent = t(customLabel);
     }
 
     scene(ctx, dpr, visP, elapsed / 1000, opts.night, opts.reduced);
@@ -153,7 +154,7 @@ export function playDepartureDoors(host: HTMLElement, label: string, reduced: bo
   el.className = ride === 'metro' ? 'loading depart metro' : 'loading depart';
   // The metro: steps rise over the view from the bottom (walking down), then the doors close.
   el.innerHTML = `${ride === 'metro' ? '<div class="stairs"></div>' : ''}<div class="door l"></div><div class="door r"></div><span class="transit-msg"></span>`;
-  el.querySelector('.transit-msg')!.textContent = label;
+  el.querySelector('.transit-msg')!.textContent = t(label);
   host.appendChild(el);
   if (reduced) return Promise.resolve();
   void el.offsetWidth;

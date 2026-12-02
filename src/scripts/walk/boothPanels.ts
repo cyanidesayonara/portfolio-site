@@ -2,6 +2,7 @@
   Interactive boardwalk pavilion UI panels: Coriolis LED wall,
   Eat Prey Nap pouncer, dopepod podcast player, and stemma 4-stem jukebox.
 */
+import { t } from '../../i18n/game';
 import { CoriolisSimulator, type SimKey, type SimCommand } from '../coriolis/sim';
 import { WalkAudio, STEM_GROUPS, type StemGroup, type SongMeta } from './audio';
 import { Hud } from './hud';
@@ -108,7 +109,7 @@ export function createBoothPanels(opts: BoothPanelsOpts) {
 
   const syncCatUi = () => {
     const st = catSim.getMouseState();
-    if (catPalLabel) catPalLabel.textContent = CAT_PALETTES[st.palette].name;
+    if (catPalLabel) catPalLabel.textContent = t(CAT_PALETTES[st.palette].name);
     if (catSizeLabel) catSizeLabel.textContent = CAT_SIZES[st.size].label;
     if (catScoreEl) catScoreEl.textContent = `${st.catches}`;
     catWatchBtn?.setAttribute('aria-pressed', String(st.watchOnly));
@@ -234,7 +235,7 @@ export function createBoothPanels(opts: BoothPanelsOpts) {
   const renderCredit = (s: SongMeta | undefined) => {
     if (!creditEl || !s) return;
     const who = s.credit_as ?? s.artist;
-    creditEl.innerHTML = `“${s.title}” by ${who}. <a href="${s.source}" rel="noopener" target="_blank">Source</a> · <a href="${s.licence_url}" rel="noopener" target="_blank">${s.licence}</a>. Stems separated by stemma.`;
+    creditEl.innerHTML = `${t(`“${s.title}” by ${who}.`)} <a href="${s.source}" rel="noopener" target="_blank">${t('Source')}</a> · <a href="${s.licence_url}" rel="noopener" target="_blank">${s.licence}</a>. ${t('Stems separated by stemma.')}`;
   };
 
   audio.onSongChange = (s) => {

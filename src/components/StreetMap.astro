@@ -33,6 +33,7 @@ const EXTRA_KEYS = ui.keys.filter((k) => !['W', 'Space', 'E'].includes(k.keys[0]
 <figure
   class="street"
   data-street
+  data-locale={locale}
   data-stops={JSON.stringify(STOPS)}
   data-try-booth={ui.tryBooth}
   data-close-booth={ui.closeBooth}
