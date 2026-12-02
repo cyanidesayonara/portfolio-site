@@ -222,7 +222,7 @@
     { "id": "about", "kind": "booth", "label": "About", "x": 46, "z": -28, "color": "#8bcb3c", "meta": { "w": 12, "sub": "Cafe" } },
     { "id": "blog", "kind": "booth", "label": "Blog", "x": 68, "z": -28, "color": "#e5487a", "meta": { "w": 8, "sub": "Newsstand" } },
     { "id": "how", "kind": "booth", "label": "How I build", "x": 90, "z": -28, "color": "#3d73c7", "meta": { "w": 12, "sub": "Studio" } },
-    { "id": "pipica", "kind": "pipica", "label": "Pipicà", "x": 108, "z": -45, "color": "#8bcb3c" },
+    { "id": "pipica", "kind": "pipica", "label": "Pipicà", "x": 108, "z": -45, "color": "#8bcb3c", "meta": { "area": "pipica-beach", "gate": "z1" } },
     { "id": "fountain-prom-w", "kind": "fountain", "label": "Fountain", "x": -75, "z": -20.5, "color": "#6ec6e8" },
     { "id": "fountain-prom-c", "kind": "fountain", "label": "Fountain", "x": 45, "z": -20.5, "color": "#6ec6e8" },
     { "id": "fountain-prom-e", "kind": "fountain", "label": "Fountain", "x": 200, "z": -20.5, "color": "#6ec6e8" },
