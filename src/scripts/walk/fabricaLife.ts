@@ -8,8 +8,11 @@ import * as THREE from 'three';
 import { makePerson, makeDog, M, box, cyl, sphere, shadowed } from './models';
 import { collapseRig } from './bake';
 import { FABRICA } from './fabrica';
-import { FABRICA_AVENUE, FABRICA_GROUND_Y, clampFabrica, inFabricaPipica } from './fabricaGeom';
-import { BinRushState, BIN_LANES, BIN_START_Z, BIN_TRIGGER, ShutterState, SHUTTER_BARK_R } from './fabricaLogic';
+import { FABRICA_GROUND_Y, clampFabrica } from './fabricaGeom';
+import {
+  BinRushState, V1_BIN_RUSH_LAYOUT, ShutterState, SHUTTER_BARK_R,
+  type BinRushLayout,
+} from './fabricaLogic';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
 import type { FeelState, TelegraphPool } from './telegraph';
@@ -18,6 +21,41 @@ export type FabricaItem = 'fabricaBread';
 export const isFabricaItem = (c: string | null): c is FabricaItem => c === 'fabricaBread';
 
 type P = { x: number; z: number };
+type Rect = { x0: number; x1: number; z0: number; z1: number };
+
+export interface FabricaLayout {
+  groundY: number;
+  viewRadius: number;
+  center: P;
+  pipica: Rect;
+  baker: P;
+  breadPos: P;
+  kid: P;
+  ballPos: P;
+  shop: P;
+  shopkeeper: P;
+  chimney: P;
+  shutterZOffset?: number;
+  bins: BinRushLayout;
+  clampBall?: (x: number, z: number) => P;
+}
+
+export const V1_FABRICA_LAYOUT: FabricaLayout = {
+  groundY: FABRICA_GROUND_Y,
+  viewRadius: 110,
+  center: FABRICA.center,
+  pipica: FABRICA.pipica,
+  baker: FABRICA.baker,
+  breadPos: FABRICA.breadPos,
+  kid: FABRICA.kid,
+  ballPos: FABRICA.ballPos,
+  shop: FABRICA.shop,
+  shopkeeper: FABRICA.shopkeeper,
+  chimney: FABRICA.chimney,
+  shutterZOffset: -0.12,
+  bins: V1_BIN_RUSH_LAYOUT,
+  clampBall: clampFabrica,
+};
 
 export interface FabricaCtx {
   scene: THREE.Scene;
@@ -35,10 +73,9 @@ export interface FabricaCtx {
   offLeash: () => boolean;
   canStartThreat?: () => boolean;
   onHitDog?: (vx: number, vz: number, vy?: number) => void;
+  layout?: FabricaLayout;
 }
 
-const Y = FABRICA_GROUND_Y;
-const VIEW = 110;
 const CHIMNEY_SNIFF_R = 3.4;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -124,6 +161,12 @@ function makeShutter() {
 
 /** Instantiates and updates La Fàbrica's runtime life, quests, and the bin rush. */
 export function createFabricaLife(ctx: FabricaCtx) {
+  const L = ctx.layout ?? V1_FABRICA_LAYOUT;
+  const Y = L.groundY;
+  const VIEW = L.viewRadius;
+  const clampBall = L.clampBall ?? clampFabrica;
+  const inPipica = (x: number, z: number) =>
+    x > L.pipica.x0 && x < L.pipica.x1 && z > L.pipica.z0 && z < L.pipica.z1;
   const { scene, hud, audio, dog } = ctx;
   const all: THREE.Object3D[] = [];
   const add = <T extends THREE.Object3D>(o: T) => { scene.add(o); all.push(o); return o; };
@@ -163,18 +206,18 @@ export function createFabricaLife(ctx: FabricaCtx) {
   // ---- NPCs ----
   const baker = person(
     { top: 0xf4f1ea, trousers: 0x3a404c, hair: 0x2a1d14, hairStyle: 'short', prop: 'none' },
-    FABRICA.baker.x, FABRICA.baker.z, Math.PI,
+    L.baker.x, L.baker.z, Math.PI,
   );
   const kid = person(
     { top: 0x1fc9b7, trousers: 0x3d73c7, hair: 0x6b4026, hairStyle: 'ponytail', prop: 'none', shorts: true, height: 0.72 },
-    FABRICA.kid.x, FABRICA.kid.z, Math.PI,
+    L.kid.x, L.kid.z, Math.PI,
   );
   const shopkeeper = person(
     { top: 0x855c85, trousers: 0x40455c, hair: 0x8a8a8a, hairStyle: 'bald', prop: 'none' },
-    FABRICA.shopkeeper.x, FABRICA.shopkeeper.z, -Math.PI / 2,
+    L.shopkeeper.x, L.shopkeeper.z, -Math.PI / 2,
   );
 
-  const PP = FABRICA.pipica;
+  const PP = L.pipica;
   const playmateM = makeDog({
     fur: 0xf4efe2, dark: 0x2a2624, muzzle: 0xf4efe2, paws: 0xf4efe2, collar: 0xd98c2b, scale: 0.62, ears: 'drop',
   });
@@ -183,18 +226,18 @@ export function createFabricaLife(ctx: FabricaCtx) {
 
   // ---- Props ----
   const breadM = add(makeBreadBag());
-  const bread = { x: FABRICA.breadPos.x, z: FABRICA.breadPos.z, held: false };
+  const bread = { x: L.breadPos.x, z: L.breadPos.z, held: false };
 
   const ballM = add(makeKidBall());
-  const kball = { x: FABRICA.ballPos.x, z: FABRICA.ballPos.z, vx: 0, vz: 0 };
+  const kball = { x: L.ballPos.x, z: L.ballPos.z, vx: 0, vz: 0 };
 
   const shutter = new ShutterState();
   const shutterM = makeShutter();
-  shutterM.group.position.set(FABRICA.shop.x, Y + 3.2, FABRICA.shop.z - 0.12);
+  shutterM.group.position.set(L.shop.x, Y + 3.2, L.shop.z + (L.shutterZOffset ?? -0.12));
   add(shutterM.group);
 
-  const binRush = new BinRushState();
-  const trolleys = BIN_LANES.map(() => {
+  const binRush = new BinRushState(L.bins);
+  const trolleys = L.bins.lanes.map(() => {
     const m = makeDeliveryTrolley();
     scene.add(m.group);
     return m;
@@ -213,7 +256,7 @@ export function createFabricaLife(ctx: FabricaCtx) {
 
   const update = (dt: number, time: number) => {
     for (const k in saidT) saidT[k] -= dt;
-    const near = dist(dog, FABRICA.center) < VIEW;
+    const near = dist(dog, L.center) < VIEW;
     for (const o of all) o.visible = near;
     if (!near) {
       if (binRush.active) binRush.reset();
@@ -226,7 +269,7 @@ export function createFabricaLife(ctx: FabricaCtx) {
     shopkeeper.animate(time + 2.1, { speed: 0, pose: 'stand' });
 
     // Goal: sniff out the old chimney.
-    if (!sniffedChimney && dist(dog, FABRICA.chimney) < CHIMNEY_SNIFF_R) {
+    if (!sniffedChimney && dist(dog, L.chimney) < CHIMNEY_SNIFF_R) {
       sniffedChimney = true;
       ctx.onDone?.('fabrica:chimney');
       ctx.addBones(3, 'OLD CHIMNEY');
@@ -235,7 +278,7 @@ export function createFabricaLife(ctx: FabricaCtx) {
     }
 
     // Quest 1: the baker's bread bag.
-    if (!quests.bread && !bread.held && dist(dog, FABRICA.baker) < 4.5) {
+    if (!quests.bread && !bread.held && dist(dog, L.baker) < 4.5) {
       say('baker', 'Algú ha perdut una bossa de pa al final de l’avinguda!', 2.4, 'paper', 10);
     }
     if (bread.held) {
@@ -258,17 +301,17 @@ export function createFabricaLife(ctx: FabricaCtx) {
       }
       kball.vx *= Math.max(0, 1 - dt * 1.7);
       kball.vz *= Math.max(0, 1 - dt * 1.7);
-      const c = clampFabrica(kball.x + kball.vx * dt, kball.z + kball.vz * dt);
+      const c = clampBall(kball.x + kball.vx * dt, kball.z + kball.vz * dt);
       kball.x = c.x;
       kball.z = c.z;
       ballM.position.set(kball.x, Y + 0.16, kball.z);
       ballM.rotation.x += kball.vz * dt * 6;
       ballM.rotation.z -= kball.vx * dt * 6;
-      if (!quests.ball && dist(dog, FABRICA.kid) < 5) say('kid', 'La meva pilota és a l’altra banda!', 2.2, 'paper', 10);
-      if (!quests.ball && dist(kball, FABRICA.kid) < 2.0) {
+      if (!quests.ball && dist(dog, L.kid) < 5) say('kid', 'La meva pilota és a l’altra banda!', 2.2, 'paper', 10);
+      if (!quests.ball && dist(kball, L.kid) < 2.0) {
         kball.vx = kball.vz = 0;
         say('kid', 'Gràcies, gosseta!', 2.4, 'win');
-        ctx.burst(FABRICA.kid.x, Y + 1.0, FABRICA.kid.z, 0xe5487a, 14, 2.4, 2.2, 0.6, 5);
+        ctx.burst(L.kid.x, Y + 1.0, L.kid.z, 0xe5487a, 14, 2.4, 2.2, 0.6, 5);
         audio.chime();
         finishQuest('ball', 'BALL HERDED', 4);
       }
@@ -276,7 +319,7 @@ export function createFabricaLife(ctx: FabricaCtx) {
 
     // Quest 3: the Ferreteria's shutter comes down as Millie approaches.
     {
-      const sd = dist(dog, FABRICA.shop);
+      const sd = dist(dog, L.shop);
       if (!quests.shutter && shutter.notice(sd)) {
         say('shopkeeper', 'Tanquem, tanquem! Ja és l’hora.', 2.4, 'paper');
         hud.toast('Ferreteria', 'The shutter is coming down. Bark [E] to ask for one more customer!', '#c2412d', 3.5);
@@ -295,7 +338,7 @@ export function createFabricaLife(ctx: FabricaCtx) {
       playmate.tz = rand(PP.z0 + 1.4, PP.z1 - 1.4);
     }
     const pdx = playmate.tx - playmate.x, pdz = playmate.tz - playmate.z, pdd = Math.hypot(pdx, pdz);
-    const psp = pdd > 0.4 ? (inFabricaPipica(dog.x, dog.z) && ctx.offLeash() ? 3.8 : 2.1) : 0;
+    const psp = pdd > 0.4 ? (inPipica(dog.x, dog.z) && ctx.offLeash() ? 3.8 : 2.1) : 0;
     if (pdd > 0.4) {
       playmate.x += (pdx / pdd) * psp * dt;
       playmate.z += (pdz / pdd) * psp * dt;
@@ -347,13 +390,13 @@ export function createFabricaLife(ctx: FabricaCtx) {
         const bm = binMeshes[i];
         if (binRush.phase === 'warning') {
           const fill = clamp(binRush.t / Math.max(0.01, binRush.warnDur) - b.delay * 0.25, 0.08, 1);
-          ctx.telegraphs.lane(b.x, BIN_START_Z - 1, b.x, 40, Y + 0.05, 1.7, fill, 0xff5a36);
+          ctx.telegraphs.lane(b.x, L.bins.startZ - 1, b.x, L.bins.endZ + 2, Y + 0.05, 1.7, fill, 0xff5a36);
           bm.visible = true;
-          bm.position.set(b.x, Y, BIN_START_Z);
+          bm.position.set(b.x, Y, L.bins.startZ);
           bm.rotation.set(0, Math.sin(time * 3 + i) * 0.1, 0);
           trolleys[i].worker.animate(time, { speed: 0, pose: 'stand' });
         } else if (b.active && !b.passed) {
-          ctx.telegraphs.lane(b.x, b.z, b.x, 40, Y + 0.05, 1.6, 0.9, 0xff3b2f);
+          ctx.telegraphs.lane(b.x, b.z, b.x, L.bins.endZ + 2, Y + 0.05, 1.6, 0.9, 0xff3b2f);
           bm.visible = true;
           bm.position.set(b.x, Y, b.z);
           bm.rotation.set(0, 0, 0);
@@ -362,7 +405,7 @@ export function createFabricaLife(ctx: FabricaCtx) {
           bm.visible = false;
         }
       }
-      ctx.telegraphs.beacon(FABRICA_AVENUE.midX, Y + 0.06, 70, 1.4, time, 0x5eea8c);
+      ctx.telegraphs.beacon(L.bins.avenue.midX, Y + 0.06, L.bins.beaconZ, 1.4, time, 0x5eea8c);
     } else {
       for (const bm of binMeshes) bm.visible = false;
     }
@@ -384,9 +427,9 @@ export function createFabricaLife(ctx: FabricaCtx) {
     bread.held = false;
     bread.x = fx;
     bread.z = fz;
-    if (!quests.bread && dist({ x: fx, z: fz }, FABRICA.baker) < 3.4) {
-      bread.x = FABRICA.baker.x + 0.3;
-      bread.z = FABRICA.baker.z - 0.6;
+    if (!quests.bread && dist({ x: fx, z: fz }, L.baker) < 3.4) {
+      bread.x = L.baker.x + 0.3;
+      bread.z = L.baker.z - 0.6;
       say('baker', 'El pa de la senyora Rosa! Gràcies, bonica.', 2.4, 'win');
       finishQuest('bread', 'BREAD RETURNED', 4);
     }
@@ -396,17 +439,18 @@ export function createFabricaLife(ctx: FabricaCtx) {
   };
 
   const bark = (): boolean => {
-    if (dist(dog, FABRICA.center) >= VIEW) return false;
-    if (!quests.shutter && shutter.bark(dist(dog, FABRICA.shop))) {
+    if (dist(dog, L.center) >= VIEW) return false;
+    if (!quests.shutter && shutter.bark(dist(dog, L.shop))) {
       say('shopkeeper', 'Ui! Passa, passa, encara és obert.', 2.4, 'win');
-      ctx.burst(FABRICA.shop.x, Y + 1.6, FABRICA.shop.z - 0.8, 0xc2412d, 12, 2.2, 2.0, 0.5, 5);
+      ctx.burst(L.shop.x, Y + 1.6, L.shop.z - 0.8, 0xc2412d, 12, 2.2, 2.0, 0.5, 5);
       audio.chime();
       finishQuest('shutter', 'SHOP STAYS OPEN', 4);
       return true;
     }
+    const av = L.bins.avenue, tr = L.bins.trigger;
     if (
       !binRush.active && binRush.cooldown <= 0 && (ctx.canStartThreat?.() ?? true)
-      && dog.x >= FABRICA_AVENUE.x0 && dog.x <= FABRICA_AVENUE.x1 && dog.z >= BIN_TRIGGER.z0 - 10 && dog.z <= BIN_TRIGGER.z1
+      && dog.x >= av.x0 && dog.x <= av.x1 && dog.z >= tr.z0 - 10 && dog.z <= tr.z1
     ) {
       startRush('bark');
       return true;
@@ -420,10 +464,11 @@ export function createFabricaLife(ctx: FabricaCtx) {
   };
 
   const barkPrompt = (): string | null => {
-    if (!quests.shutter && shutter.phase === 'closing' && dist(dog, FABRICA.shop) < SHUTTER_BARK_R) return 'Bark before it shuts';
+    if (!quests.shutter && shutter.phase === 'closing' && dist(dog, L.shop) < SHUTTER_BARK_R) return 'Bark before it shuts';
+    const av = L.bins.avenue, tr = L.bins.trigger;
     if (
       !binRush.active && binRush.cooldown <= 0 && (ctx.canStartThreat?.() ?? true)
-      && dog.x >= FABRICA_AVENUE.x0 && dog.x <= FABRICA_AVENUE.x1 && dog.z >= BIN_TRIGGER.z0 - 10 && dog.z <= BIN_TRIGGER.z1
+      && dog.x >= av.x0 && dog.x <= av.x1 && dog.z >= tr.z0 - 10 && dog.z <= tr.z1
     ) {
       return binRush.survivedOnce ? 'Bark at the delivery van again' : 'Bark at the delivery van';
     }
@@ -438,11 +483,11 @@ export function createFabricaLife(ctx: FabricaCtx) {
 
   const reset = () => {
     bread.held = false;
-    bread.x = quests.bread ? FABRICA.baker.x + 0.3 : FABRICA.breadPos.x;
-    bread.z = quests.bread ? FABRICA.baker.z - 0.6 : FABRICA.breadPos.z;
+    bread.x = quests.bread ? L.baker.x + 0.3 : L.breadPos.x;
+    bread.z = quests.bread ? L.baker.z - 0.6 : L.breadPos.z;
     if (!quests.ball) {
-      kball.x = FABRICA.ballPos.x;
-      kball.z = FABRICA.ballPos.z;
+      kball.x = L.ballPos.x;
+      kball.z = L.ballPos.z;
     }
     kball.vx = kball.vz = 0;
     shutter.reset(quests.shutter);
@@ -454,13 +499,13 @@ export function createFabricaLife(ctx: FabricaCtx) {
   const restore = (doneKeys: ReadonlySet<string>) => {
     if (doneKeys.has('fabrica:bread')) {
       quests.bread = true;
-      bread.x = FABRICA.baker.x + 0.3;
-      bread.z = FABRICA.baker.z - 0.6;
+      bread.x = L.baker.x + 0.3;
+      bread.z = L.baker.z - 0.6;
     }
     if (doneKeys.has('fabrica:ball')) {
       quests.ball = true;
-      kball.x = FABRICA.kid.x + 0.9;
-      kball.z = FABRICA.kid.z;
+      kball.x = L.kid.x + 0.9;
+      kball.z = L.kid.z;
     }
     if (doneKeys.has('fabrica:shutter')) {
       quests.shutter = true;
@@ -485,9 +530,9 @@ export function createFabricaLife(ctx: FabricaCtx) {
     binsActive: () => binRush.active,
     quests: () => ({ ...quests }),
     bubbles: () => [
-      { id: 'baker', x: FABRICA.baker.x, y: Y + 2.1, z: FABRICA.baker.z },
-      { id: 'kid', x: FABRICA.kid.x, y: Y + 1.6, z: FABRICA.kid.z },
-      { id: 'shopkeeper', x: FABRICA.shopkeeper.x, y: Y + 2.1, z: FABRICA.shopkeeper.z },
+      { id: 'baker', x: L.baker.x, y: Y + 2.1, z: L.baker.z },
+      { id: 'kid', x: L.kid.x, y: Y + 1.6, z: L.kid.z },
+      { id: 'shopkeeper', x: L.shopkeeper.x, y: Y + 2.1, z: L.shopkeeper.z },
     ],
     debug: {
       binRush,
