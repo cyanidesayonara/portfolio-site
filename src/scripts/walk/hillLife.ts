@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { makePerson, makeDog, makeBird, M, cyl } from './models';
 import { collapseRig } from './bake';
-import { HILL, inHillPipica } from './hill';
+import { HILL } from './hill';
 import { HILL_DX } from './hillOffset';
 import { createSchoolTrip } from './schoolTrip';
 import { createSenglars, type SenglarsChase } from './senglars';
@@ -16,6 +16,47 @@ import type { WalkAudio } from './audio';
 import type { FeelState, TelegraphPool } from './telegraph';
 
 type P = { x: number; z: number };
+
+export interface HillLayout {
+  midY: number;
+  topY: number;
+  bellYOffset: number;
+  center: P;
+  guide: P;
+  caretaker: P;
+  miradorLocal: P;
+  squareLocal: P;
+  bellPos: P;
+  bellPivotPos: P;
+  pigeonSpots: [number, number][];
+  pipica: { x0: number; x1: number; z0: number; z1: number };
+  mirador: { x0: number; x1: number; z0: number; z1: number };
+  home: P;
+  portal: P;
+  tripOffset: { dx: number; dz: number };
+  senglarsOffset: { dx: number; dz: number };
+  senglarsFloor?: (localX: number, localZ: number) => number;
+}
+
+export const V1_HILL_LAYOUT: HillLayout = {
+  midY: HILL.midY,
+  topY: HILL.topY,
+  bellYOffset: 22.4,
+  center: HILL.center,
+  guide: HILL.guide,
+  caretaker: HILL.caretaker,
+  miradorLocal: { x: 17.5 + HILL_DX, z: 219.6 },
+  squareLocal: { x: 15.4 + HILL_DX, z: 224.0 },
+  bellPos: HILL.bellPos,
+  bellPivotPos: { x: HILL.bellPos.x, z: 232.45 },
+  pigeonSpots: [[-3, 229], [-1.5, 228.4], [2.5, 229.2], [4.0, 228.5]].map(([x, z]) => [x + HILL_DX, z]),
+  pipica: HILL.pipica,
+  mirador: HILL.mirador,
+  home: HILL.home,
+  portal: HILL.portal,
+  tripOffset: { dx: HILL_DX, dz: 0 },
+  senglarsOffset: { dx: HILL_DX, dz: 0 },
+};
 
 export interface HillCtx {
   scene: THREE.Scene;
@@ -33,11 +74,10 @@ export interface HillCtx {
   offLeash: () => boolean;
   canStartThreat?: () => boolean;
   onHitDog?: (vx: number, vz: number, vy?: number) => void;
+  layout?: HillLayout;
 }
 
 const VIEW = 85;
-const MID_Y = HILL.midY;
-const TOP_Y = HILL.topY;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const dist = (a: P, b: P) => Math.hypot(a.x - b.x, a.z - b.z);
 const angLerp = (a: number, b: number, t: number) => {
@@ -49,6 +89,10 @@ const angLerp = (a: number, b: number, t: number) => {
 
 export function createHillLife(ctx: HillCtx) {
   const { scene, hud, audio, dog } = ctx;
+  const L = ctx.layout ?? V1_HILL_LAYOUT;
+  const MID_Y = L.midY;
+  const TOP_Y = L.topY;
+  const inPipica = (x: number, z: number) => x > L.pipica.x0 && x < L.pipica.x1 && z > L.pipica.z0 && z < L.pipica.z1;
   const all: THREE.Object3D[] = [];
   const add = <T extends THREE.Object3D>(o: T) => { scene.add(o); all.push(o); return o; };
   const person = (look: Parameters<typeof makePerson>[0], x: number, y: number, z: number, heading: number) => {
@@ -82,84 +126,92 @@ export function createHillLife(ctx: HillCtx) {
   };
 
   // ---- The school trip at the Museu + Chase #2 (Senglars) ----
-  // Their logic runs in the hill's local frame (hillOffset.ts): they see Millie shifted into it,
-  // and their models, telegraphs, particles and sounds are shifted back out into the world.
-  const space = new THREE.Group();
-  space.position.x = HILL_DX;
-  add(space);
-  const addLocal = <T extends THREE.Object3D>(o: T) => { space.add(o); return o; };
-  const localDog = {
-    get x() { return dog.x - HILL_DX; },
-    get y() { return dog.y; },
-    get z() { return dog.z; },
-    get vx() { return dog.vx; },
-    get vz() { return dog.vz; },
+  const makeLocalAdapter = (dx: number, dz: number) => {
+    const space = new THREE.Group();
+    space.position.set(dx, 0, dz);
+    add(space);
+    const addLocal = <T extends THREE.Object3D>(o: T) => { space.add(o); return o; };
+    const localDog = {
+      get x() { return dog.x - dx; },
+      get y() { return dog.y; },
+      get z() { return dog.z - dz; },
+      get vx() { return dog.vx; },
+      get vz() { return dog.vz; },
+    };
+    const toWorldArg = (a: unknown) => (a && typeof a === 'object' && 'x' in a && 'z' in a
+      ? { ...(a as P), x: (a as P).x + dx, z: (a as P).z + dz }
+      : a);
+    const localAudio = new Proxy(audio, {
+      get(t, k) {
+        const v = (t as unknown as Record<PropertyKey, unknown>)[k];
+        return typeof v === 'function' ? (...args: unknown[]) => (v as (...a: unknown[]) => unknown).apply(t, args.map(toWorldArg)) : v;
+      },
+    });
+    const localTelegraphs = {
+      ring: (x: number, y: number, z: number, r: number, fill01: number, color: number) => ctx.telegraphs.ring(x + dx, y, z + dz, r, fill01, color),
+      lane: (x0: number, z0: number, x1: number, z1: number, y: number, width: number, fill01: number, color: number) => ctx.telegraphs.lane(x0 + dx, z0 + dz, x1 + dx, z1 + dz, y, width, fill01, color),
+      beacon: (x: number, y: number, z: number, r: number, time: number, color: number) => ctx.telegraphs.beacon(x + dx, y, z + dz, r, time, color),
+    } as unknown as TelegraphPool;
+    const localBurst: HillCtx['burst'] = (x, y, z, ...rest) => ctx.burst(x + dx, y, z + dz, ...rest);
+    return { addLocal, localDog, localAudio, localTelegraphs, localBurst };
   };
-  const toWorldArg = (a: unknown) => (a && typeof a === 'object' && 'x' in a && 'z' in a ? { ...(a as P), x: (a as P).x + HILL_DX } : a);
-  const localAudio = new Proxy(audio, {
-    get(t, k) {
-      const v = (t as unknown as Record<PropertyKey, unknown>)[k];
-      return typeof v === 'function' ? (...args: unknown[]) => (v as (...a: unknown[]) => unknown).apply(t, args.map(toWorldArg)) : v;
-    },
-  });
-  const localTelegraphs = {
-    ring: (x: number, y: number, z: number, r: number, fill01: number, color: number) => ctx.telegraphs.ring(x + HILL_DX, y, z, r, fill01, color),
-    lane: (x0: number, z0: number, x1: number, z1: number, y: number, width: number, fill01: number, color: number) => ctx.telegraphs.lane(x0 + HILL_DX, z0, x1 + HILL_DX, z1, y, width, fill01, color),
-    beacon: (x: number, y: number, z: number, r: number, time: number, color: number) => ctx.telegraphs.beacon(x + HILL_DX, y, z, r, time, color),
-  } as unknown as TelegraphPool;
-  const localBurst: HillCtx['burst'] = (x, ...rest) => ctx.burst(x + HILL_DX, ...rest);
+
+  const tripAd = makeLocalAdapter(L.tripOffset.dx, L.tripOffset.dz);
+  const sengAd = makeLocalAdapter(L.senglarsOffset.dx, L.senglarsOffset.dz);
   let senglars!: SenglarsChase;
   const trip = createSchoolTrip({
-    addObject: addLocal,
+    addObject: tripAd.addLocal,
     hud,
-    audio: localAudio,
-    telegraphs: localTelegraphs,
+    audio: tripAd.localAudio,
+    telegraphs: tripAd.localTelegraphs,
     feel: ctx.feel,
-    dog: localDog,
+    dog: tripAd.localDog,
     humanSay: ctx.humanSay,
     addBones: ctx.addBones,
     completeGoal: ctx.completeGoal,
     onDone: ctx.onDone,
-    burst: localBurst,
+    burst: tripAd.localBurst,
     canStart: () => (ctx.canStartThreat?.() ?? true) && !senglars.active,
+    midY: MID_Y,
   });
   senglars = createSenglars({
-    scene: { add: addLocal } as unknown as THREE.Scene,
+    scene: { add: sengAd.addLocal } as unknown as THREE.Scene,
     hud,
-    audio: localAudio,
-    telegraphs: localTelegraphs,
+    audio: sengAd.localAudio,
+    telegraphs: sengAd.localTelegraphs,
     feel: ctx.feel,
-    dog: localDog,
+    dog: sengAd.localDog,
     humanSay: ctx.humanSay,
     addBones: ctx.addBones,
     completeGoal: ctx.completeGoal,
     onDone: ctx.onDone,
-    burst: localBurst,
+    burst: sengAd.localBurst,
     onHitDog: (vx, vz, vy) => ctx.onHitDog?.(vx, vz, vy),
     canStart: () => (ctx.canStartThreat?.() ?? true) && !trip.active,
+    floor: L.senglarsFloor,
   });
 
   // ---- People ----
   const guide = person(
     { top: 0x3d73c7, trousers: 0x2a2f3d, hair: 0x6b4026, hairStyle: 'bun', prop: 'none' },
-    HILL.guide.x, MID_Y, HILL.guide.z, Math.PI,
+    L.guide.x, MID_Y, L.guide.z, Math.PI,
   );
   const caretaker = person(
     { top: 0x6b5a48, trousers: 0x40455c, hair: 0xd8d8d8, hairStyle: 'short', prop: 'none', height: 0.96 },
-    HILL.caretaker.x, TOP_Y, HILL.caretaker.z, -Math.PI / 2,
+    L.caretaker.x, TOP_Y, L.caretaker.z, -Math.PI / 2,
   );
   const miradorLocal = person(
     { top: 0x9e4c47, trousers: 0x2a2f3d, hair: 0x8a8a8a, hairStyle: 'short', prop: 'coffee', height: 0.96 },
-    17.5 + HILL_DX, TOP_Y, 219.6, -Math.PI / 2,
+    L.miradorLocal.x, TOP_Y, L.miradorLocal.z, -Math.PI / 2,
   );
   const squareLocal = person(
     { top: 0x667a5c, trousers: 0x6b5a48, hair: 0x2a1d14, hairStyle: 'ponytail', prop: 'phone', height: 0.98 },
-    15.4 + HILL_DX, TOP_Y, 224.0, Math.PI,
+    L.squareLocal.x, TOP_Y, L.squareLocal.z, Math.PI,
   );
 
   // ---- Animated bronze church bell ----
   const bellPivot = add(new THREE.Group());
-  bellPivot.position.set(HILL.bellPos.x, TOP_Y + 22.4, 232.45);
+  bellPivot.position.set(L.bellPivotPos.x, TOP_Y + L.bellYOffset, L.bellPivotPos.z);
   {
     const bronze = M(0x9a7538, 0.35, 0.75);
     const body = cyl(0.28, 0.52, 0.82, bronze, 14);
@@ -171,8 +223,7 @@ export function createHillLife(ctx: HillCtx) {
   }
 
   // ---- Hilltop pigeons ----
-  const pigeonSpots: [number, number][] = ([[-3, 229], [-1.5, 228.4], [2.5, 229.2], [4.0, 228.5]] as [number, number][]).map(([x, z]) => [x + HILL_DX, z]);
-  const pigeons = pigeonSpots.map(([hx, hz]) => {
+  const pigeons = L.pigeonSpots.map(([hx, hz]) => {
     const b = makeBird('pigeon');
     add(b.group);
     return { b, hx, hz, hy: TOP_Y, x: hx, z: hz, y: TOP_Y, vx: 0, vy: 0, vz: 0, fly: 0 };
@@ -189,7 +240,7 @@ export function createHillLife(ctx: HillCtx) {
       any = true;
     }
     if (any) {
-      audio.flutter({ x: 0.5 + HILL_DX, z: 228.8 });
+      audio.flutter(L.pigeonSpots[0] ? { x: L.pigeonSpots[0][0], z: L.pigeonSpots[0][1] } : L.bellPos);
       ctx.completeGoal('birds');
     }
   };
@@ -206,7 +257,7 @@ export function createHillLife(ctx: HillCtx) {
     fur: 0xd8a866, dark: 0x8a5a2a, muzzle: 0xf4e4c8, paws: 0xf4efe2, collar: 0xe5487a, scale: 0.78, ears: 'drop',
   });
   add(collapseRig(parkDogM.group));
-  const PP = HILL.pipica;
+  const PP = L.pipica;
   const parkDog = {
     x: (PP.x0 + PP.x1) / 2,
     z: (PP.z0 + PP.z1) / 2,
@@ -218,11 +269,11 @@ export function createHillLife(ctx: HillCtx) {
 
   // ---- Per-frame ----
   const inMirador = (x: number, z: number) =>
-    x >= HILL.mirador.x0 && x <= HILL.mirador.x1 && z >= HILL.mirador.z0 && z <= HILL.mirador.z1;
+    x >= L.mirador.x0 && x <= L.mirador.x1 && z >= L.mirador.z0 && z <= L.mirador.z1;
 
   const update = (dt: number, time: number) => {
     for (const k in saidT) saidT[k] -= dt;
-    const near = dist(dog, HILL.center) < VIEW;
+    const near = dist(dog, L.center) < VIEW;
     for (const o of all) o.visible = near;
     trip.update(dt, time, near);
     senglars.update(dt, time, near);
@@ -233,13 +284,13 @@ export function createHillLife(ctx: HillCtx) {
     miradorLocal.animate(time + 2, { speed: 0, pose: 'sit' });
     squareLocal.animate(time + 3, { speed: 0, pose: 'sit' });
 
-    if (dist(dog, HILL.guide) < 4.5 && dog.y >= MID_Y - 1 && dog.y < TOP_Y - 1) {
+    if (dist(dog, L.guide) < 4.5 && dog.y >= MID_Y - 1 && dog.y < TOP_Y - 1) {
       say('guide', 'Benvinguts al Museu! A dalt hi ha l\'Església.', 2.2, 'paper', 14);
     }
-    if (dist(dog, HILL.caretaker) < 5.0 && dog.y >= TOP_Y - 1 && !quests.bell) {
+    if (dist(dog, L.caretaker) < 5.0 && dog.y >= TOP_Y - 1 && !quests.bell) {
       say('caretaker', 'Quines vistes des d\'aquí dalt!', 2.0, 'paper', 14);
     }
-    if (dist(dog, { x: 17.5 + HILL_DX, z: 219.7 }) < 3.5 && dog.y >= TOP_Y - 1) {
+    if (dist(dog, L.miradorLocal) < 3.5 && dog.y >= TOP_Y - 1) {
       say('miradorLocal', 'Es veu tot el mar des d\'aquí!', 2.0, 'paper', 16);
     }
 
@@ -279,8 +330,8 @@ export function createHillLife(ctx: HillCtx) {
     const rush = bellRingT > 0 ? 2.2 : 1;
     for (const p of wheel) {
       p.a += p.w * rush * dt;
-      const x = HILL.bellPos.x + Math.cos(p.a) * p.r;
-      const z = HILL.bellPos.z + Math.sin(p.a) * p.r;
+      const x = L.bellPos.x + Math.cos(p.a) * p.r;
+      const z = L.bellPos.z + Math.sin(p.a) * p.r;
       const y = TOP_Y + p.h + Math.sin(time * 0.8 + p.bob) * 0.8;
       p.b.group.position.set(x, y, z);
       // Face along the circle (tangent), wings beating.
@@ -296,7 +347,7 @@ export function createHillLife(ctx: HillCtx) {
       parkDog.tz = rand(PP.z0 + 1.4, PP.z1 - 1.4);
     }
     const pdx = parkDog.tx - parkDog.x, pdz = parkDog.tz - parkDog.z, pdd = Math.hypot(pdx, pdz);
-    const psp = pdd > 0.4 ? (inHillPipica(dog.x, dog.z) && ctx.offLeash() ? 3.8 : 2.2) : 0;
+    const psp = pdd > 0.4 ? (inPipica(dog.x, dog.z) && ctx.offLeash() ? 3.8 : 2.2) : 0;
     if (pdd > 0.4) {
       parkDog.x += (pdx / pdd) * psp * dt;
       parkDog.z += (pdz / pdd) * psp * dt;
@@ -318,13 +369,13 @@ export function createHillLife(ctx: HillCtx) {
     }
 
     // Generic Home door finish line.
-    if (!homeDone && dog.y >= TOP_Y - 1 && dist(dog, HILL.home) < 2.2) {
+    if (!homeDone && dog.y >= TOP_Y - 1 && dist(dog, L.home) < 2.2) {
       homeDone = true;
       ctx.onDone?.('hill:home');
       hud.shout('HOME SWEET HOME', 'good');
       ctx.humanSay('What a walk! Time for dinner.', 2.6, 'win');
       ctx.addBones(10);
-      ctx.burst(HILL.home.x, TOP_Y + 1.2, HILL.home.z, 0xffb020, 22, 3, 4, 0.9, 6);
+      ctx.burst(L.home.x, TOP_Y + 1.2, L.home.z, 0xffb020, 22, 3, 4, 0.9, 6);
       audio.goal();
       ctx.completeGoal('hill_top');
     }
@@ -336,7 +387,7 @@ export function createHillLife(ctx: HillCtx) {
     if (senglars.bark()) return;
     if (dog.y < TOP_Y - 1) return;
     if (pigeons.some((p) => p.fly <= 0 && dist(dog, p) < 7)) scatterPigeons();
-    if (dist(dog, HILL.portal) > 7) return;
+    if (dist(dog, L.portal) > 7) return;
     bellRingT = 4.2;
     audio.chime();
     if (!quests.bell) {
@@ -352,7 +403,7 @@ export function createHillLife(ctx: HillCtx) {
     if (mp) return mp;
     const sp = senglars.prompt();
     if (sp) return sp;
-    if (!quests.bell && dog.y >= TOP_Y - 1 && dist(dog, HILL.portal) < 7) {
+    if (!quests.bell && dog.y >= TOP_Y - 1 && dist(dog, L.portal) < 7) {
       return { key: 'E', label: 'Ring the church bell' };
     }
     return null;
@@ -389,11 +440,11 @@ export function createHillLife(ctx: HillCtx) {
     restore,
     quests: () => ({ ...quests, home: homeDone }),
     bubbles: () => [
-      { id: 'guide', x: HILL.guide.x, y: MID_Y + 2.1, z: HILL.guide.z },
-      { id: 'caretaker', x: HILL.caretaker.x, y: TOP_Y + 2.1, z: HILL.caretaker.z },
-      { id: 'miradorLocal', x: 17.5 + HILL_DX, y: TOP_Y + 1.7, z: 219.7 },
-      (() => { const b = trip.teacherPos(); return { id: 'teacher', ...b, x: b.x + HILL_DX }; })(),
-      (() => { const b = trip.kidsPos(); return { id: 'kids', ...b, x: b.x + HILL_DX }; })(),
+      { id: 'guide', x: L.guide.x, y: MID_Y + 2.1, z: L.guide.z },
+      { id: 'caretaker', x: L.caretaker.x, y: TOP_Y + 2.1, z: L.caretaker.z },
+      { id: 'miradorLocal', x: L.miradorLocal.x, y: TOP_Y + 1.7, z: L.miradorLocal.z },
+      (() => { const b = trip.teacherPos(); return { id: 'teacher', ...b, x: b.x + L.tripOffset.dx, z: b.z + L.tripOffset.dz }; })(),
+      (() => { const b = trip.kidsPos(); return { id: 'kids', ...b, x: b.x + L.tripOffset.dx, z: b.z + L.tripOffset.dz }; })(),
     ],
     debug: {
       get bellRingT() { return bellRingT; },

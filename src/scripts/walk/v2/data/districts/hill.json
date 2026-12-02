@@ -30,6 +30,10 @@
     { "id": "pipica3", "kind": "pipica", "label": "Pipicà", "x": -121, "z": 350, "y": 5.2, "color": "#8bcb3c" },
     { "id": "church", "kind": "poi", "label": "Església", "x": -95, "z": 422, "y": 10.4, "color": "#f4f1ea", "meta": { "belltowerX": -80, "belltowerZ": 424 } },
     { "id": "mirador", "kind": "poi", "label": "Mirador", "x": -66, "z": 398, "y": 10.4, "color": "#1fc9b7" },
-    { "id": "home", "kind": "home", "label": "Home", "x": -130, "z": 416, "y": 10.4, "color": "#8bcb3c" }
+    { "id": "home", "kind": "home", "label": "Home", "x": -130, "z": 416, "y": 10.4, "color": "#8bcb3c" },
+    { "id": "school-trip", "kind": "quest", "label": "School trip", "x": -80, "z": 350, "y": 5.2, "color": "#ffb020" },
+    { "id": "senglars", "kind": "quest", "label": "Senglars", "x": -98, "z": 324, "y": 2.8, "color": "#8a5a3a" },
+    { "id": "fountain-hill", "kind": "fountain", "label": "Fountain", "x": -106, "z": 342, "y": 5.2, "color": "#6ec6e8" },
+    { "id": "pipica3-bowl", "kind": "fountain", "label": "Water bowl", "x": -112, "z": 342, "y": 5.2, "color": "#6ec6e8", "meta": { "bowl": true } }
   ]
 }

@@ -39,6 +39,9 @@ import { createParticles } from '../particles';
 import { createSeafrontEventsV2 } from './seafrontEvents';
 import { createPlazaLife } from '../plazaLife';
 import { plazaLayoutV2 } from './plazaLayout';
+import { createHillLife } from '../hillLife';
+import { createStrays } from '../strays';
+import { hillLayoutV2, straySpotsV2 } from './hillLayout';
 
 type CamMode = 'street' | 'follow';
 
@@ -58,7 +61,6 @@ const HUMAN_SWIM_SPEED = 1.15;
 const HUMAN_WALK = 1.45;
 const STEP_UP = 0.35;
 const FOLLOW_BACK = 6.5;
-const HILL_QUEST_KEYS = ['hill:bell', 'hill:mirador'];
 
 const MOVE: Record<string, [number, number]> = {
   ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1],
@@ -134,15 +136,6 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       hud.shout(`${shoutText} +${reward}`, 'good');
       completeGoal(id);
     }
-  };
-
-  // One step of a multi-step goal (like hill_quests: the bell and the mirador), counted by done keys.
-  const finishStep = (id: string, doneKey: string, stepKeys: string[], reward: number, shoutText: string) => {
-    if (goalSys.doneKeys.has(doneKey)) return;
-    markDone(doneKey);
-    bones += reward;
-    hud.shout(`${shoutText} +${reward}`, 'good');
-    goalSys.bumpGoal(id, stepKeys.filter((k) => goalSys.doneKeys.has(k)).length);
   };
 
   // Resolve initial spawn from ?via=train, ?via=metro&at=..., or default boardwalk spawn
@@ -299,6 +292,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   const feel = new FeelState();
   const particleSys = createParticles(scene);
   let plazaBusy = false;
+  let hillBusy = false;
   const events = createSeafrontEventsV2({
     scene,
     map: built.map,
@@ -310,7 +304,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     dog,
     human,
     offLeash: () => offLeash,
-    otherBusy: () => plazaBusy,
+    otherBusy: () => plazaBusy || hillBusy,
     humanSay,
     addBones: (n) => { bones += n; },
     completeGoal,
@@ -376,6 +370,46 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   });
   plazaBusy = false;
   if (goalSys.doneKeys.size) plaza.restore(goalSys.doneKeys);
+
+  // Dalt de la Vila: Museu school trip, Senglars, church bell, mirador, Home door & stray cats.
+  const hill = createHillLife({
+    scene,
+    hud,
+    audio,
+    telegraphs,
+    feel,
+    dog,
+    humanSay,
+    addBones: (n) => { bones += n; },
+    completeGoal,
+    bumpGoal: goalSys.bumpGoal,
+    onDone: markDone,
+    burst: particleSys.burst,
+    offLeash: () => offLeash,
+    canStartThreat: () => events.chaseFree(),
+    onHitDog: (vx, vz, vy = 2.0) => {
+      dog.vx += vx;
+      dog.vz += vz;
+      dog.vy = Math.max(dog.vy, vy);
+      dog.onGround = false;
+    },
+    layout: hillLayoutV2(built.map),
+  });
+  const strays = createStrays({
+    scene,
+    audio,
+    dog,
+    floor: (x, z, y) => sampleFloorV2(built.map, x, z, y),
+    collide: (p, r, y) => collideFreeWalkV2(built.grid, built.map, p, r, y, STEP_UP, events.dynamicBoxes()),
+    onScared: (n) => goalSys.bumpGoal('cats', n),
+    onDone: markDone,
+    spots: straySpotsV2(),
+  });
+  hillBusy = false;
+  if (goalSys.doneKeys.size) {
+    hill.restore(goalSys.doneKeys);
+    strays.restore(goalSys.doneKeys);
+  }
   skySys.bindTargets({
     waterMat: built.waterMat,
     lampGlass: [],
@@ -594,12 +628,10 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     life.bark();
     events.bark();
     plaza.bark();
+    hill.bark();
+    strays.bark();
     particleSys.burst(dog.x + Math.cos(dog.heading) * 0.5, dog.y + 0.75, dog.z + Math.sin(dog.heading) * 0.5, 0xffb020, 5, 1.5, 1.2, 0.4, 2);
     hud.shout('WOOF!', 'plain');
-    const church = findAnchorV2(built.map, 'church');
-    if (church && Math.hypot(dog.x - church.x, dog.z - church.z) < 18 && dog.y > 8) {
-      finishStep('hill_quests', 'hill:bell', HILL_QUEST_KEYS, 3, 'Campanar bell!');
-    }
   };
 
   const triggerMark = () => {
@@ -710,6 +742,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   const restart = () => {
     events.reset();
     plaza.reset();
+    hill.reset();
     dog.carrying = null;
     teleportTo(defaultSpawn.x, defaultSpawn.z + 0.5, built.map.manifest.groundY);
   };
@@ -1065,8 +1098,11 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
 
     life.update(dt, simTime, skySys.getMode());
     plazaBusy = plaza.chasing();
+    hillBusy = hill.busy();
     events.update(dt, simTime, skySys.getMode());
     plaza.update(dt, simTime);
+    hill.update(dt, simTime);
+    strays.update(dt, simTime);
     particleSys.update(dt);
 
     // R1 train movement & station dwell
@@ -1125,14 +1161,6 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     if (lighthouse && Math.hypot(dog.x - lighthouse.x, dog.z - lighthouse.z) < 10) {
       finishGoal('marina_lighthouse', 3, 'Far del Port!', 'marina:lighthouse');
     }
-    const mirador = findAnchorV2(built.map, 'mirador');
-    if (mirador && Math.hypot(dog.x - mirador.x, dog.z - mirador.z) < 8 && dog.y > 9) {
-      finishStep('hill_quests', 'hill:mirador', HILL_QUEST_KEYS, 3, 'Mirador!');
-    }
-    const home = findAnchorV2(built.map, 'home');
-    if (home && Math.hypot(dog.x - home.x, dog.z - home.z) < 5 && dog.y > 9) {
-      finishGoal('hill_top', 5, 'Home!', 'hill:home');
-    }
 
     // Prompts (tappable pills, as in v1) and the banner.
     const prompts: { key: string; label: string }[] = [];
@@ -1156,9 +1184,11 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       if (pp) prompts.push({ key: 'G', label: pp });
       const pb = plaza.barkPrompt();
       if (pb) prompts.push({ key: 'E', label: pb });
+      const hp = hill.prompt();
+      if (hp) prompts.push(hp);
     }
     hud.prompts(prompts);
-    hud.banner(booths.banner() ?? events.banner());
+    hud.banner(booths.banner() ?? events.banner() ?? hill.banner());
 
     hud.update(dt);
     updateCamera(dt, len > 0);
@@ -1184,7 +1214,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     humanM.animate(simTime, {
       speed: humanSpeed,
       pose: humanSwimming ? 'swim' : human.stumbleT > 0 ? 'stumble' : events.chase?.kind === 'neteja' ? 'phone' : 'walk',
-      scared: !!events.chase || plaza.chasing(),
+      scared: !!events.chase || plaza.chasing() || hill.busy(),
     });
     humanShadow.visible = !humanSwimming;
     humanShadow.position.set(human.x, human.y + 0.02, human.z);
@@ -1288,6 +1318,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     for (const b of life.bubbles()) place(b.id, b.x, b.y, b.z);
     for (const b of events.bubbles()) place(b.id, b.x, b.y, b.z);
     for (const b of plaza.bubbles()) place(b.id, b.x, b.y, b.z);
+    for (const b of hill.bubbles()) place(b.id, b.x, b.y, b.z);
     hud.setVitals({ phones: human.phones, bones, pee, marked: Math.min(5, marked), streak, zoomies: 0, zoomMode: offLeash ? 'free' : 'normal', time: simTime });
 
     renderer.render(scene, camera);
@@ -1339,6 +1370,8 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       beachDevils: events.beachDevils,
       riders: events.riders,
       plaza,
+      hill,
+      strays,
       render: () => renderer.render(scene, camera),
       get info() { return renderer.info.render; },
     };

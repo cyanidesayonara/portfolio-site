@@ -21,6 +21,13 @@ const angLerp = (a: number, b: number, t: number) => {
   return a + d * t;
 };
 
+export interface StraySpot {
+  x: number;
+  z: number;
+  color: number;
+  heading: number;
+}
+
 type P = { x: number; z: number };
 export interface StraysCtx {
   scene: THREE.Scene;
@@ -31,6 +38,7 @@ export interface StraysCtx {
   /** How many different cats have been sent running so far. */
   onScared: (count: number) => void;
   onDone?: (key: string) => void;
+  spots?: readonly StraySpot[];
 }
 
 /** Home spots on the hill: lower square, mid terrace, mirador, church square (hill-local x, shifted into place below). */
@@ -44,8 +52,9 @@ const SPOTS = shiftX(LOCAL_SPOTS, HILL_DX);
 
 export function createStrays(ctx: StraysCtx) {
   const { scene, audio, dog } = ctx;
+  const spots = ctx.spots ?? SPOTS;
   const scared = new Set<number>();
-  const cats = SPOTS.map((s, i) => {
+  const cats = spots.map((s, i) => {
     const m = makeCat(s.color);
     scene.add(collapseRig(m.group));
     const y = ctx.floor(s.x, s.z, 20);
@@ -120,7 +129,7 @@ export function createStrays(ctx: StraysCtx) {
   };
 
   const restore = (doneKeys: ReadonlySet<string>) => {
-    for (let i = 0; i < SPOTS.length; i++) {
+    for (let i = 0; i < spots.length; i++) {
       if (doneKeys.has(`cat:${i}`)) scared.add(i);
     }
   };
