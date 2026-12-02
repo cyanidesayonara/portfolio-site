@@ -9,7 +9,8 @@ import { makePerson, M, box, sphere, shadowed } from './models';
 import { collapseRig } from './bake';
 import { MARINA_GROUND_Y } from './marinaGeom';
 import {
-  KickaboutState, KICK_GOAL, KICK_SPOT, KICK_SHOTS, KICK_SAVES_TO_WIN, KICK_START_R,
+  KickaboutState, V1_KICKABOUT_LAYOUT, KICK_SHOTS, KICK_SAVES_TO_WIN, KICK_START_R,
+  type KickaboutLayout,
 } from './kickaboutLogic';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
@@ -28,36 +29,31 @@ export interface KickaboutCtx {
   onDone?: (key: string) => void;
   burst: (x: number, y: number, z: number, color: number, n?: number, spd?: number, up?: number, life?: number, g?: number) => void;
   canStart: () => boolean;
+  layout?: KickaboutLayout;
+  groundY?: number;
 }
 
-const Y = MARINA_GROUND_Y;
 const BALL_R = 0.11;
-const GOAL_MID_Z = (KICK_GOAL.z0 + KICK_GOAL.z1) / 2;
-/** Where the two kids who are not shooting wait, either side of the kick spot. */
-const WAIT_SPOTS = [
-  { x: KICK_SPOT.x - 1.5, z: KICK_GOAL.z0 - 3.2 },
-  { x: KICK_SPOT.x - 1.5, z: KICK_GOAL.z1 + 3.2 },
-];
 const KID_LOOKS = [
   { top: 0x2a5aa8, trousers: 0x1c2340, hair: 0x2a1d14, hairStyle: 'short' as const, skin: 0xe0ac7e },
   { top: 0xc8322a, trousers: 0x1a1a1a, hair: 0x6b4026, hairStyle: 'ponytail' as const, skin: 0xf2c49e },
   { top: 0xe8b42c, trousers: 0x2b3a2b, hair: 0x1a1a1a, hairStyle: 'short' as const, skin: 0x8d5a3b },
 ];
 
-function buildGoal() {
+function buildGoal(goal: KickaboutLayout['goal']) {
   const g = new THREE.Group();
   const packs = [M(0x3d73c7, 0.85), M(0x2f8a5a, 0.85)];
   const strap = M(0x1f2430, 0.8);
-  [KICK_GOAL.z0, KICK_GOAL.z1].forEach((z, i) => {
+  [goal.z0, goal.z1].forEach((z, i) => {
     const pack = box(0.36, 0.42, 0.28, packs[i]);
-    pack.position.set(KICK_GOAL.x, 0.21, z);
+    pack.position.set(goal.x, 0.21, z);
     const flap = box(0.38, 0.12, 0.3, strap);
-    flap.position.set(KICK_GOAL.x, 0.4, z);
+    flap.position.set(goal.x, 0.4, z);
     g.add(pack, flap);
   });
   // A chalk goal line between the backpacks.
-  const line = box(0.06, 0.01, KICK_GOAL.z1 - KICK_GOAL.z0, M(0xf2efe6, 0.9));
-  line.position.set(KICK_GOAL.x, 0.006, GOAL_MID_Z);
+  const line = box(0.06, 0.01, goal.z1 - goal.z0, M(0xf2efe6, 0.9));
+  line.position.set(goal.x, 0.006, (goal.z0 + goal.z1) / 2);
   g.add(line);
   shadowed(g);
   collapseRig(g);
@@ -81,8 +77,15 @@ function buildBall() {
 }
 
 export function createKickabout(ctx: KickaboutCtx) {
-  const state = new KickaboutState();
-  const goal = ctx.addObject(buildGoal());
+  const L = ctx.layout ?? V1_KICKABOUT_LAYOUT;
+  const Y = ctx.groundY ?? MARINA_GROUND_Y;
+  const goalMidZ = (L.goal.z0 + L.goal.z1) / 2;
+  const waitSpots = [
+    { x: L.spot.x - 1.5, z: L.goal.z0 - 3.2 },
+    { x: L.spot.x - 1.5, z: L.goal.z1 + 3.2 },
+  ];
+  const state = new KickaboutState(Date.now(), L);
+  const goal = ctx.addObject(buildGoal(L.goal));
   goal.position.y = Y;
   const ballM = ctx.addObject(buildBall());
   const kids = KID_LOOKS.map((look) => {
@@ -90,10 +93,10 @@ export function createKickabout(ctx: KickaboutCtx) {
     ctx.addObject(m.group);
     return m;
   });
-  const kidPos = kids.map(() => ({ x: KICK_SPOT.x, z: KICK_SPOT.z, heading: 0 }));
+  const kidPos = kids.map(() => ({ x: L.spot.x, z: L.spot.z, heading: 0 }));
   const all: THREE.Object3D[] = [goal, ballM, ...kids.map((k) => k.group)];
   const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-  const distToGoal = () => Math.hypot(ctx.dog.x - KICK_GOAL.x, ctx.dog.z - GOAL_MID_Z);
+  const distToGoal = () => Math.hypot(ctx.dog.x - L.goal.x, ctx.dog.z - goalMidZ);
   let kickT = 9;
   let doneOnce = false;
 
@@ -158,7 +161,7 @@ export function createKickabout(ctx: KickaboutCtx) {
     if (ev.won) {
       ctx.audio.goal();
       ctx.feel.kick(0.35);
-      ctx.burst(KICK_GOAL.x, Y + 1.2, GOAL_MID_Z, 0xffc93c, 36, 4.5, 4.5, 1.0, 4);
+      ctx.burst(L.goal.x, Y + 1.2, goalMidZ, 0xffc93c, 36, 4.5, 4.5, 1.0, 4);
       ctx.hud.setBoss(null);
       if (!doneOnce) {
         ctx.hud.shout('CLEAN SHEET! +12', 'loud');
@@ -185,9 +188,9 @@ export function createKickabout(ctx: KickaboutCtx) {
     // Telegraph: where the shot is going, filling up as the kicker runs in.
     if (state.state === 'windup') {
       const z = state.feintDone ? state.aimZ : state.shownZ;
-      ctx.telegraphs.ring(KICK_GOAL.x - 0.4, Y + 0.05, z, 0.85, clamp(state.stateT / Math.max(0.01, state.dur), 0.1, 1), state.feintDone ? 0xff6b5a : 0xffb020);
+      ctx.telegraphs.ring(L.goal.x - 0.4, Y + 0.05, z, 0.85, clamp(state.stateT / Math.max(0.01, state.dur), 0.1, 1), state.feintDone ? 0xff6b5a : 0xffb020);
     } else if (state.state === 'flight' && state.ball.live) {
-      ctx.telegraphs.ring(KICK_GOAL.x - 0.4, Y + 0.05, state.aimZ, 0.85, 1, 0xff6b5a);
+      ctx.telegraphs.ring(L.goal.x - 0.4, Y + 0.05, state.aimZ, 0.85, 1, 0xff6b5a);
     }
 
     // The kids: the shooter runs in and kicks, the other two wait either side.
@@ -197,8 +200,8 @@ export function createKickabout(ctx: KickaboutCtx) {
       const p = kidPos[i];
       let speed = 0;
       if (i === shooter) {
-        const runUp = { x: KICK_SPOT.x - 2.2, z: KICK_SPOT.z + 0.7 };
-        const atBall = { x: KICK_SPOT.x - 0.4, z: KICK_SPOT.z + 0.12 };
+        const runUp = { x: L.spot.x - 2.2, z: L.spot.z + 0.7 };
+        const atBall = { x: L.spot.x - 0.4, z: L.spot.z + 0.12 };
         let tx = atBall.x, tz = atBall.z;
         if (state.state === 'setup' || !state.playing) { tx = state.playing ? runUp.x : atBall.x; tz = state.playing ? runUp.z : atBall.z; }
         else if (state.state === 'windup') {
@@ -209,14 +212,14 @@ export function createKickabout(ctx: KickaboutCtx) {
         const mv = Math.min(d, 4.5 * dt);
         if (d > 0.01) { p.x += ((tx - p.x) / d) * mv; p.z += ((tz - p.z) / d) * mv; }
         speed = d > 0.05 ? 3 : 0;
-        p.heading = Math.atan2(state.playing ? state.aimZ - p.z : GOAL_MID_Z - p.z, KICK_GOAL.x - p.x);
+        p.heading = Math.atan2(state.playing ? state.aimZ - p.z : goalMidZ - p.z, L.goal.x - p.x);
       } else {
-        const ws = WAIT_SPOTS[w++];
+        const ws = waitSpots[w++];
         const d = Math.hypot(ws.x - p.x, ws.z - p.z);
         const mv = Math.min(d, 3 * dt);
         if (d > 0.01) { p.x += ((ws.x - p.x) / d) * mv; p.z += ((ws.z - p.z) / d) * mv; }
         speed = d > 0.05 ? 2.5 : 0;
-        p.heading = Math.atan2(GOAL_MID_Z - p.z, KICK_GOAL.x - p.x);
+        p.heading = Math.atan2(goalMidZ - p.z, L.goal.x - p.x);
       }
       kid.group.position.set(p.x, Y, p.z);
       kid.group.rotation.y = -p.heading;

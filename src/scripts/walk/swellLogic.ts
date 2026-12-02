@@ -5,9 +5,28 @@
   it crashes, and the set works its way toward the root, so she has to get back to the quay first.
   Free of Three.js imports so node --test can drive it.
 */
-import { BREAKWATER, onBreakwater } from './marinaGeom.ts';
+import { BREAKWATER } from './marinaGeom.ts';
 
 export type SwellStepResult = 'idle' | 'active' | 'escaped' | 'hit';
+
+export interface SwellLayout {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+  rampZ1: number;
+  armX1: number;
+  armZ0: number;
+  armZ1: number;
+}
+
+export const V1_SWELL_LAYOUT: SwellLayout = { ...BREAKWATER };
+
+export function onBreakwaterAt(x: number, z: number, L: SwellLayout = V1_SWELL_LAYOUT): boolean {
+  const onStem = x >= L.x0 && x <= L.x1 && z >= L.z0 && z <= L.rampZ1;
+  const onArm = x >= L.x0 && x <= L.armX1 && z >= L.armZ0 && z <= L.armZ1;
+  return onStem || onArm;
+}
 
 /** The walkway's centerline: the stem runs from the root ramp out to the corner, then the arm runs to the lighthouse. */
 const STEM_X = (BREAKWATER.x0 + BREAKWATER.x1) / 2;
@@ -33,15 +52,21 @@ export const SWELL_SPEED0 = 3.0;
 export const SWELL_SPEED1 = 3.3;
 
 /** Distance along the walkway from the root of the ramp (0) out to the lighthouse end. */
-export function swellS(x: number, z: number): number {
-  if (z < BREAKWATER.armZ1 && x > BREAKWATER.x1) return SWELL_CORNER_S + (x - STEM_X);
-  return Math.max(0, Math.min(SWELL_CORNER_S, BREAKWATER.rampZ1 - z));
+export function swellS(x: number, z: number, L: SwellLayout = V1_SWELL_LAYOUT): number {
+  const stemX = (L.x0 + L.x1) / 2;
+  const armZ = (L.armZ0 + L.armZ1) / 2;
+  const cornerS = L.rampZ1 - armZ;
+  if (z < L.armZ1 && x > L.x1) return cornerS + (x - stemX);
+  return Math.max(0, Math.min(cornerS, L.rampZ1 - z));
 }
 
 /** The walkway centerline point at path distance s, and the way the sea pushes there (away from the parapet). */
-export function swellPoint(s: number): { x: number; z: number; pushX: number; pushZ: number; alongArm: boolean } {
-  if (s <= SWELL_CORNER_S) return { x: STEM_X, z: BREAKWATER.rampZ1 - s, pushX: 1, pushZ: 0, alongArm: false };
-  return { x: STEM_X + (s - SWELL_CORNER_S), z: ARM_Z, pushX: 0, pushZ: 1, alongArm: true };
+export function swellPoint(s: number, L: SwellLayout = V1_SWELL_LAYOUT): { x: number; z: number; pushX: number; pushZ: number; alongArm: boolean } {
+  const stemX = (L.x0 + L.x1) / 2;
+  const armZ = (L.armZ0 + L.armZ1) / 2;
+  const cornerS = L.rampZ1 - armZ;
+  if (s <= cornerS) return { x: stemX, z: L.rampZ1 - s, pushX: 1, pushZ: 0, alongArm: false };
+  return { x: stemX + (s - cornerS), z: armZ, pushX: 0, pushZ: 1, alongArm: true };
 }
 
 export interface Breaker {
@@ -54,6 +79,7 @@ export interface Breaker {
 }
 
 export class SwellChaseState {
+  readonly layout: SwellLayout;
   active = false;
   /** Where along the walkway the set is breaking now; it moves toward the root. */
   front = 0;
@@ -65,6 +91,10 @@ export class SwellChaseState {
   private nextIn = 0;
   private prevS = Number.NaN;
   private inbound = 0;
+
+  constructor(layout: SwellLayout = V1_SWELL_LAYOUT) {
+    this.layout = layout;
+  }
 
   reset() {
     this.active = false;
@@ -80,8 +110,8 @@ export class SwellChaseState {
 
   /** True once Millie is well out on the breakwater and has started back toward the root. */
   canTrigger(dogX: number, dogZ: number, busy: boolean, offLeash: boolean): boolean {
-    const on = onBreakwater(dogX, dogZ);
-    const s = on ? swellS(dogX, dogZ) : 0;
+    const on = onBreakwaterAt(dogX, dogZ, this.layout);
+    const s = on ? swellS(dogX, dogZ, this.layout) : 0;
     if (Number.isFinite(this.prevS) && on) {
       const ds = s - this.prevS;
       this.inbound = ds < 0 ? this.inbound - ds : Math.max(0, this.inbound - ds * 2);
@@ -96,7 +126,7 @@ export class SwellChaseState {
   start(dogX: number, dogZ: number) {
     this.active = true;
     // Out on the arm the first breakers land past the end, on the rocks; the set still starts the same way behind her.
-    this.front = swellS(dogX, dogZ) + SWELL_LEAD;
+    this.front = swellS(dogX, dogZ, this.layout) + SWELL_LEAD;
     this.speed = SWELL_SPEED0;
     this.nextIn = 0;
     this.lastHit = null;
@@ -118,7 +148,7 @@ export class SwellChaseState {
     this.front -= this.speed * dt;
 
     // Both of them back down the ramp onto the quay: the set breaks behind them.
-    if (dog.z >= BREAKWATER.rampZ1 && human.z >= BREAKWATER.rampZ1 - 1) {
+    if (dog.z >= this.layout.rampZ1 && human.z >= this.layout.rampZ1 - 1) {
       this.finish(18);
       return 'escaped';
     }
@@ -141,7 +171,7 @@ export class SwellChaseState {
       b.live = false;
       b.since = 0;
       const caught = [dog, human].some(
-        (p) => onBreakwater(p.x, p.z) && Math.abs(swellS(p.x, p.z) - b.s) <= SWELL_SPAN,
+        (p) => onBreakwaterAt(p.x, p.z, this.layout) && Math.abs(swellS(p.x, p.z, this.layout) - b.s) <= SWELL_SPAN,
       );
       if (caught) {
         this.lastHit = b;

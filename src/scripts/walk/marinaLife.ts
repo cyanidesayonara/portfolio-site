@@ -9,9 +9,13 @@ import { makePerson, makeBird, makeDog, M, box, cyl, sphere, rod, shadowed } fro
 import { collapseRig } from './bake';
 // Runs in the marina's local frame (game3d.ts passes localFrame views): local anchors and predicates.
 import { MARINA_LOCAL as MARINA, PONTOON_Y, BREAKWATER_Y } from './marina';
-import { MARINA_GROUND_Y, MARINA_WATER_Y, inMarinaPipica } from './marinaGeom';
+import { MARINA_GROUND_Y, MARINA_WATER_Y } from './marinaGeom';
 import { createKickabout } from './kickabout';
-import { SwellChaseState, swellPoint, SWELL_SPAN, SWELL_WARN } from './swellLogic';
+import {
+  SwellChaseState, V1_SWELL_LAYOUT, swellPoint, SWELL_SPAN, SWELL_WARN,
+  type SwellLayout,
+} from './swellLogic';
+import { V1_KICKABOUT_LAYOUT, type KickaboutLayout } from './kickaboutLogic';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
 import type { FeelState, TelegraphPool } from './telegraph';
@@ -20,6 +24,51 @@ export type MarinaItem = 'buoy';
 export const isMarinaItem = (c: string | null): c is MarinaItem => c === 'buoy';
 
 type P = { x: number; z: number };
+
+export interface MarinaLayout {
+  groundY: number;
+  waterY: number;
+  pontoonY: number;
+  breakwaterY: number;
+  beaconY: number;
+  viewRadius: number;
+  center: P;
+  pipica: { x0: number; x1: number; z0: number; z1: number };
+  sailor: P;
+  buoyPos: P;
+  fisherman: P;
+  cratePos: P;
+  terraceLocal: P;
+  lighthouse: P;
+  pontoonA: { x0: number; x1: number; zMax: number };
+  pontoonB: { x0: number; x1: number; zMax: number };
+  boats: readonly [number, number, number, number, 'sail' | 'fisher'][];
+  swell: SwellLayout;
+  kickabout: KickaboutLayout;
+  floorY?: (x: number, z: number) => number;
+}
+
+export const V1_MARINA_LAYOUT: MarinaLayout = {
+  groundY: MARINA_GROUND_Y,
+  waterY: MARINA_WATER_Y,
+  pontoonY: PONTOON_Y,
+  breakwaterY: BREAKWATER_Y,
+  beaconY: BREAKWATER_Y + 10.35,
+  viewRadius: 115,
+  center: MARINA.center,
+  pipica: MARINA.pipica,
+  sailor: MARINA.sailor,
+  buoyPos: MARINA.buoyPos,
+  fisherman: MARINA.fisherman,
+  cratePos: MARINA.cratePos,
+  terraceLocal: MARINA.terraceLocal,
+  lighthouse: MARINA.lighthouse,
+  pontoonA: { x0: MARINA.pontoonA.x0, x1: MARINA.pontoonA.x1, zMax: -42 },
+  pontoonB: { x0: MARINA.pontoonB.x0, x1: MARINA.pontoonB.x1, zMax: -42 },
+  boats: MARINA.boats,
+  swell: V1_SWELL_LAYOUT,
+  kickabout: V1_KICKABOUT_LAYOUT,
+};
 
 export interface MarinaCtx {
   scene: THREE.Scene;
@@ -39,10 +88,9 @@ export interface MarinaCtx {
   canStartThreat?: () => boolean;
   onWet?: () => void;
   onHitDog?: (vx: number, vz: number, vy?: number) => void;
+  layout?: MarinaLayout;
 }
 
-const Y = MARINA_GROUND_Y;
-const VIEW = 115;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const dist = (a: P, b: P) => Math.hypot(a.x - b.x, a.z - b.z);
 const angLerp = (a: number, b: number, t: number) => {
@@ -121,6 +169,10 @@ function makeBreaker() {
 }
 
 export function createMarinaLife(ctx: MarinaCtx) {
+  const L = ctx.layout ?? V1_MARINA_LAYOUT;
+  const Y = L.groundY;
+  const VIEW = L.viewRadius;
+  const buoyFloor = L.floorY ?? (() => Y);
   const { scene, hud, audio, dog, human } = ctx;
   const all: THREE.Object3D[] = [];
   const add = <T extends THREE.Object3D>(o: T) => { scene.add(o); all.push(o); return o; };
@@ -161,29 +213,29 @@ export function createMarinaLife(ctx: MarinaCtx) {
   };
 
   // ---- Moored boats & lighthouse green beacon ----
-  const boats = MARINA.boats.map(([x, z, ry, col, kind], i) => {
+  const boats = L.boats.map(([x, z, ry, col, kind], i) => {
     const m = makeMooredBoat(col, kind);
-    m.position.set(x, MARINA_WATER_Y, z);
+    m.position.set(x, L.waterY, z);
     m.rotation.y = ry;
     add(collapseRig(m));
     return { m, x, z, phase: i * 1.1 };
   });
   const beaconMat = new THREE.MeshStandardMaterial({ color: 0x5eea8c, emissive: 0x5eea8c, emissiveIntensity: 1.5 });
   const beacon = add(sphere(0.32, beaconMat, 10, 8));
-  beacon.position.set(MARINA.lighthouse.x, BREAKWATER_Y + 10.35, MARINA.lighthouse.z);
+  beacon.position.set(L.lighthouse.x, L.beaconY, L.lighthouse.z);
 
   // ---- People ----
   const sailor = person(
     { top: 0xf4f1ea, trousers: 0x284c75, hair: 0x5b3a29, hairStyle: 'short', prop: 'none' },
-    MARINA.sailor.x, PONTOON_Y, MARINA.sailor.z, 0,
+    L.sailor.x, L.pontoonY, L.sailor.z, 0,
   );
   const fisherman = person(
     { top: 0xe8b42c, trousers: 0x3d4b5c, hair: 0x8a8a8a, hairStyle: 'bald', prop: 'none', height: 0.98 },
-    MARINA.fisherman.x, Y, MARINA.fisherman.z, Math.PI,
+    L.fisherman.x, Y, L.fisherman.z, Math.PI,
   );
   const terraceLocal = person(
     { top: 0x3d73c7, trousers: 0x40455c, hair: 0x6b4026, hairStyle: 'bun', prop: 'coffee', height: 0.96 },
-    MARINA.terraceLocal.x, Y, MARINA.terraceLocal.z, -Math.PI / 2,
+    L.terraceLocal.x, Y, L.terraceLocal.z, -Math.PI / 2,
   );
 
   // ---- Orange lifebuoy ring on the canal footbridge ----
@@ -192,20 +244,20 @@ export function createMarinaLife(ctx: MarinaCtx) {
     M(0xf26c22, 0.5),
   ));
   buoyM.rotation.x = Math.PI / 2;
-  const buoy = { x: MARINA.buoyPos.x, z: MARINA.buoyPos.z, held: false };
+  const buoy = { x: L.buoyPos.x, z: L.buoyPos.z, held: false };
 
   // ---- Harbor crate gulls (West Quay) ----
   const gulls = [0, 1, 2].map((i) => {
     const b = makeBird('gull');
     add(b.group);
-    const hx = MARINA.cratePos.x + (i - 1) * 0.65;
-    const hz = MARINA.cratePos.z + (i === 1 ? 0.35 : -0.25);
+    const hx = L.cratePos.x + (i - 1) * 0.65;
+    const hz = L.cratePos.z + (i === 1 ? 0.35 : -0.25);
     const hy = Y + (i === 1 ? 0.98 : 1.46);
     return { b, hx, hz, hy, x: hx, y: hy, z: hz, vx: 0, vy: 0, vz: 0, fly: 0, gone: false };
   });
 
   // ---- Bimba, playful harbor pup inside the fourth pipicà ----
-  const PP = MARINA.pipica;
+  const PP = L.pipica;
   const playmateM = makeDog({
     fur: 0x6e4f38, dark: 0x422d1e, muzzle: 0xd9b896, paws: 0xf4efe2, collar: 0x1fc9b7, scale: 0.74, ears: 'prick',
   });
@@ -222,7 +274,9 @@ export function createMarinaLife(ctx: MarinaCtx) {
   };
 
   // ---- The kickabout on Moll de Llevant + the Llevant swell ----
-  const swell = new SwellChaseState();
+  const swell = new SwellChaseState(L.swell);
+  const bwW = L.swell.x1 - L.swell.x0;
+  const halfW = bwW / 2;
   const swellMeshes = swell.breakers.map(() => add(makeBreaker()));
   let swellEase = 0;
   const kickabout = createKickabout({
@@ -238,12 +292,14 @@ export function createMarinaLife(ctx: MarinaCtx) {
     onDone: ctx.onDone,
     burst: ctx.burst,
     canStart: () => (ctx.canStartThreat?.() ?? true) && !swell.active,
+    layout: L.kickabout,
+    groundY: Y,
   });
 
   // ---- Per-frame ----
   const update = (dt: number, time: number) => {
     for (const k in saidT) saidT[k] -= dt;
-    const near = dist(dog, MARINA.center) < VIEW;
+    const near = dist(dog, L.center) < VIEW;
     for (const o of all) o.visible = near;
     kickabout.update(dt, time, near);
 
@@ -255,7 +311,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
     // Boats rock gently on the marina swell, and roll harder while a Llevant set is running.
     swellEase += ((swell.active ? 1 : 0) - swellEase) * Math.min(1, dt * 1.5);
     for (const bt of boats) {
-      bt.m.position.y = MARINA_WATER_Y + Math.sin(time * 1.4 + bt.phase) * (0.06 + swellEase * 0.16);
+      bt.m.position.y = L.waterY + Math.sin(time * 1.4 + bt.phase) * (0.06 + swellEase * 0.16);
       bt.m.rotation.x = Math.sin(time * 1.2 + bt.phase) * (0.025 + swellEase * 0.06);
       bt.m.rotation.z = Math.cos(time * 1.1 + bt.phase) * (0.03 + swellEase * 0.09);
     }
@@ -273,34 +329,34 @@ export function createMarinaLife(ctx: MarinaCtx) {
       ctx.humanSay('Those waves are coming over the wall!', 2.0, 'loud');
       hud.toast('Llevant swell', 'Waves are breaking over the breakwater behind you. Get back down the ramp to the quay before a set catches you!', '#38c9ff', 4.5);
       audio.rumble(2.5);
-      const p = swellPoint(swell.front);
+      const p = swellPoint(swell.front, L.swell);
       audio.splash({ x: p.x, z: p.z });
     }
     const swellRes = swell.step(dt, dog, human);
     for (const b of swell.incoming) {
-      const q = swellPoint(Math.max(0, b.s - SWELL_SPAN)), r = swellPoint(b.s + SWELL_SPAN);
-      ctx.telegraphs.lane(q.x, q.z, r.x, r.z, BREAKWATER_Y + 0.06, 7.2, Math.max(0.1, 1 - b.t / SWELL_WARN), 0x38c9ff);
+      const q = swellPoint(Math.max(0, b.s - SWELL_SPAN), L.swell), r = swellPoint(b.s + SWELL_SPAN, L.swell);
+      ctx.telegraphs.lane(q.x, q.z, r.x, r.z, L.breakwaterY + 0.06, bwW - 0.8, Math.max(0.1, 1 - b.t / SWELL_WARN), 0x38c9ff);
     }
-    if (swell.active) ctx.telegraphs.beacon(-210, Y + 0.06, -23.5, 2.2, time, 0x5eea8c);
+    if (swell.active) ctx.telegraphs.beacon((L.swell.x0 + L.swell.x1) / 2, Y + 0.06, L.swell.rampZ1 + 2.5, 2.2, time, 0x5eea8c);
     swell.breakers.forEach((b, i) => {
       const m = swellMeshes[i];
       const warning = b.live && b.t > 0;
       const washing = !b.live && b.since >= 0 && b.since < 0.9;
       m.visible = warning || washing;
       if (!m.visible) return;
-      const p = swellPoint(b.s);
+      const p = swellPoint(b.s, L.swell);
       m.rotation.y = p.alongArm ? 0 : Math.PI / 2;
       // Outward is toward the parapet (-x on the stem, -z on the arm); the wash crosses to the far edge.
       // It builds just outside the parapet, tops it, then washes across the walkway and drains away.
-      const off = warning ? -4.9 : -4.9 + Math.min(1, b.since / 0.45) * 8.6;
-      m.position.set(p.x + (p.alongArm ? 0 : off), BREAKWATER_Y + 0.1, p.z + (p.alongArm ? off : 0));
+      const off = warning ? -(halfW + 0.9) : -(halfW + 0.9) + Math.min(1, b.since / 0.45) * (bwW + 0.6);
+      m.position.set(p.x + (p.alongArm ? 0 : off), L.breakwaterY + 0.1, p.z + (p.alongArm ? off : 0));
       const rise = warning ? 0.6 + (1 - b.t / SWELL_WARN) * 1.3 : Math.max(0.1, 1.9 - b.since * 2.0);
       m.scale.set(1, rise, 1);
       if (washing && b.since < dt * 1.5) {
         for (let k = 0; k < 3; k++) {
           const sk = b.s + (k - 1) * SWELL_SPAN * 0.7;
-          const pk = swellPoint(Math.max(0, sk));
-          ctx.burst(pk.x - (pk.alongArm ? 0 : 3.6), BREAKWATER_Y + 1.4, pk.z - (pk.alongArm ? 3.6 : 0), 0xe6f8ff, 12, 3.2, 4.4, 0.8, 7);
+          const pk = swellPoint(Math.max(0, sk), L.swell);
+          ctx.burst(pk.x - (pk.alongArm ? 0 : halfW - 0.4), L.breakwaterY + 1.4, pk.z - (pk.alongArm ? halfW - 0.4 : 0), 0xe6f8ff, 12, 3.2, 4.4, 0.8, 7);
         }
         audio.splash({ x: p.x, z: p.z });
         ctx.feel.kick(0.12);
@@ -316,7 +372,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
         ctx.completeGoal('marina_wake');
       }
     } else if (swellRes === 'hit') {
-      const push = swellPoint(swell.lastHit?.s ?? 0);
+      const push = swellPoint(swell.lastHit?.s ?? 0, L.swell);
       hud.shout('SOAKED!', 'bad');
       hud.flash('rgba(56, 201, 255, 0.35)');
       ctx.onWet?.();
@@ -334,7 +390,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
     terraceLocal.animate(time + 2.5, { speed: 0, pose: 'sit' });
 
     if (!quests.buoy) {
-      if (dist(dog, MARINA.sailor) < 5.5 && !buoy.held) {
+      if (dist(dog, L.sailor) < 5.5 && !buoy.held) {
         say('sailor', 'Has vist el salvavides? Sembla al pont del canal!', 2.2, 'paper', 10);
       }
       if (buoy.held) {
@@ -342,7 +398,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
         buoyM.position.set(m.x, m.y - 0.04, m.z);
         buoyM.rotation.x = 0.25;
       } else {
-        buoyM.position.set(buoy.x, Y + 0.09, buoy.z);
+        buoyM.position.set(buoy.x, buoyFloor(buoy.x, buoy.z) + 0.09, buoy.z);
         buoyM.rotation.x = Math.PI / 2;
       }
       buoyM.visible = near;
@@ -351,7 +407,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
     }
 
     // Gulls at the Moll de Llevant crates.
-    if (!quests.gulls && dist(dog, MARINA.fisherman) < 6) {
+    if (!quests.gulls && dist(dog, L.fisherman) < 6) {
       say('fisherman', 'Aquestes gavines em roben les sardines! Borda!', 2.2, 'paper', 10);
     }
     for (const g of gulls) {
@@ -372,7 +428,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
 
     // Playmate pup inside pipica4.
     if (playmate.tagCd > 0) playmate.tagCd -= dt;
-    const inPip = inMarinaPipica(dog.x, dog.z);
+    const inPip = dog.x > PP.x0 && dog.x < PP.x1 && dog.z > PP.z0 && dog.z < PP.z1;
     if (!quests.playmate && inPip && ctx.offLeash() && playmate.tagCd <= 0 && dist(dog, playmate) < 2.2) {
       playmate.tagCd = 1.4;
       playmate.tags++;
@@ -404,14 +460,14 @@ export function createMarinaLife(ctx: MarinaCtx) {
     playmateM.animate(time + 1, { speed: psp, dig: false, peeing: false, wag: 0.9, air: false });
 
     // Explore both pontoons.
-    if (!pontoons.a && dog.x >= MARINA.pontoonA.x0 && dog.x <= MARINA.pontoonA.x1 && dog.z <= -42) {
+    if (!pontoons.a && dog.x >= L.pontoonA.x0 && dog.x <= L.pontoonA.x1 && dog.z <= L.pontoonA.zMax) {
       pontoons.a = true;
       boatsCount = Number(pontoons.a) + Number(pontoons.b);
       ctx.onDone?.('marina:pontoonA');
       ctx.addBones(2);
       ctx.bumpGoal('marina_boats', boatsCount);
     }
-    if (!pontoons.b && dog.x >= MARINA.pontoonB.x0 && dog.x <= MARINA.pontoonB.x1 && dog.z <= -42) {
+    if (!pontoons.b && dog.x >= L.pontoonB.x0 && dog.x <= L.pontoonB.x1 && dog.z <= L.pontoonB.zMax) {
       pontoons.b = true;
       boatsCount = Number(pontoons.a) + Number(pontoons.b);
       ctx.onDone?.('marina:pontoonB');
@@ -420,13 +476,13 @@ export function createMarinaLife(ctx: MarinaCtx) {
     }
 
     // Breakwater lighthouse reach goal.
-    if (!lighthouseDone && dist(dog, MARINA.lighthouse) < 6) {
+    if (!lighthouseDone && dist(dog, L.lighthouse) < 6) {
       lighthouseDone = true;
       ctx.onDone?.('marina:lighthouse');
       hud.shout('FAR DEL PORT!', 'good');
       ctx.humanSay('What a view back toward the beach!', 2.4, 'win');
       ctx.addBones(5);
-      ctx.burst(MARINA.lighthouse.x, BREAKWATER_Y + 2, MARINA.lighthouse.z, 0x5eea8c, 20, 3, 4, 0.9, 6);
+      ctx.burst(L.lighthouse.x, L.breakwaterY + 2, L.lighthouse.z, 0x5eea8c, 20, 3, 4, 0.9, 6);
       ctx.completeGoal('marina_lighthouse');
     }
   };
@@ -450,7 +506,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
     buoy.x = fx;
     buoy.z = fz;
     audio.click();
-    if (!quests.buoy && dist({ x: fx, z: fz }, MARINA.sailor) < 3.4) {
+    if (!quests.buoy && dist({ x: fx, z: fz }, L.sailor) < 3.4) {
       say('sailor', 'Perfecte, gràcies campiona!', 2.2, 'win');
       finishQuest('buoy', 'LIFEBUOY RETURNED', 4);
     }
@@ -460,7 +516,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
   const bark = () => {
     if (kickabout.bark()) return;
     if (quests.gulls) return;
-    if (dist(dog, MARINA.cratePos) > 7 || !gulls.some((g) => !g.gone)) return;
+    if (dist(dog, L.cratePos) > 7 || !gulls.some((g) => !g.gone)) return;
     for (const g of gulls) {
       const a = rand(0, Math.PI * 2);
       g.vx = Math.cos(a) * rand(3, 5);
@@ -469,8 +525,8 @@ export function createMarinaLife(ctx: MarinaCtx) {
       g.fly = 8;
       g.gone = true;
     }
-    audio.flutter(MARINA.cratePos);
-    audio.gull(MARINA.cratePos);
+    audio.flutter(L.cratePos);
+    audio.gull(L.cratePos);
     ctx.completeGoal('birds');
     say('fisherman', 'Així! Moltes gràcies!', 2.2, 'win');
     finishQuest('gulls', 'CRATES GUARDED', 4);
@@ -484,7 +540,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
     if (!dog.carrying && !quests.buoy && !buoy.held && dist(dog, buoy) < 1.2) {
       return { key: 'G', label: 'Pick up the lifebuoy' };
     }
-    if (!quests.gulls && dist(dog, MARINA.cratePos) < 6 && gulls.some((g) => !g.gone)) {
+    if (!quests.gulls && dist(dog, L.cratePos) < 6 && gulls.some((g) => !g.gone)) {
       return { key: 'E', label: 'Scatter the crate gulls' };
     }
     return null;
@@ -496,8 +552,8 @@ export function createMarinaLife(ctx: MarinaCtx) {
 
   const reset = () => {
     buoy.held = false;
-    buoy.x = MARINA.buoyPos.x;
-    buoy.z = MARINA.buoyPos.z;
+    buoy.x = L.buoyPos.x;
+    buoy.z = L.buoyPos.z;
     playmate.tagCd = 0;
     swell.reset();
     for (const m of swellMeshes) m.visible = false;
@@ -534,8 +590,8 @@ export function createMarinaLife(ctx: MarinaCtx) {
     restore,
     quests: () => ({ ...quests, lighthouse: lighthouseDone, swell: wakeDone, kickabout: kickabout.state.wonOnce, pontoons: { ...pontoons } }),
     bubbles: () => [
-      { id: 'sailor', x: MARINA.sailor.x, y: PONTOON_Y + 2.1, z: MARINA.sailor.z },
-      { id: 'fisherman', x: MARINA.fisherman.x, y: Y + 2.1, z: MARINA.fisherman.z },
+      { id: 'sailor', x: L.sailor.x, y: L.pontoonY + 2.1, z: L.sailor.z },
+      { id: 'fisherman', x: L.fisherman.x, y: Y + 2.1, z: L.fisherman.z },
       { id: 'playmate', x: playmate.x, y: Y + 1.0, z: playmate.z },
       { id: 'kids', x: kickabout.bubbleAt().x, y: Y + 1.6, z: kickabout.bubbleAt().z },
     ],
