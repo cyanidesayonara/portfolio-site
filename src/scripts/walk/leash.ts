@@ -39,6 +39,15 @@ const smoothstep = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+/** How close (m, beyond its radius) a pole may come to the dog-hand line before the rope gets its whole reel back. */
+export const POLE_CLEARANCE = 0.8;
+/** Whether an obstacle lies within `reach` of the segment from a to b. */
+function nearSegment(o: { x: number; z: number }, a: { x: number; z: number }, b: { x: number; z: number }, reach: number) {
+  const ex = b.x - a.x, ez = b.z - a.z;
+  const l2 = ex * ex + ez * ez;
+  const t = l2 > 1e-9 ? clamp(((o.x - a.x) * ex + (o.z - a.z) * ez) / l2, 0, 1) : 0;
+  return Math.hypot(o.x - (a.x + ex * t), o.z - (a.z + ez * t)) < reach;
+}
 
 export class Leash {
   readonly N = 24;
@@ -116,7 +125,16 @@ export class Leash {
 
   step(dog: { x: number; z: number }, hand: { x: number; z: number }, obstacles: Obstacle[], dt: number) {
     const { N, pts } = this;
-    const seg = this.rest / (N - 1);
+    // The rope is simulated on the ground plane, but a slack leash hangs: its spare length
+    // goes down (the renderer's sag, driven by `stretch`), not sideways. Laid out flat, the
+    // whole reel between ends a step apart buckled into coils (after a teleport, a re-clip,
+    // or just walking back to the human). So while the rope is clear of every pole it keeps
+    // only the chord on the ground plane and the rest of the slack is height. Near a pole it
+    // gets the whole reel, as before, so it can wrap, grip and whirl.
+    const chord = Math.hypot(hand.x - dog.x, hand.z - dog.z);
+    const free = !this.whirl && this.contacts === 0 && this.freeSlip <= 0
+      && !obstacles.some((o) => nearSegment(o, dog, hand, o.r + POLE_CLEARANCE));
+    const seg = (free ? Math.min(this.rest, chord) : this.rest) / (N - 1);
     if (this.freeSlip > 0) this.freeSlip -= dt;
     const { prevX, prevZ } = this;
     for (let i = 0; i < N; i++) { prevX[i] = pts[i].x; prevZ[i] = pts[i].z; }

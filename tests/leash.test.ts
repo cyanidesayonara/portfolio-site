@@ -308,3 +308,54 @@ describe('Leash correction (yank)', () => {
     }
   });
 });
+
+/** Total turning along the rope, in degrees: a straight rope is 0, a full coil is 360. */
+function bendDeg(leash: Leash): number {
+  const p = leash.pts;
+  let turn = 0;
+  for (let i = 1; i < p.length - 1; i++) {
+    const ax = p[i].x - p[i - 1].x, az = p[i].z - p[i - 1].z;
+    const bx = p[i + 1].x - p[i].x, bz = p[i + 1].z - p[i].z;
+    const den = Math.hypot(ax, az) * Math.hypot(bx, bz);
+    if (den < 1e-9) continue;
+    turn += Math.acos(Math.max(-1, Math.min(1, (ax * bx + az * bz) / den)));
+  }
+  return (turn * 180) / Math.PI;
+}
+
+describe('Leash slack (no coils on the ground plane)', () => {
+  it('stays a gentle curve after a reset with the ends close together, and reads as slack', () => {
+    // A teleport or metro arrival puts the human about 1.5-2 m from Millie with a 5 m reel.
+    const dog = { x: 0, z: 0 };
+    const hand = { x: 0.7, z: 1.8 };
+    const leash = new Leash(dog, hand);
+    settle(leash, dog, hand, [], 120);
+    assert.ok(bendDeg(leash) < 90, `rope coiled: ${bendDeg(leash).toFixed(0)} degrees of bend`);
+    // Short of the reel on the ground plane, so the renderer hangs the rest as sag.
+    assert.ok(leash.stretch < 0.6, `stretch ${leash.stretch.toFixed(2)}`);
+    assert.equal(leash.taut, 0);
+  });
+
+  it('does not coil when Millie walks back to her human', () => {
+    const hand = { x: 0, z: 0 };
+    const dog = { x: 4.9, z: 0 };
+    const leash = new Leash(dog, hand);
+    settle(leash, dog, hand, [], 30);
+    for (let i = 0; i < 120; i++) {
+      dog.x = 4.9 - (3.4 * i) / 119;
+      dog.z = Math.sin(i / 20) * 0.6;
+      leash.step(dog, hand, [], DT);
+    }
+    settle(leash, dog, hand, [], 60);
+    assert.ok(bendDeg(leash) < 120, `rope coiled: ${bendDeg(leash).toFixed(0)} degrees of bend`);
+  });
+
+  it('still lies straight and tight at full reach', () => {
+    const hand = { x: 0, z: 0 };
+    const dog = { x: 5, z: 0 };
+    const leash = new Leash(dog, hand);
+    settle(leash, dog, hand, [], 60);
+    assert.ok(leash.stretch > 0.98, `stretch ${leash.stretch.toFixed(3)}`);
+    assert.ok(bendDeg(leash) < 10);
+  });
+});
