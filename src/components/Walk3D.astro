@@ -19,6 +19,7 @@ interface Props {
 }
 const { lazy = false, id = 'walk', locale = 'en' } = Astro.props;
 const ui = getUi(locale).walk3d;
+const openPage = getUi(locale).streetMap.openPage;
 const podLabels = JSON.stringify(getUi(locale).podPlayer);
 const blogTitles = (await getLocalizedPosts(locale)).slice(0, 5).map((p) => p.entry.data.title);
 const CORE_KEYS = ui.keys.filter((k) => ['W', 'Space', 'E'].includes(k.keys[0]));
@@ -104,7 +105,10 @@ const fallbackLinks = [
     <aside class="panel stemma-panel" data-stemma-panel aria-label={ui.stemmaAria}>
       <header>
         <div><b>stemma</b><span>{ui.stemmaSub}</span></div>
-        <button type="button" class="x" data-stemma-close aria-label={ui.stemmaCloseAria}>×</button>
+        <div class="panel-actions">
+          <a class="panel-link" href={localePath(locale, '/projects/stemma')}>{openPage}</a>
+          <button type="button" class="x" data-stemma-close aria-label={ui.stemmaCloseAria}>×</button>
+        </div>
       </header>
       <ul class="songs" data-song-list></ul>
       <div class="stems" role="group" aria-label={ui.stemsAria}>
@@ -118,12 +122,18 @@ const fallbackLinks = [
     </aside>
 
     <aside class="panel coriolis-panel" data-coriolis-panel aria-label={ui.coriolisAria}>
-      <header><div><b>Coriolis</b><span>{ui.coriolisSub}</span></div><button type="button" class="x" data-c-exit aria-label={ui.coriolisCloseAria}>×</button></header>
+      <header>
+        <div><b>Coriolis</b><span>{ui.coriolisSub}</span></div>
+        <div class="panel-actions">
+          <a class="panel-link" href={localePath(locale, '/projects/coriolis')}>{openPage}</a>
+          <button type="button" class="x" data-c-exit aria-label={ui.coriolisCloseAria}>×</button>
+        </div>
+      </header>
       <div class="coriolis-controls">
         <div class="remote">
           <button type="button" data-c-key="Up" aria-label={ui.upAria}>▲</button>
           <button type="button" data-c-key="Left" aria-label={ui.leftAria}>◀</button>
-          <button type="button" data-c-key="Select">{ui.okLabel}</button>
+          <button type="button" class="remote-ok" data-c-key="Select">{ui.okLabel}</button>
           <button type="button" data-c-key="Right" aria-label={ui.rightAria}>▶</button>
           <button type="button" data-c-key="Down" aria-label={ui.downAria}>▼</button>
         </div>
@@ -139,7 +149,10 @@ const fallbackLinks = [
     <aside class="panel cat-panel" data-cat-panel aria-label={ui.catAria}>
       <header>
         <div><b>Eat Prey Nap</b><span>{ui.catSub}</span></div>
-        <button type="button" class="x" data-cat-close aria-label={ui.catCloseAria}>×</button>
+        <div class="panel-actions">
+          <a class="panel-link" href={localePath(locale, '/projects/eat-prey-nap')}>{openPage}</a>
+          <button type="button" class="x" data-cat-close aria-label={ui.catCloseAria}>×</button>
+        </div>
       </header>
       <div class="cat-controls">
         <button type="button" data-cat-palette>{ui.catPalette}: <b data-cat-pal-label>Straw</b></button>
@@ -153,7 +166,10 @@ const fallbackLinks = [
     <aside class="panel pod-panel" data-pod-panel data-pod-labels={podLabels} aria-label={ui.podAria}>
       <header>
         <div><b>dopepod</b><span>{ui.podSub}</span></div>
-        <button type="button" class="x" data-pod-close aria-label={ui.podCloseAria}>×</button>
+        <div class="panel-actions">
+          <a class="panel-link" href={localePath(locale, '/projects/dopepod')}>{openPage}</a>
+          <button type="button" class="x" data-pod-close aria-label={ui.podCloseAria}>×</button>
+        </div>
       </header>
       <div class="pod-body" data-pod-body></div>
     </aside>
@@ -1110,7 +1126,7 @@ const fallbackLinks = [
     transition: opacity 0.22s cubic-bezier(0.2, 0.85, 0.25, 1), transform 0.22s cubic-bezier(0.2, 0.85, 0.25, 1);
   }
   .panel:global(.open) { opacity: 1; transform: none; pointer-events: auto; }
-  .coriolis-panel { box-shadow: inset 0 4px 0 var(--led), 0 10px 26px rgba(5, 10, 24, 0.48); width: min(300px, calc(100% - 24px)); }
+  .coriolis-panel { box-shadow: inset 0 4px 0 var(--led), 0 10px 26px rgba(5, 10, 24, 0.48); width: min(350px, calc(100% - 24px)); }
   .cat-panel { box-shadow: inset 0 4px 0 #f0c44d, 0 10px 26px rgba(5, 10, 24, 0.48); width: min(380px, calc(100% - 24px)); }
   .pod-panel { box-shadow: inset 0 4px 0 #d94ca6, 0 10px 26px rgba(5, 10, 24, 0.48); width: min(390px, calc(100% - 24px)); }
   .walk3d:global(.panel-open) .touch,
@@ -1126,6 +1142,28 @@ const fallbackLinks = [
   .cat-panel header b::before { background: #f0c44d; box-shadow: 0 0 8px #f0c44d; }
   .pod-panel header b::before { background: #d94ca6; box-shadow: 0 0 8px #d94ca6; }
   .panel header span { font-size: 13px; color: #c9cfdf; }
+  .panel-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+  .panel-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f4f1ea;
+    font: 700 11px var(--font-body);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.14s, border-color 0.14s;
+  }
+  .panel-link:hover { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.4); }
+  .panel-link:focus-visible,
+  .panel .x:focus-visible,
+  .remote button:focus-visible,
+  .cmds button:focus-visible,
+  .stems button:focus-visible,
+  .cat-controls button:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
   .panel .x {
     flex: none;
     width: 32px;
@@ -1183,12 +1221,14 @@ const fallbackLinks = [
   .lanes { display: block; width: 100%; height: 88px; margin-top: 8px; border-radius: 8px; background: rgba(11, 20, 48, 0.6); }
   .credit { margin: 8px 0 0; font-size: 11px; line-height: 1.4; color: #c9cfdf; }
   .credit :global(a) { color: #d6fff9; }
-  .remote { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 40px); gap: 4px; justify-content: center; }
-  .remote button:nth-child(1) { grid-column: 2; }
+  .coriolis-controls { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; }
+  .remote { display: grid; grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(3, 38px); gap: 4px; justify-content: center; }
+  .remote button:nth-child(1) { grid-column: 2; grid-row: 1; }
   .remote button:nth-child(2) { grid-column: 1; grid-row: 2; }
   .remote button:nth-child(3) { grid-column: 2; grid-row: 2; }
   .remote button:nth-child(4) { grid-column: 3; grid-row: 2; }
   .remote button:nth-child(5) { grid-column: 2; grid-row: 3; }
+  .remote button.remote-ok { background: rgba(94, 234, 140, 0.2); color: var(--led); box-shadow: inset 0 0 0 1px rgba(94, 234, 140, 0.45); }
   .remote button, .cmds button {
     border: 0;
     border-radius: 8px;
@@ -1196,9 +1236,12 @@ const fallbackLinks = [
     color: inherit;
     font: 700 12px var(--font-body);
     cursor: pointer;
+    transition: background-color 0.12s, transform 0.1s;
   }
-  .cmds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
-  .cmds button { min-height: 32px; }
+  .remote button:hover, .cmds button:hover, .stems button:hover, .cat-controls button:hover { background: rgba(255, 255, 255, 0.18); }
+  .remote button:active, .cmds button:active, .stems button:active, .cat-controls button:active { transform: translateY(1px); }
+  .cmds { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .cmds button { min-height: 36px; padding: 0 8px; }
   .cat-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .cat-controls button,
   .pod-body :global(button) {
@@ -1503,13 +1546,12 @@ const fallbackLinks = [
     .pod-body :global(.pod-range),
     .pod-body :global(.pod-open) { min-height: 44px; }
   }
-  /* Short screens: one row of controls, so big buttons still leave the booth screen visible. */
+  /* Short screens: compact controls so big buttons still leave the booth screen visible. */
   @media (max-height: 520px) {
     .lanes { display: none; }
     .panel header { margin-bottom: 2px; }
-    .remote { grid-template-columns: repeat(5, 44px); grid-template-rows: 44px; }
-    .remote button:nth-child(n) { grid-column: auto; grid-row: 1; }
-    .cmds { grid-template-columns: repeat(4, 1fr); }
+    .remote { grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 36px); }
+    .cmds { grid-template-columns: repeat(2, 1fr); }
     .pod-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; }
     .pod-body :global(.pod-now) { position: absolute; top: 18px; left: 92px; right: 64px; white-space: nowrap; }
     .pod-body :global(.pod-transport) { grid-area: 1 / 1; }
