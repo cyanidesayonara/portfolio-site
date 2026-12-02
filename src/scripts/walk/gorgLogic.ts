@@ -6,6 +6,20 @@
 */
 import { GORG_TRAM } from './gorgGeom.ts';
 
+export interface TramLayout {
+  z: number;
+  x0: number;
+  x1: number;
+  stopX: number;
+}
+
+export const V1_TRAM_LAYOUT: TramLayout = {
+  z: GORG_TRAM.z,
+  x0: GORG_TRAM.x0,
+  x1: GORG_TRAM.x1,
+  stopX: GORG_TRAM.stopX,
+};
+
 export interface TramStepEvents {
   arrived: boolean;
   departed: boolean;
@@ -14,8 +28,9 @@ export interface TramStepEvents {
 
 /** Articulated Mediterranean tram on the grass-verge avenue (z = 37), shuttling between Parada Canal (the terminus) and the east edge. */
 export class TramState {
-  x: number = GORG_TRAM.stopX;
-  z: number = GORG_TRAM.z;
+  readonly layout: TramLayout;
+  x: number;
+  z: number;
   dir: 1 | -1 = 1;
   speed = 0;
   maxSpeed = 6.2;
@@ -23,8 +38,14 @@ export class TramState {
   stoppedAtStop = true;
   bellCd = 0;
 
+  constructor(layout: TramLayout = V1_TRAM_LAYOUT) {
+    this.layout = layout;
+    this.x = layout.stopX;
+    this.z = layout.z;
+  }
+
   reset() {
-    this.x = GORG_TRAM.stopX;
+    this.x = this.layout.stopX;
     this.dir = 1;
     this.speed = 0;
     this.dwell = 2.0;
@@ -57,15 +78,15 @@ export class TramState {
         ev.brakedForDog = true;
       }
     } else {
-      const distToStop = (GORG_TRAM.stopX - this.x) * this.dir;
+      const distToStop = (this.layout.stopX - this.x) * this.dir;
       if (!this.stoppedAtStop && distToStop >= -0.4 && distToStop < 16) {
         if (distToStop <= 0.35) {
-          this.x = GORG_TRAM.stopX;
+          this.x = this.layout.stopX;
           this.speed = 0;
           this.dwell = 4.0;
           this.stoppedAtStop = true;
           // Parada Canal is the terminus: turn around during the dwell instead of creeping into the x0 clamp.
-          if (GORG_TRAM.stopX <= GORG_TRAM.x0 + 0.01) this.dir = 1;
+          if (this.layout.stopX <= this.layout.x0 + 0.01) this.dir = 1;
           ev.arrived = true;
           return ev;
         }
@@ -77,19 +98,19 @@ export class TramState {
     }
 
     this.x += this.dir * this.speed * dt;
-    if (this.dir > 0 && this.x >= GORG_TRAM.x1) {
-      this.x = GORG_TRAM.x1;
+    if (this.dir > 0 && this.x >= this.layout.x1) {
+      this.x = this.layout.x1;
       this.dir = -1;
       this.speed = 0;
       this.dwell = 1.4;
       this.stoppedAtStop = false;
-    } else if (this.dir < 0 && this.x <= GORG_TRAM.x0) {
-      this.x = GORG_TRAM.x0;
+    } else if (this.dir < 0 && this.x <= this.layout.x0) {
+      this.x = this.layout.x0;
       this.dir = 1;
       this.speed = 0;
       this.dwell = 1.4;
       // Safety net for large dt: reaching the terminus clamp still counts as having served the stop.
-      this.stoppedAtStop = Math.abs(this.x - GORG_TRAM.stopX) < 0.5;
+      this.stoppedAtStop = Math.abs(this.x - this.layout.stopX) < 0.5;
     }
 
     return ev;
@@ -123,8 +144,35 @@ export interface CartStepResult {
   escaped: boolean;
 }
 
+export interface CartRushLayout {
+  lanes: readonly [number, number, number];
+  startZ: number;
+  endZ: number;
+  safeSouthZ: number;
+  safeNorthZ: number;
+  safeEastX: number;
+  trigger: { x0: number; x1: number; z0: number; z1: number };
+  bark: { x0: number; x1: number; z0: number; z1: number };
+  beaconSouth: { x: number; z: number };
+  beaconEast: { x: number; z: number };
+}
+
+export const V1_CART_RUSH_LAYOUT: CartRushLayout = {
+  lanes: CART_LANES,
+  startZ: CART_START_Z,
+  endZ: CART_END_Z,
+  safeSouthZ: CART_SAFE_SOUTH_Z,
+  safeNorthZ: 86.5,
+  safeEastX: CART_SAFE_EAST_X,
+  trigger: { x0: -187.5, x1: -178.6, z0: 48, z1: 78 },
+  bark: { x0: -188, x1: -177, z0: 44, z1: 84 },
+  beaconSouth: { x: -183, z: 42.0 },
+  beaconEast: { x: -175.8, z: 65.0 },
+};
+
 /** Runaway shopping carts sliding south down the Galeria del Canal esplanade. */
 export class CartRushState {
+  readonly layout: CartRushLayout;
   active = false;
   phase: 'idle' | 'warning' | 'charging' = 'idle';
   t = 0;
@@ -134,15 +182,20 @@ export class CartRushState {
   wave = 0;
   maxWaves = 2;
 
-  carts: CartEntity[] = CART_LANES.map((x, lane) => ({
-    lane,
-    x,
-    z: CART_START_Z,
-    speed: 8.1,
-    delay: lane * 0.52,
-    active: false,
-    passed: false,
-  }));
+  carts: CartEntity[];
+
+  constructor(layout: CartRushLayout = V1_CART_RUSH_LAYOUT) {
+    this.layout = layout;
+    this.carts = layout.lanes.map((x, lane) => ({
+      lane,
+      x,
+      z: layout.startZ,
+      speed: 8.1,
+      delay: lane * 0.52,
+      active: false,
+      passed: false,
+    }));
+  }
 
   private setupWave(waveNum: number, dogX: number) {
     this.wave = waveNum;
@@ -150,17 +203,18 @@ export class CartRushState {
     this.t = 0;
     this.warnDur = waveNum === 1 ? 1.3 : 0.95;
     const speed = 7.2 + waveNum * 0.9;
+    const { lanes, startZ } = this.layout;
     const ranked = [0, 1, 2].sort(
-      (a, b) => Math.abs(CART_LANES[a] - dogX) - Math.abs(CART_LANES[b] - dogX),
+      (a, b) => Math.abs(lanes[a] - dogX) - Math.abs(lanes[b] - dogX),
     );
     const delays = [0, 0, 0];
     ranked.forEach((laneIdx, rank) => {
       delays[laneIdx] = rank * 0.52;
     });
-    this.carts = CART_LANES.map((x, lane) => ({
+    this.carts = lanes.map((x, lane) => ({
       lane,
       x,
-      z: CART_START_Z,
+      z: startZ,
       speed,
       delay: delays[lane],
       active: false,
@@ -169,26 +223,28 @@ export class CartRushState {
   }
 
   canTrigger(dog: { x: number; z: number }, blocked: boolean): boolean {
+    const tr = this.layout.trigger;
     return (
       !this.active
       && this.cooldown <= 0
       && !blocked
-      && dog.x >= -187.5
-      && dog.x <= -178.6
-      && dog.z >= 48
-      && dog.z <= 78
+      && dog.x >= tr.x0
+      && dog.x <= tr.x1
+      && dog.z >= tr.z0
+      && dog.z <= tr.z1
     );
   }
 
   tryBarkStart(dog: { x: number; z: number }, blocked: boolean): boolean {
+    const bk = this.layout.bark;
     if (
       this.active
       || this.cooldown > 0
       || blocked
-      || dog.x < -188
-      || dog.x > -177
-      || dog.z < 44
-      || dog.z > 84
+      || dog.x < bk.x0
+      || dog.x > bk.x1
+      || dog.z < bk.z0
+      || dog.z > bk.z1
     ) {
       return false;
     }
@@ -196,7 +252,7 @@ export class CartRushState {
     return true;
   }
 
-  start(dogX = -183) {
+  start(dogX = this.layout.lanes[1]) {
     this.active = true;
     this.setupWave(1, dogX);
   }
@@ -208,8 +264,8 @@ export class CartRushState {
     this.cooldown = 0;
     this.wave = 0;
     for (let i = 0; i < this.carts.length; i++) {
-      this.carts[i].x = CART_LANES[i];
-      this.carts[i].z = CART_START_Z;
+      this.carts[i].x = this.layout.lanes[i];
+      this.carts[i].z = this.layout.startZ;
       this.carts[i].active = false;
       this.carts[i].passed = false;
     }
@@ -230,7 +286,7 @@ export class CartRushState {
 
     this.t += dt;
 
-    if (dog.z <= CART_SAFE_SOUTH_Z || dog.x >= CART_SAFE_EAST_X || dog.z >= 86.5) {
+    if (dog.z <= this.layout.safeSouthZ || dog.x >= this.layout.safeEastX || dog.z >= this.layout.safeNorthZ) {
       this.active = false;
       this.phase = 'idle';
       this.cooldown = CART_COOLDOWN;
@@ -263,7 +319,7 @@ export class CartRushState {
         out.hit = hitPos;
         return out;
       }
-      if (c.z <= CART_END_Z) {
+      if (c.z <= this.layout.endZ) {
         c.passed = true;
         c.active = false;
       }

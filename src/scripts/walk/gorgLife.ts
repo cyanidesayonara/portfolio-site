@@ -9,8 +9,11 @@ import { makePerson, makeDog, M, box, cyl, sphere, shadowed } from './models';
 import { collapseRig } from './bake';
 // Runs in Gorg's local frame (game3d.ts passes localFrame views): local anchors and predicates.
 import { GORG_LOCAL as GORG } from './gorg';
-import { GORG_GROUND_Y, GORG_TRAM, inGorgPipica, onGorgBridge } from './gorgGeom';
-import { TramState, CartRushState, CART_LANES } from './gorgLogic';
+import { GORG_CANAL, GORG_GROUND_Y, GORG_TRAM } from './gorgGeom';
+import {
+  TramState, CartRushState, V1_TRAM_LAYOUT, V1_CART_RUSH_LAYOUT,
+  type TramLayout, type CartRushLayout,
+} from './gorgLogic';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
 import type { FeelState, TelegraphPool } from './telegraph';
@@ -19,6 +22,42 @@ export type GorgItem = 'gorgBag';
 export const isGorgItem = (c: string | null): c is GorgItem => c === 'gorgBag';
 
 type P = { x: number; z: number };
+type Rect = { x0: number; x1: number; z0: number; z1: number };
+
+export interface GorgLayout {
+  groundY: number;
+  viewRadius: number;
+  center: P;
+  pipica: Rect;
+  bridgeS: Rect;
+  bridgeN: Rect;
+  shopper: P;
+  bagPos: P;
+  baller: P;
+  ballPos: P;
+  hoopPos: P;
+  commuter: P;
+  tram: TramLayout;
+  carts: CartRushLayout;
+  floorY?: (x: number, z: number) => number;
+}
+
+export const V1_GORG_LAYOUT: GorgLayout = {
+  groundY: GORG_GROUND_Y,
+  viewRadius: 115,
+  center: GORG.center,
+  pipica: GORG.pipica,
+  bridgeS: { x0: GORG_CANAL.x0, x1: GORG_CANAL.x1, z0: GORG_CANAL.bridgeS.z0, z1: GORG_CANAL.bridgeS.z1 },
+  bridgeN: { x0: GORG_CANAL.x0, x1: GORG_CANAL.x1, z0: GORG_CANAL.bridgeN.z0, z1: GORG_CANAL.bridgeN.z1 },
+  shopper: GORG.shopper,
+  bagPos: GORG.bagPos,
+  baller: GORG.baller,
+  ballPos: GORG.ballPos,
+  hoopPos: GORG.hoopPos,
+  commuter: GORG.commuter,
+  tram: { ...V1_TRAM_LAYOUT, stopX: GORG_TRAM.stopX },
+  carts: V1_CART_RUSH_LAYOUT,
+};
 
 export interface GorgCtx {
   scene: THREE.Scene;
@@ -36,10 +75,9 @@ export interface GorgCtx {
   offLeash: () => boolean;
   canStartThreat?: () => boolean;
   onHitDog?: (vx: number, vz: number, vy?: number) => void;
+  layout?: GorgLayout;
 }
 
-const Y = GORG_GROUND_Y;
-const VIEW = 115;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const dist = (a: P, b: P) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -139,6 +177,15 @@ function makeTreatBag() {
 
 /** Instantiates and updates Gorg (Canal i Galeria) runtime life, quests, tram, and cart rush. */
 export function createGorgLife(ctx: GorgCtx) {
+  const L = ctx.layout ?? V1_GORG_LAYOUT;
+  const Y = L.groundY;
+  const VIEW = L.viewRadius;
+  const bagFloor = L.floorY ?? (() => Y);
+  const inRect = (r: Rect, x: number, z: number) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
+  const onBridge = (x: number, z: number): 'S' | 'N' | null =>
+    inRect(L.bridgeS, x, z) ? 'S' : inRect(L.bridgeN, x, z) ? 'N' : null;
+  const inPipica = (x: number, z: number) =>
+    x > L.pipica.x0 && x < L.pipica.x1 && z > L.pipica.z0 && z < L.pipica.z1;
   const { scene, hud, audio, dog } = ctx;
   const all: THREE.Object3D[] = [];
   const add = <T extends THREE.Object3D>(o: T) => { scene.add(o); all.push(o); return o; };
@@ -179,18 +226,18 @@ export function createGorgLife(ctx: GorgCtx) {
   // ---- NPCs & Nala in Pipica 5 ----
   const shopper = person(
     { top: 0xe5487a, trousers: 0x2a2f3d, hair: 0x5c3a21, hairStyle: 'ponytail', prop: 'none' },
-    GORG.shopper.x, Y, GORG.shopper.z, 0,
+    L.shopper.x, Y, L.shopper.z, 0,
   );
   const baller = person(
     { top: 0x3d73c7, trousers: 0x1e2433, hair: 0x1a1410, hairStyle: 'short', prop: 'none', shorts: true },
-    GORG.baller.x, Y, GORG.baller.z, Math.PI / 2,
+    L.baller.x, Y, L.baller.z, Math.PI / 2,
   );
   const commuter = person(
     { top: 0x1fc9b7, trousers: 0x2a2f3d, hair: 0x8a8a8a, hairStyle: 'bun', prop: 'phone', height: 0.96 },
-    GORG.commuter.x, Y, GORG.commuter.z, Math.PI / 2,
+    L.commuter.x, Y, L.commuter.z, Math.PI / 2,
   );
 
-  const PP = GORG.pipica;
+  const PP = L.pipica;
   const playmateM = makeDog({
     fur: 0xe6dac4, dark: 0x9b8e7e, muzzle: 0xf4efe2, paws: 0xf4efe2, collar: 0xffb020, scale: 0.72, ears: 'drop',
   });
@@ -205,23 +252,23 @@ export function createGorgLife(ctx: GorgCtx) {
   };
 
   // ---- Props: Tram, Carts, Treat Bag & Streetball ----
-  const tram = new TramState();
+  const tram = new TramState(L.tram);
   const tramMesh = add(makeTram());
   tramMesh.position.set(tram.x, Y, tram.z);
 
   const bagM = add(makeTreatBag());
-  const bag = { x: GORG.bagPos.x, z: GORG.bagPos.z, held: false };
+  const bag = { x: L.bagPos.x, z: L.bagPos.z, held: false };
 
   const bballM = add(makeBasketball());
   const bball = {
-    x: GORG.ballPos.x, y: Y + 0.15, z: GORG.ballPos.z,
+    x: L.ballPos.x, y: Y + 0.15, z: L.ballPos.z,
     vx: 0, vy: 0, vz: 0, shooting: false,
   };
 
-  const cartRush = new CartRushState();
+  const cartRush = new CartRushState(L.carts);
   // A supermarket worker pushing a long train of nested trolleys back across the esplanade at a
   // jog: three trolleys in a row (the front one leads) and the worker behind them.
-  const trains = CART_LANES.map(() => {
+  const trains = L.carts.lanes.map(() => {
     const g = new THREE.Group();
     for (let k = 0; k < 3; k++) {
       const c = makeCart();
@@ -240,8 +287,8 @@ export function createGorgLife(ctx: GorgCtx) {
   const cartMeshes = trains.map((t) => t.group);
 
   const shootBasketball = () => {
-    const dx = GORG.hoopPos.x - bball.x;
-    const dz = GORG.hoopPos.z - bball.z;
+    const dx = L.hoopPos.x - bball.x;
+    const dz = L.hoopPos.z - bball.z;
     const flightT = 0.95;
     bball.vx = dx / flightT;
     bball.vz = dz / flightT;
@@ -253,7 +300,7 @@ export function createGorgLife(ctx: GorgCtx) {
   // ---- Per-frame ----
   const update = (dt: number, time: number) => {
     for (const k in saidT) saidT[k] -= dt;
-    const near = dist(dog, GORG.center) < VIEW;
+    const near = dist(dog, L.center) < VIEW;
     for (const o of all) o.visible = near;
     if (!near) {
       if (cartRush.active) cartRush.reset();
@@ -267,8 +314,8 @@ export function createGorgLife(ctx: GorgCtx) {
 
     // Tram glide along the avenue.
     const tev = tram.step(dt, dog);
-    if (tev.arrived && dist(dog, GORG.commuter) < 26) audio.bell({ x: tram.x, z: tram.z });
-    if (tev.departed && dist(dog, GORG.commuter) < 26) audio.click();
+    if (tev.arrived && dist(dog, L.commuter) < 26) audio.bell({ x: tram.x, z: tram.z });
+    if (tev.departed && dist(dog, L.commuter) < 26) audio.click();
     if (tev.brakedForDog) {
       audio.bell({ x: tram.x, z: tram.z });
       say('tramStop', 'Ting-ting!', 1.2, 'loud');
@@ -276,7 +323,7 @@ export function createGorgLife(ctx: GorgCtx) {
     tramMesh.position.set(tram.x, Y, tram.z);
 
     // Bridge exploration milestones.
-    const br = onGorgBridge(dog.x, dog.z);
+    const br = onBridge(dog.x, dog.z);
     if (br && !bridges[br]) {
       bridges[br] = true;
       bridgeCount++;
@@ -286,7 +333,7 @@ export function createGorgLife(ctx: GorgCtx) {
     }
 
     // Quest 1: croissant treat bag.
-    if (!quests.bag && !bag.held && dist(dog, GORG.shopper) < 4.5) {
+    if (!quests.bag && !bag.held && dist(dog, L.shopper) < 4.5) {
       say('shopper', 'He perdut la bossa al pont sud!', 2.2, 'paper', 10);
     }
     if (bag.held) {
@@ -294,7 +341,7 @@ export function createGorgLife(ctx: GorgCtx) {
       bagM.position.set(mp.x, mp.y, mp.z);
       bagM.rotation.y = -dog.heading;
     } else {
-      bagM.position.set(bag.x, Y + (quests.bag ? 0.02 : 0.04 + Math.sin(time * 3) * 0.04), bag.z);
+      bagM.position.set(bag.x, bagFloor(bag.x, bag.z) + (quests.bag ? 0.02 : 0.04 + Math.sin(time * 3) * 0.04), bag.z);
       bagM.rotation.y = quests.bag ? 0 : time * 1.2;
     }
 
@@ -308,17 +355,17 @@ export function createGorgLife(ctx: GorgCtx) {
       }
       bball.vx *= Math.max(0, 1 - dt * 1.8);
       bball.vz *= Math.max(0, 1 - dt * 1.8);
-      bball.x = clamp(bball.x + bball.vx * dt, GORG.hoopPos.x - 18.5, GORG.hoopPos.x + 0.5);
-      bball.z = clamp(bball.z + bball.vz * dt, GORG.baller.z + 2.5, GORG.hoopPos.z + 8.5);
+      bball.x = clamp(bball.x + bball.vx * dt, L.hoopPos.x - 18.5, L.hoopPos.x + 0.5);
+      bball.z = clamp(bball.z + bball.vz * dt, L.baller.z + 2.5, L.hoopPos.z + 8.5);
       bball.y = Y + 0.15;
     } else {
       bball.vy -= 14 * dt;
       bball.x += bball.vx * dt;
       bball.y += bball.vy * dt;
       bball.z += bball.vz * dt;
-      if (!quests.hoop && Math.hypot(bball.x - GORG.hoopPos.x, bball.z - GORG.hoopPos.z) < 0.9 && bball.y >= Y + 2.4 && bball.y <= Y + 3.6 && bball.vy < 0) {
+      if (!quests.hoop && Math.hypot(bball.x - L.hoopPos.x, bball.z - L.hoopPos.z) < 0.9 && bball.y >= Y + 2.4 && bball.y <= Y + 3.6 && bball.vy < 0) {
         say('baller', 'Quina cistella!!', 2.4, 'win');
-        ctx.burst(GORG.hoopPos.x, Y + 3.05, GORG.hoopPos.z, 0xffb020, 18, 3.0, 2.8, 0.7, 5);
+        ctx.burst(L.hoopPos.x, Y + 3.05, L.hoopPos.z, 0xffb020, 18, 3.0, 2.8, 0.7, 5);
         audio.chime();
         finishQuest('hoop', 'TRICK SHOT', 4);
       }
@@ -337,7 +384,7 @@ export function createGorgLife(ctx: GorgCtx) {
     }
     bballM.position.set(bball.x, bball.y, bball.z);
     bballM.rotation.x += dt * 4;
-    if (!quests.hoop && dist(dog, GORG.baller) < 4.5) {
+    if (!quests.hoop && dist(dog, L.baller) < 4.5) {
       say('baller', 'Ensenya’m un tir a cistella [E]!', 2.0, 'paper', 10);
     }
 
@@ -349,7 +396,7 @@ export function createGorgLife(ctx: GorgCtx) {
       playmate.tz = rand(PP.z0 + 1.4, PP.z1 - 1.4);
     }
     const pdx = playmate.tx - playmate.x, pdz = playmate.tz - playmate.z, pdd = Math.hypot(pdx, pdz);
-    const psp = pdd > 0.4 ? (inGorgPipica(dog.x, dog.z) && ctx.offLeash() ? 3.8 : 2.1) : 0;
+    const psp = pdd > 0.4 ? (inPipica(dog.x, dog.z) && ctx.offLeash() ? 3.8 : 2.1) : 0;
     if (pdd > 0.4) {
       playmate.x += (pdx / pdd) * psp * dt;
       playmate.z += (pdz / pdd) * psp * dt;
@@ -365,7 +412,7 @@ export function createGorgLife(ctx: GorgCtx) {
       hud.shout('TROLLEY TRAIN!', 'loud');
       ctx.humanSay('Watch out, the trolleys are coming through!', 2.2, 'loud');
       hud.toast('Trolley train', 'The supermarket is bringing its trolleys back. Sidestep between the red lanes or dash south or east to the green zone!', '#ff6b5a', 4);
-      audio.honk({ x: -183, z: 80 });
+      audio.honk({ x: L.carts.lanes[1], z: L.carts.startZ - 4.5 });
       ctx.feel.kick(0.22);
     }
     const cev = cartRush.step(dt, dog);
@@ -399,20 +446,20 @@ export function createGorgLife(ctx: GorgCtx) {
     }
 
     if (cartRush.active) {
-      ctx.telegraphs.beacon(-183, Y + 0.06, 42.0, 2.3, time, 0x5eea8c);
-      ctx.telegraphs.beacon(-175.8, Y + 0.06, 65.0, 2.1, time, 0x5eea8c);
+      ctx.telegraphs.beacon(L.carts.beaconSouth.x, Y + 0.06, L.carts.beaconSouth.z, 2.3, time, 0x5eea8c);
+      ctx.telegraphs.beacon(L.carts.beaconEast.x, Y + 0.06, L.carts.beaconEast.z, 2.1, time, 0x5eea8c);
       for (let i = 0; i < cartRush.carts.length; i++) {
         const st = cartRush.carts[i];
         const cm = cartMeshes[i];
         if (cartRush.phase === 'warning') {
           const fill = clamp(cartRush.t / Math.max(0.01, cartRush.warnDur) - st.delay * 0.25, 0.08, 1);
-          ctx.telegraphs.lane(st.x, 84.0, st.x, 42.0, Y + 0.05, 1.85, fill, 0xff5a36);
+          ctx.telegraphs.lane(st.x, L.carts.startZ - 0.5, st.x, L.carts.endZ + 0.5, Y + 0.05, 1.85, fill, 0xff5a36);
           cm.visible = true;
-          cm.position.set(st.x, Y, 84.5);
+          cm.position.set(st.x, Y, L.carts.startZ);
           cm.rotation.y = Math.sin(time * 3 + i) * 0.03;
           trains[i].worker.animate(time, { speed: 0, pose: 'stand' });
         } else if (st.active && !st.passed) {
-          ctx.telegraphs.lane(st.x, st.z, st.x, 42.0, Y + 0.05, 1.8, 0.92, 0xff3b2f);
+          ctx.telegraphs.lane(st.x, st.z, st.x, L.carts.endZ + 0.5, Y + 0.05, 1.8, 0.92, 0xff3b2f);
           cm.visible = true;
           cm.position.set(st.x, Y, st.z);
           cm.rotation.y = Math.sin(time * 6 + i) * 0.02;
@@ -442,9 +489,9 @@ export function createGorgLife(ctx: GorgCtx) {
     bag.held = false;
     bag.x = fx;
     bag.z = fz;
-    if (!quests.bag && dist({ x: fx, z: fz }, GORG.shopper) < 3.4) {
-      bag.x = GORG.shopper.x + 0.6;
-      bag.z = GORG.shopper.z + 0.4;
+    if (!quests.bag && dist({ x: fx, z: fz }, L.shopper) < 3.4) {
+      bag.x = L.shopper.x + 0.6;
+      bag.z = L.shopper.z + 0.4;
       say('shopper', 'Gràcies! Els croissants salvats!', 2.4, 'win');
       finishQuest('bag', 'BAG RETURNED', 4);
     }
@@ -454,12 +501,12 @@ export function createGorgLife(ctx: GorgCtx) {
   };
 
   const bark = (): boolean => {
-    if (dist(dog, GORG.center) >= VIEW) return false;
+    if (dist(dog, L.center) >= VIEW) return false;
     if (!bball.shooting && dist(dog, bball) < 2.4) {
       shootBasketball();
       return true;
     }
-    if (dist(dog, GORG.commuter) < 6.0 && Math.abs(tram.x - GORG_TRAM.stopX) < 16) {
+    if (dist(dog, L.commuter) < 6.0 && Math.abs(tram.x - L.tram.stopX) < 16) {
       audio.bell({ x: tram.x, z: tram.z });
       if (!quests.tram) {
         say('commuter', 'Bon dia, Tramvia!', 2.2, 'win');
@@ -469,7 +516,7 @@ export function createGorgLife(ctx: GorgCtx) {
     }
     if (cartRush.tryBarkStart(dog, !(ctx.canStartThreat?.() ?? true))) {
       hud.shout('CARTS LOOSE!', 'loud');
-      audio.honk({ x: -183, z: 80 });
+      audio.honk({ x: L.carts.lanes[1], z: L.carts.startZ - 4.5 });
       return true;
     }
     return false;
@@ -482,8 +529,9 @@ export function createGorgLife(ctx: GorgCtx) {
 
   const barkPrompt = (): string | null => {
     if (!quests.hoop && !bball.shooting && dist(dog, bball) < 2.4) return 'Shoot basketball!';
-    if (!quests.tram && dist(dog, GORG.commuter) < 6.0 && Math.abs(tram.x - GORG_TRAM.stopX) < 16) return 'Greet the tram';
-    if (!cartRush.active && cartRush.cooldown <= 0 && (ctx.canStartThreat?.() ?? true) && dog.x >= -188 && dog.x <= -177 && dog.z >= 44 && dog.z <= 84) {
+    if (!quests.tram && dist(dog, L.commuter) < 6.0 && Math.abs(tram.x - L.tram.stopX) < 16) return 'Greet the tram';
+    const bk = L.carts.bark;
+    if (!cartRush.active && cartRush.cooldown <= 0 && (ctx.canStartThreat?.() ?? true) && dog.x >= bk.x0 && dog.x <= bk.x1 && dog.z >= bk.z0 && dog.z <= bk.z1) {
       return cartRush.survivedOnce ? 'Bark at the trolley bay again' : 'Bark at the trolley bay';
     }
     return null;
@@ -497,10 +545,10 @@ export function createGorgLife(ctx: GorgCtx) {
 
   const reset = () => {
     bag.held = false;
-    bag.x = quests.bag ? GORG.shopper.x + 0.6 : GORG.bagPos.x;
-    bag.z = quests.bag ? GORG.shopper.z + 0.4 : GORG.bagPos.z;
-    bball.x = GORG.ballPos.x;
-    bball.z = GORG.ballPos.z;
+    bag.x = quests.bag ? L.shopper.x + 0.6 : L.bagPos.x;
+    bag.z = quests.bag ? L.shopper.z + 0.4 : L.bagPos.z;
+    bball.x = L.ballPos.x;
+    bball.z = L.ballPos.z;
     bball.y = Y + 0.15;
     bball.vx = bball.vy = bball.vz = 0;
     bball.shooting = false;
@@ -519,8 +567,8 @@ export function createGorgLife(ctx: GorgCtx) {
     doneCount = Number(quests.bag) + Number(quests.hoop) + Number(quests.tram);
     bridgeCount = Number(bridges.S) + Number(bridges.N);
     if (quests.bag) {
-      bag.x = GORG.shopper.x + 0.6;
-      bag.z = GORG.shopper.z + 0.4;
+      bag.x = L.shopper.x + 0.6;
+      bag.z = L.shopper.z + 0.4;
     }
   };
 
@@ -539,9 +587,9 @@ export function createGorgLife(ctx: GorgCtx) {
     quests: () => ({ ...quests }),
     bridges: () => ({ ...bridges }),
     bubbles: () => [
-      { id: 'shopper', x: GORG.shopper.x, y: Y + 2.1, z: GORG.shopper.z },
-      { id: 'baller', x: GORG.baller.x, y: Y + 2.1, z: GORG.baller.z },
-      { id: 'commuter', x: GORG.commuter.x, y: Y + 2.1, z: GORG.commuter.z },
+      { id: 'shopper', x: L.shopper.x, y: Y + 2.1, z: L.shopper.z },
+      { id: 'baller', x: L.baller.x, y: Y + 2.1, z: L.baller.z },
+      { id: 'commuter', x: L.commuter.x, y: Y + 2.1, z: L.commuter.z },
       { id: 'tramStop', x: tram.x, y: Y + 3.0, z: tram.z },
     ],
     debug: {
