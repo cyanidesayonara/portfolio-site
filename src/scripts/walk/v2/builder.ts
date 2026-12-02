@@ -18,6 +18,7 @@ export interface BuiltWorldV2 {
   grid: ColliderGrid;
   districts: District[];
   waterMat: THREE.MeshStandardMaterial;
+  lampSpots: THREE.Vector3[];
 }
 
 function makeGroundPlane(
@@ -43,9 +44,18 @@ function hexNum(hex: string): number {
   return parseInt(hex.replace('#', ''), 16);
 }
 
-function addLamp(builder: DirectBuilder, grid: ColliderGrid, districtId: string, x: number, z: number, y: number) {
+function addLamp(
+  builder: DirectBuilder,
+  grid: ColliderGrid,
+  districtId: string,
+  x: number,
+  z: number,
+  y: number,
+  lampSpots: THREE.Vector3[],
+) {
   builder.addBox(x - 0.06, y, z - 0.06, x + 0.06, y + 4.4, z + 0.06, 0x3a3f48, { cast: true });
   builder.addBox(x - 0.22, y + 4.4, z - 0.22, x + 0.22, y + 4.78, z + 0.22, 0xffe3a8);
+  lampSpots.push(new THREE.Vector3(x, y + 4.5, z));
   grid.addCircle({
     x, z, r: 0.16, top: y + 4.78, kind: 'lamp', canPee: true, canWhirl: true, marked: false,
     district: districtId, obstacle: { x, z, r: 0.16, kind: 'pole' },
@@ -153,6 +163,7 @@ export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2
   const railMat = M(0x7c828a, 0.45, 0.65);
 
   const districts: District[] = [];
+  const lampSpots: THREE.Vector3[] = [];
 
   for (const d of map.districts) {
     const root = new THREE.Group();
@@ -367,9 +378,9 @@ export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2
 
     // 8. Street furniture, lamps, trees, and benches
     if (d.id === 'seafront') {
-      addLamp(builder, grid, d.id, -29.5, -15.5, groundY);
+      addLamp(builder, grid, d.id, -29.5, -15.5, groundY, lampSpots);
       for (let x = -320; x <= 380; x += 28) {
-        if (Math.abs(x + 29.5) > 8) addLamp(builder, grid, d.id, x, -15.5, groundY);
+        if (Math.abs(x + 29.5) > 8) addLamp(builder, grid, d.id, x, -15.5, groundY, lampSpots);
       }
       for (let x = -300; x <= 360; x += 40) addBench(builder, grid, d.id, x, -11.5, groundY);
     } else if (d.id === 'rambla') {
@@ -378,11 +389,11 @@ export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2
         addTree(builder, grid, d.id, x, 48, groundY, true);
         addTree(builder, grid, d.id, x, 64, groundY, true);
       }
-      for (let x = -320; x <= 380; x += 32) addLamp(builder, grid, d.id, x, 56, groundY);
+      for (let x = -320; x <= 380; x += 32) addLamp(builder, grid, d.id, x, 56, groundY, lampSpots);
     } else if (d.id === 'town') {
       for (const z of [84, 118, 152]) {
-        addLamp(builder, grid, d.id, -4.2, z, groundY);
-        addLamp(builder, grid, d.id, 4.2, z, groundY);
+        addLamp(builder, grid, d.id, -4.2, z, groundY, lampSpots);
+        addLamp(builder, grid, d.id, 4.2, z, groundY, lampSpots);
       }
     } else if (d.id === 'plaza') {
       for (const z of [182, 200, 218]) {
@@ -391,7 +402,7 @@ export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2
       }
       for (const x of [34, 86]) {
         addTree(builder, grid, d.id, x, 266, groundY, false);
-        addLamp(builder, grid, d.id, x, 276, groundY);
+        addLamp(builder, grid, d.id, x, 276, groundY, lampSpots);
       }
     } else if (d.id === 'gorgnord') {
       for (let z = 184; z <= 324; z += 22) {
@@ -409,8 +420,8 @@ export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2
       }
     } else if (d.id === 'hill') {
       for (const x of [-120, -60]) {
-        addLamp(builder, grid, d.id, x, 404, 10.4);
-        addLamp(builder, grid, d.id, x, 434, 10.4);
+        addLamp(builder, grid, d.id, x, 404, 10.4, lampSpots);
+        addLamp(builder, grid, d.id, x, 434, 10.4, lampSpots);
       }
     }
 
@@ -434,7 +445,7 @@ export function buildTownMapV2(scene: THREE.Scene, map: TownMapV2): BuiltWorldV2
   scene.add(makeCitySkyline(map.manifest.seaLevel - 2));
   scene.add(makeSantRocHorizonV2(map.manifest.groundY - 1));
 
-  return { map, grid, districts, waterMat: mats.water.mat as THREE.MeshStandardMaterial };
+  return { map, grid, districts, waterMat: mats.water.mat as THREE.MeshStandardMaterial, lampSpots };
 }
 
 function makeSantRocHorizonV2(baseY: number): THREE.Object3D {
