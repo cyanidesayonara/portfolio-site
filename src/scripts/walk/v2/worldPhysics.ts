@@ -235,6 +235,32 @@ export function clampWorldBoundsV2(map: TownMapV2, p: { x: number; z: number }, 
   else if (p.z > wb.z1 - r) p.z = wb.z1 - r;
 }
 
+function resolveBoxPush(b: BoxLike, p: { x: number; z: number }, r: number, y: number, stepUp: number): void {
+  if (b.top <= y + stepUp) return;
+  if ((b.minY ?? -10) > y + 1.2) return;
+  const nx = Math.max(b.x0, Math.min(p.x, b.x1));
+  const nz = Math.max(b.z0, Math.min(p.z, b.z1));
+  const dx = p.x - nx;
+  const dz = p.z - nz;
+  const d2 = dx * dx + dz * dz;
+  if (d2 >= r * r) return;
+  if (d2 > 1e-8) {
+    const d = Math.sqrt(d2);
+    p.x += (dx / d) * (r - d);
+    p.z += (dz / d) * (r - d);
+  } else {
+    const left = p.x - b.x0;
+    const right = b.x1 - p.x;
+    const front = p.z - b.z0;
+    const back = b.z1 - p.z;
+    const m = Math.min(left, right, front, back);
+    if (m === left) p.x = b.x0 - r;
+    else if (m === right) p.x = b.x1 + r;
+    else if (m === front) p.z = b.z0 - r;
+    else p.z = b.z1 + r;
+  }
+}
+
 /**
  * Resolve free-walk collisions against building parcels, barriers, and circle props in ColliderGrid,
  * allowing curb step-ups up to `stepUp` meters.
@@ -246,31 +272,11 @@ export function collideFreeWalkV2(
   r: number,
   y: number,
   stepUp = 0.35,
+  extraBoxes?: readonly BoxLike[],
 ): void {
-  for (const b of grid.boxesNear(p.x, p.z, r + 1.5)) {
-    if (b.top <= y + stepUp) continue;
-    if ((b.minY ?? -10) > y + 1.2) continue;
-    const nx = Math.max(b.x0, Math.min(p.x, b.x1));
-    const nz = Math.max(b.z0, Math.min(p.z, b.z1));
-    const dx = p.x - nx;
-    const dz = p.z - nz;
-    const d2 = dx * dx + dz * dz;
-    if (d2 >= r * r) continue;
-    if (d2 > 1e-8) {
-      const d = Math.sqrt(d2);
-      p.x += (dx / d) * (r - d);
-      p.z += (dz / d) * (r - d);
-    } else {
-      const left = p.x - b.x0;
-      const right = b.x1 - p.x;
-      const front = p.z - b.z0;
-      const back = b.z1 - p.z;
-      const m = Math.min(left, right, front, back);
-      if (m === left) p.x = b.x0 - r;
-      else if (m === right) p.x = b.x1 + r;
-      else if (m === front) p.z = b.z0 - r;
-      else p.z = b.z1 + r;
-    }
+  for (const b of grid.boxesNear(p.x, p.z, r + 1.5)) resolveBoxPush(b, p, r, y, stepUp);
+  if (extraBoxes) {
+    for (const b of extraBoxes) resolveBoxPush(b, p, r, y, stepUp);
   }
   for (const c of grid.circlesNear(p.x, p.z, r + 1.5)) {
     if (c.top <= y + stepUp) continue;

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { makePerson, M, box, cyl, shadowed } from './models';
 import { collapseRig } from './bake';
-import { TabalersState, TABALERS_RADIUS } from './tabalersLogic';
+import { TabalersState, TABALERS_RADIUS, V1_TABALERS_LAYOUT, type TabalersLayout } from './tabalersLogic';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
 import type { FeelState, TelegraphPool } from './telegraph';
@@ -25,6 +25,7 @@ export interface TabalersCtx {
   burst: (x: number, y: number, z: number, color: number, n?: number, spd?: number, up?: number, life?: number, g?: number) => void;
   onHitDog: (vx: number, vz: number, vy?: number) => void;
   busy: () => boolean;
+  layout?: TabalersLayout;
 }
 
 const SKIN_COLS = [0xf2c6a0, 0xe0ac82, 0xc99368, 0xf6d4b2];
@@ -32,7 +33,8 @@ const HAIR_COLS = [0x2a1d14, 0x1a1512, 0x5c3a22, 0x8a5e3b];
 
 /** Spawns and animates the 4-piece Rambla Tabalers drum squad. */
 export function createTabalers(ctx: TabalersCtx) {
-  const state = new TabalersState();
+  const layout = ctx.layout ?? V1_TABALERS_LAYOUT;
+  const state = new TabalersState(layout);
   const Y = ctx.groundY;
   const squadGroup = new THREE.Group();
   ctx.scene.add(squadGroup);
@@ -83,7 +85,7 @@ export function createTabalers(ctx: TabalersCtx) {
 
   const update = (dt: number, time: number) => {
     const d = Math.hypot(ctx.dog.x - state.x, ctx.dog.z - state.z);
-    const vis = ctx.dog.z > 8 && d < 52;
+    const vis = ctx.dog.z > layout.visMinZ && d < 52;
     squadGroup.visible = vis;
 
     const { beatHit, spooked } = state.step(dt, ctx.dog, ctx.busy());

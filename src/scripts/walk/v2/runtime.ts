@@ -33,6 +33,9 @@ import {
 import { collideFreeWalkV2, sampleFloorV2, sampleSurfaceV2, sampleWaterV2 } from './worldPhysics';
 import { createLife, type LifeLayout } from '../life';
 import lifeLayout from './data/life.json';
+import { TelegraphPool, FeelState } from '../telegraph';
+import { createParticles } from '../particles';
+import { createSeafrontEventsV2 } from './seafrontEvents';
 
 type CamMode = 'street' | 'follow';
 
@@ -101,16 +104,6 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   const t0 = performance.now();
   const built = buildTownMapV2(scene, TOWN_MAP_V2);
   const buildMs = performance.now() - t0;
-
-  skySys.bindTargets({
-    waterMat: built.waterMat,
-    lampGlass: [],
-    litWindowMat: new THREE.MeshStandardMaterial({ color: 0xffd27a }),
-    underpassLight: new THREE.PointLight(0xffd27a, 0, 12),
-    wetMats: [],
-    phoneScreen: null,
-    riderLights: [],
-  });
 
   const streamer = new Streamer(built.districts, built.grid);
   const audio = new WalkAudio();
@@ -270,11 +263,11 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
 
   const dog = {
     x: startPos.x, y: startY, z: startPos.z + 0.5, vx: 0, vz: 0, vy: 0,
-    heading: -Math.PI / 2, onGround: true, speed: 0, digging: false,
+    heading: -Math.PI / 2, onGround: true, speed: 0, digging: false, wet: 0,
   };
   const human = {
     x: startPos.x + 0.7, y: startY, z: startPos.z + 2.2, vx: 0, vz: 0,
-    heading: -Math.PI / 2,
+    heading: -Math.PI / 2, phones: 3, stumbleT: 0,
   };
 
   // Speech bubbles: the human's, and everyone in life.ts.
@@ -297,6 +290,37 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       hud.shout('NEW FRIEND', 'good');
       humanSay(`Aww, hi ${name}!`, 1.6);
     },
+  });
+
+  const telegraphs = new TelegraphPool(scene);
+  const feel = new FeelState();
+  const particleSys = createParticles(scene);
+  const events = createSeafrontEventsV2({
+    scene,
+    map: built.map,
+    grid: built.grid,
+    hud,
+    audio,
+    telegraphs,
+    feel,
+    dog,
+    human,
+    offLeash: () => offLeash,
+    humanSay,
+    addBones: (n) => { bones += n; },
+    completeGoal,
+    markDone,
+    burst: particleSys.burst,
+  });
+  if (goalSys.doneKeys.size) events.restore(goalSys.doneKeys);
+  skySys.bindTargets({
+    waterMat: built.waterMat,
+    lampGlass: [],
+    litWindowMat: new THREE.MeshStandardMaterial({ color: 0xffd27a }),
+    underpassLight: new THREE.PointLight(0xffd27a, 0, 12),
+    wetMats: [],
+    phoneScreen: null,
+    riderLights: events.riderLights,
   });
 
   const leash = new Leash(dog, human);
@@ -505,6 +529,8 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     audio.bark();
     booths.bark(dog);
     life.bark();
+    events.bark();
+    particleSys.burst(dog.x + Math.cos(dog.heading) * 0.5, dog.y + 0.75, dog.z + Math.sin(dog.heading) * 0.5, 0xffb020, 5, 1.5, 1.2, 0.4, 2);
     hud.shout('WOOF!', 'plain');
     const church = findAnchorV2(built.map, 'church');
     if (church && Math.hypot(dog.x - church.x, dog.z - church.z) < 18 && dog.y > 8) {
@@ -617,7 +643,10 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       depart('/?via=metro', 'metro');
     }
   };
-  const restart = () => teleportTo(defaultSpawn.x, defaultSpawn.z + 0.5, built.map.manifest.groundY);
+  const restart = () => {
+    events.reset();
+    teleportTo(defaultSpawn.x, defaultSpawn.z + 0.5, built.map.manifest.groundY);
+  };
 
   // v1's key map. Keys drive the game only while the stage has focus; buttons inside it keep
   // Enter, Space and Tab for themselves.
@@ -780,8 +809,13 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   }
 
   let stepCount = 0;
+  let lastShake = { x: 0, y: 0 };
 
-  const stepPhysics = (dt: number) => {
+  const stepPhysics = (rawDt: number) => {
+    const fStep = feel.step(rawDt);
+    lastShake = { x: fStep.shakeX, y: fStep.shakeY };
+    const dt = rawDt * fStep.simScale;
+    telegraphs.beginFrame();
     stepCount++;
     simTime += dt;
     barkT = Math.max(0, barkT - dt);
@@ -820,7 +854,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
 
     dog.x += dog.vx * dt;
     dog.z += dog.vz * dt;
-    collideFreeWalkV2(built.grid, built.map, dog, DOG_R, dog.y, STEP_UP);
+    collideFreeWalkV2(built.grid, built.map, dog, DOG_R, dog.y, STEP_UP, events.dynamicBoxes());
 
     const groundUnder = sampleFloorV2(built.map, dog.x, dog.z, dog.y);
     const surf = sampleSurfaceV2(built.map, dog.x, dog.z, dog.y);
@@ -828,6 +862,19 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     const wasInWater = dogInWater;
     dogInWater = waterY !== null && waterY - groundUnder > SWIM_DEPTH;
     if (dogInWater && !wasInWater) audio.splash({ x: dog.x, z: dog.z });
+    if (waterY !== null) {
+      if (dog.wet < 1 && Math.random() < dt * 8 && dog.speed > 0.5) {
+        particleSys.burst(dog.x, waterY + 0.1, dog.z, 0xcfeeff, 3, 1, 1.5, 0.4, 6);
+      }
+      if (dog.wet < 0.1) audio.splash({ x: dog.x, z: dog.z });
+      dog.wet = 1;
+    } else if (dog.wet > 0) {
+      dog.wet = Math.max(0, dog.wet - dt * 0.25);
+      if (dog.wet > 0.2 && dog.wet < 0.23 && dog.speed < 0.5) {
+        particleSys.burst(dog.x, dog.y + 0.5, dog.z, 0xcfeeff, 18, 2.5, 1.5, 0.5, 6);
+        hud.say('dog', 'Shake shake', 1);
+      }
+    }
     // Swimming, she floats at the surface; otherwise she stands on the ground (or the sea floor).
     const floorY = dogInWater && waterY !== null ? waterY - SWIM_SINK : groundUnder;
     if (dog.vy > 0 || !dog.onGround || dog.y - floorY > STEP_UP) {
@@ -905,14 +952,19 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     const hdz = dog.z - human.z;
     const dist = Math.hypot(hdx, hdz);
     humanSpeed = 0;
-    if (!offLeash && dist > 2.4) {
-      const sp = Math.min(humanSwimming ? HUMAN_SWIM_SPEED : HUMAN_WALK, (dist - 2.4) * 1.8);
+    if (human.stumbleT > 0) {
+      human.stumbleT = Math.max(0, human.stumbleT - dt);
+      human.x += human.vx * dt;
+      human.vx *= Math.max(0, 1 - dt * 5);
+    } else if (events.chase?.kind !== 'neteja' && !offLeash && dist > 2.4) {
+      const maxSp = humanSwimming ? HUMAN_SWIM_SPEED : events.chase?.kind === 'correfoc' ? 3.4 : HUMAN_WALK;
+      const sp = Math.min(maxSp, (dist - 2.4) * 1.8);
       humanSpeed = sp;
       human.x += (hdx / dist) * sp * dt;
       human.z += (hdz / dist) * sp * dt;
       human.heading = angLerp(human.heading, Math.atan2(hdz, hdx), Math.min(1, 8 * dt));
     }
-    collideFreeWalkV2(built.grid, built.map, human, HUMAN_R, human.y, STEP_UP);
+    collideFreeWalkV2(built.grid, built.map, human, HUMAN_R, human.y, STEP_UP, events.dynamicBoxes());
     {
       const hGround = sampleFloorV2(built.map, human.x, human.z, human.y);
       const hWater = sampleWaterV2(built.map, human.x, human.z, human.y);
@@ -942,6 +994,8 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     }
 
     life.update(dt, simTime, skySys.getMode());
+    events.update(dt, simTime, skySys.getMode());
+    particleSys.update(dt);
 
     // R1 train movement & station dwell
     if (trainStopTimer > 0) {
@@ -1024,8 +1078,9 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       prompts.push({ key: 'Enter', label: 'Ride train to 2D street' });
     }
     if (!booths.focused() && mounds.some((m) => !m.dug && Math.hypot(m.x - dog.x, m.z - dog.z) < 1.8)) prompts.push({ key: 'Space', label: 'Dig' });
+    if (!booths.focused()) prompts.push(...events.prompts());
     hud.prompts(prompts);
-    hud.banner(booths.banner());
+    hud.banner(booths.banner() ?? events.banner());
 
     hud.update(dt);
     updateCamera(dt, len > 0);
@@ -1048,7 +1103,11 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
 
     humanM.group.position.set(human.x, human.y, human.z);
     humanM.group.rotation.y = -human.heading + Math.PI / 2;
-    humanM.animate(simTime, { speed: humanSpeed, pose: humanSwimming ? 'swim' : 'walk' });
+    humanM.animate(simTime, {
+      speed: humanSpeed,
+      pose: humanSwimming ? 'swim' : human.stumbleT > 0 ? 'stumble' : events.chase?.kind === 'neteja' ? 'phone' : 'walk',
+      scared: !!events.chase,
+    });
     humanShadow.visible = !humanSwimming;
     humanShadow.position.set(human.x, human.y + 0.02, human.z);
     dogShadow.visible = !dogInWater;
@@ -1115,6 +1174,8 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     }
 
     camera.position.copy(camPos);
+    camera.position.x += lastShake.x;
+    camera.position.y += lastShake.y;
     camera.lookAt(camLook);
 
     fadeUniforms.uFadeA.value.copy(camPos);
@@ -1125,7 +1186,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     skySys.followTarget(camLook);
     skySys.updateRain(dt, camLook);
     streamer.update(dog.x, dog.z);
-    minimap.draw(dog, human, camYaw);
+    minimap.draw(dog, human, camYaw, events.threatMarkers());
 
     humanActor.x = human.x;
     humanActor.y = human.y;
@@ -1144,9 +1205,11 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       const h = host.clientHeight;
       hud.placeBubble(id, (bubbleV.x * 0.5 + 0.5) * w, (-bubbleV.y * 0.5 + 0.5) * h, bubbleV.z < 1 && bubbleV.z > -1);
     };
+    place('dog', dog.x, dog.y + 0.9, dog.z);
     place('human', human.x, human.y + (humanSwimming ? 1.15 : 2.1), human.z);
     for (const b of life.bubbles()) place(b.id, b.x, b.y, b.z);
-    hud.setVitals({ phones: 0, bones, pee, marked: Math.min(5, marked), streak, zoomies: 0, zoomMode: offLeash ? 'free' : 'normal', time: simTime });
+    for (const b of events.bubbles()) place(b.id, b.x, b.y, b.z);
+    hud.setVitals({ phones: human.phones, bones, pee, marked: Math.min(5, marked), streak, zoomies: 0, zoomMode: offLeash ? 'free' : 'normal', time: simTime });
 
     renderer.render(scene, camera);
 
@@ -1183,9 +1246,19 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
         renderFrame(1 / 60);
       },
       collide: (p: { x: number; z: number }, r = DOG_R, y = dog.y) => {
-        collideFreeWalkV2(built.grid, built.map, p, r, y, STEP_UP);
+        collideFreeWalkV2(built.grid, built.map, p, r, y, STEP_UP, events.dynamicBoxes());
         return p;
       },
+      dimoni: events.dimoni,
+      tabalers: events.tabalers,
+      get chase() { return events.chase; },
+      startChase: events.startChase,
+      fishBucket: events.fishBucket,
+      gullThreat: events.gullThreat,
+      get sweeper() { return events.sweeper; },
+      get correfocX() { return events.correfocX; },
+      beachDevils: events.beachDevils,
+      riders: events.riders,
       render: () => renderer.render(scene, camera),
       get info() { return renderer.info.render; },
     };

@@ -236,6 +236,8 @@
     { "id": "distillery", "kind": "poi", "label": "Fàbrica del Mono", "x": 240, "z": -1, "color": "#d98c2b", "meta": { "chimneyX": 252, "chimneyZ": -1 } },
     { "id": "pier", "kind": "poi", "label": "Pont del Petroli", "x": 281, "z": -110, "color": "#c9a26b", "meta": { "monkeyX": 278, "monkeyZ": -37, "ringZ": -191 } },
     { "id": "pati-de-vela", "kind": "poi", "label": "Plaça del Pati de Vela", "x": 352, "z": -1, "color": "#d8342c" },
-    { "id": "hotel", "kind": "poi", "label": "Hotel Marinada", "x": 402, "z": -1, "color": "#3d73c7" }
+    { "id": "hotel", "kind": "poi", "label": "Hotel Marinada", "x": 402, "z": -1, "color": "#3d73c7" },
+    { "id": "dimoni", "kind": "quest", "label": "El Dimoni Gegant", "x": 34, "z": -71, "color": "#ff4a3d" },
+    { "id": "fish-bucket", "kind": "quest", "label": "Fish bucket", "x": 290, "z": -38, "color": "#ff8a2a" }
   ]
 }
