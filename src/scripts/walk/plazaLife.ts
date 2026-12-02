@@ -13,7 +13,8 @@
 import * as THREE from 'three';
 import { makePerson, makeBird, M, box, cyl } from './models';
 import { collapseRig } from './bake';
-import { PLAZA, inPlazaPipica } from './plaza';
+import { PLAZA } from './plaza';
+import { CASTELLERS_POS } from './castellersLogic';
 import { GROUND_Y, type Level } from './level';
 import { createCastellers } from './castellers';
 import type { Hud } from './hud';
@@ -24,9 +25,58 @@ export type PlazaItem = 'paper' | 'frisbee' | 'botifarra';
 export const isPlazaItem = (c: string | null): c is PlazaItem => c === 'paper' || c === 'frisbee' || c === 'botifarra';
 
 type P = { x: number; z: number };
+export interface PlazaLayout {
+  groundY: number;
+  center: P;
+  square: { x0: number; x1: number; z0: number; z1: number };
+  market: { x0: number; x1: number; z0: number; z1: number };
+  street: { x0: number; x1: number; z0: number; z1: number };
+  alleyX: number;
+  kiosk: P;
+  paper: P;
+  grandpa: P;
+  terrace: { x0: number; x1: number; z0: number; z1: number };
+  tables: [number, number][];
+  waiter: P;
+  stall: { x0: number; x1: number; z0: number; z1: number };
+  butcher: P;
+  florist: P;
+  grab: P;
+  pipica: { x0: number; x1: number; z0: number; z1: number };
+  regular: P;
+  castellers: P;
+  fountainLocals: { x: number; z: number; heading: number }[];
+}
+
+export const V1_PLAZA_LAYOUT: PlazaLayout = {
+  groundY: GROUND_Y,
+  center: PLAZA.center,
+  square: PLAZA.square,
+  market: PLAZA.market,
+  street: PLAZA.street,
+  alleyX: (PLAZA.square.x1 + PLAZA.market.x1) / 2,
+  kiosk: PLAZA.kiosk,
+  paper: PLAZA.paper,
+  grandpa: PLAZA.grandpa,
+  terrace: PLAZA.terrace,
+  tables: PLAZA.tables,
+  waiter: PLAZA.waiter,
+  stall: PLAZA.stall,
+  butcher: PLAZA.butcher,
+  florist: PLAZA.florist,
+  grab: PLAZA.grab,
+  pipica: PLAZA.pipica,
+  regular: PLAZA.regular,
+  castellers: CASTELLERS_POS,
+  fountainLocals: [
+    { x: 6, z: 121.7, heading: -Math.PI / 2 },
+    { x: -9.4, z: 112, heading: 0 },
+  ],
+};
+
 export interface PlazaCtx {
   scene: THREE.Scene;
-  level: Level;
+  level?: Level;
   hud: Hud;
   audio: WalkAudio;
   dog: { x: number; y: number; z: number; vx: number; vz: number; heading: number; carrying: string | null };
@@ -44,9 +94,9 @@ export interface PlazaCtx {
   chaseEnded: () => void;
   collide: (p: P, r: number, feetY: number) => void;
   feel?: FeelState;
+  layout?: PlazaLayout;
 }
 
-const Y = GROUND_Y;
 const VIEW = 75;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const dist = (a: P, b: P) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -59,6 +109,9 @@ const angLerp = (a: number, b: number, t: number) => {
 
 export function createPlazaLife(ctx: PlazaCtx) {
   const { scene, hud, audio, dog } = ctx;
+  const L = ctx.layout ?? V1_PLAZA_LAYOUT;
+  const Y = L.groundY;
+  const inPipica = (x: number, z: number) => x > L.pipica.x0 && x < L.pipica.x1 && z > L.pipica.z0 && z < L.pipica.z1;
   const all: THREE.Object3D[] = [];
   const add = <T extends THREE.Object3D>(o: T) => { scene.add(o); all.push(o); return o; };
   const person = (look: Parameters<typeof makePerson>[0], x: number, z: number, heading: number) => {
@@ -87,17 +140,21 @@ export function createPlazaLife(ctx: PlazaCtx) {
   };
 
   // ---- People ------------------------------------------------------------------------
-  const K = PLAZA.kiosk;
+  const K = L.kiosk;
   const vendor = person({ top: 0x2a5aa8, hair: 0x8a8a8a, hairStyle: 'bald', prop: 'none' }, K.x + 1.3, K.z + 1.8, 0);
-  const grandpa = person({ top: 0x6b5a48, trousers: 0x40455c, hair: 0xd8d8d8, hairStyle: 'short', prop: 'none', height: 0.96 }, PLAZA.grandpa.x, PLAZA.grandpa.z, -Math.PI / 2);
-  const waiter = person({ top: 0xf4f1ea, trousers: 0x1a1a1a, hair: 0x1a1a1a, hairStyle: 'short', prop: 'none' }, PLAZA.waiter.x, PLAZA.waiter.z, Math.PI);
-  const regular = person({ top: 0x1fc9b7, trousers: 0x3d73c7, hair: 0xb08850, hairStyle: 'ponytail', prop: 'none' }, PLAZA.regular.x, PLAZA.regular.z, Math.PI);
-  const butcherM = person({ top: 0xf4f1ea, trousers: 0x3d3d45, hair: 0x2a1d14, hairStyle: 'short', prop: 'none', height: 1.04 }, PLAZA.butcher.x, PLAZA.butcher.z, -Math.PI / 2);
-  const florist = person({ top: 0x5f9e4a, trousers: 0x2a2f3d, hair: 0x6b4026, hairStyle: 'bun', prop: 'none', height: 0.96 }, PLAZA.florist.x, PLAZA.florist.z, -Math.PI / 2);
-  const fountainLocals = [
-    person({ top: 0xe5487a, trousers: 0x40455c, hair: 0x2a1d14, hairStyle: 'long', prop: 'coffee', height: 0.95 }, 6, 121.7, -Math.PI / 2),
-    person({ top: 0x4c6185, trousers: 0x6b5a48, hair: 0x8a8a8a, hairStyle: 'short', prop: 'none', height: 0.98 }, -9.4, 112, 0),
-  ];
+  const grandpa = person({ top: 0x6b5a48, trousers: 0x40455c, hair: 0xd8d8d8, hairStyle: 'short', prop: 'none', height: 0.96 }, L.grandpa.x, L.grandpa.z, -Math.PI / 2);
+  const waiter = person({ top: 0xf4f1ea, trousers: 0x1a1a1a, hair: 0x1a1a1a, hairStyle: 'short', prop: 'none' }, L.waiter.x, L.waiter.z, Math.PI);
+  const regular = person({ top: 0x1fc9b7, trousers: 0x3d73c7, hair: 0xb08850, hairStyle: 'ponytail', prop: 'none' }, L.regular.x, L.regular.z, Math.PI);
+  const butcherM = person({ top: 0xf4f1ea, trousers: 0x3d3d45, hair: 0x2a1d14, hairStyle: 'short', prop: 'none', height: 1.04 }, L.butcher.x, L.butcher.z, -Math.PI / 2);
+  const florist = person({ top: 0x5f9e4a, trousers: 0x2a2f3d, hair: 0x6b4026, hairStyle: 'bun', prop: 'none', height: 0.96 }, L.florist.x, L.florist.z, -Math.PI / 2);
+  const fountainLocals = L.fountainLocals.map((loc, idx) =>
+    person(
+      idx === 0
+        ? { top: 0xe5487a, trousers: 0x40455c, hair: 0x2a1d14, hairStyle: 'long', prop: 'coffee', height: 0.95 }
+        : { top: 0x4c6185, trousers: 0x6b5a48, hair: 0x8a8a8a, hairStyle: 'short', prop: 'none', height: 0.98 },
+      loc.x, loc.z, loc.heading,
+    ),
+  );
   // The butcher's red apron.
   const apron = box(0.42, 0.62, 0.04, M(0xc23b32, 0.7));
   apron.position.set(0.14, 0.95, 0);
@@ -107,16 +164,16 @@ export function createPlazaLife(ctx: PlazaCtx) {
   // ---- Props: the newspaper, the frisbee, the botifarra ----------------------------
   const paperM = add(new THREE.Group());
   { const p = box(0.34, 0.06, 0.24, M(0xeeeae0, 0.9)); p.position.y = 0.03; paperM.add(p); const band = box(0.36, 0.065, 0.04, M(0xc23b32, 0.8)); band.position.y = 0.03; paperM.add(band); }
-  const paper = { x: PLAZA.paper.x, z: PLAZA.paper.z, held: false };
+  const paper = { x: L.paper.x, z: L.paper.z, held: false };
   const frisM = add(cyl(0.16, 0.16, 0.04, M(0xffb020, 0.5), 16));
-  const fris = { x: PLAZA.regular.x + 0.4, z: PLAZA.regular.z, y: Y + 1.0, held: false, inHand: true, flight: null as null | { t: number; dur: number; x0: number; z0: number; x1: number; z1: number }, throwT: 0, count: 0 };
+  const fris = { x: L.regular.x + 0.4, z: L.regular.z, y: Y + 1.0, held: false, inHand: true, flight: null as null | { t: number; dur: number; x0: number; z0: number; x1: number; z1: number }, throwT: 0, count: 0 };
   const botiM = add(cyl(0.05, 0.05, 0.5, M(0x7a2a22, 0.6), 8));
   botiM.rotation.z = Math.PI / 2;
   const boti = { onCounter: true, held: false, x: 0, z: 0, restockT: 0, eaten: false };
-  const counterPos = { x: (PLAZA.stall.x0 + PLAZA.stall.x1) / 2, z: PLAZA.stall.z0 + 0.35 };
+  const counterPos = { x: (L.stall.x0 + L.stall.x1) / 2, z: L.stall.z0 + 0.35 };
 
   // ---- Terrace pigeons ---------------------------------------------------------------
-  const pigeons = PLAZA.tables.map(([tx, tz], i) => {
+  const pigeons = L.tables.map(([tx, tz], i) => {
     const b = makeBird('pigeon');
     add(b.group);
     const hx = tx + (i % 2 ? 0.25 : -0.2), hz = tz + 0.15, hy = Y + 0.78;
@@ -137,14 +194,14 @@ export function createPlazaLife(ctx: PlazaCtx) {
       ctx.completeGoal('birds');
     }
   };
-  const inTerrace = (x: number, z: number) => x > PLAZA.terrace.x0 && x < PLAZA.terrace.x1 && z > PLAZA.terrace.z0 && z < PLAZA.terrace.z1;
-  const terraceCenter = { x: (PLAZA.terrace.x0 + PLAZA.terrace.x1) / 2, z: (PLAZA.terrace.z0 + PLAZA.terrace.z1) / 2 };
+  const inTerrace = (x: number, z: number) => x > L.terrace.x0 && x < L.terrace.x1 && z > L.terrace.z0 && z < L.terrace.z1;
+  const terraceCenter = { x: (L.terrace.x0 + L.terrace.x1) / 2, z: (L.terrace.z0 + L.terrace.z1) / 2 };
   let terraceGrumbleT = 0;
 
   // ---- The butcher and the chase -------------------------------------------------------
-  const S = PLAZA.stall;
-  const exitPath: [number, number][] = [[S.x1 + 0.7, PLAZA.butcher.z], [S.x1 + 0.7, S.z0 - 0.9]];
-  const butcher = { x: PLAZA.butcher.x, z: PLAZA.butcher.z, heading: -Math.PI / 2, state: 'stall' as 'stall' | 'exit' | 'chase' | 'return', wp: 0, speed: 0, stuckT: 0 };
+  const S = L.stall;
+  const exitPath: [number, number][] = [[S.x1 + 0.7, L.butcher.z], [S.x1 + 0.7, S.z0 - 0.9]];
+  const butcher = { x: L.butcher.x, z: L.butcher.z, heading: -Math.PI / 2, state: 'stall' as 'stall' | 'exit' | 'chase' | 'return', wp: 0, speed: 0, stuckT: 0 };
   let chase: null | { t: number; speed: number } = null;
   const endChase = (outcome: 'escaped' | 'caught' | 'dropped') => {
     if (!chase) return;
@@ -191,19 +248,19 @@ export function createPlazaLife(ctx: PlazaCtx) {
   // Chasing between them goes through the alley mouths rather than through the market hall.
   type Area = 'square' | 'alleyW' | 'alleyE' | 'street' | 'out';
   const areaOf = (p: P): Area => {
-    if (p.z < PLAZA.market.z0) return p.z >= PLAZA.square.z0 - 6 ? 'square' : 'out';
-    if (p.z >= PLAZA.street.z0) return 'street';
+    if (p.z < L.market.z0) return p.z >= L.square.z0 - 6 ? 'square' : 'out';
+    if (p.z >= L.street.z0) return 'street';
     return p.x < 0 ? 'alleyW' : 'alleyE';
   };
-  const ALLEY_X = (PLAZA.square.x1 + PLAZA.market.x1) / 2; // 17
+  const ALLEY_X = L.alleyX;
   const routeTo = (from: P, to: P): P => {
     const a = areaOf(from), b = areaOf(to);
     if (a === b || a === 'out' || b === 'out') return to;
     const side = (p: P) => (p.x < 0 ? -1 : 1);
-    if (a === 'square') return { x: side(to) * ALLEY_X, z: PLAZA.market.z0 - 1 };
-    if (a === 'street') return { x: side(b === 'street' ? from : to) * ALLEY_X, z: PLAZA.street.z0 - 1 };
+    if (a === 'square') return { x: side(to) * ALLEY_X, z: L.market.z0 - 1 };
+    if (a === 'street') return { x: side(b === 'street' ? from : to) * ALLEY_X, z: L.street.z0 - 1 };
     // In an alley: out the far end toward Millie.
-    return b === 'street' ? { x: side(from) * ALLEY_X, z: PLAZA.street.z0 + 1.5 } : { x: side(from) * ALLEY_X, z: PLAZA.market.z0 - 1.5 };
+    return b === 'street' ? { x: side(from) * ALLEY_X, z: L.street.z0 + 1.5 } : { x: side(from) * ALLEY_X, z: L.market.z0 - 1.5 };
   };
 
   // Walk a person toward (tx, tz) at `speed`, sliding around buildings.
@@ -226,14 +283,14 @@ export function createPlazaLife(ctx: PlazaCtx) {
 
   // ---- Fetch ---------------------------------------------------------------------------
   const throwFrisbee = () => {
-    const pp = PLAZA.pipica;
+    const pp = L.pipica;
     let tx = 0, tz = 0;
     for (let k = 0; k < 8; k++) {
       tx = rand(pp.x0 + 1.5, pp.x1 - 1.5); tz = rand(pp.z0 + 1.5, pp.z1 - 1.5);
-      if (Math.hypot(tx - PLAZA.regular.x, tz - PLAZA.regular.z) > 4) break;
+      if (Math.hypot(tx - L.regular.x, tz - L.regular.z) > 4) break;
     }
     fris.inHand = false;
-    fris.flight = { t: 0, dur: 1.1, x0: PLAZA.regular.x + 0.4, z0: PLAZA.regular.z, x1: tx, z1: tz };
+    fris.flight = { t: 0, dur: 1.1, x0: L.regular.x + 0.4, z0: L.regular.z, x1: tx, z1: tz };
     audio.whoosh(1.2);
   };
 
@@ -249,6 +306,7 @@ export function createPlazaLife(ctx: PlazaCtx) {
     completeGoal: ctx.completeGoal,
     onDone: ctx.onDone,
     burst: ctx.burst,
+    pos: L.castellers,
   });
 
   // ---- Per-frame ---------------------------------------------------------------------
@@ -257,7 +315,7 @@ export function createPlazaLife(ctx: PlazaCtx) {
   const update = (dt: number, time: number) => {
     clock += dt;
     for (const k in saidT) saidT[k] -= dt;
-    const near = dist(dog, PLAZA.center) < VIEW || chase !== null;
+    const near = dist(dog, L.center) < VIEW || chase !== null;
     for (const o of all) o.visible = near;
     castellers.update(dt, time, near);
     if (!near) return;
@@ -270,7 +328,7 @@ export function createPlazaLife(ctx: PlazaCtx) {
     fountainLocals.forEach((p, idx) => p.animate(time + idx, { speed: 0, pose: 'sit' }));
     regular.animate(time, { speed: 0, pose: regularPose });
     regularPose = 'stand';
-    if (dist(dog, PLAZA.florist) < 3.6) say('florist', 'Flors i fruita fresca!', 1.8, 'paper', 14);
+    if (dist(dog, L.florist) < 3.6) say('florist', 'Flors i fruita fresca!', 1.8, 'paper', 14);
 
     // Newspaper.
     if (paper.held) { const m = mouth(); paperM.position.set(m.x, m.y - 0.05, m.z); paperM.rotation.y = -dog.heading; }
@@ -278,7 +336,7 @@ export function createPlazaLife(ctx: PlazaCtx) {
     paperM.visible = near && !quests.paper;
     if (!quests.paper) {
       if (dist(dog, K) < 4 && !paper.held) say('vendor', 'El diari per a l\'avi del banc!', 2, 'paper', 9);
-      if (dist(dog, PLAZA.grandpa) < 6 && !paper.held) say('grandpa', 'On és el meu diari?', 1.8, 'paper', 10);
+      if (dist(dog, L.grandpa) < 6 && !paper.held) say('grandpa', 'On és el meu diari?', 1.8, 'paper', 10);
     }
 
     // Terrace pigeons.
@@ -313,7 +371,7 @@ export function createPlazaLife(ctx: PlazaCtx) {
     if (terraceGrumbleT > 0) terraceGrumbleT -= dt;
 
     // Fetch in the second pipicà.
-    const inPip = inPlazaPipica(dog.x, dog.z);
+    const inPip = inPipica(dog.x, dog.z);
     if (fris.flight) {
       const f = fris.flight;
       f.t += dt;
@@ -329,7 +387,7 @@ export function createPlazaLife(ctx: PlazaCtx) {
         say('regular', 'Ei, el meu frisbi!', 1.6);
       }
     } else if (fris.inHand) {
-      fris.x = PLAZA.regular.x + 0.35; fris.z = PLAZA.regular.z - 0.2; fris.y = Y + 1.0;
+      fris.x = L.regular.x + 0.35; fris.z = L.regular.z - 0.2; fris.y = Y + 1.0;
       if (inPip && ctx.offLeash()) {
         fris.throwT -= dt;
         if (fris.throwT <= 0) {
@@ -367,7 +425,7 @@ export function createPlazaLife(ctx: PlazaCtx) {
     } else if (butcher.state === 'return') {
       // Back round the front of the counter, along it, then in behind it to his spot.
       const front = { x: S.x1 + 0.7, z: S.z0 - 1.2 };
-      const path: P[] = [front, { x: S.x1 + 0.7, z: PLAZA.butcher.z }, { x: PLAZA.butcher.x, z: PLAZA.butcher.z }];
+      const path: P[] = [front, { x: S.x1 + 0.7, z: L.butcher.z }, { x: L.butcher.x, z: L.butcher.z }];
       let tgt = path[Math.min(butcher.wp, path.length - 1)];
       if (butcher.wp === 0) {
         tgt = routeTo(butcher, front);
@@ -384,7 +442,7 @@ export function createPlazaLife(ctx: PlazaCtx) {
     butcherM.group.position.set(butcher.x, Y, butcher.z);
     butcherM.group.rotation.y = -butcher.heading;
     butcherM.animate(time + 3, { speed: butcher.speed, pose: butcher.speed > 0.2 ? 'walk' : 'stand' });
-    if (butcher.state === 'stall' && dist(dog, PLAZA.grab) < 3 && boti.onCounter) say('butcher', 'Botifarra fresca!', 1.6, 'paper', 12);
+    if (butcher.state === 'stall' && dist(dog, L.grab) < 3 && boti.onCounter) say('butcher', 'Botifarra fresca!', 1.6, 'paper', 12);
 
     // The botifarra itself.
     if (boti.held) { const m = mouth(); botiM.position.set(m.x, m.y, m.z); botiM.rotation.y = -dog.heading + Math.PI / 2; }
@@ -405,7 +463,7 @@ export function createPlazaLife(ctx: PlazaCtx) {
       fris.held = true; dog.carrying = 'frisbee'; audio.pickup();
       return true;
     }
-    if (boti.onCounter && dist(dog, PLAZA.grab) < 1.4) return grab();
+    if (boti.onCounter && dist(dog, L.grab) < 1.4) return grab();
     return false;
   };
 
@@ -417,13 +475,13 @@ export function createPlazaLife(ctx: PlazaCtx) {
     audio.click();
     if (c === 'paper') {
       paper.held = false; paper.x = fx; paper.z = fz;
-      if (Math.hypot(fx - PLAZA.grandpa.x, fz - PLAZA.grandpa.z) < 2.6) {
+      if (Math.hypot(fx - L.grandpa.x, fz - L.grandpa.z) < 2.6) {
         say('grandpa', 'Moltes gràcies, bonica!', 2.2, 'win');
         finish('paper', 'PAPER DELIVERED', 4);
       }
     } else if (c === 'frisbee') {
       fris.held = false; fris.x = fx; fris.z = fz; fris.y = Y + 0.03;
-      if (Math.hypot(fx - PLAZA.regular.x, fz - PLAZA.regular.z) < 2.4) {
+      if (Math.hypot(fx - L.regular.x, fz - L.regular.z) < 2.4) {
         fris.inHand = true; fris.count++; fris.throwT = 1.2;
         if (fris.count >= 3 && !quests.fetch) { say('regular', 'Quina campiona!', 2, 'win'); finish('fetch', 'GOOD FETCH', 4); }
         else { say('regular', fris.count > 3 ? 'Una altra!' : 'Bona gossa!', 1.2, 'win'); if (quests.fetch) ctx.addBones(1); }
@@ -454,16 +512,16 @@ export function createPlazaLife(ctx: PlazaCtx) {
     if (dog.carrying) return null;
     if (!quests.paper && !paper.held && dist(dog, paper) < 1.0) return 'Pick up the newspaper';
     if (!fris.held && !fris.inHand && !fris.flight && dist(dog, fris) < 1.0) return 'Pick up the frisbee';
-    if (boti.onCounter && dist(dog, PLAZA.grab) < 1.4) return 'Snatch the botifarra';
+    if (boti.onCounter && dist(dog, L.grab) < 1.4) return 'Snatch the botifarra';
     return null;
   };
 
   /** R: put the props back (quests stay done). */
   const reset = () => {
     if (chase) { chase = null; ctx.chaseEnded(); }
-    butcher.x = PLAZA.butcher.x; butcher.z = PLAZA.butcher.z; butcher.state = 'stall'; butcher.heading = -Math.PI / 2;
+    butcher.x = L.butcher.x; butcher.z = L.butcher.z; butcher.state = 'stall'; butcher.heading = -Math.PI / 2;
     boti.held = false; boti.onCounter = true; boti.restockT = 0;
-    paper.held = false; paper.x = PLAZA.paper.x; paper.z = PLAZA.paper.z;
+    paper.held = false; paper.x = L.paper.x; paper.z = L.paper.z;
     fris.held = false; fris.flight = null; fris.inHand = true; fris.throwT = 0.8;
     castellers.reset();
   };
@@ -494,10 +552,10 @@ export function createPlazaLife(ctx: PlazaCtx) {
     quests: () => ({ ...quests, castellers: castellers.state.crownedOnce }),
     bubbles: () => [
       { id: 'vendor', x: vendor.group.position.x, y: Y + 2.1, z: vendor.group.position.z },
-      { id: 'grandpa', x: PLAZA.grandpa.x, y: Y + 1.6, z: PLAZA.grandpa.z },
-      { id: 'waiter', x: PLAZA.waiter.x, y: Y + 2.1, z: PLAZA.waiter.z },
-      { id: 'florist', x: PLAZA.florist.x, y: Y + 2.1, z: PLAZA.florist.z },
-      { id: 'regular', x: PLAZA.regular.x, y: Y + 2.1, z: PLAZA.regular.z },
+      { id: 'grandpa', x: L.grandpa.x, y: Y + 1.6, z: L.grandpa.z },
+      { id: 'waiter', x: L.waiter.x, y: Y + 2.1, z: L.waiter.z },
+      { id: 'florist', x: L.florist.x, y: Y + 2.1, z: L.florist.z },
+      { id: 'regular', x: L.regular.x, y: Y + 2.1, z: L.regular.z },
       { id: 'butcher', x: butcher.x, y: Y + 2.2, z: butcher.z },
       { id: 'casteller', x: castellers.anchor.x, y: Y + 2.0, z: castellers.anchor.z },
     ],

@@ -40,6 +40,7 @@ export interface SeafrontEventsCtxV2 {
   dog: { x: number; y: number; z: number; vx: number; vz: number; vy: number; heading: number; onGround: boolean; wet: number };
   human: { x: number; y: number; z: number; vx: number; vz: number; phones: number; stumbleT: number };
   offLeash: () => boolean;
+  otherBusy?: () => boolean;
   humanSay: (text: string, ttl?: number, tone?: 'paper' | 'win' | 'loud') => void;
   addBones: (n: number) => void;
   completeGoal: (id: string) => void;
@@ -221,7 +222,7 @@ export function createSeafrontEventsV2(ctx: SeafrontEventsCtxV2) {
   let dimoniBoss!: ReturnType<typeof createDimoniBoss>;
 
   const startChase = (kind: ChaseKindV2) => {
-    if (chase || chaseCooldown > 0 || ctx.offLeash() || dimoniBoss.active) return;
+    if (chase || chaseCooldown > 0 || ctx.offLeash() || dimoniBoss.active || ctx.otherBusy?.()) return;
     chase = { kind, t: 0, speed: kind === 'neteja' ? 1.6 : 2.5 };
     if (kind === 'neteja') {
       hud.shout('LA NETEJA!', 'bad');
@@ -315,7 +316,7 @@ export function createSeafrontEventsV2(ctx: SeafrontEventsCtxV2) {
     onHitDog,
     onVictory: () => { fireworksT = 12; },
     fireworksT: () => fireworksT,
-    canStart: () => !chase && chaseCooldown <= 0 && !ctx.offLeash(),
+    canStart: () => !chase && chaseCooldown <= 0 && !ctx.offLeash() && !(ctx.otherBusy?.() ?? false),
     layout: layout.dimoni,
   });
 
@@ -334,7 +335,7 @@ export function createSeafrontEventsV2(ctx: SeafrontEventsCtxV2) {
     onDone: ctx.markDone,
     burst,
     onHitDog: (vx, vz, vy = 1.9) => onHitDog(vx, vz, vy),
-    busy: () => !!chase || ctx.offLeash() || dimoniBoss.active,
+    busy: () => !!chase || ctx.offLeash() || dimoniBoss.active || (ctx.otherBusy?.() ?? false),
     layout: layout.tabalers,
   });
 
@@ -797,6 +798,8 @@ export function createSeafrontEventsV2(ctx: SeafrontEventsCtxV2) {
     reset,
     restore,
     get chase() { return chase; },
+    chaseFree: () => !chase && chaseCooldown <= 0 && !ctx.offLeash() && !dimoniBoss.active && !(ctx.otherBusy?.() ?? false),
+    setChaseCooldown: (sec = 10) => { chaseCooldown = sec; },
     startChase: (kind: ChaseKindV2) => { chaseCooldown = 0; startChase(kind); },
     dimoni: dimoniBoss,
     tabalers,
