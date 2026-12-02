@@ -6,6 +6,7 @@
     { "id": "gorg-ground", "kind": "paving", "x0": 412, "x1": 600, "z0": 30, "z1": 170, "elevation": 0.12, "mapColor": "#d6cec0" },
     { "id": "gorg-canal", "kind": "water", "x0": 472, "x1": 496, "z0": 30, "z1": 154, "elevation": -1.6, "mapColor": "#2d6a92" },
     { "id": "gorg-tram", "kind": "grass", "x0": 504, "x1": 600, "z0": 70, "z1": 78, "elevation": 0.12, "mapColor": "#638a55" },
+    { "id": "gorg-court", "kind": "asphalt", "x0": 518, "x1": 542, "z0": 90, "z1": 112, "elevation": 0.12, "mapColor": "#5c6678" },
     { "id": "pipica5", "kind": "grass", "x0": 506, "x1": 528, "z0": 44, "z1": 62, "elevation": 0.12, "mapColor": "#9bc46a" }
   ],
   "roads": [
@@ -32,6 +33,13 @@
     { "id": "canal", "kind": "poi", "label": "Canal", "x": 484, "z": 55, "color": "#1fc9b7" },
     { "id": "galeria", "kind": "poi", "label": "Galeria", "x": 441, "z": 113, "color": "#ffb020" },
     { "id": "pavello", "kind": "poi", "label": "Pavelló", "x": 543, "z": 139, "color": "#3d73c7" },
-    { "id": "pipica5", "kind": "pipica", "label": "Pipicà", "x": 517, "z": 53, "color": "#8bcb3c" }
+    { "id": "pipica5", "kind": "pipica", "label": "Pipicà", "x": 517, "z": 53, "color": "#8bcb3c" },
+    { "id": "pipica5-bowl", "kind": "fountain", "label": "Water bowl", "x": 509, "z": 47, "meta": { "bowl": true } },
+    { "id": "fountain-gorg", "kind": "fountain", "label": "Drinking fountain", "x": 502, "z": 66 },
+    { "id": "gorg-shopper", "kind": "quest", "label": "Shopper", "x": 462, "z": 102 },
+    { "id": "gorg-bag", "kind": "quest", "label": "Treat bag", "x": 484, "z": 55, "y": 0.6 },
+    { "id": "gorg-baller", "kind": "quest", "label": "Streetball", "x": 531, "z": 88.5 },
+    { "id": "gorg-hoop", "kind": "quest", "label": "Hoop", "x": 540, "z": 101 },
+    { "id": "gorg-commuter", "kind": "quest", "label": "Parada Canal", "x": 516, "z": 68.5 }
   ]
 }
