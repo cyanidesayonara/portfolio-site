@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { TOWN_MAP_V2 } from '../src/scripts/walk/v2/mapData.ts';
 import { anchorsByKindV2 } from '../src/scripts/walk/v2/anchors.ts';
 import { sampleFloorV2, sampleSurfaceV2, sampleWaterV2 } from '../src/scripts/walk/v2/worldPhysics.ts';
-import lifeLayout from '../src/scripts/walk/v2/data/life.json' with { type: 'json' };
+import type { LifeLayout } from '../src/scripts/walk/life.ts';
+import lifeJson from '../src/scripts/walk/v2/data/life.json' with { type: 'json' };
+
+const lifeLayout = lifeJson as LifeLayout;
 
 const map = TOWN_MAP_V2;
 const STEP_UP = 0.35;
