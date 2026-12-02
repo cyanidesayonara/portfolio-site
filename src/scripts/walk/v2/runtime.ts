@@ -12,7 +12,10 @@ import { Hud } from '../hud';
 import { Leash, applyTug, capStretch, WhirlDetector, type Obstacle } from '../leash';
 import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube } from '../ropeTube';
 import { followRecenterRate, easeYawToward } from '../camera';
-import { makeDog, makePerson, blobShadow, MILLIE, HUMAN_LOOK, type DogModel, type PersonModel } from '../models';
+import {
+  makeDog, makePerson, makeTrain, blobShadow, MILLIE, HUMAN_LOOK, NPC_TOPS, NPC_HAIRS, NPC_SKINS,
+  type DogModel, type PersonModel, type PersonLook,
+} from '../models';
 import { collapseRig } from '../bake';
 import { Streamer } from '../world';
 import { applyNearFade, fadeUniforms } from '../fade';
@@ -143,6 +146,47 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   const humanShadow = blobShadow(0.4);
   scene.add(humanShadow);
 
+  // Night lamp light pool (6 reusable lights so shader programs compile once at startup)
+  const lampPool = Array.from({ length: 6 }, () => {
+    const l = new THREE.PointLight(0xffc98a, 0, 22, 1.3);
+    scene.add(l);
+    return l;
+  });
+  const lampDistances = built.lampSpots.map((spot) => ({ spot, d2: 0 }));
+
+  // R1 commuter train running back and forth along the twin tracks
+  const train = makeTrain(3);
+  const trainObj = collapseRig(train.group);
+  scene.add(trainObj);
+  let trainX = -320;
+  let trainDir = 1;
+  let trainStopTimer = 0;
+  let trainStoppedAtStation = false;
+  const stationX = findAnchorV2(built.map, 'station')?.x ?? 75;
+
+  // Ambient strolling pedestrians along open streets and squares
+  const patrolSpecs: Array<{ x0: number; z0: number; x1: number; z1: number; speed: number; phase: number; look: PersonLook }> = [
+    { x0: -110, z0: -14, x1: -50, z1: -14, speed: 1.25, phase: 0.1, look: { top: NPC_TOPS[0], hair: NPC_HAIRS[0], skin: NPC_SKINS[0] } },
+    { x0: -10, z0: -14, x1: 70, z1: -14, speed: 1.35, phase: 0.45, look: { top: NPC_TOPS[1], hair: NPC_HAIRS[1], skin: NPC_SKINS[1], shorts: true } },
+    { x0: 120, z0: -14, x1: 210, z1: -14, speed: 1.2, phase: 0.7, look: { top: NPC_TOPS[2], hair: NPC_HAIRS[2], skin: NPC_SKINS[2], hairStyle: 'ponytail' } },
+    { x0: -140, z0: 56, x1: -40, z1: 56, speed: 1.3, phase: 0.25, look: { top: NPC_TOPS[3], hair: NPC_HAIRS[3], skin: NPC_SKINS[3] } },
+    { x0: 20, z0: 56, x1: 120, z1: 56, speed: 1.4, phase: 0.6, look: { top: NPC_TOPS[4], hair: NPC_HAIRS[4], skin: NPC_SKINS[4], hairStyle: 'bun' } },
+    { x0: 180, z0: 56, x1: 280, z1: 56, speed: 1.15, phase: 0.9, look: { top: NPC_TOPS[5], hair: NPC_HAIRS[5], skin: NPC_SKINS[0] } },
+    { x0: -2, z0: 80, x1: -2, z1: 155, speed: 1.25, phase: 0.35, look: { top: NPC_TOPS[6], hair: NPC_HAIRS[0], skin: NPC_SKINS[1] } },
+    { x0: -32, z0: 196, x1: 32, z1: 196, speed: 1.2, phase: 0.5, look: { top: NPC_TOPS[7], hair: NPC_HAIRS[1], skin: NPC_SKINS[2], hairStyle: 'ponytail' } },
+    { x0: -24, z0: 212, x1: 28, z1: 212, speed: 1.35, phase: 0.15, look: { top: NPC_TOPS[8], hair: NPC_HAIRS[2], skin: NPC_SKINS[3], shorts: true } },
+    { x0: 484, z0: 190, x1: 484, z1: 310, speed: 1.3, phase: 0.8, look: { top: NPC_TOPS[0], hair: NPC_HAIRS[3], skin: NPC_SKINS[4] } },
+    { x0: -290, z0: 372, x1: -200, z1: 372, speed: 1.15, phase: 0.2, look: { top: NPC_TOPS[2], hair: NPC_HAIRS[4], skin: NPC_SKINS[0], hairStyle: 'bun' } },
+    { x0: -260, z0: 408, x1: -190, z1: 408, speed: 1.25, phase: 0.65, look: { top: NPC_TOPS[5], hair: NPC_HAIRS[5], skin: NPC_SKINS[1] } },
+  ];
+  const pedestrians = patrolSpecs.map((p) => {
+    const model = makePerson(p.look);
+    const group = collapseRig(model.group);
+    scene.add(group);
+    const y = sampleFloorV2(built.map, p.x0, p.z0, built.map.manifest.groundY);
+    return { ...p, model, group, y };
+  });
+
   const dog = {
     x: startPos.x, y: startY, z: startPos.z + 0.5, vx: 0, vz: 0, vy: 0,
     heading: -Math.PI / 2, onGround: true, speed: 0,
@@ -203,7 +247,14 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     camLook.set(x, y + 0.6, z - 2.0);
   };
 
+  let simTime = 0;
+  let barkT = 0;
+  let peeT = 0;
+  let humanSpeed = 0;
+  let dogInWater = false;
+
   const triggerBark = () => {
+    barkT = 0.45;
     audio.bark();
     hud.shout('WOOF!', 'plain');
     const church = findAnchorV2(built.map, 'church');
@@ -218,6 +269,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     if (!target) return;
     target.marked = true;
     marked++;
+    peeT = 1.1;
     audio.pee();
     hud.shout('MARKED!', 'good');
     goalSys.bumpGoal('mark', marked);
@@ -306,6 +358,9 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
 
   const stepPhysics = (dt: number) => {
     stepCount++;
+    simTime += dt;
+    barkT = Math.max(0, barkT - dt);
+    peeT = Math.max(0, peeT - dt);
 
     let ix = 0;
     let iz = 0;
@@ -337,7 +392,8 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
 
     const floorY = sampleFloorV2(built.map, dog.x, dog.z, dog.y);
     const surf = sampleSurfaceV2(built.map, dog.x, dog.z, dog.y);
-    if (surf === 'water') {
+    dogInWater = surf === 'water';
+    if (dogInWater) {
       dog.y += (built.map.manifest.seaLevel - 0.35 - dog.y) * Math.min(1, 10 * dt);
     } else if (floorY > dog.y && floorY - dog.y <= STEP_UP) {
       dog.y = floorY;
@@ -365,14 +421,41 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     const hdx = dog.x - human.x;
     const hdz = dog.z - human.z;
     const dist = Math.hypot(hdx, hdz);
+    humanSpeed = 0;
     if (!offLeash && dist > 2.4) {
       const sp = Math.min(HUMAN_WALK, (dist - 2.4) * 1.8);
+      humanSpeed = sp;
       human.x += (hdx / dist) * sp * dt;
       human.z += (hdz / dist) * sp * dt;
       human.heading = angLerp(human.heading, Math.atan2(hdz, hdx), Math.min(1, 8 * dt));
     }
     collideFreeWalkV2(built.grid, built.map, human, HUMAN_R, human.y, STEP_UP);
     human.y = sampleFloorV2(built.map, human.x, human.z, human.y);
+
+    // R1 train movement & station dwell
+    if (trainStopTimer > 0) {
+      trainStopTimer = Math.max(0, trainStopTimer - dt);
+      const openAmt = Math.sin((1 - trainStopTimer / 3.5) * Math.PI);
+      for (const door of train.doors) {
+        const z0 = door.userData.z0 as number;
+        door.position.z = z0 + Math.sign(z0) * 0.45 * openAmt;
+      }
+    } else {
+      const prevX = trainX;
+      trainX += trainDir * 18 * dt;
+      if (!trainStoppedAtStation && ((trainDir > 0 && prevX <= stationX && trainX >= stationX) || (trainDir < 0 && prevX >= stationX && trainX <= stationX))) {
+        trainX = stationX;
+        trainStopTimer = 3.5;
+        trainStoppedAtStation = true;
+      }
+      if (trainDir > 0 && trainX > 660) {
+        trainDir = -1;
+        trainStoppedAtStation = false;
+      } else if (trainDir < 0 && trainX < -420) {
+        trainDir = 1;
+        trainStoppedAtStation = false;
+      }
+    }
 
     if (!offLeash) {
       const obs = nearbyPoles(dog.x, dog.z, 6);
@@ -439,11 +522,67 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   const renderFrame = (dt: number) => {
     dogM.group.position.set(dog.x, dog.y, dog.z);
     dogM.group.rotation.y = -dog.heading + Math.PI / 2;
+    dogM.animate(simTime, {
+      speed: dog.speed,
+      dig: false,
+      peeing: peeT > 0,
+      wag: offLeash ? 1 : 0.4,
+      air: false,
+      swim: dogInWater,
+      barkT,
+    });
     dogShadow.position.set(dog.x, dog.y + 0.02, dog.z);
 
     humanM.group.position.set(human.x, human.y, human.z);
     humanM.group.rotation.y = -human.heading + Math.PI / 2;
+    humanM.animate(simTime, { speed: humanSpeed, pose: 'walk' });
     humanShadow.position.set(human.x, human.y + 0.02, human.z);
+
+    // Night lamp light pool: place 6 lights on closest lampSpots at night
+    if (skySys.getMode() === 'night' && lampDistances.length > 0) {
+      for (let i = 0; i < lampDistances.length; i++) {
+        const s = lampDistances[i].spot;
+        const dx = s.x - dog.x;
+        const dz = s.z - dog.z;
+        lampDistances[i].d2 = dx * dx + dz * dz;
+      }
+      lampDistances.sort((a, b) => a.d2 - b.d2);
+      for (let i = 0; i < lampPool.length; i++) {
+        if (i < lampDistances.length) {
+          lampPool[i].position.copy(lampDistances[i].spot);
+          lampPool[i].intensity = 12;
+        } else {
+          lampPool[i].intensity = 0;
+        }
+      }
+    } else {
+      for (let i = 0; i < lampPool.length; i++) lampPool[i].intensity = 0;
+    }
+
+    // R1 train positioning & visibility culling
+    const trackZ = trainDir > 0 ? (built.map.manifest.tracks[0] ?? 22) : (built.map.manifest.tracks[1] ?? 26);
+    trainObj.position.set(trainX, built.map.manifest.groundY + 0.16, trackZ);
+    trainObj.rotation.y = trainDir > 0 ? 0 : Math.PI;
+    trainObj.visible = Math.abs(trainX - dog.x) < 180 && Math.abs(trackZ - dog.z) < 140;
+
+    // Ambient pedestrians ping-pong patrol with distance culling
+    for (let i = 0; i < pedestrians.length; i++) {
+      const p = pedestrians[i];
+      const span = Math.hypot(p.x1 - p.x0, p.z1 - p.z0);
+      const travel = (simTime * p.speed + p.phase * span) % (2 * span);
+      const forward = travel <= span;
+      const u = forward ? travel / span : (2 * span - travel) / span;
+      const px = p.x0 + (p.x1 - p.x0) * u;
+      const pz = p.z0 + (p.z1 - p.z0) * u;
+      const visible = Math.hypot(px - dog.x, pz - dog.z) < 55;
+      p.group.visible = visible;
+      if (visible) {
+        const heading = Math.atan2(forward ? p.z1 - p.z0 : p.z0 - p.z1, forward ? p.x1 - p.x0 : p.x0 - p.x1);
+        p.group.position.set(px, p.y, pz);
+        p.group.rotation.y = -heading + Math.PI / 2;
+        p.model.animate(simTime + p.phase, { speed: p.speed, pose: 'walk' });
+      }
+    }
 
     rope.visible = !offLeash;
     if (!offLeash) {
@@ -507,6 +646,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       goals,
       get area() { return goalSys.getArea(); },
       get offLeash() { return offLeash; },
+      lampCount: built.lampSpots.length,
       map: built.map,
       camera,
       hud,
