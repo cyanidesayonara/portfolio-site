@@ -96,6 +96,7 @@ export class MinimapV2 {
       const toY = (z: number) => (z - Z0) * sz;
       for (const d of this.map.districts) {
         for (const a of d.anchors) {
+          if (a.kind === 'find' || a.kind === 'hurdle') continue;
           g.fillStyle = a.color ?? '#ffb020';
           g.beginPath();
           g.arc(toX(a.x), toY(a.z), 4, 0, Math.PI * 2);

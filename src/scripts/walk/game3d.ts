@@ -54,7 +54,7 @@ import { DirectBuilder } from './meshbuilder';
 import { applyNearFade, fadeUniforms } from './fade';
 import { SKY } from './theme';
 import { createTransitOverlay, playDepartureDoors } from './transit';
-import { trackVisibleViewport } from '../viewport';
+import { createFullscreen } from './fullscreen';
 import { areaOfDistrict } from './progress';
 import { createStrays } from './strays';
 import {
@@ -1095,7 +1095,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   };
   host.addEventListener('wheel', (e) => {
     // Only while playing, so the page still scrolls past the game.
-    if (!host.contains(document.activeElement) && !full) return;
+    if (!host.contains(document.activeElement) && !fs.full) return;
     e.preventDefault();
     zoomBy(Math.exp(e.deltaY * 0.0012));
   }, { passive: false });
@@ -1161,73 +1161,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   host.addEventListener('pointerup', endDrag);
   host.addEventListener('pointercancel', endDrag);
 
-  // Two fullscreen modes: "window" fills the browser window (works everywhere,
-  // keeps the tabs and address bar), "screen" also asks for real fullscreen.
-  // A page change (the train to the 2D street) always drops real fullscreen, so
-  // the mode rides along in the URL (?fs=) and is restored on arrival.
-  type FsMode = 'off' | 'window' | 'screen';
-  const fsButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-fs]'));
-  const canRealFs = !!document.documentElement.requestFullscreen && document.fullscreenEnabled !== false;
-  if (!canRealFs) fsButtons.filter((b) => b.dataset.fs === 'screen').forEach((b) => { b.hidden = true; });
-  let fsMode: FsMode = 'off';
-  let full = false;
-  let untrackViewport: (() => void) | null = null;
-  const syncFsButtons = () => {
-    for (const b of fsButtons) b.setAttribute('aria-pressed', String(b.dataset.fs === fsMode));
-  };
-  const setFsMode = (mode: FsMode) => {
-    if (mode === fsMode) return;
-    const wasFull = full;
-    fsMode = mode;
-    full = mode !== 'off';
-    if (full && !wasFull) {
-      const from = root.getBoundingClientRect();
-      root.classList.add('immersive');
-      untrackViewport = trackVisibleViewport(root);
-      document.documentElement.style.overflow = 'hidden';
-      const vw = window.innerWidth, vh = window.innerHeight;
-      const inset = `inset(${from.top}px ${vw - from.right}px ${vh - from.bottom}px ${from.left}px round 28px)`;
-      root.animate([{ clipPath: inset }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
-      camKick = 1;
-    } else if (!full && wasFull) {
-      root.classList.remove('immersive');
-      untrackViewport?.();
-      untrackViewport = null;
-      document.documentElement.style.overflow = '';
-    }
-    if (mode === 'screen' && !document.fullscreenElement) {
-      // Refused (no user gesture, or the browser said no): stay window-filling.
-      document.documentElement.requestFullscreen?.().catch(() => { if (fsMode === 'screen') { fsMode = 'window'; syncFsButtons(); } });
-    } else if (mode !== 'screen' && document.fullscreenElement) {
-      void document.exitFullscreen().catch(() => {});
-    }
-    if (full) host.focus({ preventScroll: true });
-    syncFsButtons();
-  };
-  const setFull = (on: boolean) => setFsMode(on ? (canRealFs ? 'screen' : 'window') : 'off');
+  // Two fullscreen modes ("window" and "screen"), shared with /walk?v2 (fullscreen.ts).
   let camKick = 0;
-  // Pressing the active mode's button leaves it; the other switches modes.
-  fsButtons.forEach((b) => b.addEventListener('click', () => {
-    const m = b.dataset.fs as FsMode;
-    setFsMode(fsMode === m ? 'off' : m);
-  }));
-  // Leaving real fullscreen with the browser's own Escape or gesture: back to the page.
-  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && fsMode === 'screen') setFsMode('off'); });
-  // Restore the mode after the train: window-filling at once, real fullscreen on
-  // the first key or tap (browsers only allow it in response to one).
-  const restoreFs = (mode: string | null) => {
-    if (mode !== 'window' && mode !== 'screen') return;
-    setFsMode('window');
-    if (mode !== 'screen' || !canRealFs) return;
-    const upgrade = (e: Event) => {
-      if (e instanceof KeyboardEvent && e.code === 'Escape') return;
-      host.removeEventListener('keydown', upgrade, true);
-      host.removeEventListener('pointerdown', upgrade, true);
-      if (fsMode === 'window') setFsMode('screen');
-    };
-    host.addEventListener('keydown', upgrade, true);
-    host.addEventListener('pointerdown', upgrade, true);
-  };
+  const fs = createFullscreen({ root, host, onEnter: () => { camKick = 1; } });
+  const { setFull, restoreFs, canRealFs } = fs;
 
 
 
@@ -1303,7 +1240,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       audio.trainHorn();
       const dest = new URL(withLocale(stop.href || '/?via=train'), location.origin);
       if (audio.on) dest.searchParams.set('sound', '1');
-      if (fsMode !== 'off') dest.searchParams.set('fs', fsMode);
+      if (fs.mode !== 'off') dest.searchParams.set('fs', fs.mode);
       void playDepartureDoors(host, 'Boarding R1 · Back to 2D street…', reducedMotion).then(() => {
         location.href = dest.pathname + dest.search + dest.hash;
       });
@@ -1316,7 +1253,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       audio.chime();
       const dest = new URL(withLocale(stop.href || '/?via=metro'), location.origin);
       if (audio.on) dest.searchParams.set('sound', '1');
-      if (fsMode !== 'off') dest.searchParams.set('fs', fsMode);
+      if (fs.mode !== 'off') dest.searchParams.set('fs', fs.mode);
       void playDepartureDoors(host, 'Metro L2 · Back to 2D street…', reducedMotion, 'metro').then(() => {
         location.href = dest.pathname + dest.search + dest.hash;
       });
@@ -1410,7 +1347,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         else if (panels.stemmaOpen) panels.setStemma(false);
         else if (panels.catFocus) panels.setCat(false);
         else if (panels.podOpen) panels.setPod(false);
-        else if (full) setFull(false);
+        else if (fs.full) setFull(false);
         else host.blur();
         break;
       case 'Enter':
@@ -3102,7 +3039,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     renderer.render(scene, camera);
     setRunning();
   });
-  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting || full; setRunning(); }).observe(host);
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting || fs.full; setRunning(); }).observe(host);
   document.addEventListener('visibilitychange', setRunning);
   const engage = () => {
     if (audio.on && audio.ctx?.state === 'suspended') void audio.ctx.resume();

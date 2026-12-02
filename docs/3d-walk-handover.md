@@ -96,7 +96,7 @@ Opt-in behind `/walk?v2` (dynamic `import('./v2/runtime')` at the top of `startW
 | `minimapV2.ts` | Schema-driven minimap renderer. |
 | `runtime.ts` | `startWalk3DV2()`: 120 Hz leash & pole-whirl physics, 8 off-leash pipicàs, `walk3d-progress-v1` goals, booth/metro/train transit, 6-light night lamp pool, 3-car R1 commuter train with station dwell/doors at `Estació`, 12 distance-culled patrolling pedestrians, and Millie/human gait animations. |
 
-`src/scripts/viewport.ts` sizes both games' window-filling fullscreen mode from `visualViewport`. `src/components/Walk3D.astro` holds the markup, toolbar, panels and all HUD CSS, and lazy-loads `game3d`. `src/pages/walk.astro` is the page. The home page (`src/pages/index.astro`) still uses the 2D `StreetMap.astro`.
+`src/scripts/viewport.ts` sizes both games' window-filling fullscreen mode from `visualViewport`. `src/scripts/walk/fullscreen.ts` holds the 3D walk's two fullscreen modes and the `?fs=` restore, shared by v1 and v2. `src/components/Walk3D.astro` holds the markup, toolbar, panels and all HUD CSS, and lazy-loads `game3d`. `src/pages/walk.astro` is the page. The home page (`src/pages/index.astro`) still uses the 2D `StreetMap.astro`.
 
 ## Map expansion plan (where this is heading)
 
@@ -152,8 +152,10 @@ The re-orientation (#36, #38-#44), the completion roadmap (`docs/superpowers/spe
 - #77: `draft: true` blog post `src/content/blog/rearchitecting-walk-for-godot-portability.md`.
 - #78: `/walk?v2` street furniture (batched lamps, trees, benches), booth signboards, and pole-whirl / mark goal wiring.
 - #79: `/walk?v2` 6-light night lamp pool, 3-car R1 commuter train, 12 distance-culled patrolling pedestrians, and Millie/human gait animations (82-138 draw calls at spawn, against the spec's `<= 770` budget).
+- #81: `/walk?v2` fixes: the follow camera on v1's `camera.ts` rules (it used to run Millie in circles), focus-gated keys, the toolbar camera button, `hill_quests` counting both steps, and its own save key (`walk3d-v2-progress-v1`, `PROGRESS_KEY_V2`).
+- Seafront parity part 1 (`feat/walk-v2-seafront-controls`): v1's key map (Q mark, Space dig, V jump, E bark, 1-3 weather, R restart, N next song, `-`/`=` and wheel zoom), the touch stick and buttons, the Sound / Next song / Fill window / Fullscreen buttons (`fullscreen.ts`, now shared with v1), departures that keep the locale, sound and fullscreen mode, the three beach finds and the three pipicà hurdles as `find` / `hurdle` anchors in `seafront.json` (v1's `find:<n>` / `hurdle:<n>` done keys), and pausing while off-screen.
 
-**`/walk?v2` versus v1 (reviewed 2026-12-02).** v2 is a clean, Godot-portable foundation, not yet a replacement for v1. It has the full map, free walking, the leash and pole whirl, pipicàs, booth/metro/train links, proximity goals, the train and patrolling pedestrians. It does not yet have any of v1's district quests, chases or set pieces (castellers, tabalers, senglars, school trip, kickabout, swell, the lane chases), the ambient NPCs of `life.ts`, the human's swimming, a loading bar, the follow camera's wall easing and drag-to-orbit, or the leash correction. Flipping `/walk` to v2 before those are ported would remove most of the gameplay.
+**`/walk?v2` versus v1 (reviewed 2026-12-02).** v2 is a clean, Godot-portable foundation, not yet a replacement for v1. It has the full map, free walking, the leash and pole whirl, v1's controls (keys, touch, toolbar, both cameras), pipicàs, booth/metro/train links, proximity goals, beach finds and pipicà hurdles, the train and patrolling pedestrians. It does not yet have the boardwalk booth panels (Enter at a booth still opens the project page), any of v1's district quests, chases or set pieces (castellers, tabalers, senglars, school trip, kickabout, swell, the lane chases, the pier gulls, El Dimoni), the ambient NPCs of `life.ts`, the human's swimming, the pee meter and fountains, a loading bar, or the leash correction. Flipping `/walk` to v2 before those are ported would remove most of the gameplay.
 
 **What Santtu cares about (keep doing this):**
 - **Wide open spaces.** Never squeeze a street, path or square. Use realistic widths (a two-lane street is about 6 m, plus footpaths), and move or shrink other things to make room.
@@ -162,11 +164,12 @@ The re-orientation (#36, #38-#44), the completion roadmap (`docs/superpowers/spe
 - **Way of working.** One PR per step, verified in the preview, merged only on Santtu's go-ahead. Commits have no AI attribution, and the CI `attribution` job enforces it.
 
 **Still open, in Santtu's order:**
-1. Fix the `/walk?v2` bugs listed under **Known issues**.
-2. Bring `/walk?v2` up to v1 parity district by district (quests, chases, set pieces, ambient life, camera), driving each from `TownMapV2` anchors and keeping the schema clean for PoLR 2.0 (Godot).
-3. Playtest `/walk?v2` and flip default `/walk` from v1 to v2 only once it reaches parity and Santtu gives the go-ahead.
-4. Test on real phones and tablets.
-5. Continue drafting regular blog posts (`draft: true`) about active projects and publish only when Santtu approves each one.
+1. Seafront parity part 1b: the four boardwalk booth panels in place (`boothPanels.ts`, live screens from `booths.ts` on the v2 pavilions, `frameBooth()`), which also unlocks the `coriolis` and `stemma` goals.
+2. Seafront parity part 2: `life.ts` ambient NPCs, the pier gulls, El Dimoni Gegant, the human's swimming, the pee meter and fountains, the sweeper and cyclists.
+3. Then the other districts one by one (quests, chases, set pieces), driving each from `TownMapV2` anchors and keeping the schema clean for PoLR 2.0 (Godot).
+4. Playtest `/walk?v2` and flip default `/walk` from v1 to v2 only once it reaches parity and Santtu gives the go-ahead.
+5. Test on real phones and tablets.
+6. Continue drafting regular blog posts (`draft: true`) about active projects and publish only when Santtu approves each one.
 
 **Known issues:**
 - The leash lies in loops for a moment after a teleport or a metro arrival. A real fix needs simulated rope height.
@@ -174,12 +177,7 @@ The re-orientation (#36, #38-#44), the completion roadmap (`docs/superpowers/spe
 - The streets between the inland blocks (Pep Ventura, Rambla del Gorg) are scenery, not walkable. So are the C-31 and Màgica.
 - The weekly sync PR (`chore/sync-projects`) is opened by the Actions token, so CI never runs on it until it lands on main. Its "coriolis: missing asset" note is a known false alarm: the coriolis repo has no `web/build/`, and the site keeps its own copies in `public/coriolis/`.
 - Nothing has been tested on real phones yet.
-- **`/walk?v2` bugs (`v2/runtime.ts`):**
-  - The toolbar camera button does nothing: the runtime queries `[data-cam]`, but `Walk3D.astro` marks it `data-camera`. Only the `C` key switches cameras.
-  - `hill_quests` has a target of 2, but `finishGoal()` completes it on the first event (bell or mirador).
-  - v2 saves to the same `walk3d-progress-v1` key as v1 but checks its goals by proximity alone (Home, pier, lighthouse, mirador, the bell), so playing v2 can tick off v1 goals and done keys without the v1 quests behind them. Give v2 its own save key until the two match.
-  - The follow camera never sets `followDrag` and has no wall easing (`easeBoom`); `[`/`]` orbit is not wired.
-  - The "Click to play" overlay stays up in `?walktest`.
+- **`/walk?v2`:** the 2D street's train and metro always come back to v1 (`/walk`), not v2, until v2 becomes the default. Progress v2 saved before #81 stayed in v1's save key.
 
 **Testing tips (learned this round):**
 - **Steering in the follow camera.** Keys are camera-relative and the camera turns, so steer from `camera.matrixWorld`: forward is `-m[8], -m[10]`. Each few frames, hold whichever of W, A, S, D points most toward the target. In the street camera W is -z, S +z, A -x, D +x.

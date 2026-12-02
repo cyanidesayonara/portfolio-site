@@ -14,19 +14,20 @@ import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube } fro
 import { followRecenterRate, easeYawToward, easeBoom } from '../camera';
 import { PROGRESS_KEY_V2 } from '../progress';
 import {
-  makeDog, makePerson, makeTrain, blobShadow, MILLIE, HUMAN_LOOK, NPC_TOPS, NPC_HAIRS, NPC_SKINS,
+  makeDog, makePerson, makeTrain, makeHurdle, makeSandMound, blobShadow, MILLIE, HUMAN_LOOK, NPC_TOPS, NPC_HAIRS, NPC_SKINS,
   type DogModel, type PersonModel, type PersonLook,
 } from '../models';
 import { collapseRig } from '../bake';
 import { Streamer } from '../world';
 import { applyNearFade, fadeUniforms } from '../fade';
-import { trackVisibleViewport } from '../../viewport';
+import { createFullscreen } from '../fullscreen';
+import { playDepartureDoors } from '../transit';
 import type { WalkOptions } from '../game3d';
 import { buildTownMapV2 } from './builder';
 import { MinimapV2 } from './minimapV2';
 import { TOWN_MAP_V2 } from './mapData';
 import {
-  BOOTH_HREFS, METRO_STATIONS_V2, findAnchorV2, nearestAnchorV2, v2DistrictToArea,
+  BOOTH_HREFS, METRO_STATIONS_V2, anchorsByKindV2, findAnchorV2, nearestAnchorV2, v2DistrictToArea,
 } from './anchors';
 import { collideFreeWalkV2, sampleFloorV2, sampleSurfaceV2 } from './worldPhysics';
 
@@ -36,6 +37,9 @@ const DOG_R = 0.3;
 const HUMAN_R = 0.3;
 const WALK = 3.0;
 const RUN = 5.6;
+const DIG_SPEED = 1.0;
+const JUMP_VY = 6.5;
+const GRAVITY = 17.5;
 const HUMAN_WALK = 1.45;
 const STEP_UP = 0.35;
 const FOLLOW_BACK = 6.5;
@@ -200,9 +204,51 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     return { ...p, model, group, y };
   });
 
+  // Beach finds (dig with Space) and pipicà hurdles (jump with V), placed from map anchors.
+  // Done keys match v1's (find:<n>, hurdle:<n>), with n from each anchor's meta.index.
+  const lootMesh = (kind: string) => {
+    const mat = (color: number, rough: number, metal = 0) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+    if (kind === 'coin') {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 18), mat(0xd8b04a, 0.3, 0.8));
+      m.rotation.x = Math.PI / 2;
+      return m;
+    }
+    if (kind === 'sunglasses') return new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.12, 0.05), mat(0x1b1b1f, 0.3));
+    return new THREE.Mesh(
+      new THREE.CylinderGeometry(0.07, 0.07, 0.38, 10),
+      new THREE.MeshStandardMaterial({ color: 0x6fae8a, transparent: true, opacity: 0.7, roughness: 0.1 }),
+    );
+  };
+  const mounds = anchorsByKindV2(built.map, 'find').map((a) => {
+    const index = Number(a.meta?.index ?? 0);
+    const y = sampleFloorV2(built.map, a.x, a.z, built.map.manifest.groundY);
+    const mesh = makeSandMound();
+    mesh.position.set(a.x, y, a.z);
+    scene.add(mesh);
+    const loot = lootMesh(String(a.meta?.loot ?? 'bottle'));
+    loot.position.set(a.x, y + 0.9, a.z);
+    loot.visible = false;
+    scene.add(loot);
+    const m = { x: a.x, z: a.z, index, label: a.label, dug: false, mesh, loot };
+    if (goalSys.doneKeys.has(`find:${index}`)) { m.dug = true; mesh.scale.y = 0.12; }
+    return m;
+  });
+  const hurdles = anchorsByKindV2(built.map, 'hurdle').map((a) => {
+    const index = Number(a.meta?.index ?? 0);
+    const y = sampleFloorV2(built.map, a.x, a.z, built.map.manifest.groundY);
+    const g = makeHurdle();
+    g.position.set(a.x, y, a.z);
+    scene.add(collapseRig(g));
+    built.grid.addBox({ x0: a.x - 0.05, x1: a.x + 0.05, z0: a.z - 0.6, z1: a.z + 0.6, minY: y, top: y + 0.5, kind: 'hurdle', district: a.districtId });
+    return { x: a.x, z: a.z, y, index, cleared: goalSys.doneKeys.has(`hurdle:${index}`) };
+  });
+  const countDone = (prefix: string) => [...goalSys.doneKeys].filter((k) => k.startsWith(prefix)).length;
+  goalSys.bumpGoal('finds', countDone('find:'));
+  goalSys.bumpGoal('hurdles', countDone('hurdle:'));
+
   const dog = {
     x: startPos.x, y: startY, z: startPos.z + 0.5, vx: 0, vz: 0, vy: 0,
-    heading: -Math.PI / 2, onGround: true, speed: 0,
+    heading: -Math.PI / 2, onGround: true, speed: 0, digging: false,
   };
   const human = {
     x: startPos.x + 0.7, y: startY, z: startPos.z + 2.2, vx: 0, vz: 0,
@@ -237,6 +283,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   let controlYaw = 0;
   let followYaw = -Math.PI / 2;
   let camPitch = 1;
+  let camZoom = 1;
   let camHandsOff = 0;
   let followBack = FOLLOW_BACK;
   let camSnap = true;
@@ -256,6 +303,9 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   const toggleCam = () => setCamMode(camMode === 'street' ? 'follow' : 'street');
   camBtn?.addEventListener('click', toggleCam);
   setCamMode('street');
+
+  // Wheel, - and = zoom in any camera.
+  const zoomBy = (f: number) => { camZoom = Math.min(1.9, Math.max(0.55, camZoom * f)); };
 
   // Drag or [ ] to orbit (switching to the follow camera); the auto-follow waits while you look around.
   const orbitBy = (dYaw: number, dPitch = 0) => {
@@ -290,16 +340,16 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
         followYaw = angLerp(followYaw, dog.heading, Math.min(1, dt * followRecenterRate(dog.heading - followYaw)));
       }
       camYaw = followYaw + Math.PI / 2;
-      const safe = followSafeBack(FOLLOW_BACK);
+      const safe = followSafeBack(FOLLOW_BACK * camZoom);
       followBack = camSnap ? safe : easeBoom(followBack, safe, dt);
       const bx = dog.x - Math.cos(followYaw) * followBack;
       const bz = dog.z - Math.sin(followYaw) * followBack;
       const camFloor = sampleFloorV2(built.map, bx, bz, dog.y + 12);
-      camWantPos.set(bx, Math.max(dog.y + 3.2 * camPitch, camFloor + 1.2), bz);
+      camWantPos.set(bx, Math.max(dog.y + 3.2 * camPitch * Math.sqrt(camZoom), camFloor + 1.2), bz);
       camWantLook.set(dog.x + Math.cos(followYaw) * 3, dog.y + 0.9, dog.z + Math.sin(followYaw) * 3);
     } else {
       camYaw = 0;
-      camWantPos.set(dog.x, dog.y + 8.5, dog.z + 11.5);
+      camWantPos.set(dog.x, dog.y + 8.5 * camZoom, dog.z + 11.5 * camZoom);
       camWantLook.set(dog.x, dog.y + 0.6, dog.z - 2.0);
     }
     // Controls keep their yaw while a direction is held, easing toward the camera; snap when let go.
@@ -317,8 +367,18 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   };
 
   const keys = new Set<string>();
+  const touchVec = { x: 0, z: 0 };
+  let digPulse = 0;
   let drag: { id: number; x: number; y: number; moved: boolean } | null = null;
-  const releaseAll = () => { keys.clear(); drag = null; };
+  const releaseAll = () => {
+    keys.clear();
+    drag = null;
+    touchVec.x = touchVec.z = 0;
+    root.querySelectorAll<HTMLButtonElement>('[data-touch]').forEach((b) => b.classList.remove('held'));
+    root.querySelector('[data-stick]')?.classList.remove('sprinting');
+    const knob = root.querySelector<HTMLElement>('[data-knob]');
+    if (knob) knob.style.transform = '';
+  };
 
   host.addEventListener('pointerdown', (e) => {
     if (e.target !== renderer.domElement) return;
@@ -345,7 +405,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
 
   const teleportTo = (x: number, z: number, yHint?: number) => {
     const y = sampleFloorV2(built.map, x, z, yHint ?? dog.y);
-    dog.x = x; dog.z = z; dog.y = y; dog.vx = 0; dog.vz = 0;
+    dog.x = x; dog.z = z; dog.y = y; dog.vx = 0; dog.vz = 0; dog.vy = 0; dog.onGround = true;
     human.x = x + 0.7; human.z = z + 1.8; human.y = y;
     leash.reset(dog, human);
     camSnap = true;
@@ -357,6 +417,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   let peeT = 0;
   let humanSpeed = 0;
   let dogInWater = false;
+  let digSfxCd = 0;
 
   const triggerBark = () => {
     barkT = 0.45;
@@ -369,76 +430,230 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   };
 
   const triggerMark = () => {
+    if (!dog.onGround || dogInWater) return;
     const spots = built.grid.circlesNear(dog.x, dog.z, 2.0);
     const target = spots.find((c) => c.canPee && !c.marked);
+    peeT = 1.1;
+    audio.pee();
     if (!target) return;
     target.marked = true;
     marked++;
-    peeT = 1.1;
-    audio.pee();
     hud.shout('MARKED!', 'good');
     goalSys.bumpGoal('mark', marked);
   };
 
-  const triggerInteract = (keyDigit?: number) => {
+  const doJump = () => {
+    if (!dog.onGround || dogInWater) return;
+    dog.vy = JUMP_VY;
+    dog.onGround = false;
+    audio.jump();
+  };
+
+  // Sound, music and fullscreen (the toolbar).
+  const soundBtn = root.querySelector<HTMLButtonElement>('[data-sound]');
+  const setSound = (on: boolean) => {
+    if (on) audio.enable();
+    else audio.disable();
+    if (soundBtn) {
+      soundBtn.setAttribute('aria-pressed', String(on));
+      soundBtn.textContent = on ? (soundBtn.dataset.labelOn ?? 'Sound on') : (soundBtn.dataset.labelOff ?? 'Sound off');
+    }
+  };
+  soundBtn?.addEventListener('click', () => setSound(!audio.on));
+  const nextSong = async () => {
+    const list = await audio.loadIndex();
+    if (!list.length) return;
+    const i = list.findIndex((x) => x.id === audio.songId);
+    // With sound off, N starts the current song instead of skipping it.
+    const nx = audio.on ? list[(i + 1) % list.length] : (list[i] ?? list[0]);
+    audio.songId = nx.id;
+    if (!audio.on) {
+      audio.musicOn = true;
+      setSound(true);
+    } else if (!audio.musicOn) audio.setMusicOn(true);
+    else void audio.playSong(nx.id);
+    hud.toast('Now playing', `${nx.title} by ${nx.credit_as ?? nx.artist}`);
+  };
+  root.querySelector('[data-next-song]')?.addEventListener('click', () => {
+    void nextSong();
+    host.focus({ preventScroll: true });
+  });
+  const fs = createFullscreen({ root, host });
+
+  // Leaving for the 2D street (train or metro) or a page (booths), keeping the locale,
+  // the sound and the fullscreen mode.
+  const localePrefix = root.dataset.localePrefix ?? '';
+  const withLocale = (href: string) =>
+    localePrefix && href.startsWith('/') && !href.startsWith(`${localePrefix}/`) && href !== localePrefix
+      ? `${localePrefix}${href}`
+      : href;
+  let departing = false;
+  const depart = (href: string, ride: 'train' | 'metro') => {
+    if (departing) return;
+    departing = true;
+    releaseAll();
+    if (ride === 'train') audio.trainHorn(); else audio.chime();
+    const dest = new URL(withLocale(href), location.origin);
+    if (audio.on) dest.searchParams.set('sound', '1');
+    if (fs.mode !== 'off') dest.searchParams.set('fs', fs.mode);
+    const label = ride === 'train' ? 'Boarding R1 · Back to 2D street…' : 'Metro L2 · Back to 2D street…';
+    void playDepartureDoors(host, label, matchMedia('(prefers-reduced-motion: reduce)').matches, ride).then(() => {
+      location.href = dest.pathname + dest.search + dest.hash;
+    });
+  };
+  // Coming back with the browser's back button: the page may be restored from the cache.
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    departing = false;
+    host.querySelectorAll('.loading.depart').forEach((el) => el.remove());
+  });
+
+  const nearMetro = () => nearestAnchorV2(built.map, dog.x, dog.z, ['metro'], 9);
+  const rideMetro = (n: number) => {
+    const dest = METRO_STATIONS_V2[n];
+    const target = dest && findAnchorV2(built.map, dest.id);
+    if (!target) return;
+    teleportTo(target.x, target.z - 4, built.map.manifest.groundY);
+    hud.toast('Metro L2', dest.label, '#9b2d8f');
+  };
+  const triggerInteract = () => {
     const near = nearestAnchorV2(built.map, dog.x, dog.z, ['booth', 'metro', 'station'], 9);
     if (!near) return;
     if (near.kind === 'booth') {
       const href = BOOTH_HREFS[near.id];
-      if (href) window.location.href = href;
+      if (href) location.href = withLocale(href);
     } else if (near.kind === 'station') {
-      window.location.href = '/?via=train';
+      depart('/?via=train', 'train');
     } else if (near.kind === 'metro') {
-      if (keyDigit && keyDigit >= 1 && keyDigit <= METRO_STATIONS_V2.length) {
-        const dest = METRO_STATIONS_V2[keyDigit - 1];
-        const target = findAnchorV2(built.map, dest.id);
-        if (target) {
-          teleportTo(target.x, target.z - 4, built.map.manifest.groundY);
-          hud.toast('Metro L2', dest.label, '#9b2d8f');
-        }
-      } else {
-        window.location.href = '/?via=metro';
-      }
+      depart('/?via=metro', 'metro');
     }
   };
+  const restart = () => teleportTo(defaultSpawn.x, defaultSpawn.z + 0.5, built.map.manifest.groundY);
 
-  // Keys drive the game only while the stage has focus (as in v1); buttons inside it keep
+  // v1's key map. Keys drive the game only while the stage has focus; buttons inside it keep
   // Enter, Space and Tab for themselves.
+  const onKey = (code: string, e?: KeyboardEvent) => {
+    const repeat = e?.repeat ?? false;
+    if (MOVE[code] || ['Space', 'Tab', 'Enter', 'ShiftLeft', 'ShiftRight'].includes(code)) e?.preventDefault();
+    keys.add(code);
+    if (repeat) return;
+    switch (code) {
+      case 'KeyV': doJump(); break;
+      case 'KeyQ': case 'Delete': triggerMark(); break;
+      case 'KeyE': triggerBark(); break;
+      case 'KeyC': toggleCam(); break;
+      case 'Tab': hud.toggleGoals(); break;
+      case 'KeyM': minimap.toggle(); break;
+      case 'KeyN': void nextSong(); break;
+      case 'Minus': case 'NumpadSubtract': zoomBy(1.15); break;
+      case 'Equal': case 'NumpadAdd': zoomBy(1 / 1.15); break;
+      case 'BracketLeft': case 'BracketRight': orbitBy(0); break;
+      case 'Digit1': case 'Digit2': case 'Digit3': {
+        const n = Number(code.slice(5)) - 1;
+        if (nearMetro()) rideMetro(n);
+        else skySys.applySky((['day', 'rain', 'night'] as const)[n]);
+        break;
+      }
+      case 'KeyR': restart(); break;
+      case 'Escape':
+        if (minimap.enlarged) minimap.toggle(false);
+        else if (fs.full) fs.setFull(false);
+        else host.blur();
+        break;
+      case 'Enter': case 'NumpadEnter': triggerInteract(); break;
+    }
+  };
   host.addEventListener('keydown', (e) => {
     const t = e.target as HTMLElement;
     if (t !== host && !(t.closest('button') && !['Enter', 'NumpadEnter', 'Space', 'Tab'].includes(e.code))) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Tab' && e.shiftKey) return;
-    if (e.code === 'Escape') { host.blur(); return; }
-    if (e.code === 'KeyM') { minimap.toggle(); return; }
-    if (e.code === 'Tab') { e.preventDefault(); hud.toggleGoals(); return; }
-    if (e.code === 'KeyE') { triggerBark(); return; }
-    if (e.code === 'Space') { e.preventDefault(); triggerMark(); return; }
-    if (e.code === 'Enter') { triggerInteract(); return; }
-    if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') {
-      triggerInteract(Number(e.code.slice(-1)));
-      return;
-    }
-    if (e.code === 'KeyC') { toggleCam(); return; }
-    if (MOVE[e.code]) e.preventDefault();
-    keys.add(e.code);
+    onKey(e.code, e);
   });
   host.addEventListener('keyup', (e) => keys.delete(e.code));
   // After clicking a toolbar button, hand the keyboard straight back to the game.
   host.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('button');
-    if (b && host.contains(b) && e.detail > 0) host.focus({ preventScroll: true });
+    if (b && host.contains(b) && !b.closest('[data-touch]') && e.detail > 0) host.focus({ preventScroll: true });
   });
   host.addEventListener('blur', releaseAll);
   window.addEventListener('blur', releaseAll);
+  host.addEventListener('wheel', (e) => {
+    // Only while playing, so the page still scrolls past the game.
+    if (!host.contains(document.activeElement) && !fs.full) return;
+    e.preventDefault();
+    zoomBy(Math.exp(e.deltaY * 0.0012));
+  }, { passive: false });
   // ?walktest drives the game straight away, so take focus (and drop the "Click to play" hint).
   if (walktest) host.focus({ preventScroll: true });
 
-  root.querySelector<HTMLButtonElement>('[data-restart]')?.addEventListener('click', () => {
-    teleportTo(defaultSpawn.x, defaultSpawn.z + 0.5, built.map.manifest.groundY);
-  });
+  root.querySelector<HTMLButtonElement>('[data-restart]')?.addEventListener('click', restart);
 
-  trackVisibleViewport(root);
+  // Touch: v1's virtual stick, action buttons and toolbar menu (same markup in Walk3D.astro).
+  if (matchMedia('(pointer: coarse), (hover: none)').matches) root.classList.add('has-touch');
+  root.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') root.classList.add('has-touch');
+  });
+  const menuBtn = root.querySelector<HTMLButtonElement>('[data-tb-menu]');
+  const setMenu = (open: boolean) => menuBtn?.setAttribute('aria-expanded', String(open));
+  menuBtn?.addEventListener('click', () => setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'));
+  root.querySelectorAll('[data-restart], [data-fs]').forEach((b) => b.addEventListener('click', () => setMenu(false)));
+  document.addEventListener('pointerdown', (e) => {
+    if (!(e.target as Element | null)?.closest?.('.toolbar')) setMenu(false);
+  });
+  const stick = root.querySelector<HTMLElement>('[data-stick]');
+  const knob = root.querySelector<HTMLElement>('[data-knob]');
+  if (stick && knob) {
+    let id: number | null = null;
+    const move = (e: PointerEvent) => {
+      const r = stick.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      let dx = (e.clientX - cx) / (r.width / 2);
+      let dy = (e.clientY - cy) / (r.height / 2);
+      const l = Math.hypot(dx, dy);
+      if (l > 1) { dx /= l; dy /= l; }
+      touchVec.x = dx;
+      touchVec.z = dy;
+      knob.style.transform = `translate(${dx * 28}px, ${dy * 28}px)`;
+      const sprint = l > 0.82;
+      if (sprint) keys.add('ShiftLeft'); else keys.delete('ShiftLeft');
+      stick.classList.toggle('sprinting', sprint);
+    };
+    stick.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      id = e.pointerId;
+      try { stick.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+      move(e);
+    });
+    stick.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
+    const end = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      touchVec.x = touchVec.z = 0;
+      knob.style.transform = '';
+      keys.delete('ShiftLeft');
+      stick.classList.remove('sprinting');
+    };
+    stick.addEventListener('pointerup', end);
+    stick.addEventListener('pointercancel', end);
+  }
+  root.querySelectorAll<HTMLButtonElement>('[data-touch]').forEach((b) => {
+    const code = b.dataset.touch!;
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      try { b.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+      b.classList.add('held');
+      if (code === 'Space') digPulse = Math.max(digPulse, 0.28);
+      onKey(code);
+    });
+    const up = () => { b.classList.remove('held'); keys.delete(code); };
+    b.addEventListener('pointerup', up);
+    b.addEventListener('pointercancel', up);
+  });
 
   const resize = () => {
     const r = host.getBoundingClientRect();
@@ -468,16 +683,21 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     barkT = Math.max(0, barkT - dt);
     peeT = Math.max(0, peeT - dt);
 
-    let ix = 0;
-    let iz = 0;
+    digPulse = Math.max(0, digPulse - dt);
+    let ix = touchVec.x;
+    let iz = touchVec.z;
     for (const [k, [dx, dz]] of Object.entries(MOVE)) {
       if (keys.has(k)) { ix += dx; iz += dz; }
     }
-    const len = Math.hypot(ix, iz);
-    if (len > 0) {
+    let len = Math.hypot(ix, iz);
+    if (len < 0.05) {
+      ix = iz = 0;
+      len = 0;
+    } else if (len > 1) {
       ix /= len;
       iz /= len;
     }
+    dog.digging = (keys.has('Space') || digPulse > 0) && dog.onGround && !dogInWater;
 
     const c = Math.cos(controlYaw);
     const s = Math.sin(controlYaw);
@@ -485,7 +705,8 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     const wz = ix * s + iz * c;
 
     const speedBoost = offLeash ? 1.35 : 1;
-    const targetSpeed = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? RUN : WALK) * speedBoost;
+    const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    const targetSpeed = dog.digging ? DIG_SPEED : (running ? RUN : WALK) * speedBoost;
     const tvx = wx * targetSpeed;
     const tvz = wz * targetSpeed;
     dog.vx += (tvx - dog.vx) * Math.min(1, 14 * dt);
@@ -500,10 +721,60 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     dogInWater = surf === 'water';
     if (dogInWater) {
       dog.y += (built.map.manifest.seaLevel - 0.35 - dog.y) * Math.min(1, 10 * dt);
+      dog.vy = 0;
+      dog.onGround = true;
+    } else if (dog.vy > 0 || !dog.onGround || dog.y - floorY > STEP_UP) {
+      // In the air: a jump, or a drop taller than a curb.
+      dog.vy -= GRAVITY * dt;
+      dog.y += dog.vy * dt;
+      if (dog.y <= floorY) {
+        dog.y = floorY;
+        dog.vy = 0;
+        if (!dog.onGround) audio.land();
+        dog.onGround = true;
+      } else {
+        dog.onGround = false;
+      }
     } else if (floorY > dog.y && floorY - dog.y <= STEP_UP) {
       dog.y = floorY;
     } else {
       dog.y += (floorY - dog.y) * Math.min(1, 16 * dt);
+    }
+
+    // Digging on the beach: the sand scrapes, and a mound gives up its find.
+    if (dog.digging) {
+      digSfxCd -= dt;
+      if (digSfxCd <= 0 && surf === 'sand') {
+        audio.dig();
+        digSfxCd = 0.32 + Math.random() * 0.18;
+      }
+      for (const m of mounds) {
+        if (m.dug || Math.hypot(m.x - dog.x, m.z - dog.z) >= 1.3) continue;
+        m.dug = true;
+        m.loot.visible = true;
+        m.mesh.scale.y = 0.12;
+        markDone(`find:${m.index}`);
+        audio.dig();
+        audio.pickup();
+        digSfxCd = 0.5;
+        hud.toast('Dug up', m.label, '#ffb020');
+        bones += 3;
+        goalSys.bumpGoal('finds', countDone('find:'));
+      }
+    } else {
+      digSfxCd = 0;
+    }
+
+    // Hurdles: cleared by jumping over them.
+    if (!dog.onGround) {
+      for (const h of hurdles) {
+        if (h.cleared || Math.abs(dog.x - h.x) >= 0.3 || Math.abs(dog.z - h.z) >= 0.7 || dog.y <= h.y + 0.35) continue;
+        h.cleared = true;
+        markDone(`hurdle:${h.index}`);
+        hud.shout('HUP!', 'good');
+        audio.pickup();
+        goalSys.bumpGoal('hurdles', countDone('hurdle:'));
+      }
     }
 
     dog.speed = Math.hypot(dog.vx, dog.vz);
@@ -623,14 +894,15 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     dogM.group.rotation.y = -dog.heading + Math.PI / 2;
     dogM.animate(simTime, {
       speed: dog.speed,
-      dig: false,
+      dig: dog.digging,
       peeing: peeT > 0,
       wag: offLeash ? 1 : 0.4,
-      air: false,
+      air: !dog.onGround,
       swim: dogInWater,
       barkT,
     });
-    dogShadow.position.set(dog.x, dog.y + 0.02, dog.z);
+    dogShadow.position.set(dog.x, sampleFloorV2(built.map, dog.x, dog.z, dog.y) + 0.02, dog.z);
+    for (const m of mounds) if (m.dug && m.loot.visible) m.loot.rotation.y += dt * 2;
 
     humanM.group.position.set(human.x, human.y, human.z);
     humanM.group.rotation.y = -human.heading + Math.PI / 2;
@@ -754,13 +1026,36 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     };
   }
 
+  // Run only while the game is on screen and the tab is visible (as in v1).
+  let onScreen = true;
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting || fs.full; }).observe(host);
   let prev = performance.now();
   const loop = (now: number) => {
+    requestAnimationFrame(loop);
+    if (!onScreen || document.hidden) {
+      prev = now;
+      return;
+    }
     const dt = Math.min(0.05, (now - prev) / 1000);
     prev = now;
     stepPhysics(dt);
     renderFrame(dt);
-    requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
+
+  // Arriving from the 2D street: keep its sound and fullscreen mode, then tidy the URL.
+  if (searchParams.get('sound') === '1' && !audio.on) setSound(true);
+  if (viaTrain || viaMetro) {
+    const fsWanted = searchParams.get('fs');
+    fs.restoreFs(fsWanted);
+    hud.toast(viaMetro ? 'Up from the metro' : 'Arrived at Estació', fsWanted === 'screen' && fs.canRealFs ? 'Welcome to the 3D seafront! Press any key for fullscreen.' : 'Welcome to the 3D seafront!');
+    host.focus({ preventScroll: true });
+    if (!walktest) {
+      searchParams.delete('via');
+      searchParams.delete('sound');
+      searchParams.delete('fs');
+      const qs = searchParams.toString();
+      history.replaceState(null, '', location.pathname + (qs ? `?${qs}` : '') + location.hash);
+    }
+  }
 }
