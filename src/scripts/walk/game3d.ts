@@ -9,6 +9,9 @@ import * as THREE from 'three';
 import { CoriolisSimulator, type SimKey, type SimCommand } from '../coriolis/sim';
 import { WalkAudio, STEM_GROUPS } from './audio';
 import { Hud } from './hud';
+import { exemptPersonShadows, updatePersonShadows } from './personShadows';
+import { updateDetailCull } from './detailCull';
+import { createPersonBlobs } from './personBlobs';
 import { createParticles } from './particles';
 import { createSkySystem } from './sky';
 import { createGoalSystem } from './goals';
@@ -231,6 +234,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const dogShadow = blobShadow(0.45);
   scene.add(dogShadow);
   const humanM: PersonModel = makePerson(HUMAN_LOOK);
+  exemptPersonShadows(humanM.group);
+  let detailCullFrame = 0;
+  const personBlobs = createPersonBlobs(scene);
   let humanPull = 0;
   scene.add(collapseRig(humanM.group));
   const humanShadow = blobShadow(0.4);
@@ -2732,6 +2738,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     const towing = human.state === 'haul' ? 0 : clamp((lastTension - 2) / 14, 0, 1) * clamp(Math.cos(Math.atan2(dog.z - human.z, dog.x - human.x) - human.heading) + 0.3, 0, 1);
     humanPull += (towing - humanPull) * Math.min(1, dt * 6);
     setAttention(dog.x, dog.z); // people nearby glance at Millie
+    updatePersonShadows(dog.x, dog.z); // only people near Millie draw shadows (personShadows.ts)
+    personBlobs.update(); // and the rest get one instanced blob each
+    // Things too small on screen to see skip their draw call (detailCull.ts); a few frames apart is plenty.
+    if (++detailCullFrame % 6 === 0) updateDetailCull(scene, camera, renderer.domElement.clientHeight || 600);
     humanM.animate(time, { speed: hsp, pose, pull: humanPull, scared: !!chase });
     humanShadow.visible = !humanSwimming;
     humanShadow.position.set(human.x, human.y + 0.03, human.z);
