@@ -1,10 +1,12 @@
 # Handover: the 3D walk (`/walk`)
 
-For the next agent picking up the 3D "Path of Leash Resistance" walk on Santtu's portfolio site. Read this first, then `src/scripts/walk/game3d.ts` from the top.
+For the next agent picking up the 3D "Path of Leash Resistance" walk on Santtu's portfolio site. Read this first, starting with **Where things stand** and the **v1 polish list**, then `src/scripts/walk/game3d.ts` from the top.
+
+In short: v1 (`/walk`) is the game and is being polished to finished. `/walk?v2`, a larger data-driven rebuild, is a closed experiment (Santtu, 2026-12-02); don't work on it. The **Lessons for the next levels** section carries what both builds taught.
 
 ## Ground rules
 
-- **Branch:** everything up to PR #79 is on `main` and deployed (see **Where things stand** below). Branch from an up-to-date `main` for new work, one PR per step, commit as you go and push.
+- **Branch:** everything up to PR #94 is on `main` and deployed (see **History** below). Branch from an up-to-date `main` for new work, one PR per step, commit as you go and push.
 - **Never merge to `main` without Santtu's explicit go-ahead.** Merging deploys the site to GitHub Pages (`.github/workflows/pages-deploy.yml`).
 - **Commit messages & PRs:** authored only by Santtu Nykänen. Never add `Co-authored-by` trailers or any AI/agent attribution anywhere (see `AGENTS.md`).
 - **Copy:** American English, professional. Santtu is a generalist developer, not a "game maker". Never invent stats or facts.
@@ -14,10 +16,9 @@ For the next agent picking up the 3D "Path of Leash Resistance" walk on Santtu's
 
 ## Running and testing
 
-- **Node:** 22.23.4 or newer. On this Windows machine, use `npx.cmd -y node@22.23.5 node_modules/astro/bin/astro.mjs check` and `... build`, `npx.cmd -y node@22.23.5 --test tests\*.test.ts` (177 tests across 46 suites; `npm test`), and `npx.cmd -y node@22.23.5 tools/smoke-check.mjs` (`npm run test:smoke`, which checks `/`, `/walk?walktest`, and `/walk?v2&walktest` via `SMOKE_WALK_V2`). Both `npm test` and `npm run test:smoke` run in `.github/workflows/pages-deploy.yml`.
-- **Preview:** `.claude/launch.json` runs `astro preview` on port 4321. Rebuild `dist/` to see changes, then reload `http://127.0.0.1:4321/walk?walktest` (or `/walk?v2&walktest` for v2).
+- **Node:** 22.23.4 or newer. On this Windows machine, use `npx.cmd -y node@22.23.5 node_modules/astro/bin/astro.mjs check` and `... build`, `npx.cmd -y node@22.23.5 --test tests\*.test.ts` (232 tests across 60 suites; `npm test`), and `npx.cmd -y node@22.23.5 tools/smoke-check.mjs` (`npm run test:smoke`, which checks `/`, `/walk?walktest`, and still `/walk?v2&walktest` via `SMOKE_WALK_V2`, so the frozen v2 keeps loading). Both `npm test` and `npm run test:smoke` run in `.github/workflows/pages-deploy.yml`. Run check, tests, build and smoke in that order after the last edit, before every push: `astro check` also type-checks `tests/`, which `astro build` does not.
+- **Preview:** `.claude/launch.json` runs `astro preview` on port 4321. Rebuild `dist/` to see changes, then reload `http://127.0.0.1:4321/walk?walktest`.
 - **`?walktest`** adds a perf readout (fps, worst frame, draw calls, triangles, geometries, build time, district, streaming slice time) and `window.__walk`:
-  - **`/walk?v2&walktest`:** `window.__walk` exposes `version: 'v2'`, `dog`, `human`, `leash`, `grid`, `goals`, `area`, `offLeash`, `lampCount`, `map`, `camera`, `hud`, `key`, `tick`, `teleport`, `collide`, `render`, and `info`.
   - **State:** `dog`, `human`, `leash`, `level`, `goals`, `quest`, `chase`, `sweeper`, `life`, `riders`, `beachDevils`, `streamer`, `loadStats`, `info`, `dogSwimming`, `humanSwimming`, `booths`.
   - **Driving the game:** `key(code, down)`, `tick(frames)` (runs fixed 60 Hz updates and renders), `teleport(x, z)` (also snaps the camera), `collide(p, r, y)`.
   - **`camera` + `render()`:** aim the camera by hand and render one frame (then `canvas.gl.toDataURL()` in the same task) to inspect distant scenery.
@@ -29,6 +30,9 @@ For the next agent picking up the 3D "Path of Leash Resistance" walk on Santtu's
   - **Street camera keys:** the default camera looks out to sea, so `W` heads toward the sea (-Z) and `S` inland (+Z); `A` is -X, `D` is +X. In the follow camera, steer by `camera.matrixWorld` (forward is `-m[8], -m[10]`) instead.
   - **`addTestDistrict()`:** a streamable district far off the map (x 400–460) for exercising build, bake and unload through `streamer.update(x, z)`.
 - **Stress test:** previous sessions used a snippet that drives Millie with random keys from many spots and checks for NaNs, leaving the bounds and safety "hops" (`debug.hops`). It isn't saved in the repo; rebuild it from the `__walk` API above. For routes, a small steering helper works well: each 5 frames, hold `KeyW`/`KeyS`/`KeyA`/`KeyD` toward the next waypoint, `tick(5)`, and log `dog.x/z/y`.
+- **Passability:** for "can Millie get through here", call `__walk.collide({x, z}, 0.3, y)` at sample points; if the point moves, something blocks it. It's faster and more reliable than driving her.
+- **Busy spots:** La Neteja's event on Carrer del Mar holds the human still, so don't use it for movement tests. Benches and café tables on the boardwalk can snag scripted routes.
+- **Draw calls:** measure against `main` at the same fixed spots (stash your change, build, measure, then restore it). A single smoke run is too noisy to compare.
 - **Manual camera shots:** after moving `camera` by hand, the see-through dither (`fade.ts`) still uses the last game-camera position, so walls can show a speckled hole. Use the game camera (`teleport` + `tick`, `[`/`]` to orbit) for visual checks.
 - **Browser pane:** when hidden, rAF is throttled. Timings look worse (the load's `build` readout can show ~7 s instead of ~1.5 s) and screenshots can lag a frame. If Santtu is playing in the preview tab, test in a separate tab instead of reloading theirs.
 
@@ -37,7 +41,7 @@ For the next agent picking up the 3D "Path of Leash Resistance" walk on Santtu's
 | File | What it does |
 | --- | --- |
 | `game3d.ts` | Core runtime orchestrator: renderer & context-loss recovery, loading bar, focus-gated input (including `Escape` blur), physics at 120 Hz, human AI, NPCs/cyclists/train, cameras, minimap, fullscreen, and `?walktest` hooks. |
-| `particles.ts`, `sky.ts`, `goals.ts`, `boothPanels.ts` | Modules extracted from `game3d.ts`: particle/stain pools, sky dome + sun/rim/rain rig, 17-goal checklist + localStorage persistence, and the four boardwalk booth panels (`Coriolis`, `Eat Prey Nap`, `dopepod`, `stemma`). |
+| `particles.ts`, `sky.ts`, `goals.ts`, `boothPanels.ts` | Modules extracted from `game3d.ts`: particle/stain pools, sky dome + sun/rim/rain rig, goal checklist (39 goals) + localStorage persistence, and the four boardwalk booth panels (`Coriolis`, `Eat Prey Nap`, `dopepod`, `stemma`). |
 | `level.ts` | `buildLevelSteps()`: the level as a generator that yields between sections, so it builds behind a loading bar. It produces geometry, colliders, floor and surface functions, quest and NPC data, and the districts (three resident, plus the streamed plaza and hill). Exports layout constants (`GROUND_Y`, `WATER_Y`, `PIPICA`, `SWIM`, …), `pipicaAt()`, `pipicaBenches`, and `churchLandmark`. |
 | `plaza.ts` | Phase 3: Plaça del Mercat as a streamable district (`makePlazaDistrict()`): the square, fountain, trees, newsstand, café terrace, market hall, butcher's stall, second pipicà, Carrer Major's signs and north exit fingerpost, built in small steps with colliders added straight to the grid (tagged `plaza`). `PLAZA` holds the shared positions. |
 | `plazaLife.ts` | The plaza at runtime: vendor, grandpa, waiter, dog-park regular and butcher; the newspaper, terrace and fetch quests; the botifarra chase (with simple alley routing). Hooks into `game3d.ts` for pickup/drop, bark, prompts, bubbles and the shared one-chase-at-a-time rule. |
@@ -82,33 +86,11 @@ For the next agent picking up the 3D "Path of Leash Resistance" walk on Santtu's
 | `senglarsLogic.ts`, `senglars.ts` | The senglars: on the lower climb of Dalt de la Vila, a sow and her three young come down from the Serralada de Marina in single file, keeping to the side of the climb away from Millie. Give them a wide berth (3.4 m from the sow, 2.2 m from the young, shown as rings) and do not bark: then they pass and the `hill_senglars` goal is done. Too close, or a bark, and the sow bluff-charges. |
 | `booths.ts` | Boardwalk pavilion live screens (Coriolis, Eat Prey Nap, dopepod, stemma) plus Leash booth 2D/3D mirror and booth Tofu. |
 
-### Architecture v2 (`src/scripts/walk/v2/`)
+`src/scripts/viewport.ts` sizes both games' window-filling fullscreen mode from `visualViewport`. `src/scripts/walk/fullscreen.ts` holds the 3D walk's two fullscreen modes and the `?fs=` restore. `src/components/Walk3D.astro` holds the markup, toolbar, panels and all HUD CSS, and lazy-loads `game3d`. `src/pages/walk.astro` is the page. The home page (`src/pages/index.astro`) uses the 2D `StreetMap.astro`.
 
-Opt-in behind `/walk?v2` (dynamic `import('./v2/runtime')` at the top of `startWalk3D` in `game3d.ts`). Built on a Godot-portable JSON schema at ~1.6x scale (`960 m x 740 m`) with collider-bounded free walking, walk-around parcels (`>= 1.5 m` clearance), and streets and sidewalks on both sides of the R1 tracks (`docs/superpowers/specs/2026-12-01-walk-v2-map-rework.md`).
+## The level as built (v1)
 
-| File | What it does |
-| --- | --- |
-| `schema.ts` | Godot-portable `TownMapV2` JSON schema (zero Three.js imports) plus `validateTownMapV2()` invariant checks (no overlapping districts/parcels, `>= 1.5 m` walk-around clearance, bounds checks). |
-| `data/map.json`, `data/districts/*.json`, `mapData.ts` | 17 districts tiling the `960 m x 740 m` world (`seafront`, `rambla`, `town`, `plaza`, `fabrica`, `santpau`, `cansolei`, `hill`, `port`, `gorg`, `pepventura`, `gorgnord`, `collipujol`, `pepventuranord`, `ronda`, `c31`, `magica`). |
-| `worldPhysics.ts` | Collider-bounded free walking (`collideFreeWalkV2`), curb step-up, one-way `ramp`/`stairs` elevation interpolation (`sampleFloorV2`), and surface sampling (`sampleSurfaceV2`). |
-| `builder.ts` | `buildTownMapV2()` converting `TownMapV2` into chunked `DirectBuilder` geometry, `ColliderGrid`, `District[]`, booth signboards, batched street furniture (lamps, trees, benches), landmarks, horizons, and exported `lampSpots`. |
-| `anchors.ts` | `BOOTH_HREFS`, `METRO_STATIONS_V2`, anchor lookup helpers, and `v2DistrictToArea()`. |
-| `minimapV2.ts` | Schema-driven minimap renderer. |
-| `boothLayout.ts`, `booths.ts` | The boardwalk pavilions: `boothLayout()` (pure) places each pavilion's screen, door and use spot from its anchor at v1's sizes; the builder merges the bodies, frames and doors, and `createBoothsV2()` adds the live screens (v1's `booths.ts` textures and the Coriolis wall), stemma's level bars, Tofu, and v1's four panels from `boothPanels.ts`, opened in place with X, with v1's camera framing. |
-| `pipicaLayout.ts` | `pipicasV2()` (pure): each `pipica` anchor's park (`meta.area`, default the anchor id), its gate side (`meta.gate`), the gap, the exit point and the human's bench. The builder fences them (v1's green bars, gate posts, sign, bench); the runtime lets Millie off the leash inside the fence only, sits the human on the bench, and clips the leash back on at the gate. |
-| `runtime.ts` | `startWalk3DV2()`: 120 Hz leash & pole-whirl physics, 8 fenced off-leash pipicàs, `walk3d-v2-progress-v1` goals, booth/metro/train transit, 6-light night lamp pool, 3-car R1 commuter train with station dwell/doors at `Estació`, 12 distance-culled patrolling pedestrians, and Millie/human gait animations. |
-
-`src/scripts/viewport.ts` sizes both games' window-filling fullscreen mode from `visualViewport`. `src/scripts/walk/fullscreen.ts` holds the 3D walk's two fullscreen modes and the `?fs=` restore, shared by v1 and v2. `src/components/Walk3D.astro` holds the markup, toolbar, panels and all HUD CSS, and lazy-loads `game3d`. `src/pages/walk.astro` is the page. The home page (`src/pages/index.astro`) still uses the 2D `StreetMap.astro`.
-
-## Map expansion plan (where this is heading)
-
-Santtu wants the level to grow, district by district, over the real town:
-- **Inland:** from the beach up to the C-31 highway.
-- **One side:** the shopping center, Gorg square and the marina with its harbor.
-- **Other side:** Carrer de Sant Pau or Carrer de Prim.
-- **Old town:** on the hill (the museum and the church). It's the natural finish line.
-
-Squeezing distances (roughly a quarter scale) and skipping side streets is fine. Each district should get its own pipicà, chases and quests. Use reference photos of each area for the look.
+The map grew district by district over the real town, at roughly a quarter scale with side streets skipped. Each district has its own pipicà, chases and quests.
 
 | Phase | Status | What |
 | --- | --- | --- |
@@ -130,106 +112,76 @@ Squeezing distances (roughly a quarter scale) and skipping side streets is fine.
 - **Draw calls:** ~589–761 depending on the view (642 at start, 761 in Carrer del Mar, 172 facing sea from the pier end with stand-ins, 634–671 looking back toward land from the pier end); ~696 on Plaça del Mercat.
 - **Hill (Phase 4):** ~54k triangles of its own; 724 draw calls looking inland from the north passage (plaza and hill both live), ~408 on the church square, 141 from the pier end with the hill unloaded. Longest streaming step ~7.3 ms (`bake hill`), longest slice ~11 ms (one step over the 4 ms budget); it builds within ~24 streamer updates. Unloading drops ~100 geometries.
 - **Plaza streaming:** 30 build steps, longest ~2.7 ms cold (plane trees share one bark material and sign textures are spread over steps); it streams in during the first seconds of play, not during the loading screen.
-- **Godot:** if the town outgrows the web, the plan is to move PoLR 2 there; keep layout data portable for that.
 
-## Where things stand (handover, 2026-12-02)
+## Where things stand (2026-12-02)
 
-The re-orientation (#36, #38-#44), the completion roadmap (`docs/superpowers/specs/2026-11-29-walk-completion-roadmap.md`), the quest replacements (Phase E), Santtu's port and strip notes, the v1 inland fill (#70), and `/walk?v2` Stages 0-5 + ambient life (#71-#79) are all merged and live. The next agent picks up from **Still open** below.
+**Decision (Santtu, 2026-12-02): v1 is the game. `/walk?v2` is a closed experiment.** After playtesting v2 against v1, Santtu judged v2 far behind: more open, but empty, with broken movement (Millie and the human strafe sideways when W is held), a flickering railway underpass, longer loading and stutter. Rather than spend more effort bringing v2 up to v1, the plan is to polish v1 until it is finished, then carry the lessons below into the design of new levels that feel open and full of life without being too big.
 
-**Merged and live (recent):**
-- #45-#58: the roadmap phases. Fix batch (#45); the old pier with its ring and the monkey statue, the Port Badalona corner and the hotel (#46); made-up business names (#47); livelier people (#48); the seafront strip (#49); the three metro squares, with Ronda moved inland by `RONDA_DZ` (#50-#52); the hill at `HILL_DX` -62 and the Baetulo dig (#53); the C-31 and Màgica (#54); the Montgat side (#55); character shapes and shiny metal (#56, #57); the four everyday lane chases (#58).
-- #59, #69: project-metadata syncs (`src/data/project-meta.json`).
-- Phase E, the quests. Each kept its goal id and done key, so saved progress carries over:
-  - #60: El Mico's boss became a kickabout on Moll de Llevant. Three kids take six shots at a backpack goal; three saves win (`kickabout.ts`).
-  - #61: the boat wake became a Llevant swell over the breakwater on the way back from the lighthouse (`swellLogic.ts`).
-  - #62: the Roman guardian fight became a school trip at the Museu, where Millie herds wandering kids. The legionary stays as a static exhibit (`schoolTrip.ts`, `legionaryStatue.ts`). Santtu chose the trip over keeping the fight.
-  - #63: the castellers became a castell you keep quiet for, then cheer by barking on the enxaneta's wave. The senglars became a sow and her young that you give a wide berth.
-- Santtu's port and strip notes:
-  - #64: the Port Badalona letters stand behind the potted palms.
-  - #65: Carrer d'Eduard Maristany. Past x 96 the strip's buildings moved 4 m seaward (z -10..-4); behind them run a 2.2 m footpath and a two-lane street up to the rail fence. The boardwalk is the strip's promenade now, so the shopfronts face it.
-  - #67: Plaça del Pati de Vela replaces the unmarked block at x 214..228. It has a grassy incline, a bronze statue on a tall plinth and a walkable red footbridge over the tracks to the Rambla (`patiDeVelaGeom.ts`). Where the bridge crosses, the fence and track colliders are lowered and the track-band clamp leaves walkers on the deck alone. `patiWaypoint()` keeps the human on the stairs through the turns.
-- #66: the third-person (follow) camera (`camera.ts`). It only recenters while Millie runs roughly away from it. The controls keep their yaw while a direction is held. Near walls the boom eases in and out instead of snapping.
-- #70: v1 inland fill (`raval`, `collipujol`, `pepventuranord`, `casagemes`) and `makeSantRocHorizon()`.
-- #71-#76: `/walk?v2` Stages 0-5 (`docs/superpowers/specs/2026-12-01-walk-v2-map-rework.md`) — Godot-portable `TownMapV2` schema, free-walk physics, `DirectBuilder` builder, all 17 districts tiling `960 m x 740 m`, gameplay/transit/goals wiring, and `SMOKE_WALK_V2` check.
-- #77: `draft: true` blog post `src/content/blog/rearchitecting-walk-for-godot-portability.md`.
-- #78: `/walk?v2` street furniture (batched lamps, trees, benches), booth signboards, and pole-whirl / mark goal wiring.
-- #79: `/walk?v2` 6-light night lamp pool, 3-car R1 commuter train, 12 distance-culled patrolling pedestrians, and Millie/human gait animations (82-138 draw calls at spawn, against the spec's `<= 770` budget).
-- #81: `/walk?v2` fixes: the follow camera on v1's `camera.ts` rules (it used to run Millie in circles), focus-gated keys, the toolbar camera button, `hill_quests` counting both steps, and its own save key (`walk3d-v2-progress-v1`, `PROGRESS_KEY_V2`).
-- Seafront parity part 1 (`feat/walk-v2-seafront-controls`): v1's key map (Q mark, Space dig, V jump, E bark, 1-3 weather, R restart, N next song, `-`/`=` and wheel zoom), the touch stick and buttons, the Sound / Next song / Fill window / Fullscreen buttons (`fullscreen.ts`, now shared with v1), departures that keep the locale, sound and fullscreen mode, the three beach finds and the three pipicà hurdles as `find` / `hurdle` anchors in `seafront.json` (v1's `find:<n>` / `hurdle:<n>` done keys), and pausing while off-screen.
-- Seafront parity part 1b (`feat/walk-v2-booth-panels`): the boardwalk booths. Pavilions at v1's 3.9 m with the sign above the roof, live screens on every pavilion (the Leash booth's 2D mirror included), the Coriolis LED wall, stemma's level bars, Tofu on her cushion, and the Coriolis, Eat Prey Nap, dopepod and stemma panels opened in place with X (tap the Eat Prey Nap screen to pounce). Prompts are v1's tappable pills.
-- Seafront parity part 2a (`feat/walk-v2-seafront-life`): `life.ts` takes a `LifeLayout` (v1 keeps `V1_LIFE_LAYOUT`; v2 reads `v2/data/life.json`), so v2 has the dog walkers, joggers, coconut seller, palas, swimmers, paddle boarder, neighbors and kids. Surfaces can carry a `grade` (schema): the beach slopes to the waterline and the sea floor slopes away, so Millie and her human wade in and swim (`sampleWaterV2`; ungraded water is `DEEP_WATER` deep). v1's pee meter, mark streaks, fountains and the pipicà bowl (`fountain` anchors), speech bubbles and the HUD vitals. Spawn is about 154 draw calls with the crowd.
+- **v1 (`/walk`)** is live, linked from the site, and is what gets polished. Nothing new goes into v2.
+- **`/walk?v2`** stays in the code, reachable only by typing the URL. Nothing on the site links to it, and the 2D street's train and metro go to v1. Don't fix it, extend it, or point anything at it. Removing it is Santtu's call.
+- **The blog draft** `src/content/blog/rearchitecting-walk-for-godot-portability.md` describes v2 as the way forward. It stays `draft: true`; rework or drop it only when Santtu says which.
 
-**`/walk?v2` versus v1 (reviewed 2026-12-02).** v2 is a clean, Godot-portable foundation, not yet a replacement for v1. It has the full map, free walking, the leash and pole whirl, v1's controls (keys, touch, toolbar, both cameras), the boardwalk booths with their live screens and panels, `life.ts`'s ambient people, swimming off a sloping beach, the pee meter and fountains, pipicàs, booth/metro/train links, proximity goals, beach finds and pipicà hurdles, the train and patrolling pedestrians. It does not yet have any of v1's district quests, chases or set pieces (castellers, tabalers, senglars, school trip, kickabout, swell, the lane chases, the pier gulls, El Dimoni), a loading bar, or the leash correction. Flipping `/walk` to v2 before those are ported would remove most of the gameplay.
+## v1 polish list (to call PoLR 1 finished)
 
-**What Santtu cares about (keep doing this):**
-- **Wide open spaces.** Never squeeze a street, path or square. Use realistic widths (a two-lane street is about 6 m, plus footpaths), and move or shrink other things to make room.
-- **The camera.** "A misbehaving camera can ruin even an otherwise good game." Check any change that moves Millie or the camera in the follow camera too, not only the default street camera.
-- **Real geography.** Real public places and landmarks stay where they really are. Businesses get made-up, parody names (AGENTS.md rule 6). The hilltop Home stays a generic door.
-- **Way of working.** One PR per step, verified in the preview, merged only on Santtu's go-ahead. Commits have no AI attribution, and the CI `attribution` job enforces it.
+Work through these in small PRs, verified in the preview in both cameras, merged on Santtu's go-ahead. Ask Santtu which to take first.
 
-**Still open, in Santtu's order:**
-1. Seafront parity part 2b: the set pieces and chases: the pier gulls, El Dimoni Gegant, the sweeper (La Neteja), the correfoc devils, the cyclists and the Tabalers.
-2. Then the other districts one by one (quests, chases, set pieces), driving each from `TownMapV2` anchors and keeping the schema clean for PoLR 2.0 (Godot).
-3. Playtest `/walk?v2` and flip default `/walk` from v1 to v2 only once it reaches parity and Santtu gives the go-ahead.
-4. Test on real phones and tablets.
-5. Continue drafting regular blog posts (`draft: true`) about active projects and publish only when Santtu approves each one.
+1. **Untranslated parts.** Santtu noticed parts of the 2D street and the 3D walk that are not translated yet (2026-12-02). Ask Santtu which ones are meant (UI text in Spanish and Catalan, or 2D features the 3D walk lacks), then audit both games for the rest.
+2. **The leash after a teleport.** The leash lies in loops for a moment after a teleport or a metro arrival. A real fix needs simulated rope height.
+3. **Draw calls in wide views.** Looking down Carrer del Mar, from the hill, or along Carrer d'Eduard Maristany goes up to about 850, over the 770 budget. Spawn sits around 580-640.
+4. **Quiet corners.** Carrer del Progrés and the beach toward Montgat have no quests of their own.
+5. **Plaça del Mercat and Dalt de la Vila reference pass:** cream and ochre renders with dark green shutters on the plaza and hill blocks; a Noucentista market hall (arched porch, round windows, wavy parapet); the ochre church with a pale portal and the octagonal campanar with its tile cupola. A glimpse of the stalls only, no walkable market interior.
+6. **Real phones and tablets.** Nothing has been tested on hardware: touch controls, portrait and landscape, both fullscreen modes, performance, and audio by ear. Also check that real fullscreen comes back on the first key press or tap after the train (automation can't produce a real user gesture).
+7. **Models and animation.** Other models and animations can still use refinement.
+8. **The home page.** Santtu has wanted the 3D walk on the home page once it's solid (`<Walk3D lazy />`, ideally loading only the seafront district). Confirm Santtu still wants that before starting.
 
-**Known issues:**
-- The leash lies in loops for a moment after a teleport or a metro arrival. A real fix needs simulated rope height.
-- Some wide views go over the 770 draw-call budget: looking down Carrer del Mar, from the hill, or along Carrer d'Eduard Maristany (up to about 850). Spawn sits around 580-640.
-- The streets between the inland blocks (Pep Ventura, Rambla del Gorg) are scenery, not walkable. So are the C-31 and Màgica.
+Scenery only, on purpose: the streets between the inland blocks (Pep Ventura, Rambla del Gorg), the C-31 and Màgica are not walkable.
+
+## Lessons for the next levels
+
+From two builds of the same town: v1, dense and hand-built, and v2, a larger, data-driven rebuild.
+
+- **Open is not the same as big.** What reads as open is wide streets and footpaths, clear sight lines and room around things. v2's bigger map mostly added empty paving. Keep the map compact and the walkable spaces generous: a two-lane street is about 6 m plus footpaths, and when space is short, move or shrink something else instead of squeezing the path.
+- **Density is what makes it fun.** Every few seconds of walking there should be something to do or look at: a person, a prop, a quest, a chase, a pipicà. Plan the content for each square before its geometry.
+- **Build one district to full quality first.** v2 got the whole map early and the quests late, and it never caught up. Finish one district (look, life, quests, chase, both cameras) before starting the next.
+- **The camera and movement come first.** "A misbehaving camera can ruin even an otherwise good game." Keep v1's `camera.ts` rules, and check every movement or camera change in both the Street and Follow cameras before anything else.
+- **Layout as plain data is worth keeping.** v2's Godot-portable JSON (`TownMapV2`: surfaces, parcels, roads, barriers, anchors) and its pure layout modules with no Three.js imports are the good part, and the starting point if a new level or PoLR 2 moves to Godot. Read positions from the data instead of hardcoding them in code (v2's district layouts often didn't).
+- **Measure the right way.** Draw calls at spawn vary run to run with the moving crowd and train (v2's smoke check read 188 to 238 on the same build), so compare fixed spots in the browser against `main`, not one smoke run.
+
+## `/walk?v2` (closed experiment, for reference)
+
+Opt-in behind `/walk?v2` (dynamic `import('./v2/runtime')` at the top of `startWalk3D` in `game3d.ts`). Built on a Godot-portable JSON schema at ~1.6x scale (`960 m x 740 m`) with collider-bounded free walking (`docs/superpowers/specs/2026-12-01-walk-v2-map-rework.md`). It saves under its own key (`walk3d-v2-progress-v1`), so it never touches v1's progress.
+
+What it has: the full map (17 districts in `v2/data/districts/*.json`), free walking, the leash and pole whirl, v1's controls and cameras, the boardwalk booths with live screens and panels, `life.ts`'s crowd, swimming off a sloping beach, the pee meter and fountains, fenced pipicàs (#94), transit links, beach finds and hurdles, the train and patrolling pedestrians, and every district's quests, chases and set pieces. Those were ported in #85-#93 by giving v1's district modules (`*Life.ts`, `*Logic.ts`) a layout parameter. v1's own positions stay the default (`V1_*_LAYOUT`), so those modules work unchanged in v1.
+
+What it lacks or gets wrong: most squares are empty paving next to v1's density, movement strafes sideways in Santtu's playtest, the railway underpass flickers, it loads slower and stutters, there is no loading bar or leash correction, and many district layouts hardcode coordinates instead of reading anchors.
+
+| File | What it does |
+| --- | --- |
+| `schema.ts` | `TownMapV2` schema (zero Three.js imports) plus `validateTownMapV2()` invariant checks. |
+| `data/map.json`, `data/districts/*.json`, `mapData.ts` | The 17 districts tiling the world. |
+| `worldPhysics.ts` | Collider-bounded free walking (`collideFreeWalkV2`), curb step-up, ramps and stairs (`sampleFloorV2`), surfaces and water (`sampleSurfaceV2`, `sampleWaterV2`). |
+| `builder.ts` | `buildTownMapV2()`: chunked `DirectBuilder` geometry, colliders, districts, booths, pipicà fences, street furniture, landmarks and horizons. |
+| `anchors.ts`, `minimapV2.ts` | Anchor lookups, booth links, metro stations; the schema-driven minimap. |
+| `boothLayout.ts`, `booths.ts` | The boardwalk pavilions and their live screens and panels. |
+| `pipicaLayout.ts` | `pipicasV2()` (pure): each park's fence, gate, exit and the human's bench, from the `pipica` anchor's `meta.area` and `meta.gate`. |
+| `seafrontEvents*.ts`, `plazaLayout.ts`, `hillLayout.ts`, `portLayout.ts`, `gorgLayout.ts`, `rondaLayout.ts`, `fabricaLayout.ts`, `santpauLayout.ts` | v2 positions for the seafront set pieces and each district's quests and chases. |
+| `runtime.ts` | `startWalk3DV2()`: physics, goals, transit, the crowd, the train, the district runtimes and the `?walktest` hooks (`/walk?v2&walktest`). |
+
+## History (merged and live)
+
+- **Map growth:** Phases 0-10 above, including the re-orientation to match the real town (`docs/superpowers/specs/2026-11-28-walk-reorientation-design.md`, #36, #38-#44) with the three L2 metro entrances and the station picker (`metro.ts`).
+- **Completion roadmap** (`docs/superpowers/specs/2026-11-29-walk-completion-roadmap.md`, #45-#58): a fix batch; the old pier with its ring and the monkey statue, the Port Badalona corner and the hotel; made-up business names; livelier people; the seafront strip; the three metro squares with Ronda moved inland; the hill at `HILL_DX` -62 and the Baetulo dig; the C-31 and Màgica; the Montgat side; character shapes and shiny metal; the four everyday lane chases.
+- **Quest replacements** (Phase E, #60-#63), each keeping its goal id and done key so saves carry over: the kickabout on Moll de Llevant (replaced El Mico), the Llevant swell (replaced the boat wake), the school trip at the Museu (replaced the Roman guardian; Santtu chose it), the castell you keep quiet for and cheer, and the senglars you give a wide berth.
+- **Santtu's port and strip notes:** the Port Badalona letters behind the potted palms (#64); Carrer d'Eduard Maristany as a two-lane street with footpaths behind the strip (#65); Plaça del Pati de Vela with its statue and red footbridge (#67).
+- **The follow camera** (#66, `camera.ts`).
+- **Inland fill** (#70): `raval`, `collipujol`, `pepventuranord`, `casagemes`, and the Sant Roc horizon.
+- **Polish already done:** swimming and the sloping seabed; the whirl unwinding the right way; saved progress with done keys; plaza and hill details; the boardwalk booths with idling screens and booth Tofu; non-blocking mobile booth drawers; the 2D street's retro shop windows and mini-booth drawer; rope push-out from poles and the hazy horizons; both fullscreen modes riding along on the train (`?fs=`); the leash correction ("YANKED BACK"); `visualViewport` sizing for mobile fullscreen; articulated humans and the dog's tail; touch pinch-zoom, orbit and the compact touch pad; colored stand-ins; recorded sound effects (`public/audio/sfx/CREDITS.md`).
+- **`/walk?v2`:** #71-#79 (Stages 0-5 and ambient life), #81-#84 (bug fixes, controls, booths, crowd and swimming), #85 and #87-#93 (every district's quests and chases), #94 (fenced pipicàs). Closed on 2026-12-02.
+- **Elsewhere:** project-metadata syncs (#59, #69); popup polish and 2D stem toggle fixes (#86).
+
+## Housekeeping
+
 - The weekly sync PR (`chore/sync-projects`) is opened by the Actions token, so CI never runs on it until it lands on main. Its "coriolis: missing asset" note is a known false alarm: the coriolis repo has no `web/build/`, and the site keeps its own copies in `public/coriolis/`.
-- Nothing has been tested on real phones yet.
-- **`/walk?v2`:** the 2D street's train and metro always come back to v1 (`/walk`), not v2, until v2 becomes the default. Progress v2 saved before #81 stayed in v1's save key.
-
-**Testing tips (learned this round):**
-- **Steering in the follow camera.** Keys are camera-relative and the camera turns, so steer from `camera.matrixWorld`: forward is `-m[8], -m[10]`. Each few frames, hold whichever of W, A, S, D points most toward the target. In the street camera W is -z, S +z, A -x, D +x.
-- **Checking passability.** For "can Millie get through here", call `__walk.collide({x, z}, 0.3, y)` at sample points. If the point moves, something blocks it. It's faster and more reliable than driving her.
-- **Busy spots.** The street sweeper's event on Carrer del Mar holds the human still, so don't use it for movement tests. Benches and café tables on the boardwalk can snag scripted routes.
-- **The preview pane.** If it is hidden, or two game tabs are open, `tick()` slows down a lot and long scripts time out. Close extra tabs and keep each call under about 300 frames.
-- **Draw calls.** Measure them against main at the same spots: stash your change, build, measure, then restore it.
-
-**Housekeeping:**
 - Several old agent worktrees remain under `.claude/worktrees/`: `pati-de-vela` (merged), `lucid-jennings-6fe2b6` (merged) and `wf_23e98836-89b-1` to `-11`. Remove them with `git worktree remove`, not by deleting folders: `pati-de-vela` links `node_modules` to the main checkout, so deleting its folder could reach through into the main checkout's `node_modules`. Ask Santtu before removing the `wf_*` ones.
 - Merged feature branches are still on the remote.
-
-## Next up
-
-0. **Re-orientation and metro entrances (done):** the map matches the real town (`docs/superpowers/specs/2026-11-28-walk-reorientation-design.md`, PRs #36, #38-#44, roadmap Phase D), with the three L2 entrances and the station picker (`metro.ts`). Still open on v1: Carrer del Progrés and the beach toward Montgat have no quests of their own yet.
-1. **`/walk?v2` parity:** see **Still open** above.
-2. **Test on real phones and tablets:** fullscreen modes, touch buttons, audio by ear. Nothing has been verified on hardware yet. Also check that real fullscreen comes back on the first key press or tap after the train (automation can't produce a real user gesture).
-3. **Plaça del Mercat and Dalt de la Vila reference pass:** cream/ochre renders and dark green shutters on plaza and hill blocks; Noucentista market hall (arched porch, round windows, wavy parapet); ochre church with pale portal and octagon campanar + tile cupola. Stall glimpse only — no walkable market interior.
-4. **Sounds (done):** dig / pee / flutter / firework / honk / howl / whine clips in `public/audio/sfx` (see `CREDITS.md`) are wired in the 3D walk; dig scrapes while digging and Ronda trench traffic honks occasionally. The 2D street keeps its synthesized 8-bit effects on purpose (it now also scrapes while digging).
-5. **Share the audio findings with the real Path of Leash Resistance game:** sources and processing are in `public/audio/sfx/CREDITS.md`.
-6. **Next phases:** after the re-orientation above; continuous texture, lighting, NPC animation and booth polish while keeping spawn draw calls `<= 770`. Metro relocation deeper inland once the map reaches the real station area.
-
-## Polish backlog (from Santtu's playtesting)
-
-- **Done (swimming, whirl, progress & plaza/hill polish):**
-  - **Swimming:** past the shoreline (`SHORE_Z` in `level.ts`), the seabed slopes down faster (`0.095`) so Millie (`SWIM_DEPTH`) and her human (`HUMAN_SWIM_DEPTH`) reach swimming depth a short walk from shore, with dog-paddle and breaststroke animations (`models.ts`), wakes, and full animated `makePerson` NPC swimmers (`life.ts`).
-  - **Leash whirl direction:** `Leash.poleWinding()` and contact-aware `ends()` (`leash.ts`) pair with `-Math.sign(coil)` unwinding in `startWhirl()` and active-whirl gating on `WhirlDetector` (`game3d.ts`) so the human always unwinds around the pole instead of spinning into tighter wraps.
-  - **Saved progress:** `walk3d-progress-v1` (`progress.ts`) persists completed quest, find, hurdle, stray cat, and Home finish keys (`done[]`, compatible with older v1 saves) so repeated favors and the Home door bones cannot be double-counted after reload.
-  - **Plaça & hill polish:** added a market clock gable, east flower/produce stall and florist, terracotta planters, fountain/mirador/church-square seated locals, extra pedestrian loops, church threshold and gable cross; wired plaza and hilltop pigeons to the `birds` goal (`plazaLife.ts`, `hillLife.ts`); and raised hillside retaining/cheek wall colliders (`terrain.ts`, `hill.ts`) to prevent jumping onto the grass bank behind the Museu.
-- **Done (booths, idling boardwalk screens, non-blocking mobile HUD & 8/16-bit 2D street):**
-  - **Boardwalk pavilions:** added `Eat Prey Nap` (`x: -57`) and `dopepod` (`x: -72`) pavilions to `data/seafront.json` and `level.ts`; mounted live idling screens across all boardwalk pavilions (`booths.ts`: `EatPreyNapSim`, `DopepodSim`, `createBoardwalkBoothScreens()`), alongside a booth Tofu (`makeTofu()`) at `level.boothTofuAnchor` who stalks and leaps at the mouse on screen and raycast screen clicks.
-  - **Non-blocking mobile booth controllers:** opening any booth (`Coriolis`, `stemma`, `Eat Prey Nap`, `dopepod`) toggles `.panel-open` on the stage (hiding overlapping `.touch`, `.toolbar`, `.prompts`, and `.minimap` layers), docks panels as compact bottom drawers on small viewports, and frames the 3D screen above the drawer via `frameBooth()` camera pull + look offset (`Walk3D.astro`, `game3d.ts`).
-  - **2D street retro polish:** added `dopepod` and `eat-prey-nap` stops (`ui.ts`), dark CRT bezels (`world.ts`), live 8/16-bit shop-window animations plus a pouncing pixel Tofu outside `Eat Prey Nap`, and a compact pixelated mini-booth drawer (`X` / `TRY`) in `StreetMap.astro` and `street/game.ts`.
-
-- **Metro entrance (PR #6):** moved off the Rambla to a square off Carrer Major in re-orientation step 2.
-
-- **Done (PR #3 follow-up):** rope segments are pushed out of poles to the side they were on last frame (`Leash.pushSegment()`), so fast pulls no longer tunnel through thin poles; the pole whirl spins the way the rope pulls the hand around the pole (`startWhirl()`); the old green horizon slab is replaced by two hazy inland ridges and a distant city skyline down the coast (`horizon.ts`, faded into the current fog color each frame; camera far plane is 1800).
-- **Fullscreen modes and the train (Santtu's playtest):** both games have two modes, "Fill window" (the `immersive` class, works everywhere) and "Fullscreen" (also asks the browser for real fullscreen; hidden where the API is missing). The train is a page change, which always drops real fullscreen and focus, so the mode rides along as `?fs=window|screen`: the arriving page fills the window at once, takes keyboard focus, and upgrades to real fullscreen on the first key or tap (browsers only allow it from a user gesture). The 3D toolbar wraps before the minimap (`right: 192px`). The upgrade-on-key step needs a real key press, so it has not been verified by automation.
-- **Leash correction:** when the human's patience first drops low, a toast warns that pulling wears it down; when it runs out, the human says so, the shout reads "YANKED BACK", and a toast explains it the first two times (`patienceWarned`, `corrections` in `game3d.ts`; `hud.toast()` takes an optional time to live). The yank itself eases the reel to 0.65x over `YANK_TIME` (`yankRest()` in `leash.ts`, so `capStretch` pulls Millie back over a few frames instead of in one substep); the human braces in the `yank` pose (facing her, one step back, leash arm snapping to the hip) and Millie flinches (`yank` option of the dog's `animate`). `__walk.yank` exposes the live state.
-- **Mobile fullscreen:** both games size their window-filling mode from `visualViewport` (`src/scripts/viewport.ts`, `--vv-h` / `--vv-top`) instead of `100dvh`, which phone browsers could report taller than the visible area (bottom touch controls cut off). On short landscape screens the 3D minimap shrinks and moves up so it no longer covers the action buttons. Still not tested on real phone hardware.
-- Articulated human knees, hip/shoulder counter-rotation, `selfie` pose, and multi-segment dog tail wag are in; other models and animations can still use refinement.
-- Touch pinch-to-zoom, 1-finger canvas orbit, a compact 2×2 core touch button pad, tappable contextual prompt pills, and a toolbar Restart button are implemented (also added Restart, drag-to-steer, touch hold-prevention, and contextual `GO IN` to the home page's 2D street); not yet verified on real phone hardware (along with true browser fullscreen and audio by ear).
-- Stand-ins now use layout facade, roof, pavilion accent, and landmark colors/silhouettes (visually verified from the pier in headless Chrome).
-- The home page still runs the 2D map. Santtu wants the 3D walk there once it's solid (`<Walk3D lazy />`, ideally loading only the seafront district).
-
-## Release checklist (first merge of PR #1)
-
-1. Santtu says to merge. Nothing merges without that.
-2. `astro check` and `astro build` are clean, and the PR's `build` check passes.
-3. Santtu has confirmed the `/how-i-build` description of the AI workflow.
-4. The blog drafts stay drafts unless Santtu approves specific ones (one post is already published).
-5. After merging, check the deployed site (home, `/walk`, the project pages, the blog) on GitHub Pages.
+- Share the audio findings with the real Path of Leash Resistance game: sources and processing are in `public/audio/sfx/CREDITS.md`.
