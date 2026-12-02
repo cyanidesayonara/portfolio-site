@@ -14,7 +14,8 @@ import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube } fro
 import { followRecenterRate, easeYawToward, easeBoom } from '../camera';
 import { PROGRESS_KEY_V2 } from '../progress';
 import {
-  makeDog, makePerson, makeTrain, makeHurdle, makeSandMound, makeFountain, makeWaterBowl, blobShadow, MILLIE, HUMAN_LOOK, NPC_TOPS, NPC_HAIRS, NPC_SKINS,
+  makeDog, makePerson, makeTrain, makeHurdle, makeSandMound, makeFountain, makeWaterBowl,
+  makeBench, makeKiosk, makeCafeSet, box, M, blobShadow, MILLIE, HUMAN_LOOK, NPC_TOPS, NPC_HAIRS, NPC_SKINS,
   type DogModel, type PersonModel, type PersonLook,
 } from '../models';
 import { collapseRig } from '../bake';
@@ -36,6 +37,8 @@ import lifeLayout from './data/life.json';
 import { TelegraphPool, FeelState } from '../telegraph';
 import { createParticles } from '../particles';
 import { createSeafrontEventsV2 } from './seafrontEvents';
+import { createPlazaLife } from '../plazaLife';
+import { plazaLayoutV2 } from './plazaLayout';
 
 type CamMode = 'street' | 'follow';
 
@@ -263,7 +266,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
 
   const dog = {
     x: startPos.x, y: startY, z: startPos.z + 0.5, vx: 0, vz: 0, vy: 0,
-    heading: -Math.PI / 2, onGround: true, speed: 0, digging: false, wet: 0,
+    heading: -Math.PI / 2, onGround: true, speed: 0, digging: false, wet: 0, carrying: null as string | null,
   };
   const human = {
     x: startPos.x + 0.7, y: startY, z: startPos.z + 2.2, vx: 0, vz: 0,
@@ -295,6 +298,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   const telegraphs = new TelegraphPool(scene);
   const feel = new FeelState();
   const particleSys = createParticles(scene);
+  let plazaBusy = false;
   const events = createSeafrontEventsV2({
     scene,
     map: built.map,
@@ -306,6 +310,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     dog,
     human,
     offLeash: () => offLeash,
+    otherBusy: () => plazaBusy,
     humanSay,
     addBones: (n) => { bones += n; },
     completeGoal,
@@ -313,6 +318,64 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     burst: particleSys.burst,
   });
   if (goalSys.doneKeys.size) events.restore(goalSys.doneKeys);
+
+  // Plaça del Mercat: quest props (kiosk, grandpa's bench, café terrace, butcher counter) & runtime.
+  const pLay = plazaLayoutV2(built.map);
+  {
+    const py = pLay.groundY;
+    const propsGroup = new THREE.Group();
+    const k = makeKiosk(0x2a5aa8);
+    k.position.set(pLay.kiosk.x, py, pLay.kiosk.z);
+    propsGroup.add(k);
+    built.grid.addBox({ x0: pLay.kiosk.x - 1.6, x1: pLay.kiosk.x + 1.6, z0: pLay.kiosk.z - 1.2, z1: pLay.kiosk.z + 1.2, top: py + 3, kind: 'kiosk', district: 'plaza' });
+
+    const gb = makeBench();
+    gb.position.set(pLay.grandpa.x, py, pLay.grandpa.z);
+    gb.rotation.y = -Math.PI / 2;
+    propsGroup.add(gb);
+    built.grid.addBox({ x0: pLay.grandpa.x - 0.35, x1: pLay.grandpa.x + 0.35, z0: pLay.grandpa.z - 0.95, z1: pLay.grandpa.z + 0.95, top: py + 0.5, kind: 'bench', district: 'plaza' });
+
+    for (const [tx, tz] of pLay.tables) {
+      const cs = makeCafeSet(0xe5487a);
+      cs.position.set(tx, py, tz);
+      propsGroup.add(cs);
+      built.grid.addCircle({ x: tx, z: tz, r: 0.45, top: py + 0.8, kind: 'table', canPee: false, canWhirl: false, marked: false, district: 'plaza' });
+    }
+
+    const sw = pLay.stall.x1 - pLay.stall.x0;
+    const sd = pLay.stall.z1 - pLay.stall.z0;
+    const sx = (pLay.stall.x0 + pLay.stall.x1) / 2;
+    const sz = (pLay.stall.z0 + pLay.stall.z1) / 2;
+    const counter = box(sw, 1.0, sd, M(0xf4f1ea, 0.7));
+    counter.position.set(sx, py + 0.5, sz);
+    propsGroup.add(counter);
+    const awning = box(sw + 0.3, 0.14, sd + 0.4, M(0xc23b32, 0.7));
+    awning.position.set(sx, py + 2.35, sz);
+    propsGroup.add(awning);
+    built.grid.addBox({ x0: pLay.stall.x0, x1: pLay.stall.x1, z0: pLay.stall.z0, z1: pLay.stall.z1, top: py + 1.1, kind: 'stall', district: 'plaza' });
+    scene.add(collapseRig(propsGroup));
+  }
+  const plaza = createPlazaLife({
+    scene,
+    hud,
+    audio,
+    dog,
+    human,
+    humanSay,
+    addBones: (n) => { bones += n; },
+    completeGoal,
+    bumpGoal: goalSys.bumpGoal,
+    onDone: markDone,
+    burst: particleSys.burst,
+    offLeash: () => offLeash,
+    chaseFree: () => events.chaseFree(),
+    chaseEnded: () => events.setChaseCooldown(10),
+    collide: (p, r, y) => collideFreeWalkV2(built.grid, built.map, p, r, y, STEP_UP, events.dynamicBoxes()),
+    feel,
+    layout: pLay,
+  });
+  plazaBusy = false;
+  if (goalSys.doneKeys.size) plaza.restore(goalSys.doneKeys);
   skySys.bindTargets({
     waterMat: built.waterMat,
     lampGlass: [],
@@ -530,6 +593,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     booths.bark(dog);
     life.bark();
     events.bark();
+    plaza.bark();
     particleSys.burst(dog.x + Math.cos(dog.heading) * 0.5, dog.y + 0.75, dog.z + Math.sin(dog.heading) * 0.5, 0xffb020, 5, 1.5, 1.2, 0.4, 2);
     hud.shout('WOOF!', 'plain');
     const church = findAnchorV2(built.map, 'church');
@@ -645,6 +709,8 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   };
   const restart = () => {
     events.reset();
+    plaza.reset();
+    dog.carrying = null;
     teleportTo(defaultSpawn.x, defaultSpawn.z + 0.5, built.map.manifest.groundY);
   };
 
@@ -660,6 +726,10 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       case 'KeyV': doJump(); break;
       case 'KeyQ': case 'Delete': triggerMark(); break;
       case 'KeyE': triggerBark(); break;
+      case 'KeyG':
+        if (dog.carrying) plaza.drop(dog.x + Math.cos(dog.heading) * 0.65, dog.z + Math.sin(dog.heading) * 0.65);
+        else plaza.pickup();
+        break;
       case 'KeyC': toggleCam(); break;
       case 'Tab': hud.toggleGoals(); break;
       case 'KeyM': minimap.toggle(); break;
@@ -698,7 +768,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   host.addEventListener('keyup', (e) => onKeyUp(e.code));
   // The HUD's prompt pills are tappable: they press their key.
   hud.onPrompt = (k) => {
-    const code = ({ X: 'KeyX', Enter: 'Enter', E: 'KeyE', Space: 'Space', 1: 'Digit1', 2: 'Digit2', 3: 'Digit3' } as Record<string, string>)[k];
+    const code = ({ X: 'KeyX', Enter: 'Enter', E: 'KeyE', G: 'KeyG', Space: 'Space', 1: 'Digit1', 2: 'Digit2', 3: 'Digit3' } as Record<string, string>)[k];
     if (!code) return;
     if (code === 'Space') digPulse = Math.max(digPulse, 0.3);
     onKey(code);
@@ -994,7 +1064,9 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     }
 
     life.update(dt, simTime, skySys.getMode());
+    plazaBusy = plaza.chasing();
     events.update(dt, simTime, skySys.getMode());
+    plaza.update(dt, simTime);
     particleSys.update(dt);
 
     // R1 train movement & station dwell
@@ -1078,7 +1150,13 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       prompts.push({ key: 'Enter', label: 'Ride train to 2D street' });
     }
     if (!booths.focused() && mounds.some((m) => !m.dug && Math.hypot(m.x - dog.x, m.z - dog.z) < 1.8)) prompts.push({ key: 'Space', label: 'Dig' });
-    if (!booths.focused()) prompts.push(...events.prompts());
+    if (!booths.focused()) {
+      prompts.push(...events.prompts());
+      const pp = plaza.prompt();
+      if (pp) prompts.push({ key: 'G', label: pp });
+      const pb = plaza.barkPrompt();
+      if (pb) prompts.push({ key: 'E', label: pb });
+    }
     hud.prompts(prompts);
     hud.banner(booths.banner() ?? events.banner());
 
@@ -1106,7 +1184,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     humanM.animate(simTime, {
       speed: humanSpeed,
       pose: humanSwimming ? 'swim' : human.stumbleT > 0 ? 'stumble' : events.chase?.kind === 'neteja' ? 'phone' : 'walk',
-      scared: !!events.chase,
+      scared: !!events.chase || plaza.chasing(),
     });
     humanShadow.visible = !humanSwimming;
     humanShadow.position.set(human.x, human.y + 0.02, human.z);
@@ -1209,6 +1287,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
     place('human', human.x, human.y + (humanSwimming ? 1.15 : 2.1), human.z);
     for (const b of life.bubbles()) place(b.id, b.x, b.y, b.z);
     for (const b of events.bubbles()) place(b.id, b.x, b.y, b.z);
+    for (const b of plaza.bubbles()) place(b.id, b.x, b.y, b.z);
     hud.setVitals({ phones: human.phones, bones, pee, marked: Math.min(5, marked), streak, zoomies: 0, zoomMode: offLeash ? 'free' : 'normal', time: simTime });
 
     renderer.render(scene, camera);
@@ -1259,6 +1338,7 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
       get correfocX() { return events.correfocX; },
       beachDevils: events.beachDevils,
       riders: events.riders,
+      plaza,
       render: () => renderer.render(scene, camera),
       get info() { return renderer.info.render; },
     };

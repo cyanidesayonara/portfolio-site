@@ -36,6 +36,13 @@
     { "id": "market", "kind": "poi", "label": "Mercat", "x": 0, "z": 236, "color": "#e5487a" },
     { "id": "pipica2", "kind": "pipica", "label": "Pipicà", "x": 27, "z": 213, "color": "#8bcb3c" },
     { "id": "baetulo", "kind": "poi", "label": "Baetulo", "x": -48, "z": 269, "color": "#c97b4a" },
-    { "id": "metro-pompeu-fabra", "kind": "metro", "label": "Pompeu Fabra", "x": 60, "z": 269, "color": "#9b2d8f" }
+    { "id": "metro-pompeu-fabra", "kind": "metro", "label": "Pompeu Fabra", "x": 60, "z": 269, "color": "#9b2d8f" },
+    { "id": "castellers", "kind": "quest", "label": "Castellers", "x": 0, "z": 208, "color": "#c8322a" },
+    { "id": "butcher", "kind": "quest", "label": "Xarcuteria", "x": -10, "z": 226.4, "color": "#c23b32" },
+    { "id": "kiosk", "kind": "quest", "label": "Quiosc", "x": -22, "z": 182, "color": "#2a5aa8" },
+    { "id": "grandpa", "kind": "quest", "label": "Grandpa's bench", "x": -10, "z": 196, "color": "#6b5a48" },
+    { "id": "terrace", "kind": "quest", "label": "Terrassa", "x": -28, "z": 204, "color": "#e5487a" },
+    { "id": "fountain-plaza", "kind": "fountain", "label": "Fountain", "x": -34, "z": 176, "color": "#6ec6e8" },
+    { "id": "pipica2-bowl", "kind": "fountain", "label": "Water bowl", "x": 36.5, "z": 206, "color": "#6ec6e8", "meta": { "bowl": true } }
   ]
 }

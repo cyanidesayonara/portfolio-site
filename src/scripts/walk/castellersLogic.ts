@@ -21,6 +21,7 @@ export const CASTELLERS_BARK_NUDGE = 0.6;
 export type CastellState = 'pinya' | 'rising' | 'aleta' | 'descending' | 'toppled' | 'rebuilding';
 
 export class CastellersState {
+  readonly pos: { x: number; z: number };
   state: CastellState = 'pinya';
   /** How many tiers are up (fractional while one is climbing); the pinya, tier 0, is always there. */
   built = 1;
@@ -36,6 +37,10 @@ export class CastellersState {
   lastResult: 'cheered' | 'missed' | 'fell' | null = null;
   private waitT = 0;
   private cheered = false;
+
+  constructor(pos: { x: number; z: number } = CASTELLERS_POS) {
+    this.pos = pos;
+  }
 
   reset() {
     this.state = 'pinya';
@@ -58,8 +63,8 @@ export class CastellersState {
   /** A barge or a mistimed bark: sway and instability; too much and it falls. */
   nudge(fromX: number, fromZ: number, power = CASTELLERS_BARK_NUDGE): 'wobble' | 'toppled' | 'ignored' {
     if (this.state !== 'rising') return 'ignored';
-    const dx = CASTELLERS_POS.x - fromX;
-    const dz = CASTELLERS_POS.z - fromZ;
+    const dx = this.pos.x - fromX;
+    const dz = this.pos.z - fromZ;
     const d = Math.hypot(dx, dz) || 1;
     this.leanX = dx / d;
     this.leanZ = dz / d;
@@ -76,7 +81,7 @@ export class CastellersState {
 
   /** Millie barks near the tower: a cheer in the aleta window, a nudge while it rises. */
   bark(fromX: number, fromZ: number): 'cheer' | 'wobble' | 'toppled' | 'ignored' {
-    if (Math.hypot(fromX - CASTELLERS_POS.x, fromZ - CASTELLERS_POS.z) > CASTELLERS_NEAR) return 'ignored';
+    if (Math.hypot(fromX - this.pos.x, fromZ - this.pos.z) > CASTELLERS_NEAR) return 'ignored';
     if (this.state === 'aleta') {
       if (this.cheered) return 'ignored';
       this.cheered = true;
@@ -98,7 +103,7 @@ export class CastellersState {
 
     switch (this.state) {
       case 'pinya': {
-        const near = Math.hypot(dog.x - CASTELLERS_POS.x, dog.z - CASTELLERS_POS.z) <= CASTELLERS_NEAR;
+        const near = Math.hypot(dog.x - this.pos.x, dog.z - this.pos.z) <= CASTELLERS_NEAR;
         this.waitT = near ? this.waitT + dt : 0;
         if (this.waitT >= 1.5) {
           this.state = 'rising';

@@ -24,6 +24,7 @@ export interface CastellersCtx {
   completeGoal: (id: string) => void;
   onDone?: (key: string) => void;
   burst: (x: number, y: number, z: number, color: number, n?: number, spd?: number, up?: number, life?: number, g?: number) => void;
+  pos?: { x: number; z: number };
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -74,11 +75,12 @@ const ease = (k: number) => 1 - (1 - k) * (1 - k);
 
 /** Instantiates and drives the castell in Plaça del Mercat. */
 export function createCastellers(ctx: CastellersCtx) {
-  const state = new CastellersState();
+  const pos = ctx.pos ?? CASTELLERS_POS;
+  const state = new CastellersState(pos);
   const Y = ctx.groundY;
 
   const root = ctx.addObject(new THREE.Group());
-  root.position.set(CASTELLERS_POS.x, Y, CASTELLERS_POS.z);
+  root.position.set(pos.x, Y, pos.z);
 
   const tierSpec: { count: number; radius: number; scale: number; enx?: boolean }[] = [
     { count: 6, radius: 1.02, scale: 1.02 },
@@ -133,8 +135,8 @@ export function createCastellers(ctx: CastellersCtx) {
     ctx.audio.stumble();
     ctx.feel?.kick(0.42);
     ctx.feel?.hitstop(0.08);
-    ctx.burst(CASTELLERS_POS.x, Y + 3.2, CASTELLERS_POS.z, 0xf2c230, 14, 4.6, 3.8, 0.85, 6);
-    ctx.burst(CASTELLERS_POS.x, Y + 1.8, CASTELLERS_POS.z, 0xc8322a, 10, 3.8, 3.0, 0.85, 6);
+    ctx.burst(pos.x, Y + 3.2, pos.z, 0xf2c230, 14, 4.6, 3.8, 0.85, 6);
+    ctx.burst(pos.x, Y + 1.8, pos.z, 0xc8322a, 10, 3.8, 3.0, 0.85, 6);
     ctx.hud.shout('CASTELL DOWN', 'bad');
     ctx.hud.say('casteller', 'Tothom bé? Tornem-hi.', 2.0, 'loud');
     ctx.humanSay('Millie! They needed quiet for that.', 2.2, 'loud');
@@ -144,8 +146,8 @@ export function createCastellers(ctx: CastellersCtx) {
     ctx.audio.bark();
     ctx.audio.goal();
     ctx.feel?.kick(0.22);
-    ctx.burst(CASTELLERS_POS.x, Y + 6.4, CASTELLERS_POS.z, 0xf2c230, 26, 4.2, 4.4, 1.0, 5);
-    ctx.burst(CASTELLERS_POS.x, Y + 5.6, CASTELLERS_POS.z, 0xc8322a, 18, 3.8, 3.8, 1.0, 5);
+    ctx.burst(pos.x, Y + 6.4, pos.z, 0xf2c230, 26, 4.2, 4.4, 1.0, 5);
+    ctx.burst(pos.x, Y + 5.6, pos.z, 0xc8322a, 18, 3.8, 3.8, 1.0, 5);
     ctx.hud.say('casteller', 'Visca! Castell carregat!', 2.2, 'win');
     if (!awarded) {
       awarded = true;
@@ -165,7 +167,7 @@ export function createCastellers(ctx: CastellersCtx) {
 
     if (bargeCd > 0) bargeCd = Math.max(0, bargeCd - dt);
     const sp = Math.hypot(ctx.dog.vx, ctx.dog.vz);
-    const d = Math.hypot(ctx.dog.x - CASTELLERS_POS.x, ctx.dog.z - CASTELLERS_POS.z);
+    const d = Math.hypot(ctx.dog.x - pos.x, ctx.dog.z - pos.z);
     if (d < 2.15 && sp > 2.2 && bargeCd <= 0 && state.state === 'rising') {
       bargeCd = 0.85;
       const res = state.nudge(ctx.dog.x, ctx.dog.z, 0.7);
@@ -250,7 +252,7 @@ export function createCastellers(ctx: CastellersCtx) {
   };
 
   const prompt = (): string | null => {
-    if (state.state === 'aleta' && Math.hypot(ctx.dog.x - CASTELLERS_POS.x, ctx.dog.z - CASTELLERS_POS.z) < CASTELLERS_NEAR) {
+    if (state.state === 'aleta' && Math.hypot(ctx.dog.x - pos.x, ctx.dog.z - pos.z) < CASTELLERS_NEAR) {
       return 'Cheer the aleta!';
     }
     return null;
@@ -275,6 +277,6 @@ export function createCastellers(ctx: CastellersCtx) {
     prompt,
     reset,
     restore,
-    anchor: CASTELLERS_POS,
+    anchor: pos,
   };
 }
