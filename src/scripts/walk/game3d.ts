@@ -98,6 +98,8 @@ const WALK = 3.0, RUN = 5.6, HUMAN_WALK = 1.35;
 const STEP_UP = 0.35;
 // Swimming: both characters float/swim once the water gets deep enough.
 const SWIM_DEPTH = 0.42, SWIM_SINK = 0.38;
+/** Seconds Millie stands still before she sits, and before she lies down. */
+const DOG_SIT_AFTER = 3, DOG_LIE_AFTER = 12;
 const HUMAN_SWIM_DEPTH = 0.78, HUMAN_SWIM_SINK = 0.68, HUMAN_SWIM_SPEED = 1.15;
 
 export interface WalkOptions { home?: boolean }
@@ -2756,7 +2758,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     // ---- Visuals ----
     dogM.group.position.set(dog.x, dog.y, dog.z);
     dogM.group.rotation.y = -dog.heading;
-    dogM.animate(time, { speed: sp, dig: dog.digging && !dogSwimming, peeing: dog.peeing > 0, wag: offLeash ? 1 : clamp(1 - leash.taut, 0.2, 0.8), air: !dog.onGround, swim: dogSwimming, turn: dogTurn, barkT: dogBarkT, landT: dogLandT, wet: dog.wet, yank: yank ? yankReact(yank.t) : 0 });
+    // Left alone, Millie sits after a few seconds and lies down after a while (not while she is planted).
+    const dogRest = (): 0 | 1 | 2 => (dog.planted || yank ? 0 : dog.stillTime > DOG_LIE_AFTER ? 2 : dog.stillTime > DOG_SIT_AFTER ? 1 : 0);
+    dogM.animate(time, { speed: sp, dig: dog.digging && !dogSwimming, peeing: dog.peeing > 0, wag: offLeash ? 1 : clamp(1 - leash.taut, 0.2, 0.8), air: !dog.onGround, swim: dogSwimming, turn: dogTurn, barkT: dogBarkT, landT: dogLandT, wet: dog.wet, yank: yank ? yankReact(yank.t) : 0, rest: dogRest() });
     const dg = dogFloor(dog.x, dog.z, dog.y);
     dogShadow.visible = !dogSwimming;
     dogShadow.position.set(dog.x, dg + 0.03, dog.z);
