@@ -15,13 +15,15 @@ export interface GoalSystemOpts {
   setBones: (n: number) => void;
   /** localStorage key for saved progress (defaults to v1's). */
   storageKey?: string;
+  /** Goal ids this walk has no content for (`/walk?v2` leaves out the newer quests). */
+  exclude?: readonly string[];
 }
 
 /** Owns walk goals, completion fanfare, area switching, and localStorage sync. */
 export function createGoalSystem(opts: GoalSystemOpts) {
   const { hud, audio, saving } = opts;
 
-  const goals: GoalRow[] = GOAL_DEFS.map((g) => ({ ...g }));
+  const goals: GoalRow[] = GOAL_DEFS.filter((g) => !opts.exclude?.includes(g.id)).map((g) => ({ ...g }));
 
   const goal = (id: string) => goals.find((g) => g.id === id)!;
   let progressDirty = false;

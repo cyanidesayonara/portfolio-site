@@ -130,6 +130,8 @@ export async function startWalk3DV2(root: HTMLElement, _options: WalkOptions = {
   let marked = 0;
   const saving = !walktest || searchParams.has('walksave');
   const goalSys = createGoalSystem({
+    // v2 is a closed experiment (docs/3d-walk-handover.md): it has no Pep Ventura or Montgat quests.
+    exclude: ['progres_quests', 'montgat_quests'],
     hud,
     audio,
     saving,
