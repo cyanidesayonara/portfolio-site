@@ -109,7 +109,7 @@ export interface DogModel {
   ears: THREE.Object3D[];
   collarAnchor: THREE.Object3D;
   /** `yank` 0-1: how hard a leash correction is jerking her back (head up, braced, squashed). */
-  animate: (t: number, s: { speed: number; dig: boolean; peeing: boolean; wag: number; air: boolean; swim?: boolean; turn?: number; barkT?: number; landT?: number; wet?: number; yank?: number }) => void;
+  animate: (t: number, s: { speed: number; dig: boolean; peeing: boolean; wag: number; air: boolean; swim?: boolean; turn?: number; barkT?: number; landT?: number; wet?: number; yank?: number; rest?: 0 | 1 | 2 }) => void;
 }
 
 export function makeDog(look: DogLook = MILLIE): DogModel {
@@ -238,10 +238,17 @@ export function makeDog(look: DogLook = MILLIE): DogModel {
 
   // Gait and wag phases are accumulated, so speed/wag changes never make them jump.
   let lastT = Number.NaN, gait = Math.random() * 6, wagP = 0;
+  // Resting: how far into a sit and a lie-down (0..1 each), eased so she settles and springs up.
+  let sitK = 0, lieK = 0;
   const animate: DogModel['animate'] = (t, s) => {
     const dtA = Number.isFinite(lastT) ? Math.max(0, Math.min(0.1, t - lastT)) : 0;
     lastT = t;
     const moving = s.speed > 0.15;
+    const rest = moving || s.swim || s.air || s.dig || s.peeing ? 0 : (s.rest ?? 0);
+    // Settle slowly, get up quickly.
+    const ease = (k: number, want: number) => k + (want - k) * Math.min(1, dtA * (want > k ? 3.2 : 9));
+    lieK = ease(lieK, rest === 2 ? 1 : 0);
+    sitK = ease(sitK, rest === 1 ? 1 : rest === 2 && lieK < 0.5 ? 1 : 0);
     gait += dtA * (s.swim ? Math.max(4.5, 4 + Math.min(s.speed, 6) * 2.4) : 4 + Math.min(s.speed, 6) * 2.4);
     wagP += dtA * (6 + s.wag * 12);
     const amp = Math.min(0.75, s.speed * 0.16);
@@ -295,6 +302,24 @@ export function makeDog(look: DogLook = MILLIE): DogModel {
       body.rotation.z += 0.12 * yk;
       head.rotation.z += 0.4 * yk;
       legs.forEach((leg, i) => { leg.rotation.z += ((i < 2 ? 0.5 : 0.2) - leg.rotation.z) * yk; });
+    }
+    // Sitting: the body tips nose-up about the ground under her (the rump drops onto it), the
+    // front legs stay upright and the hind legs fold forward under her. Lying: she settles
+    // flat with both pairs of legs stretched forward, chin a little lower.
+    const sit = sitK * (1 - lieK), lie = lieK;
+    if (sit > 0.001 || lie > 0.001) {
+      const tip = 0.55 * sit;
+      body.rotation.z += tip;
+      body.position.y += -0.07 * sit - 0.27 * lie;
+      legs.forEach((leg, i) => {
+        const front = i < 2;
+        const sitZ = front ? -tip : 0.8;
+        const lieZ = front ? 1.45 : 1.3;
+        leg.rotation.z += (sitZ - leg.rotation.z) * sit;
+        leg.rotation.z += (lieZ - leg.rotation.z) * lie;
+      });
+      head.rotation.z += -tip * 0.6 - 0.12 * lie;
+      tail.rotation.z += (-0.9 - tail.rotation.z) * Math.max(sit, lie) * 0.8;
     }
   };
 
@@ -719,6 +744,20 @@ export function makePerson(look: PersonLook): PersonModel {
           rf.rotation.z = 0.2 + run * 1.1 + Math.max(0, swing) * 0.5 + pull * 0.6 + (s.scared ? 0.3 : 0);
         }
       }
+    }
+    // Standing about: breathe, and every few seconds shift the weight onto one leg (a little hip
+    // roll, the other knee relaxed), so a crowd of people waiting never reads as statues. The
+    // seed keeps everyone out of step.
+    if (!moving && (s.pose === 'stand' || s.pose === 'walk' || s.pose === 'phone') && dtA > 0) {
+      const tt = t + seed * 3.1;
+      const breath = Math.sin(tt * 1.8);
+      torso.rotation.z += breath * 0.014;
+      const shift = Math.sin(tt * 0.42) * 0.5 + Math.sin(tt * 0.17 + seed) * 0.5;
+      hips.rotation.x += shift * 0.05;
+      hips.position.y -= Math.abs(shift) * 0.012;
+      knees[shift > 0 ? 1 : 0].rotation.z -= Math.abs(shift) * 0.16;
+      torso.rotation.x -= shift * 0.035;
+      arms.forEach((a, i) => { a.rotation.z += Math.sin(tt * 1.8 + i * 1.3) * 0.015; });
     }
     // Head: an explicit look wins; otherwise glance at Millie when she is close, and now and
     // then look around while standing.
