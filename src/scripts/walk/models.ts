@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { barkTexture, palmTrunkTexture, herasMeshTexture, rng } from './textures';
 import { sampleGaitSpeed, gaitSpeed } from './gaitLogic';
 import { collapseRig } from './bake';
+import { trackPersonShadows } from './personShadows';
 
 // ---- Shared materials & primitives -------------------------------------------------
 const matCache = new Map<string, THREE.MeshStandardMaterial>();
@@ -748,6 +749,7 @@ export function makePerson(look: PersonLook): PersonModel {
     }
   };
 
+  trackPersonShadows(group);
   return { group, hips, torso, head, legs, arms, hand, phone, phoneScreen, ponytail, animate };
 }
 
