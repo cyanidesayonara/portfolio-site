@@ -371,7 +371,15 @@ export interface PersonModel {
   ponytail: THREE.Object3D | null;
   /** `pull` 0–1: how hard the leash drags them forward (lean back, leash arm out). */
   animate: (t: number, s: { speed: number; pose: Pose; look?: number; pull?: number; scared?: boolean }) => void;
+  /** A short cheer (arms up, two little hops; arms only when seated), played over the current pose. */
+  cheer: () => void;
+  /** Whether they are standing or sitting still (not walking). */
+  still: () => boolean;
 }
+
+/** Everyone built with makePerson, for finding who is near something (game3d.ts cheers). */
+export const PEOPLE: PersonModel[] = [];
+const CHEER_TIME = 1.6;
 
 /** A tapered limb segment (wider at the top), centered on its origin along y. */
 const limb = (rTop: number, rBottom: number, len: number, m: THREE.Material) =>
@@ -571,6 +579,7 @@ export function makePerson(look: PersonLook): PersonModel {
   // Idle life: each person breathes, shifts weight and looks around on their own rhythm.
   const seed = Math.random() * 100, lookSide = Math.random() < 0.5 ? -1 : 1;
   let headYaw = 0;
+  let cheerT = 0;
   const leashed = look.leash ?? false;
   const animate: PersonModel['animate'] = (t, s) => {
     const rawDt = t - lastT;
@@ -759,6 +768,21 @@ export function makePerson(look: PersonLook): PersonModel {
       torso.rotation.x -= shift * 0.035;
       arms.forEach((a, i) => { a.rotation.z += Math.sin(tt * 1.8 + i * 1.3) * 0.015; });
     }
+    // Cheering: both arms thrown up and two little hops (seated people just raise their arms).
+    if (cheerT > 0 && dtA > 0) {
+      cheerT = Math.max(0, cheerT - dtA);
+      const k = Math.min(1, (CHEER_TIME - cheerT) * 8) * Math.min(1, cheerT * 4);
+      const ph = (CHEER_TIME - cheerT) / CHEER_TIME;
+      arms.forEach((a, i) => {
+        const side = i === 0 ? -1 : 1;
+        a.rotation.x += (side * 0.35 - a.rotation.x) * k;
+        a.rotation.z += (2.75 + Math.sin(ph * Math.PI * 6) * 0.12 - a.rotation.z) * k;
+      });
+      lf.rotation.z += (0.25 - lf.rotation.z) * k;
+      rf.rotation.z += (0.25 - rf.rotation.z) * k;
+      const seated = s.pose === 'sit' || s.pose === 'lie' || s.pose === 'ride';
+      if (!seated && !moving) hips.position.y += Math.abs(Math.sin(ph * Math.PI * 2)) * 0.11 * k;
+    }
     // Head: an explicit look wins; otherwise glance at Millie when she is close, and now and
     // then look around while standing.
     let yaw = 0;
@@ -789,7 +813,13 @@ export function makePerson(look: PersonLook): PersonModel {
   };
 
   trackPersonShadows(group);
-  return { group, hips, torso, head, legs, arms, hand, phone, phoneScreen, ponytail, animate };
+  const model: PersonModel = {
+    group, hips, torso, head, legs, arms, hand, phone, phoneScreen, ponytail, animate,
+    cheer: () => { cheerT = CHEER_TIME; },
+    still: () => vMeas < 0.3,
+  };
+  PEOPLE.push(model);
+  return model;
 }
 
 // ---- Bikes, scooters, sweeper, train -----------------------------------------------

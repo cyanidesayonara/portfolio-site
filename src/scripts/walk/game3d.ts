@@ -10,6 +10,7 @@ import { CoriolisSimulator, type SimKey, type SimCommand } from '../coriolis/sim
 import { WalkAudio, STEM_GROUPS } from './audio';
 import { Hud } from './hud';
 import { exemptPersonShadows, updatePersonShadows } from './personShadows';
+import { PEOPLE } from './models';
 import { updateDetailCull } from './detailCull';
 import { createPersonBlobs } from './personBlobs';
 import { createParticles } from './particles';
@@ -315,7 +316,33 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     addBones: (n) => { bones += n; },
     setBones: (n) => { bones = n; },
   });
-  const { goals, goal, doneKeys, saved, completeGoal, bumpGoal, markDone } = goalSys;
+  const { goals, goal, doneKeys, saved, completeGoal, bumpGoal, markDone: markDoneRaw } = goalSys;
+  // A favor done: whoever is standing right there (the person Millie helped) gives a little cheer.
+  // Beach finds, hurdles and cats have nobody to thank.
+  const markDone = (key: string) => {
+    const fresh = !doneKeys.has(key);
+    markDoneRaw(key);
+    if (fresh && !/^(find|hurdle|cat):/.test(key)) cheerNearest(dog.x, dog.z);
+  };
+  const cheerPos = new THREE.Vector3();
+  /** The nearest person standing (or sitting) still within reach of (x, z), not Millie's human, cheers. */
+  const cheerNearest = (x: number, z: number, reach = 4.5) => {
+    let best: (typeof PEOPLE)[number] | null = null, bestD = reach;
+    for (const p of PEOPLE) {
+      if (p === humanM || !p.still()) continue;
+      let o: THREE.Object3D | null = p.group, shown = true;
+      for (; o; o = o.parent) { if (!o.visible) { shown = false; break; } if (!o.parent && !(o as THREE.Scene).isScene) shown = false; }
+      if (!shown) continue;
+      // Baked into static scenery (sunbathers, anglers on the pier): nothing left to animate.
+      let hasMesh = false;
+      p.group.traverse((c) => { if ((c as THREE.Mesh).isMesh) hasMesh = true; });
+      if (!hasMesh) continue;
+      p.group.getWorldPosition(cheerPos);
+      const d = Math.hypot(cheerPos.x - x, cheerPos.z - z);
+      if (d < bestD) { best = p; bestD = d; }
+    }
+    best?.cheer();
+  };
 
   const addBones = (n: number, why?: string) => {
     bones += n;
@@ -775,7 +802,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   };
 
   // Birds.
-  interface Bird { wingFlap?: (t: number) => void; b: ReturnType<typeof makeBird>; hx: number; hz: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; fly: number; kind: 'gull' | 'pigeon'; baseY: number }
+  interface Bird { wingFlap?: (t: number) => void; b: ReturnType<typeof makeBird>; hx: number; hz: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; fly: number; kind: 'gull' | 'pigeon'; baseY: number; peck?: number; hop?: number }
   const birds: Bird[] = [];
   const addBirds = (spots: [number, number][], kind: 'gull' | 'pigeon') => {
     for (const [x, z] of spots) {
@@ -2567,11 +2594,19 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
         b.vy -= 1.2 * dt;
         b.wingFlap?.(time);
+        b.b.group.rotation.z = 0;
         if (b.fly <= 0) { b.x = b.hx; b.z = b.hz; b.y = b.baseY; }
       } else {
-        b.y = b.baseY;
-        if (Math.random() < dt * 0.5) b.b.group.rotation.y = rand(0, 6.28);
-        b.b.wings.forEach((w) => { w.rotation.x = 0; });
+        // On the ground: peck now and then (a quick nose dip) and sometimes hop and turn.
+        b.peck = (b.peck ?? rand(0.5, 2)) - dt;
+        if (b.peck <= -0.28) b.peck = rand(0.6, 2.4);
+        const pk = b.peck < 0 ? Math.sin((-b.peck / 0.28) * Math.PI) : 0;
+        b.hop = (b.hop ?? rand(2, 6)) - dt;
+        if (b.hop <= -0.3) { b.hop = rand(3, 8); b.b.group.rotation.y = rand(0, 6.28); }
+        const hp = b.hop < 0 ? Math.sin((-b.hop / 0.3) * Math.PI) : 0;
+        b.y = b.baseY + hp * 0.09;
+        b.b.group.rotation.z = -pk * 0.55;
+        b.b.wings.forEach((w, i) => { w.rotation.x = hp * (i ? 0.5 : -0.5); });
       }
       b.b.group.position.set(b.x, b.y, b.z);
       if (b.fly > 0) b.b.group.rotation.y = -Math.atan2(b.vz, b.vx);
