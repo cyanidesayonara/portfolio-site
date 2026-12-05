@@ -14,7 +14,7 @@ import { makeLanternPost, makeFingerpost } from './props';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
-import { signTexture } from './textures';
+import { signTexture, grassTextures } from './textures';
 import { HeightGrid, stairFloor, addStairsToBuilder, type StairDef } from './terrain';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider, Surface } from './level';
@@ -219,17 +219,34 @@ export function makeHillDistrict(env: HillEnv): District {
   return d;
 }
 
+let cachedHillMat: THREE.MeshStandardMaterial | undefined;
+function hillTerrainMat() {
+  if (!cachedHillMat) {
+    const g = grassTextures('#f2f2ec');
+    cachedHillMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      map: g.map,
+      normalMap: g.normalMap,
+      normalScale: new THREE.Vector2(0.65, 0.65),
+      roughness: 0.96,
+      metalness: 0.02,
+    });
+    cachedHillMat.userData.noFade = true;
+  }
+  return cachedHillMat;
+}
+
 /** Lightweight cypress tree (cached materials) for Mediterranean hillside slopes. */
 function makeCypress(height = 6.2) {
   const g = new THREE.Group();
   const trunk = cyl(0.11, 0.16, 1.4, M(0x5e4a3a, 0.95), 7);
   trunk.position.y = 0.7;
   g.add(trunk);
-  const foliage = M(0x365432, 0.9, 0, { flatShading: true });
+  const tierCols = [0x2c4729, 0x365531, 0x42663a];
   for (let i = 0; i < 3; i++) {
     const rBot = 0.65 - i * 0.16;
     const rTop = i === 2 ? 0.04 : 0.48 - i * 0.14;
-    const seg = cyl(rTop, rBot, height * 0.34, foliage, 8);
+    const seg = cyl(rTop, rBot, height * 0.34, M(tierCols[i], 0.9, 0, { flatShading: true }), 8);
     seg.position.y = 1.6 + i * (height * 0.25);
     g.add(seg);
   }
@@ -257,13 +274,14 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
   };
 
   // ---- Hillside terrain mesh + paved terraces & sloped roads ----
-  const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0.02 });
-  const terrain = hillVisGrid.buildMesh(terrainMat, (x, y, z) => {
+  const terrain = hillVisGrid.buildMesh(hillTerrainMat(), (x, y, z) => {
+    const n = Math.sin(x * 0.22 + z * 0.14) * Math.cos(z * 0.2 - x * 0.11);
     if (z > 178 && z < 218 && Math.abs(x) > 5) {
-      return ((Math.floor(x) + Math.floor(z)) & 1) ? 0x738458 : 0x7e8d61;
+      return n > 0.2 ? 0x829164 : n < -0.2 ? 0x6f7e52 : 0x79885b;
     }
-    return y > 8 ? 0x8a926a : 0x857f68;
-  });
+    if (y > 8) return n > 0.15 ? 0x8f976e : 0x828b64;
+    return n > 0.15 ? 0x8d866e : 0x7f7862;
+  }, 4);
   root.add(terrain);
 
   // Base terrace, lower sloped street, mid terrace, upper ramp, square, pipicà sand.

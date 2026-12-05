@@ -4,7 +4,7 @@
   Colors follow Path of Leash Resistance (entities/dog.gd, human.gd, bike.gd).
 */
 import * as THREE from 'three';
-import { barkTexture, palmTrunkTexture, herasMeshTexture, rng } from './textures';
+import { barkTextures, palmTrunkTexture, herasMeshTexture, rng } from './textures';
 import { sampleGaitSpeed, gaitSpeed } from './gaitLogic';
 import { collapseRig } from './bake';
 import { trackPersonShadows } from './personShadows';
@@ -1092,7 +1092,12 @@ export function makePlaneTree(seed: number) {
   const r = rng(seed);
   const g = new THREE.Group();
   // One bark material for every plane tree: painting the texture is the slow part.
-  const bark = planeBark ??= new THREE.MeshStandardMaterial({ map: barkTexture(), roughness: 0.9 });
+  const bark = planeBark ??= (() => {
+    const b = barkTextures();
+    return new THREE.MeshStandardMaterial({
+      map: b.map, normalMap: b.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.92,
+    });
+  })();
   const trunk = cyl(0.17, 0.24, 3.4, bark, 10);
   trunk.position.y = 1.7;
   g.add(trunk);
@@ -1100,31 +1105,36 @@ export function makePlaneTree(seed: number) {
     const a = r() * Math.PI * 2;
     g.add(rod(V(0, 3.0, 0), V(Math.cos(a) * 1.0, 4.4, Math.sin(a) * 1.0), 0.1, bark, 7));
   }
-  const greens = [0x5f9e4a, 0x4e8c40, 0x6aa84f, 0x55913f];
+  const greens = [0x4b873b, 0x3e7532, 0x5d9a44, 0x457d36];
   const crownGeo = G('crown', () => new THREE.IcosahedronGeometry(1, 1));
   for (let i = 0; i < 6; i++) {
     const c = new THREE.Mesh(crownGeo, M(greens[i % greens.length], 0.85, 0, { flatShading: true }));
     const a = (i / 6) * Math.PI * 2;
     const s = 1.4 + r() * 0.8;
     c.scale.set(s, s * 0.8, s);
+    c.rotation.set(0, r() * Math.PI, (r() - 0.5) * 0.25);
     c.position.set(Math.cos(a) * 1.2, 5.0 + r() * 0.8, Math.sin(a) * 1.2);
     g.add(c);
   }
-  const top = new THREE.Mesh(crownGeo, M(0x6aa84f, 0.85, 0, { flatShading: true }));
+  const top = new THREE.Mesh(crownGeo, M(0x5d9a44, 0.85, 0, { flatShading: true }));
   top.scale.set(1.8, 1.4, 1.8);
   top.position.y = 6.0;
   g.add(top);
-  // Square tree pit (escocell).
-  const pit = box(1.3, 0.02, 1.3, M(0x7a6a50, 0.95));
-  pit.position.y = 0.005;
-  g.add(pit);
+  // Square tree pit (escocell) with light-stone kerb rim.
+  const kerb = box(1.42, 0.035, 1.42, M(0xc4bcb0, 0.9));
+  kerb.position.y = 0.002;
+  const pit = box(1.26, 0.02, 1.26, M(0x7a6a50, 0.95));
+  pit.position.y = 0.012;
+  g.add(kerb, pit);
   shadowed(g);
+  kerb.castShadow = false;
+  kerb.receiveShadow = true;
   pit.castShadow = false;
   pit.receiveShadow = true;
   return { group: g, radius: 0.24 };
 }
 
-/** Banc romàntic: wooden slats on cast-iron legs. */
+/** Banc romàntic: wooden slats on cast-iron legs with armrests. */
 export function makeBench() {
   const g = new THREE.Group();
   const wood = M(0x946b42, 0.8), ir = iron();
@@ -1144,6 +1154,8 @@ export function makeBench() {
     leg.position.set(x, 0.22, -0.05);
     g.add(leg);
     g.add(rod(V(x, 0.45, -0.22), V(x, 0.9, -0.3), 0.025, ir));
+    g.add(rod(V(x, 0.45, 0.12), V(x, 0.64, 0.12), 0.022, ir));
+    g.add(rod(V(x, 0.64, 0.12), V(x, 0.64, -0.24), 0.024, ir));
   }
   shadowed(g);
   return g;
