@@ -57,7 +57,7 @@ import {
   makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makeBeachBar, makePottedPalm, railFenceGeometry, makeFingerpost, makePlanterPot, makeParkedBike,
 } from './props';
 import {
-  badalonaPaverTextures, sandTextures, deckTextures, plasterTextures, waterNormalTexture, foamTexture, signTexture, rng,
+  badalonaPaverTextures, sandTextures, deckTextures, plasterTextures, waterNormalTexture, foamTexture, lampHaloTexture, signTexture, rng,
   slabTexture, flagstoneTexture, concreteTexture, wallPanelTexture, tileFloorTexture, muralTexture, paintTexture,
 } from './textures';
 
@@ -359,7 +359,67 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   foam.rotation.x = -Math.PI / 2;
   foam.position.set((EDGE.groinW + EDGE.sandE) / 2, WATER_Y + 0.03, -57.4);
   foam.userData.always = true;
+  foam.userData.dynamic = true;
   root.add(foam);
+
+  const foamMat2 = new THREE.MeshBasicMaterial({ color: 0xffffff, alphaMap: foamTex, transparent: true, opacity: 0.45, depthWrite: false });
+  const foam2 = new THREE.Mesh(new THREE.PlaneGeometry(EDGE.sandE - EDGE.groinW, 2.0), foamMat2);
+  foam2.rotation.x = -Math.PI / 2;
+  foam2.position.set((EDGE.groinW + EDGE.sandE) / 2, WATER_Y + 0.028, -62.2);
+  foam2.userData.always = true;
+  foam2.userData.dynamic = true;
+  root.add(foam2);
+
+  // Distant Mediterranean sailboats gliding off the coast (2 instanced draw calls total).
+  const boats = [
+    { z: -175, x0: -180, speed: 1.35, dir: 1, scale: 0.92 },
+    { z: -210, x0: 90, speed: 1.10, dir: -1, scale: 1.08 },
+    { z: -255, x0: -40, speed: 1.55, dir: 1, scale: 1.15 },
+    { z: -295, x0: 210, speed: 0.95, dir: -1, scale: 1.25 },
+    { z: -340, x0: -230, speed: 1.75, dir: 1, scale: 0.88 },
+    { z: -390, x0: 40, speed: 1.20, dir: -1, scale: 1.32 },
+  ];
+  const sailGeo = new THREE.BufferGeometry();
+  sailGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+    // Mainsail
+    -0.1, 0.5, 0,   -1.8, 0.6, 0,   -0.1, 5.4, 0,
+    // Jib
+    0.1, 0.6, 0,    1.7, 0.5, 0,    0.05, 4.7, 0,
+  ], 3));
+  sailGeo.computeVertexNormals();
+  const sailMesh = new THREE.InstancedMesh(sailGeo, new THREE.MeshStandardMaterial({ color: 0xf6f3ec, roughness: 0.75, side: THREE.DoubleSide }), boats.length);
+  const hullMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(3.8, 0.7, 1.3), new THREE.MeshStandardMaterial({ color: 0x1e3557, roughness: 0.6 }), boats.length);
+  for (const bm of [sailMesh, hullMesh]) {
+    bm.userData.always = true;
+    bm.userData.dynamic = true;
+    bm.frustumCulled = false;
+    bm.castShadow = false;
+    root.add(bm);
+  }
+  const boatM = new THREE.Matrix4();
+  const boatPos = new THREE.Vector3();
+  const boatQ = new THREE.Quaternion();
+  const boatE = new THREE.Euler();
+  const boatS = new THREE.Vector3();
+  const updateSailboats = (time: number) => {
+    const span = 580; // -260 .. 320
+    for (let i = 0; i < boats.length; i++) {
+      const b = boats[i];
+      const raw = b.x0 + b.dir * b.speed * time;
+      const x = (((raw + 260) % span) + span) % span - 260;
+      const y = WATER_Y + 0.25 + Math.sin(time * 1.1 + i) * 0.08;
+      boatPos.set(x, y, b.z);
+      boatE.set(Math.sin(time * 0.9 + i) * 0.06, b.dir > 0 ? 0 : Math.PI, 0);
+      boatQ.setFromEuler(boatE);
+      boatS.setScalar(b.scale);
+      boatM.compose(boatPos, boatQ, boatS);
+      hullMesh.setMatrixAt(i, boatM);
+      sailMesh.setMatrixAt(i, boatM);
+    }
+    hullMesh.instanceMatrix.needsUpdate = true;
+    sailMesh.instanceMatrix.needsUpdate = true;
+  };
+  updateSailboats(0);
 
   yield 'Buildings';
   // ---- Buildings ----------------------------------------------------------------------
@@ -2258,13 +2318,39 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     ...CAN_SOLEI.pedPaths,
   ];
 
+  const haloPos = new Float32Array(lampSpots.length * 3);
+  for (let i = 0; i < lampSpots.length; i++) {
+    haloPos[i * 3] = lampSpots[i].x;
+    haloPos[i * 3 + 1] = lampSpots[i].y;
+    haloPos[i * 3 + 2] = lampSpots[i].z;
+  }
+  const haloGeo = new THREE.BufferGeometry();
+  haloGeo.setAttribute('position', new THREE.BufferAttribute(haloPos, 3));
+  const lampHalos = new THREE.Points(
+    haloGeo,
+    new THREE.PointsMaterial({
+      map: lampHaloTexture(),
+      color: 0xffd98a,
+      size: 3.4,
+      sizeAttenuation: true,
+      transparent: true,
+      opacity: 0.62,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  lampHalos.userData.always = true;
+  lampHalos.userData.dynamic = true;
+  lampHalos.visible = false;
+  root.add(lampHalos);
+
   return {
-    root, layout: SEAFRONT_LAYOUT, boxes, circles, poles, stops, mounds, lampSpots, lampGlass, litWindowMat, wetMats,
+    root, layout: SEAFRONT_LAYOUT, boxes, circles, poles, stops, mounds, lampSpots, lampGlass, lampHalos, litWindowMat, wetMats,
     floor, surface, inPipica, pipicaAt, pipicaBenches, clampBounds, patiWaypoint, ramps: RAMPS, grid, districts, districtAt, addRuntimeCircle,
     churchLandmark,
     /** Where the build time goes (ms): building props, splitting into districts, instancing + baking. */
     timings: { build: tBuilt - T0, split: tSplit - tBuilt, bake: tBaked - tSplit },
-    waterMat, foamMat, sea, sunbathers, fishers, hurdles, bowls, fountains, humanBench, terraceSeats,
+    waterMat, foamMat, foamMat2, foam, foam2, foamTex, updateSailboats, sea, sunbathers, fishers, hurdles, bowls, fountains, humanBench, terraceSeats,
     dimoni: { ...dimoni, x: 24, z: -38, glow: dimoniGlow },
     fishBucket: fishBucketPos,
     pierEnd: { x: PIER_X, z: PIER.ring.cz - ringMid },

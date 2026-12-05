@@ -2898,10 +2898,20 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
 
     // Rain follows the camera.
     skySys.updateRain(dt, camLook);
-    // Water ripples.
+    // Water ripples, dual-wave shoreline surf, distant sailboats, and lamp halos.
+    const skyModeNow = skySys.getMode();
     level.waterMat.normalMap!.offset.set(time * 0.012, time * 0.02);
-    level.foamMat.opacity = 0.35 + Math.sin(time * 1.3) * 0.2;
-    (level.foamMat as THREE.MeshBasicMaterial).color.setHex(skySys.getMode() === 'night' ? 0x9fb3d6 : 0xffffff);
+    level.foamTex.offset.x = (time * 0.014) % 1;
+    level.foam.position.z = -57.4 + Math.sin(time * 1.15) * 0.75;
+    level.foam2.position.z = -62.2 + Math.sin(time * 1.15 + 2.4) * 0.9;
+    level.foamMat.opacity = 0.42 + Math.sin(time * 1.15) * 0.26;
+    level.foamMat2.opacity = 0.28 + Math.sin(time * 1.15 + 2.4) * 0.18;
+    const foamHex = skyModeNow === 'night' ? 0x9fb3d6 : 0xffffff;
+    (level.foamMat as THREE.MeshBasicMaterial).color.setHex(foamHex);
+    (level.foamMat2 as THREE.MeshBasicMaterial).color.setHex(foamHex);
+    level.updateSailboats(time);
+    level.lampHalos.visible = SKY[skyModeNow].lampsOn;
+    (level.lampHalos.material as THREE.PointsMaterial).opacity = skyModeNow === 'night' ? 0.62 : 0.34;
 
     // ---- Camera ----
     updateCamera(rawDt, inTunnel);
