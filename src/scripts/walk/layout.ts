@@ -187,6 +187,14 @@ const awningGeo = new THREE.BoxGeometry(1, 0.06, 1.1);
 const bladeGeo = new THREE.BoxGeometry(0.06, 0.6, 0.9);
 const awningCols = [0x2f6b4f, 0x8a2f2c, 0x2a5aa8, 0xb5700a, 0x3d3d45];
 const bladeCols = [0xf4f1ea, 0xffb020, 0x1fc9b7, 0xe5487a];
+const sillGeo = new THREE.BoxGeometry(1.42, 0.10, 0.24);
+const planterGeo = new THREE.BoxGeometry(0.95, 0.22, 0.24);
+const foliageGeo = new THREE.DodecahedronGeometry(0.24, 0);
+const bloomGeo = new THREE.DodecahedronGeometry(0.09, 0);
+const acGeo = new THREE.BoxGeometry(0.68, 0.48, 0.28);
+const acGrilleGeo = new THREE.BoxGeometry(0.32, 0.32, 0.04);
+const persianaGeo = new THREE.BoxGeometry(1.18, 0.85, 0.05);
+const roofChimneyGeo = new THREE.BoxGeometry(0.9, 1.3, 0.7);
 
 function mergeSimple(parts: THREE.BufferGeometry[]) {
   const ps = parts.map((p) => (p.index ? p.toNonIndexed() : p));
@@ -225,8 +233,24 @@ const railGeo = (() => {
   return mergeSimple(parts);
 })();
 
+const aerialGeo = (() => {
+  const parts: THREE.BufferGeometry[] = [];
+  const mast = new THREE.BoxGeometry(0.04, 2.2, 0.04); mast.translate(0, 1.1, 0); parts.push(mast);
+  const bar1 = new THREE.BoxGeometry(1.1, 0.03, 0.03); bar1.translate(0, 2.05, 0); parts.push(bar1);
+  const bar2 = new THREE.BoxGeometry(0.75, 0.03, 0.03); bar2.translate(0, 1.75, 0.22); parts.push(bar2);
+  return mergeSimple(parts);
+})();
+
 const rollerMat = M(0x9aa0a8, 0.5, 0.6);
-const shopGlassMat = M(0x3a4d63, 0.12, 0.4);
+const shopGlassMat = new THREE.MeshStandardMaterial({ color: 0x354d66, roughness: 0.10, metalness: 0.35, envMapIntensity: 1.45 });
+const sillMat = M(0xc8c0b2, 0.85);
+const terracottaMat = M(0xb65a3c, 0.86);
+const foliageMat = M(0x3f6e36, 0.9, 0, { flatShading: true });
+const bloomMat = M(0xd9384a, 0.75);
+const acMat = M(0xe6e4de, 0.65, 0.15);
+const acGrilleMat = M(0x30343a, 0.7, 0.3);
+const persianaMats = [M(0x4a6b48, 0.85), M(0x9e5b3b, 0.85), M(0xc8a97e, 0.85)];
+const roofChimneyMat = M(0xb8967c, 0.9);
 
 function emitFacade(b: BlockDef, h: number, ctx: BlockBuildCtx) {
   const { groundY, inst, litWindowMat, darkWindowMat, ironMat, r } = ctx;
@@ -266,6 +290,28 @@ function emitFacade(b: BlockDef, h: number, ctx: BlockBuildCtx) {
           if (hasBalcony) {
             inst.add('slab', slabGeo, () => M(0xb4ada0, 0.85), mtx(...P(s, y - 1.08, 0.3), ry));
             inst.add('rail', railGeo, ironMat, mtx(...P(s, y - 1.08, 0.3), ry));
+            if (r() < 0.42) {
+              inst.add('planter', planterGeo, terracottaMat, mtx(...P(s, y - 0.92, 0.44), ry), false);
+              for (const fx of [-0.22, 0.22]) {
+                inst.add('foliage', foliageGeo, foliageMat, mtx(...P(s + fx, y - 0.72, 0.46), ry, 1.5, 0.75, 0.85), false);
+              }
+              if (r() < 0.55) {
+                for (const bx of [-0.26, 0.18]) {
+                  inst.add('bloom', bloomGeo, bloomMat, mtx(...P(s + bx, y - 0.64, 0.56), ry), false);
+                }
+              }
+            }
+            if (r() < 0.24) {
+              const pi = Math.floor(r() * persianaMats.length);
+              inst.add(`pers${pi}`, persianaGeo, persianaMats[pi], mtx(...P(s, y + 0.52, 0.14), ry), false);
+            }
+          } else {
+            inst.add('sill', sillGeo, sillMat, mtx(...P(s, y - 1.06, 0.10), ry), false);
+          }
+          if (pitch >= 2.8 && r() < 0.22) {
+            const acOff = r() < 0.5 ? -1.05 : 1.05;
+            inst.add('ac', acGeo, acMat, mtx(...P(s + acOff, y - 0.55, 0.16), ry), false);
+            inst.add('acG', acGrilleGeo, acGrilleMat, mtx(...P(s + acOff, y - 0.55, 0.30), ry), false);
           }
         }
       }
@@ -291,7 +337,7 @@ function emitFacade(b: BlockDef, h: number, ctx: BlockBuildCtx) {
         }
         if (r() < 0.35) {
           const bc = bladeCols[Math.floor(r() * bladeCols.length)];
-          inst.add('blade', bladeGeo, () => M(bc, 0.6), mtx(...P(s - pitch * 0.4, y0 + 3.6, 0.5), ry + Math.PI / 2), false);
+          inst.add(`blade${bc}`, bladeGeo, () => M(bc, 0.6), mtx(...P(s - pitch * 0.4, y0 + 3.6, 0.5), ry + Math.PI / 2), false);
         }
       } else if (kind < 0.85) {
         inst.add('roller', rollerGeo, rollerMat, mtx(...P(s, y0 + 1.6, 0.04), ry, pitch * 0.82, 1, 1), false);
@@ -311,6 +357,20 @@ export function* buildDistrictBlocksSteps(district: DistrictData, ctx: BlockBuil
     builder.addBuilding(b.x0, y0, b.z0, b.x1, y0 + h, b.z1, parseHex(b.color), parseHex(b.roofColor), wallMat);
     boxes.push({ x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, top: y0 + h, kind: 'building', district: district.id });
     emitFacade(b, h, ctx);
+    const bw = b.x1 - b.x0, bd = b.z1 - b.z0;
+    if (bw >= 6 && bd >= 6) {
+      const stacks = 1 + (ctx.r() < 0.45 ? 1 : 0);
+      for (let k = 0; k < stacks; k++) {
+        const rx = b.x0 + 1.5 + ctx.r() * (bw - 3.0);
+        const rz = b.z0 + 1.5 + ctx.r() * (bd - 3.0);
+        ctx.inst.add('roofChim', roofChimneyGeo, roofChimneyMat, mtx(rx, y0 + h + 0.65, rz, ctx.r() * Math.PI), false);
+      }
+      if (b.facadeStyle !== 'industrial' && ctx.r() < 0.65) {
+        const ax = b.x0 + 2.0 + ctx.r() * (bw - 4.0);
+        const az = b.z0 + 2.0 + ctx.r() * (bd - 4.0);
+        ctx.inst.add('aerial', aerialGeo, ctx.ironMat, mtx(ax, y0 + h, az, ctx.r() * Math.PI), false);
+      }
+    }
     if ((i + 1) % 6 === 0) yield 'Buildings';
   }
 }
