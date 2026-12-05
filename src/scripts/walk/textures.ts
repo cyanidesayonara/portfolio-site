@@ -502,20 +502,41 @@ export function plasterTexture() {
   return plasterTextures().map;
 }
 
-export function barkTexture() {
-  // Plane-tree bark: olive and cream camouflage patches.
-  const S = 256, c = canvas(S), g = c.getContext('2d')!, r = rng(29);
+export function barkTextures() {
+  // Plane-tree bark: olive and cream camouflage patches with peeling-plate relief.
+  const S = 256, c = canvas(S), h = canvas(S);
+  const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(29);
   g.fillStyle = '#9b9474';
   g.fillRect(0, 0, S, S);
+  hg.fillStyle = '#808080';
+  hg.fillRect(0, 0, S, S);
   const cols = ['#c9c1a0', '#6f6a52', '#b3ad8c', '#857e60', '#d8d2b8'];
+  const hvals = [200, 95, 165, 125, 220];
   for (let i = 0; i < 70; i++) {
-    g.fillStyle = cols[Math.floor(r() * cols.length)];
-    g.beginPath();
-    const x = r() * S, y = r() * S;
-    g.ellipse(x, y, 8 + r() * 22, 6 + r() * 16, r() * Math.PI, 0, Math.PI * 2);
-    g.fill();
+    const idx = Math.floor(r() * cols.length);
+    const x = r() * S, y = r() * S, rx = 8 + r() * 22, ry = 6 + r() * 16, rot = r() * Math.PI;
+    const hv = hvals[idx];
+    for (const dx of [0, -S, S]) {
+      for (const dy of [0, -S, S]) {
+        g.fillStyle = cols[idx];
+        g.beginPath();
+        g.ellipse(x + dx, y + dy, rx, ry, rot, 0, Math.PI * 2);
+        g.fill();
+        hg.fillStyle = `rgb(${hv},${hv},${hv})`;
+        hg.beginPath();
+        hg.ellipse(x + dx, y + dy, rx, ry, rot, 0, Math.PI * 2);
+        hg.fill();
+      }
+    }
   }
-  return tex(c, 1);
+  return {
+    map: tex(c, 1),
+    normalMap: heightToNormalTexture(h, 1.8),
+  };
+}
+
+export function barkTexture() {
+  return barkTextures().map;
 }
 
 export function palmTrunkTexture() {
