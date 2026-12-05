@@ -57,8 +57,8 @@ import {
   makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makeBeachBar, makePottedPalm, railFenceGeometry, makeFingerpost, makePlanterPot, makeParkedBike,
 } from './props';
 import {
-  panotTextures, sandTexture, deckTexture, plasterTexture, waterNormalTexture, signTexture, rng,
-  slabTexture, flagstoneTexture, concreteTexture, wallPanelTexture, tileFloorTexture, muralTexture, paintTexture, lumaBumpTexture,
+  badalonaPaverTextures, sandTextures, deckTextures, plasterTextures, waterNormalTexture, foamTexture, signTexture, rng,
+  slabTexture, flagstoneTexture, concreteTexture, wallPanelTexture, tileFloorTexture, muralTexture, paintTexture,
 } from './textures';
 
 export interface BoxCollider { x0: number; x1: number; z0: number; z1: number; top: number; minY?: number; kind: string; face?: [number, number]; district?: string }
@@ -253,25 +253,42 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   yield 'Ground materials';
   // ---- Ground materials -------------------------------------------------------------
   const slab = slabTexture();
-  const slabMat = new THREE.MeshStandardMaterial({ map: slab.map, bumpMap: lumaBumpTexture(slab.map, 1.8), bumpScale: 0.24, roughness: 0.9 });
+  const slabMat = new THREE.MeshStandardMaterial({
+    map: slab.map, normalMap: slab.normalMap, normalScale: new THREE.Vector2(0.75, 0.75),
+    roughnessMap: slab.roughnessMap, roughness: 0.92,
+  });
   const flag = flagstoneTexture();
-  const flagMat = new THREE.MeshStandardMaterial({ map: flag.map, bumpMap: lumaBumpTexture(flag.map, 2.0), bumpScale: 0.36, roughness: 0.85 });
+  const flagMat = new THREE.MeshStandardMaterial({
+    map: flag.map, normalMap: flag.normalMap, normalScale: new THREE.Vector2(0.95, 0.95),
+    roughnessMap: flag.roughnessMap, roughness: 0.90,
+  });
   yield 'Textures';
-  const panot = panotTextures();
-  const panotMat = new THREE.MeshStandardMaterial({ map: panot.map, bumpMap: panot.bumpMap, bumpScale: 1.2, roughness: 0.92 });
+  const panot = badalonaPaverTextures();
+  const panotMat = new THREE.MeshStandardMaterial({
+    map: panot.map, normalMap: panot.normalMap, normalScale: new THREE.Vector2(0.9, 0.9),
+    roughnessMap: panot.roughnessMap, roughness: 0.92,
+  });
   yield 'Textures';
   const conc = concreteTexture();
-  const concMat = new THREE.MeshStandardMaterial({ map: conc.map, bumpMap: lumaBumpTexture(conc.map, 1.5), bumpScale: 0.18, roughness: 0.9 });
-  const sandMap = sandTexture();
-  const sandMat = new THREE.MeshStandardMaterial({ map: sandMap, bumpMap: lumaBumpTexture(sandMap, 1.9), bumpScale: 0.34, roughness: 1 });
+  const concMat = new THREE.MeshStandardMaterial({
+    map: conc.map, normalMap: conc.normalMap, normalScale: new THREE.Vector2(0.6, 0.6),
+    roughnessMap: conc.roughnessMap, roughness: 0.92,
+  });
+  const sandTex = sandTextures();
+  const sandMat = new THREE.MeshStandardMaterial({
+    map: sandTex.map, normalMap: sandTex.normalMap, normalScale: new THREE.Vector2(0.85, 0.85),
+    roughnessMap: sandTex.roughnessMap, roughness: 1,
+  });
   yield 'Textures';
-  const deckMap = deckTexture();
-  const deckMat = new THREE.MeshStandardMaterial({ map: deckMap, bumpMap: lumaBumpTexture(deckMap, 2.0), bumpScale: 0.45, roughness: 0.85, color: 0xb9ab9a });
+  const deckTex = deckTextures();
+  const deckMat = new THREE.MeshStandardMaterial({
+    map: deckTex.map, normalMap: deckTex.normalMap, normalScale: new THREE.Vector2(0.95, 0.95),
+    roughnessMap: deckTex.roughnessMap, roughness: 0.90, color: 0xb9ab9a,
+  });
   wetMats.push(slabMat, flagMat, panotMat, concMat);
   // Walkable ground never dissolves near the camera (fade.ts): there is nothing below it but the sky.
   for (const gm of [slabMat, flagMat, panotMat, concMat, sandMat, deckMat]) gm.userData.noFade = true;
-  const plaster = plasterTexture();
-  const plasterBump = lumaBumpTexture(plaster, 1.7);
+  const plaster = plasterTextures();
   yield 'Ground';
 
   // Town: flagstones down Carrer del Mar, panots in the side streets.
@@ -321,7 +338,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const waterNormal = waterNormalTexture();
   waterNormal.repeat.set(70, 70);
   const waterMat = new THREE.MeshStandardMaterial({
-    color: 0x2f8fb0, roughness: 0.10, metalness: 0.18, envMapIntensity: 1.35, normalMap: waterNormal, normalScale: new THREE.Vector2(0.75, 0.75),
+    color: 0x2187ab, roughness: 0.08, metalness: 0.22, envMapIntensity: 1.5, normalMap: waterNormal, normalScale: new THREE.Vector2(0.85, 0.85),
     transparent: true, opacity: 0.9,
   });
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1000), waterMat);
@@ -335,8 +352,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   harborWater.position.set((HARBOR_WATER.x0 + HARBOR_WATER.x1) / 2, WATER_Y, (HARBOR_WATER.z0 + HARBOR_WATER.z1) / 2);
   harborWater.userData.always = true;
   root.add(harborWater);
-  const foamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false });
-  const foam = new THREE.Mesh(new THREE.PlaneGeometry(EDGE.sandE - EDGE.groinW, 1.4), foamMat);
+  const foamTex = foamTexture();
+  foamTex.repeat.set(Math.round((EDGE.sandE - EDGE.groinW) / 14), 1);
+  const foamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, alphaMap: foamTex, transparent: true, opacity: 0.72, depthWrite: false });
+  const foam = new THREE.Mesh(new THREE.PlaneGeometry(EDGE.sandE - EDGE.groinW, 2.4), foamMat);
   foam.rotation.x = -Math.PI / 2;
   foam.position.set((EDGE.groinW + EDGE.sandE) / 2, WATER_Y + 0.03, -57.4);
   foam.userData.always = true;
@@ -347,11 +366,20 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const plasterMats = new Map<number, THREE.MeshStandardMaterial>();
   const facadeMat = (c: number) => {
     let m = plasterMats.get(c);
-    if (!m) { m = new THREE.MeshStandardMaterial({ color: c, map: plaster, bumpMap: plasterBump, bumpScale: 0.22, roughness: 0.92 }); plasterMats.set(c, m); }
+    if (!m) {
+      m = new THREE.MeshStandardMaterial({
+        color: c, map: plaster.map, normalMap: plaster.normalMap, normalScale: new THREE.Vector2(0.45, 0.45),
+        roughnessMap: plaster.roughnessMap, roughness: 0.94,
+      });
+      plasterMats.set(c, m);
+    }
     return m;
   };
   const shopGlassMat = new THREE.MeshStandardMaterial({ color: 0x4b647d, roughness: 0.12, metalness: 0.35, envMapIntensity: 1.25, transparent: true, opacity: 0.34 });
-  const wallPlasterMat = new THREE.MeshStandardMaterial({ map: plaster, bumpMap: plasterBump, bumpScale: 0.22, vertexColors: true, roughness: 0.92 });
+  const wallPlasterMat = new THREE.MeshStandardMaterial({
+    map: plaster.map, normalMap: plaster.normalMap, normalScale: new THREE.Vector2(0.45, 0.45),
+    roughnessMap: plaster.roughnessMap, vertexColors: true, roughness: 0.94,
+  });
   const townBuilder = new DirectBuilder(TOWN_Z0);
   const townLayout = SEAFRONT_LAYOUT.districts.find((d) => d.id === 'town')!;
   yield* buildDistrictBlocksSteps(townLayout, {
@@ -1630,9 +1658,16 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // bronze monkey on his block beside it (pierGeom.ts holds the walkable shapes).
   const steel = M(0xc9ccd0, 0.3, 0.8);
   const pierConc = M(0xc8c8c2, 0.85);
-  const deckTex2 = deckTexture();
+  const deckTex2 = deckTex.map.clone();
+  deckTex2.needsUpdate = true;
   deckTex2.rotation = Math.PI / 2; // planks laid crosswise
-  const pierDeckMat = new THREE.MeshStandardMaterial({ map: deckTex2, roughness: 0.85, color: 0xc9a982 });
+  const deckNorm2 = deckTex.normalMap.clone();
+  deckNorm2.needsUpdate = true;
+  deckNorm2.rotation = Math.PI / 2;
+  const pierDeckMat = new THREE.MeshStandardMaterial({
+    map: deckTex2, normalMap: deckNorm2, normalScale: new THREE.Vector2(0.9, 0.9),
+    roughness: 0.85, color: 0xc9a982,
+  });
   pierDeckMat.userData.noFade = true;
   // Apron: a flat paved funnel between two low retaining walls, from the boardwalk to the gate.
   {

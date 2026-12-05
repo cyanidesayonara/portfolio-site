@@ -509,36 +509,70 @@ export function drawMetroTop(c: CanvasRenderingContext2D, l: Extract<Lot, { type
 }
 
 // ---- Panots ------------------------------------------------------------------------------
-// The classic Barcelona sidewalk tile: a square with four raised round tablets.
-// One tile is drawn once at 4x and repeated as a pattern, so the sidewalk costs a
-// single fill, then a few worn tiles are toned by hand.
+// Authentic Barcelona "panot de flor": 2×2 tile block drawn once at 4x and repeated as a
+// pattern, with subtle hydraulic-cement speckle, grout bevels, and the four-petal rosette.
 const PANOT = 16;
 const PANOT_RES = 4;
 let panotTile: HTMLCanvasElement | null = null;
 function panotCanvas() {
   if (panotTile) return panotTile;
   const t = document.createElement('canvas');
-  t.width = t.height = PANOT * PANOT_RES;
+  t.width = t.height = PANOT * 2 * PANOT_RES;
   const g = t.getContext('2d')!;
   g.scale(PANOT_RES, PANOT_RES);
-  g.fillStyle = '#e3d9c6';
-  g.fillRect(0, 0, PANOT, PANOT);
-  // Grout along two edges (the neighbours supply the other two).
-  g.fillStyle = '#cbbfa7';
-  g.fillRect(0, PANOT - 0.6, PANOT, 0.6);
-  g.fillRect(PANOT - 0.6, 0, 0.6, PANOT);
-  // A faint bevel on the tile itself.
-  g.fillStyle = 'rgba(255,255,255,0.35)';
-  g.fillRect(0, 0, PANOT - 0.6, 0.5);
-  g.fillRect(0, 0, 0.5, PANOT - 0.6);
-  for (const [ox, oy] of [[4, 4], [11.4, 4], [4, 11.4], [11.4, 11.4]]) {
-    const r = 2.75;
-    g.fillStyle = '#c9bca3'; // shadow under the raised tablet
-    g.beginPath(); g.arc(ox + 0.55, oy + 0.6, r, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#f1ebde'; // lit rim
-    g.beginPath(); g.arc(ox - 0.35, oy - 0.4, r, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#dcd1bc'; // the tablet's face
-    g.beginPath(); g.arc(ox, oy, r - 0.35, 0, Math.PI * 2); g.fill();
+  const r = rng(71);
+  const bases = ['#e4dac8', '#dfd5c2', '#e7decd', '#ddd3bf'];
+  for (let ty = 0; ty < 2; ty++) {
+    for (let tx = 0; tx < 2; tx++) {
+      const x0 = tx * PANOT, y0 = ty * PANOT;
+      const cx = x0 + (PANOT - 0.6) / 2, cy = y0 + (PANOT - 0.6) / 2;
+      g.fillStyle = bases[(ty * 2 + tx) % bases.length];
+      g.fillRect(x0, y0, PANOT, PANOT);
+      // Hydraulic cement micro-aggregate speckle.
+      for (let i = 0; i < 42; i++) {
+        g.fillStyle = r() > 0.5 ? 'rgba(85,72,54,0.09)' : 'rgba(255,252,246,0.14)';
+        const sz = 0.25 + r() * 0.45;
+        g.fillRect(x0 + r() * (PANOT - 1), y0 + r() * (PANOT - 1), sz, sz);
+      }
+      // Grout along two edges (the neighbours supply the other two) + crisp bevel.
+      g.fillStyle = '#c4b79e';
+      g.fillRect(x0, y0 + PANOT - 0.65, PANOT, 0.65);
+      g.fillRect(x0 + PANOT - 0.65, y0, 0.65, PANOT);
+      g.fillStyle = 'rgba(255,252,244,0.42)';
+      g.fillRect(x0, y0, PANOT - 0.65, 0.45);
+      g.fillRect(x0, y0, 0.45, PANOT - 0.65);
+      g.fillStyle = 'rgba(85,70,52,0.18)';
+      g.fillRect(x0 + 0.45, y0 + PANOT - 1.0, PANOT - 1.1, 0.35);
+      g.fillRect(x0 + PANOT - 1.0, y0 + 0.45, 0.35, PANOT - 1.1);
+
+      // Four diagonal petals + central ringed button (panot de flor).
+      const R = 5.4;
+      const groove = (draw: () => void, w: number) => {
+        g.lineCap = 'round';
+        g.lineWidth = w;
+        g.strokeStyle = 'rgba(72,58,42,0.28)';
+        g.beginPath(); draw(); g.stroke();
+        g.save();
+        g.translate(-0.22, -0.22);
+        g.lineWidth = w * 0.48;
+        g.strokeStyle = 'rgba(255,252,244,0.34)';
+        g.beginPath(); draw(); g.stroke();
+        g.restore();
+      };
+      for (let k = 0; k < 4; k++) {
+        const a = Math.PI / 4 + (k * Math.PI) / 2;
+        const px = cx + Math.cos(a) * R * 0.66;
+        const py = cy + Math.sin(a) * R * 0.66;
+        groove(() => {
+          g.arc(px, py, R * 0.38, 0, Math.PI * 2);
+        }, 0.62);
+      }
+      groove(() => {
+        g.arc(cx, cy, R * 0.31, 0, Math.PI * 2);
+      }, 0.58);
+      g.fillStyle = 'rgba(255,252,244,0.24)';
+      g.beginPath(); g.arc(cx - 0.15, cy - 0.15, R * 0.13, 0, Math.PI * 2); g.fill();
+    }
   }
   panotTile = t;
   return t;
