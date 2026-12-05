@@ -1459,6 +1459,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   });
   const stick = q<HTMLElement>('[data-stick]');
   const knob = q<HTMLElement>('[data-knob]');
+  const touchButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-touch]'));
+  q<HTMLElement>('.touch')?.addEventListener('contextmenu', (e) => e.preventDefault());
+  let resetStick = () => {};
   if (stick && knob) {
     let id: number | null = null;
     const move = (e: PointerEvent) => {
@@ -1480,16 +1483,20 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       move(e);
     });
     stick.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
-    const end = (e: PointerEvent) => {
-      if (e.pointerId !== id) return;
+    resetStick = () => {
       id = null; touchVec.x = touchVec.z = 0; knob.style.transform = '';
       held.delete('ShiftLeft');
       stick.classList.remove('sprinting');
     };
+    const end = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      resetStick();
+    };
     stick.addEventListener('pointerup', end);
     stick.addEventListener('pointercancel', end);
+    stick.addEventListener('lostpointercapture', end);
   }
-  root.querySelectorAll<HTMLButtonElement>('[data-touch]').forEach((b) => {
+  touchButtons.forEach((b) => {
     const code = b.dataset.touch!;
     b.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -1501,7 +1508,19 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     const up = () => { b.classList.remove('held'); onKeyUp(code); };
     b.addEventListener('pointerup', up);
     b.addEventListener('pointercancel', up);
+    b.addEventListener('lostpointercapture', up);
   });
+  const resetTouch = () => {
+    resetStick();
+    for (const b of touchButtons) {
+      if (b.classList.contains('held')) {
+        b.classList.remove('held');
+        onKeyUp(b.dataset.touch!);
+      }
+    }
+  };
+  window.addEventListener('blur', resetTouch);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) resetTouch(); });
 
   // ---- Proximity helpers --------------------------------------------------------------
   const nearCoriolis = () => Math.hypot(dog.x - level.coriolis.x, dog.z - (level.coriolis.z + 2.5)) < 4.2;

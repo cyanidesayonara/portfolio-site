@@ -21,11 +21,38 @@ export interface FullscreenOpts {
 export function createFullscreen(opts: FullscreenOpts) {
   const { root, host } = opts;
   const fsButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-fs]'));
-  const canRealFs = !!document.documentElement.requestFullscreen && document.fullscreenEnabled !== false;
+  const docEl = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
+  const doc = document as Document & {
+    webkitFullscreenElement?: Element | null;
+    webkitFullscreenEnabled?: boolean;
+    webkitExitFullscreen?: () => Promise<void> | void;
+  };
+  const fsElement = () => document.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+  const requestRealFs = (): Promise<void> => {
+    try {
+      const res = docEl.requestFullscreen?.() ?? docEl.webkitRequestFullscreen?.();
+      return res ? Promise.resolve(res) : Promise.reject(new Error('No fullscreen API'));
+    } catch (err) {
+      return Promise.reject(err);
+    }
+  };
+  const exitRealFs = (): Promise<void> => {
+    try {
+      const res = document.exitFullscreen?.() ?? doc.webkitExitFullscreen?.();
+      return res ? Promise.resolve(res) : Promise.resolve();
+    } catch {
+      return Promise.resolve();
+    }
+  };
+  const canRealFs =
+    (!!docEl.requestFullscreen || !!docEl.webkitRequestFullscreen) &&
+    document.fullscreenEnabled !== false &&
+    doc.webkitFullscreenEnabled !== false;
   if (!canRealFs) fsButtons.filter((b) => b.dataset.fs === 'screen').forEach((b) => { b.hidden = true; });
   let fsMode: FsMode = 'off';
   let full = false;
   let untrackViewport: (() => void) | null = null;
+  let cancelPendingUpgrade: (() => void) | null = null;
 
   const syncFsButtons = () => {
     for (const b of fsButtons) b.setAttribute('aria-pressed', String(b.dataset.fs === fsMode));
@@ -33,6 +60,10 @@ export function createFullscreen(opts: FullscreenOpts) {
 
   const setFsMode = (mode: FsMode) => {
     if (mode === fsMode) return;
+    if (mode !== 'screen') {
+      cancelPendingUpgrade?.();
+      cancelPendingUpgrade = null;
+    }
     const wasFull = full;
     fsMode = mode;
     full = mode !== 'off';
@@ -52,11 +83,11 @@ export function createFullscreen(opts: FullscreenOpts) {
       untrackViewport = null;
       document.documentElement.style.overflow = '';
     }
-    if (mode === 'screen' && !document.fullscreenElement) {
+    if (mode === 'screen' && !fsElement()) {
       // Refused (no user gesture, or the browser said no): stay window-filling.
-      document.documentElement.requestFullscreen?.().catch(() => { if (fsMode === 'screen') { fsMode = 'window'; syncFsButtons(); } });
-    } else if (mode !== 'screen' && document.fullscreenElement) {
-      void document.exitFullscreen().catch(() => {});
+      requestRealFs().catch(() => { if (fsMode === 'screen') { fsMode = 'window'; syncFsButtons(); } });
+    } else if (mode !== 'screen' && fsElement()) {
+      void exitRealFs();
     }
     if (full) host.focus({ preventScroll: true });
     syncFsButtons();
@@ -70,7 +101,9 @@ export function createFullscreen(opts: FullscreenOpts) {
     setFsMode(fsMode === m ? 'off' : m);
   }));
   // Leaving real fullscreen with the browser's own Escape or gesture: back to the page.
-  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && fsMode === 'screen') setFsMode('off'); });
+  const onFsChange = () => { if (!fsElement() && fsMode === 'screen') setFsMode('off'); };
+  document.addEventListener('fullscreenchange', onFsChange);
+  document.addEventListener('webkitfullscreenchange', onFsChange);
 
   // Restore the mode after the train: window-filling at once, real fullscreen on
   // the first key or tap (browsers only allow it in response to one).
@@ -78,14 +111,22 @@ export function createFullscreen(opts: FullscreenOpts) {
     if (mode !== 'window' && mode !== 'screen') return;
     setFsMode('window');
     if (mode !== 'screen' || !canRealFs) return;
+    const cleanup = () => {
+      window.removeEventListener('keydown', upgrade, true);
+      window.removeEventListener('click', upgrade, true);
+      window.removeEventListener('touchend', upgrade, true);
+      cancelPendingUpgrade = null;
+    };
     const upgrade = (e: Event) => {
       if (e instanceof KeyboardEvent && e.code === 'Escape') return;
-      host.removeEventListener('keydown', upgrade, true);
-      host.removeEventListener('pointerdown', upgrade, true);
+      cleanup();
       if (fsMode === 'window') setFsMode('screen');
     };
-    host.addEventListener('keydown', upgrade, true);
-    host.addEventListener('pointerdown', upgrade, true);
+    cancelPendingUpgrade?.();
+    cancelPendingUpgrade = cleanup;
+    window.addEventListener('keydown', upgrade, true);
+    window.addEventListener('click', upgrade, true);
+    window.addEventListener('touchend', upgrade, true);
   };
 
   return {

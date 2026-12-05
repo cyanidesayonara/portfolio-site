@@ -9,6 +9,7 @@
 */
 export function trackVisibleViewport(el: HTMLElement): () => void {
   let raf = 0;
+  let timer = 0;
   let frames = 0;
   const measure = () => {
     const vv = window.visualViewport;
@@ -21,11 +22,13 @@ export function trackVisibleViewport(el: HTMLElement): () => void {
     measure();
     frames = 0;
     cancelAnimationFrame(raf);
+    clearTimeout(timer);
     const tick = () => {
       measure();
       if (++frames < 20) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
+    timer = window.setTimeout(measure, 250);
   };
   const vv = window.visualViewport;
   vv?.addEventListener('resize', settle);
@@ -36,6 +39,7 @@ export function trackVisibleViewport(el: HTMLElement): () => void {
   settle();
   return () => {
     cancelAnimationFrame(raf);
+    clearTimeout(timer);
     vv?.removeEventListener('resize', settle);
     vv?.removeEventListener('scroll', measure);
     window.removeEventListener('resize', settle);
