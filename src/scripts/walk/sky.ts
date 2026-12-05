@@ -140,13 +140,15 @@ export function createSkySystem(
     });
     es.add(new THREE.Mesh(eGeo, eMat));
     const discGeo = new THREE.SphereGeometry(2.6, 10, 8);
-    const discMat = new THREE.MeshBasicMaterial({ color: mode === 'night' ? 0xd2dcff : mode === 'rain' ? 0xd0d8e0 : 0xfff5d6 });
+    const discMat = new THREE.MeshBasicMaterial({
+      color: mode === 'night' ? 0xd2dcff : mode === 'sunset' ? 0xffc684 : mode === 'rain' ? 0xd0d8e0 : 0xfff5d6,
+    });
     const disc = new THREE.Mesh(discGeo, discMat);
-    disc.position.set(mode === 'night' ? -6 : 9, 12, mode === 'night' ? -14 : 6);
+    disc.position.set(mode === 'night' ? -6 : mode === 'sunset' ? 14 : 9, mode === 'sunset' ? 4.5 : 12, mode === 'night' ? -14 : 6);
     es.add(disc);
     const bandGeo = new THREE.RingGeometry(19.4, 19.6, 24);
     const bandMat = new THREE.MeshBasicMaterial({
-      color: mode === 'night' ? 0x243463 : mode === 'rain' ? 0x9aa4ae : 0xe9f3f8,
+      color: mode === 'night' ? 0x243463 : mode === 'sunset' ? 0xf6a97b : mode === 'rain' ? 0x9aa4ae : 0xe9f3f8,
       side: THREE.DoubleSide,
       transparent: true,
       opacity: 0.45,
@@ -187,18 +189,22 @@ export function createSkySystem(
     const s = SKY[mode];
     skyUniforms.top.value.setHex(s.skyTop);
     skyUniforms.horizon.value.setHex(s.skyHorizon);
-    skyUniforms.sunCol.value.setHex(mode === 'day' ? 0xfff0c4 : mode === 'night' ? 0xdbe6ff : 0xc9d4e0);
-    skyUniforms.sunGlow.value = mode === 'day' ? 1.0 : mode === 'night' ? 0.2 : 0.0;
-    skyUniforms.sunDir.value.set(mode === 'night' ? -120 : 30, mode === 'night' ? 140 : 48, mode === 'night' ? -420 : 22).normalize();
-    skyUniforms.cloudCol.value.setHex(mode === 'day' ? 0xf8fbff : mode === 'rain' ? 0x7f8a96 : 0x2c3c68);
-    skyUniforms.cloudAmt.value = mode === 'day' ? 0.36 : mode === 'rain' ? 0.55 : 0.16;
+    skyUniforms.sunCol.value.setHex(mode === 'day' ? 0xfff0c4 : mode === 'sunset' ? 0xffc07a : mode === 'night' ? 0xdbe6ff : 0xc9d4e0);
+    skyUniforms.sunGlow.value = mode === 'day' ? 1.0 : mode === 'sunset' ? 1.25 : mode === 'night' ? 0.2 : 0.0;
+    skyUniforms.sunDir.value.set(
+      mode === 'night' ? -120 : mode === 'sunset' ? 46 : 30,
+      mode === 'night' ? 140 : mode === 'sunset' ? 15 : 48,
+      mode === 'night' ? -420 : mode === 'sunset' ? 20 : 22,
+    ).normalize();
+    skyUniforms.cloudCol.value.setHex(mode === 'day' ? 0xf8fbff : mode === 'sunset' ? 0xffcfb0 : mode === 'rain' ? 0x7f8a96 : 0x2c3c68);
+    skyUniforms.cloudAmt.value = mode === 'day' ? 0.36 : mode === 'sunset' ? 0.42 : mode === 'rain' ? 0.55 : 0.16;
     scene.environment = getEnv(mode).texture;
-    scene.environmentIntensity = mode === 'day' ? 0.72 : mode === 'rain' ? 0.52 : 0.46;
+    scene.environmentIntensity = mode === 'day' ? 0.72 : mode === 'sunset' ? 0.68 : mode === 'rain' ? 0.52 : 0.46;
     scene.fog = new THREE.Fog(s.fog, s.fogNear, s.fogFar);
     sun.color.setHex(s.sunColor);
     sun.intensity = s.sunIntensity;
-    rim.color.setHex(mode === 'night' ? 0x8bb6ff : mode === 'rain' ? 0xc2d0de : 0xffe7c2);
-    rim.intensity = mode === 'day' ? 0.85 : mode === 'rain' ? 0.42 : 0.55;
+    rim.color.setHex(mode === 'night' ? 0x8bb6ff : mode === 'sunset' ? 0xffb47a : mode === 'rain' ? 0xc2d0de : 0xffe7c2);
+    rim.intensity = mode === 'day' ? 0.85 : mode === 'sunset' ? 0.95 : mode === 'rain' ? 0.42 : 0.55;
     hemi.color.setHex(s.hemiSky);
     hemi.groundColor.setHex(s.hemiGround);
     hemi.intensity = s.hemiIntensity;
@@ -210,10 +216,10 @@ export function createSkySystem(
     if (bound) {
       bound.waterMat.color.setHex(s.sea);
       bound.lampGlass.forEach((m) => {
-        m.emissiveIntensity = s.lampsOn ? 2.6 : 0.05;
+        m.emissiveIntensity = mode === 'sunset' ? 1.5 : s.lampsOn ? 2.6 : 0.05;
       });
-      bound.litWindowMat.emissiveIntensity = mode === 'night' ? 1.3 : mode === 'rain' ? 0.5 : 0;
-      bound.underpassLight.intensity = mode === 'day' ? 6 : 10;
+      bound.litWindowMat.emissiveIntensity = mode === 'night' ? 1.3 : mode === 'sunset' ? 0.55 : mode === 'rain' ? 0.5 : 0;
+      bound.underpassLight.intensity = mode === 'day' ? 6 : mode === 'sunset' ? 8 : 10;
       if (bound.phoneScreen) bound.phoneScreen.emissiveIntensity = mode === 'night' ? 1.6 : 0.6;
       bound.riderLights.forEach((l) => {
         l.emissiveIntensity = s.lampsOn ? 2 : 0.2;
@@ -232,7 +238,7 @@ export function createSkySystem(
     bound = targets;
     applySky(skyMode);
     onThemeChange((night) => {
-      applySky(night ? 'night' : skyMode === 'rain' ? 'rain' : 'day');
+      applySky(night ? 'night' : skyMode === 'rain' || skyMode === 'sunset' ? skyMode : 'day');
     });
     root.querySelectorAll<HTMLButtonElement>('[data-sky]').forEach((b) => {
       b.addEventListener('click', () => applySky(b.dataset.sky as SkyMode));
@@ -255,7 +261,8 @@ export function createSkySystem(
   };
 
   const followTarget = (camLook: THREE.Vector3) => {
-    sun.position.set(camLook.x + 30, camLook.y + 48, camLook.z + 22);
+    const low = skyMode === 'sunset';
+    sun.position.set(camLook.x + (low ? 46 : 30), camLook.y + (low ? 15 : 48), camLook.z + (low ? 20 : 22));
     sun.target.position.copy(camLook);
     sun.target.updateMatrixWorld();
     rim.position.set(camLook.x - 24, camLook.y + 18, camLook.z - 28);
