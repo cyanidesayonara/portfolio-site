@@ -596,8 +596,16 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // with a stair along the tracks on each side (walkable shapes in patiDeVelaGeom.ts).
   {
     if (Math.abs(PATI_GROUND_Y - GROUND_Y) > 1e-9) throw new Error('patiDeVelaGeom ground level is out of step');
-    // Light sandstone paving marks the square off the promenade's panots.
-    root.add(ground(PATI.x0, PATI.x1, PATI.z0, PATI.z1, GROUND_Y + 0.004, M(0xd9cbb0, 0.9), 4));
+    // Light sandstone paving marks the square off the promenade's pavers.
+    const patiSlab = slabTexture('#d9cbb0', 'rgba(95,82,62,0.38)');
+    const patiStoneMat = new THREE.MeshStandardMaterial({
+      map: patiSlab.map, normalMap: patiSlab.normalMap, normalScale: new THREE.Vector2(0.7, 0.7),
+      roughnessMap: patiSlab.roughnessMap, roughness: 0.9,
+    });
+    patiStoneMat.userData.noFade = true;
+    const patiGround = ground(PATI.x0, PATI.x1, PATI.z0, PATI.z1, GROUND_Y + 0.004, patiStoneMat, patiSlab.tileMeters);
+    patiGround.userData.baked = true;
+    root.add(patiGround);
     root.add(ground(PATI_LAWN.x0, PATI_LAWN.x1, PATI_LAWN.z0, PATI_LAWN.z1, 0, grassMat, 3, 2, 6, (_x, z) => lawnY(z) + 0.01));
     const stoneM = M(0xd8d0c0, 0.85);
     // The back retaining wall and the side edging that follows the slope.

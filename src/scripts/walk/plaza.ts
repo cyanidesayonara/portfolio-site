@@ -16,13 +16,49 @@ import { makeLanternPost, makeBunting, makeFingerpost } from './props';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
-import { signTexture } from './textures';
+import { signTexture, masonryTextures, concreteTexture } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import { HILL_DX } from './hillOffset';
 import { groundAroundMetro } from './metro';
 
 const PIP = SEAFRONT_LAYOUT.pipica2;
+
+let cachedPlayMat: THREE.MeshStandardMaterial | undefined;
+function getPlayMat() {
+  if (!cachedPlayMat) {
+    const c = concreteTexture('#c4583f');
+    cachedPlayMat = new THREE.MeshStandardMaterial({
+      map: c.map, normalMap: c.normalMap, normalScale: new THREE.Vector2(0.45, 0.45),
+      roughnessMap: c.roughnessMap, roughness: 0.92,
+    });
+    cachedPlayMat.userData.noFade = true;
+  }
+  return cachedPlayMat;
+}
+let cachedDigEarthMat: THREE.MeshStandardMaterial | undefined;
+function getDigEarthMat() {
+  if (!cachedDigEarthMat) {
+    const c = concreteTexture('#b59a74');
+    cachedDigEarthMat = new THREE.MeshStandardMaterial({
+      map: c.map, normalMap: c.normalMap, normalScale: new THREE.Vector2(0.65, 0.65),
+      roughnessMap: c.roughnessMap, roughness: 0.96,
+    });
+    cachedDigEarthMat.userData.noFade = true;
+  }
+  return cachedDigEarthMat;
+}
+let cachedRomanStoneMat: THREE.MeshStandardMaterial | undefined;
+function getRomanStoneMat() {
+  if (!cachedRomanStoneMat) {
+    const m = masonryTextures('#cdbb9a');
+    cachedRomanStoneMat = new THREE.MeshStandardMaterial({
+      map: m.map, normalMap: m.normalMap, normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: m.roughnessMap, roughness: 0.94,
+    });
+  }
+  return cachedRomanStoneMat;
+}
 
 /** Where things are, shared with the runtime systems (plazaLife.ts) and the level. */
 export const PLAZA = {
@@ -153,7 +189,9 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     place(makeFountain(), 31, Y, 179);
     addCircle(31, 179, 0.25, Y + 1.1, 'fountain', true, false);
     // A small playground on a soft red floor.
-    root.add(env.ground(25, 33, 186, 194, Y + 0.006, M(0xc4583f, 0.95), 4));
+    const playGround = env.ground(25, 33, 186, 194, Y + 0.006, getPlayMat(), 3);
+    playGround.userData.baked = true;
+    root.add(playGround);
     const tower = box(1.6, 1.4, 1.6, M(0x3d73c7, 0.6));
     tower.position.set(27.5, Y + 0.7, 190);
     root.add(tower);
@@ -191,8 +229,10 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   {
     const R = { x0: -40, x1: -20, z0: 161.4, z1: 173 };
     const pitY = Y - 0.6;
-    root.add(env.ground(R.x0, R.x1, R.z0, R.z1, pitY, M(0xb59a74, 0.95), 4));
-    const stone = M(0xcdbb9a, 0.9), dark = M(0x9a8a70, 0.9);
+    const digFloor = env.ground(R.x0, R.x1, R.z0, R.z1, pitY, getDigEarthMat(), 3);
+    digFloor.userData.baked = true;
+    root.add(digFloor);
+    const stone = getRomanStoneMat(), dark = M(0x9a8a70, 0.9);
     // The pit's sides: the street's retaining kerb and walls up to street level on the other three.
     for (const [x0, z0, x1, z1] of [[R.x0, R.z0, R.x0 + 0.3, R.z1], [R.x1 - 0.3, R.z0, R.x1, R.z1], [R.x0, R.z1 - 0.3, R.x1, R.z1]]) {
       const w = box(x1 - x0, 0.62, z1 - z0, dark);
@@ -201,11 +241,13 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     }
     const kerb = box(R.x1 - R.x0, 0.62, 0.3, stone);
     kerb.position.set((R.x0 + R.x1) / 2, pitY + 0.31, R.z0 + 0.15);
+    kerb.userData.baked = true;
     root.add(kerb);
     // Room walls (low stubs) of a house around a small courtyard.
     for (const [x0, z0, x1, z1] of [[-38, 163, -22, 163.4], [-38, 163, -37.6, 171], [-22.4, 163, -22, 171], [-38, 170.6, -22, 171], [-30.2, 163, -29.8, 167.5], [-38, 167.3, -33, 167.7], [-26, 167.3, -22, 167.7]]) {
       const w = box(x1 - x0, 0.7, z1 - z0, stone);
       w.position.set((x0 + x1) / 2, pitY + 0.35, (z0 + z1) / 2);
+      w.userData.baked = true;
       root.add(w);
     }
     // A patch of mosaic floor in one room.
