@@ -325,6 +325,7 @@ const fallbackLinks = [
   .walk3d:global(.immersive) {
     /* Sized to the visible viewport (--vv-*, set by trackVisibleViewport) so the
        touch controls at the bottom are never pushed off-screen. */
+    box-sizing: border-box;
     position: fixed;
     top: var(--vv-top, 0px);
     left: 0;
@@ -1322,6 +1323,9 @@ const fallbackLinks = [
     box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
     pointer-events: auto;
     touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
     transition: box-shadow 0.12s;
   }
   .stick:global(.sprinting) {
@@ -1481,6 +1485,8 @@ const fallbackLinks = [
   @media (max-height: 520px) {
     .walk3d:global(.has-touch) .stage :global(.minimap:not(.big)) { width: 92px; height: 92px; top: 48px; bottom: auto; }
     .walk3d:global(.has-touch) .stage :global(.minimap:not(.big) .mm-key kbd) { display: none; }
+    .walk3d:global(.has-touch) .touch { bottom: 10px; }
+    .walk3d:global(.has-touch) .stage :global(.prompts) { bottom: 112px; }
   }
   @media (max-width: 720px), (max-height: 520px) {
     .walk3d:global(.panel-open) .stage :global(.banner),
