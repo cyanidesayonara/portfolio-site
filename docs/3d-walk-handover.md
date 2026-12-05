@@ -154,12 +154,11 @@ From two builds of the same town: v1, dense and hand-built, and v2, a larger, da
 - **The follow camera** (#66, `camera.ts`).
 - **Inland fill** (#70): `raval`, `collipujol`, `pepventuranord`, `casagemes`, and the Sant Roc horizon.
 - **Polish already done:** swimming and the sloping seabed; the whirl unwinding the right way; saved progress with done keys; plaza and hill details; the boardwalk booths with idling screens and booth Tofu; non-blocking mobile booth drawers; the 2D street's retro shop windows and mini-booth drawer; rope push-out from poles and the hazy horizons; both fullscreen modes riding along on the train (`?fs=`); the leash correction ("YANKED BACK"); `visualViewport` sizing for mobile fullscreen; articulated humans and the dog's tail; touch pinch-zoom, orbit and the compact touch pad; colored stand-ins; recorded sound effects (`public/audio/sfx/CREDITS.md`).
-- **`/walk?v2`:** #71-#79 (Stages 0-5 and ambient life), #81-#84 (bug fixes, controls, booths, crowd and swimming), #85 and #87-#93 (every district's quests and chases), #94 (fenced pipicàs). Closed on 2026-12-02 and removed.
+- **`/walk?v2`:** #71-#79 (Stages 0-5 and ambient life), #81-#84 (bug fixes, controls, booths, crowd and swimming), #85 and #87-#93 (every district's quests and chases), #94 (fenced pipicàs). Closed on 2026-12-02 and removed (#105).
+- **Visuals, 2D-to-3D funnel & mobile polish:** 2x2 Barcelona *panot de flor* in 2D street, staggered Badalona pavers + PBR normal/roughness maps + lacy seafoam + sky dome & PMREM lighting (#107); lived-in facade/rooftop details + textured date palms (#108); 2D street starter `R1 3D ->` fingerpost, portal beacons, clickable off-screen `R1 3D ->` pill, and dappled canopy shadows (#109); WebKit fullscreen restore, stuck-touch reset, and landscape phone HUD layout (#110).
 - **Elsewhere:** project-metadata syncs (#59, #69); popup polish and 2D stem toggle fixes (#86).
 
 ## Housekeeping
 
 - The weekly sync PR (`chore/sync-projects`) is opened by the Actions token, so CI never runs on it until it lands on main. Its "coriolis: missing asset" note is a known false alarm: the coriolis repo has no `web/build/`, and the site keeps its own copies in `public/coriolis/`.
-- Several old agent worktrees remain under `.claude/worktrees/`: `pati-de-vela` (merged), `lucid-jennings-6fe2b6` (merged) and `wf_23e98836-89b-1` to `-11`. Remove them with `git worktree remove`, not by deleting folders: `pati-de-vela` links `node_modules` to the main checkout, so deleting its folder could reach through into the main checkout's `node_modules`. Ask Santtu before removing the `wf_*` ones.
-- Merged feature branches are still on the remote.
 - Share the audio findings with the real Path of Leash Resistance game: sources and processing are in `public/audio/sfx/CREDITS.md`.
