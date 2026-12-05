@@ -129,6 +129,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
   let celebrateT = 0;
   let goalsOpen: boolean | null = null;
   let goalsRect = { x: 0, y: 0, w: 0, h: 0 };
+  let transitRect = { x: 0, y: 0, w: 0, h: 0 };
   const sound = new StreetSound();
   let wantSound = false;
   try { wantSound = localStorage.getItem('street-sound') === 'on'; } catch { /* storage blocked */ }
@@ -2269,6 +2270,32 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       c.fillStyle = g;
       c.fillRect(m.x, m.y - 14, m.w, m.h + 22);
     }
+    // Portal beacons over Estació and Metro entrances to draw the eye toward 3D.
+    const bob = Math.sin(retroClock * 3.2) * 2.5;
+    for (const lot of world.stops) {
+      if (lot.type !== 'station' && lot.type !== 'metro') continue;
+      if (lot.x + lot.w < x0 - 20 || lot.x > x1 + 20) continue;
+      const bx = doorX(lot);
+      const by = lot.type === 'station' ? FACADE + 4 : lot.y + lot.h / 2;
+      const glow = c.createRadialGradient(bx, by, 2, bx, by, 28);
+      if (lot.type === 'station') {
+        glow.addColorStop(0, 'rgba(255, 176, 32, 0.28)');
+        glow.addColorStop(1, 'rgba(255, 176, 32, 0)');
+      } else {
+        glow.addColorStop(0, 'rgba(31, 201, 183, 0.28)');
+        glow.addColorStop(1, 'rgba(31, 201, 183, 0)');
+      }
+      c.fillStyle = glow;
+      c.beginPath(); c.arc(bx, by, 28, 0, Math.PI * 2); c.fill();
+      const cy = (lot.type === 'station' ? 79 : lot.y - 12) + bob;
+      c.fillStyle = lot.type === 'station' ? '#ffb020' : '#1fc9b7';
+      c.beginPath();
+      c.moveTo(bx - 5, cy - 4);
+      c.lineTo(bx + 5, cy - 4);
+      c.lineTo(bx, cy + 2);
+      c.closePath();
+      c.fill();
+    }
     drawTops(c, world, x0, x1, night);
     if (m && m.x + m.w > x0 - 40 && m.x - 40 < x1) drawMetroTop(c, m);
     for (const g of pigeons) if (g.flying && g.y > -20) drawPigeon(g);
@@ -2299,8 +2326,46 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     }
     for (const b of bubbles) drawBubble(b);
     drawHud();
+    drawTransitCue();
     drawTransitDoors();
     renderRetroDrawer();
+  }
+
+  function drawTransitCue() {
+    const station = world.stops.find((l) => l.type === 'station');
+    if (retroOpen || !station || doorX(station) <= camX + viewW - 20) {
+      transitRect = { x: 0, y: 0, w: 0, h: 0 };
+      return;
+    }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const small = cssW < 520;
+    const pw = small ? 72 : 84;
+    const ph = small ? 24 : 28;
+    const px = cssW - pw - (small ? 6 : 10);
+    const minTop = playing ? goalsRect.y + goalsRect.h + 8 : (small ? 8 : 12);
+    const py = Math.max(minTop, Math.min(cssH - ph - (coarse ? 120 : 16), Math.round(cssH * 0.44)));
+    transitRect = { x: px, y: py, w: pw, h: ph };
+
+    c.save();
+    hudPanel(px, py, pw, ph);
+    c.strokeStyle = 'rgba(255, 176, 32, 0.72)';
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.roundRect(px + 0.7, py + 0.7, pw - 1.4, ph - 1.4, 8);
+    c.stroke();
+    const rx = px + (small ? 13 : 15), ry = py + ph / 2;
+    c.fillStyle = '#e5302a';
+    c.beginPath(); c.arc(rx, ry, small ? 7 : 8, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#f4f1ea';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = `800 ${small ? 7 : 7.5}px ${FONT}`;
+    c.fillText('R1', rx, ry + 0.4);
+    const nudge = Math.sin(retroClock * 4) * 1.4;
+    c.fillStyle = '#ffb020';
+    c.font = `800 ${small ? 10 : 11}px ${FONT}`;
+    c.fillText('3D →', px + pw - (small ? 24 : 28) + nudge, ry + 0.5);
+    c.restore();
   }
 
   // ---- Loop and events ---------------------------------------------------------------
@@ -2535,8 +2600,9 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       const t = e.changedTouches[i];
       const sx = t.clientX - rect.left, sy = t.clientY - rect.top;
       const onGoal = sx >= goalsRect.x - 10 && sx <= goalsRect.x + goalsRect.w + 10 && sy >= goalsRect.y - 10 && sy <= goalsRect.y + goalsRect.h + 10;
+      const onTransit = transitRect.w > 0 && sx >= transitRect.x - 8 && sx <= transitRect.x + transitRect.w + 8 && sy >= transitRect.y - 8 && sy <= transitRect.y + transitRect.h + 8;
       const onBtn = btns.some((b) => Math.hypot(b.x - sx, b.y - sy) < b.r + 8);
-      if (onGoal || onBtn || isFull()) { e.preventDefault(); break; }
+      if (onGoal || onTransit || onBtn || isFull()) { e.preventDefault(); break; }
     }
   }, { passive: false });
   canvas.addEventListener('pointerdown', (e) => {
@@ -2549,6 +2615,14 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     if (wasPlaying && sx >= goalsRect.x - 10 && sx <= goalsRect.x + goalsRect.w + 10 && sy >= goalsRect.y - 10 && sy <= goalsRect.y + goalsRect.h + 10) {
       goalsOpen = !goalsOpen;
       return;
+    }
+    if (transitRect.w > 0 && sx >= transitRect.x - 8 && sx <= transitRect.x + transitRect.w + 8 && sy >= transitRect.y - 8 && sy <= transitRect.y + transitRect.h + 8) {
+      const station = world.stops.find((l) => l.type === 'station');
+      if (station) {
+        target = { x: doorX(station), y: doorY(station) };
+        spawnFx('ring', target.x, target.y, 0, 0, 0.45);
+        return;
+      }
     }
     if (coarse && wasPlaying) {
       const b = buttons().find((b) => Math.hypot(b.x - sx, b.y - sy) < b.r + 8);

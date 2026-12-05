@@ -246,6 +246,7 @@ export function drawStatic(c: CanvasRenderingContext2D, w: World) {
     else drawPark(c, l);
   }
   for (const s of w.solids) drawSolidBase(c, s);
+  drawStarterSignpost(c, 188, CURB - 6);
   for (const d of w.drinks) {
     if (d.kind !== 'bowl') continue;
     c.fillStyle = 'rgba(30, 20, 10, 0.2)';
@@ -270,6 +271,10 @@ function drawGround(c: CanvasRenderingContext2D, w: World) {
   // Curb
   c.fillStyle = '#c4baa6';
   c.fillRect(0, CURB - 4, w.width, 6);
+  c.fillStyle = 'rgba(255, 252, 244, 0.28)';
+  c.fillRect(0, CURB - 4, w.width, 1);
+  c.fillStyle = 'rgba(70, 60, 48, 0.22)';
+  for (let cx = 14; cx < w.width; cx += 28) c.fillRect(cx, CURB - 4, 1, 6);
   c.fillStyle = 'rgba(0,0,0,0.12)';
   c.fillRect(0, CURB + 2, w.width, 2);
   // Bike lane
@@ -319,6 +324,10 @@ function drawFarSide(c: CanvasRenderingContext2D, w: World) {
   c.fillRect(0, ROAD_BOT - 2, w.width, 2);
   c.fillStyle = '#c4baa6';
   c.fillRect(0, ROAD_BOT, w.width, FAR_CURB - ROAD_BOT);
+  c.fillStyle = 'rgba(255, 252, 244, 0.26)';
+  c.fillRect(0, ROAD_BOT, w.width, 1);
+  c.fillStyle = 'rgba(70, 60, 48, 0.22)';
+  for (let cx = 14; cx < w.width; cx += 28) c.fillRect(cx, ROAD_BOT, 1, FAR_CURB - ROAD_BOT);
   fillPanots(c, 0, FAR_CURB, w.width, FAR_EDGE, rng(11));
   // Peeking storefront awnings & floral crates along the south sidewalk edge.
   const awnings: { x: number; w: number; c: string; label: string }[] = [
@@ -871,6 +880,13 @@ function drawSolidBase(c: CanvasRenderingContext2D, s: Solid) {
       c.fill();
       break;
     case 'tree':
+      // Dappled Mediterranean canopy shadow on the panots.
+      c.fillStyle = 'rgba(32, 26, 18, 0.09)';
+      c.beginPath(); c.ellipse(s.x + 8, s.y + 6, 22, 13, 0.15, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(s.x + 16, s.y + 11, 14, 9, -0.2, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(255, 248, 220, 0.10)';
+      c.beginPath(); c.ellipse(s.x + 5, s.y + 5, 4, 2.5, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(s.x + 15, s.y + 8, 3, 2, 0, 0, Math.PI * 2); c.fill();
       c.fillStyle = '#8a7a5e';
       c.fillRect(s.x - 11, s.y - 11, 22, 22);
       c.fillStyle = '#6b4a32';
@@ -928,6 +944,40 @@ function drawSolidBase(c: CanvasRenderingContext2D, s: Solid) {
       for (const [ox, oy] of [[-13, 0], [13, 0]]) c.fillRect(s.x + ox - 4, s.y + oy - 4, 8, 8);
       break;
   }
+}
+
+/** Starter Catalan fingerpost pointing east toward Estació and the 3D seafront. */
+function drawStarterSignpost(c: CanvasRenderingContext2D, x: number, y: number) {
+  c.save();
+  c.fillStyle = 'rgba(30, 20, 10, 0.20)';
+  c.beginPath(); c.ellipse(x + 3, y + 3, 6, 3.5, 0, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#2a2f3d';
+  c.lineWidth = 2.4;
+  c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 24); c.stroke();
+  c.fillStyle = '#2a2f3d';
+  c.beginPath(); c.arc(x, y, 2.8, 0, Math.PI * 2); c.fill();
+  // Pointed sign blade facing east (+x)
+  const bx = x - 2, by = y - 28, bw = 46, bh = 13;
+  c.fillStyle = '#14203d';
+  c.beginPath();
+  c.moveTo(bx, by);
+  c.lineTo(bx + bw - 6, by);
+  c.lineTo(bx + bw, by + bh / 2);
+  c.lineTo(bx + bw - 6, by + bh);
+  c.lineTo(bx, by + bh);
+  c.closePath();
+  c.fill();
+  c.fillStyle = '#e5302a';
+  c.beginPath(); c.arc(bx + 8, by + bh / 2, 4.5, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#f4f1ea';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.font = `800 5.5px ${FONT}`;
+  c.fillText('R1', bx + 8, by + bh / 2 + 0.3);
+  c.fillStyle = '#ffb020';
+  c.font = `800 7px ${FONT}`;
+  c.fillText('3D →', bx + 27, by + bh / 2 + 0.4);
+  c.restore();
 }
 
 // ---- Things above the characters -------------------------------------------------
