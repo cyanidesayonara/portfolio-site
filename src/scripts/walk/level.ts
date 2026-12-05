@@ -57,7 +57,7 @@ import {
   makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makeBeachBar, makePottedPalm, railFenceGeometry, makeFingerpost, makePlanterPot, makeParkedBike,
 } from './props';
 import {
-  badalonaPaverTextures, sandTextures, deckTextures, plasterTextures, waterNormalTexture, foamTexture, lampHaloTexture, signTexture, rng,
+  badalonaPaverTextures, sandTextures, deckTextures, plasterTextures, asphaltTextures, ballastTextures, grassTextures, waterNormalTexture, foamTexture, lampHaloTexture, signTexture, rng,
   slabTexture, flagstoneTexture, concreteTexture, wallPanelTexture, tileFloorTexture, muralTexture, paintTexture,
 } from './textures';
 
@@ -289,6 +289,19 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Walkable ground never dissolves near the camera (fade.ts): there is nothing below it but the sky.
   for (const gm of [slabMat, flagMat, panotMat, concMat, sandMat, deckMat]) gm.userData.noFade = true;
   const plaster = plasterTextures();
+  const asphalt = asphaltTextures();
+  const asphaltMat = new THREE.MeshStandardMaterial({
+    map: asphalt.map, normalMap: asphalt.normalMap, normalScale: new THREE.Vector2(0.6, 0.6),
+    roughnessMap: asphalt.roughnessMap, roughness: 0.92,
+  });
+  asphaltMat.userData.noFade = true;
+  wetMats.push(asphaltMat);
+  const grassTex = grassTextures();
+  const grassMat = new THREE.MeshStandardMaterial({
+    map: grassTex.map, normalMap: grassTex.normalMap, normalScale: new THREE.Vector2(0.55, 0.55),
+    roughness: 0.95,
+  });
+  grassMat.userData.noFade = true;
   yield 'Ground';
 
   // Town: flagstones down Carrer del Mar, panots in the side streets.
@@ -553,7 +566,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // between its blocks lead through. The street ends at the hotel.
   {
     const SX0 = 96, SX1 = 249, FOOT0 = -4, FOOT1 = -1.8, ROAD1 = 3.95;
-    root.add(ground(SX0, SX1, FOOT1, ROAD1, GROUND_Y + 0.006, M(0x4b4e54, 0.95), 4));
+    root.add(ground(SX0, SX1, FOOT1, ROAD1, GROUND_Y + 0.006, asphaltMat, 4));
     const curb = box(SX1 - SX0, 0.1, 0.2, M(0xc9c4b8, 0.85));
     curb.position.set((SX0 + SX1) / 2, GROUND_Y + 0.05, FOOT1);
     root.add(curb);
@@ -585,8 +598,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     if (Math.abs(PATI_GROUND_Y - GROUND_Y) > 1e-9) throw new Error('patiDeVelaGeom ground level is out of step');
     // Light sandstone paving marks the square off the promenade's panots.
     root.add(ground(PATI.x0, PATI.x1, PATI.z0, PATI.z1, GROUND_Y + 0.004, M(0xd9cbb0, 0.9), 4));
-    const grass = M(0x6f9a4a, 0.95);
-    root.add(ground(PATI_LAWN.x0, PATI_LAWN.x1, PATI_LAWN.z0, PATI_LAWN.z1, 0, grass, 4, 2, 6, (_x, z) => lawnY(z) + 0.01));
+    root.add(ground(PATI_LAWN.x0, PATI_LAWN.x1, PATI_LAWN.z0, PATI_LAWN.z1, 0, grassMat, 3, 2, 6, (_x, z) => lawnY(z) + 0.01));
     const stoneM = M(0xd8d0c0, 0.85);
     // The back retaining wall and the side edging that follows the slope.
     const wallTop = GROUND_Y + PATI_LAWN.rise + 0.15;
@@ -893,7 +905,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     const pavGlass = box(H.x1 - H.x0 - 1.2, 2.6, 0.06, glass);
     pavGlass.position.set((H.x0 + H.x1) / 2, GROUND_Y + 1.5, H.z0 - 0.03);
     root.add(pavGlass);
-    const roofGreen = box(H.x1 - H.x0 - 0.3, 0.12, T.z0 - H.z0 - 0.3, M(0x5d8a43, 0.95));
+    const roofGreen = box(H.x1 - H.x0 - 0.3, 0.12, T.z0 - H.z0 - 0.3, grassMat);
     roofGreen.position.set((H.x0 + H.x1) / 2, GROUND_Y + 4.26, (H.z0 + T.z0) / 2);
     root.add(roofGreen);
     for (const [i, px] of [[0, H.x0 + 1.4], [1, (H.x0 + H.x1) / 2], [2, H.x1 - 1.4]] as const) {
@@ -993,7 +1005,15 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
 
   yield 'The railway at grade';
   // ---- The railway at grade --------------------------------------------------------------
-  const ballast = box(EDGE.trackE - EDGE.trackW, 0.18, 9.4, M(0x8e877b, 1));
+  const ballastTex = ballastTextures();
+  const ballastRepsX = Math.max(1, Math.round((EDGE.trackE - EDGE.trackW) / 3));
+  ballastTex.map.repeat.set(ballastRepsX, 3);
+  ballastTex.normalMap.repeat.set(ballastRepsX, 3);
+  const ballastMat = new THREE.MeshStandardMaterial({
+    map: ballastTex.map, normalMap: ballastTex.normalMap, normalScale: new THREE.Vector2(0.95, 0.95),
+    roughness: 0.96,
+  });
+  const ballast = box(EDGE.trackE - EDGE.trackW, 0.18, 9.4, ballastMat);
   ballast.position.set((EDGE.trackE + EDGE.trackW) / 2, GROUND_Y + 0.05, TRAIN_Z);
   ballast.receiveShadow = true;
   root.add(ballast);

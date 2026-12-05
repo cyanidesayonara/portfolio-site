@@ -7,7 +7,7 @@
 */
 import * as THREE from 'three';
 import { M, box, cyl, capsule, rod, sphere, shadowed, makeCafeSet, makePerson, type PersonModel } from './models';
-import { rng, signTexture, palmTrunkTexture } from './textures';
+import { rng, signTexture, palmTrunkTexture, brickTextures } from './textures';
 import { maskToRects } from './letterBlocks';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -163,10 +163,24 @@ export function makeDatePalm(seed: number, height = 11) {
   return { group: g, crown, radius: 0.3 };
 }
 
+let cachedBrickMat: THREE.MeshStandardMaterial | null = null;
+function getBrickMat() {
+  if (cachedBrickMat) return cachedBrickMat;
+  const b = brickTextures();
+  b.map.repeat.set(3, 12);
+  b.normalMap.repeat.set(3, 12);
+  b.roughnessMap.repeat.set(3, 12);
+  cachedBrickMat = new THREE.MeshStandardMaterial({
+    map: b.map, normalMap: b.normalMap, normalScale: new THREE.Vector2(0.75, 0.75),
+    roughnessMap: b.roughnessMap, roughness: 0.92,
+  });
+  return cachedBrickMat;
+}
+
 /** Round brick chimney (the old distillery's). */
 export function makeChimney(h = 36) {
   const g = new THREE.Group();
-  const brick = M(0x8a5a44, 0.9);
+  const brick = getBrickMat();
   const base = box(4, 4, 4, brick);
   base.position.y = 2;
   g.add(base);
