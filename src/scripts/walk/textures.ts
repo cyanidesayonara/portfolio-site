@@ -477,6 +477,22 @@ export function foamTexture() {
   return tex(c, 1, false);
 }
 
+/* Soft radial glow sprite for night/rain streetlights. */
+export function lampHaloTexture() {
+  const S = 64, c = canvas(S), g = c.getContext('2d')!;
+  const rg = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  rg.addColorStop(0.0, 'rgba(255, 247, 220, 0.95)');
+  rg.addColorStop(0.28, 'rgba(255, 202, 106, 0.45)');
+  rg.addColorStop(0.65, 'rgba(255, 190, 90, 0.10)');
+  rg.addColorStop(1.0, 'rgba(255, 190, 90, 0.0)');
+  g.fillStyle = rg;
+  g.fillRect(0, 0, S, S);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  return t;
+}
+
 export function herasMeshTexture() {
   const S = 128, c = canvas(S), g = c.getContext('2d')!;
   g.clearRect(0, 0, S, S);
