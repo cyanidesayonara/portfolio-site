@@ -49,17 +49,22 @@ export function createSkySystem(
         void main(){
           vec3 d = normalize(vP);
           float h = clamp(d.y * 1.6, 0.0, 1.0);
-          vec3 col = mix(horizon, top, pow(h, 0.7));
+          vec3 col = mix(horizon, top, pow(h, 0.72));
           if (sunGlow > 0.01) {
             float sc = max(dot(d, normalize(sunDir)), 0.0);
-            col += sunCol * (pow(sc, 16.0) * 0.26 + smoothstep(0.9965, 0.9992, sc) * 1.25) * sunGlow;
+            float horizonWarm = exp(-abs(d.y) * 7.0) * pow(sc, 2.5) * 0.18;
+            col += sunCol * (horizonWarm + pow(sc, 12.0) * 0.28 + smoothstep(0.9965, 0.9992, sc) * 1.35) * sunGlow;
           }
-          if (d.y > 0.03) {
+          if (d.y > 0.02) {
             vec2 uv = d.xz / (max(d.y, 0.06) + 0.14);
-            float c1 = sin(uv.x * 1.3 + uTime * 0.018) * cos(uv.y * 1.1 - uTime * 0.012);
-            float c2 = sin(uv.x * 2.7 - uv.y * 2.1 + uTime * 0.025) * 0.5;
-            float cl = smoothstep(0.22, 0.95, (c1 + c2) * 0.5 + 0.35) * smoothstep(0.03, 0.24, d.y);
-            col = mix(col, cloudCol, cl * cloudAmt);
+            float t = uTime * 0.016;
+            float warp = sin(uv.x * 0.6 + uv.y * 0.5 + t) * 0.35;
+            float c1 = sin((uv.x + warp) * 1.15 + t) * cos((uv.y - warp) * 0.95 - t * 0.7);
+            float c2 = sin(uv.x * 2.5 - uv.y * 1.9 + t * 1.4) * 0.52;
+            float c3 = cos(uv.x * 4.8 + uv.y * 4.1 - t * 2.1) * 0.24;
+            float cl = smoothstep(0.18, 0.92, (c1 + c2 + c3) * 0.48 + 0.32) * smoothstep(0.02, 0.24, d.y);
+            vec3 litCloud = mix(cloudCol, sunCol, sunGlow * 0.16);
+            col = mix(col, litCloud, cl * cloudAmt);
           }
           gl_FragColor = vec4(col, 1.0);
         }`,
@@ -134,13 +139,23 @@ export function createSkySystem(
       fragmentShader: 'uniform vec3 top; uniform vec3 horizon; uniform vec3 ground; varying vec3 vP; void main(){ vec3 c = vP.y >= 0.0 ? mix(horizon, top, pow(vP.y, 0.65)) : mix(horizon, ground, pow(-vP.y, 0.7)); gl_FragColor = vec4(c, 1.0); }',
     });
     es.add(new THREE.Mesh(eGeo, eMat));
-    const discGeo = new THREE.SphereGeometry(2.2, 8, 6);
-    const discMat = new THREE.MeshBasicMaterial({ color: mode === 'night' ? 0xcad6ff : mode === 'rain' ? 0xd0d8e0 : 0xfff3cf });
+    const discGeo = new THREE.SphereGeometry(2.6, 10, 8);
+    const discMat = new THREE.MeshBasicMaterial({ color: mode === 'night' ? 0xd2dcff : mode === 'rain' ? 0xd0d8e0 : 0xfff5d6 });
     const disc = new THREE.Mesh(discGeo, discMat);
     disc.position.set(mode === 'night' ? -6 : 9, 12, mode === 'night' ? -14 : 6);
     es.add(disc);
+    const bandGeo = new THREE.RingGeometry(19.4, 19.6, 24);
+    const bandMat = new THREE.MeshBasicMaterial({
+      color: mode === 'night' ? 0x243463 : mode === 'rain' ? 0x9aa4ae : 0xe9f3f8,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.45,
+    });
+    const band = new THREE.Mesh(bandGeo, bandMat);
+    band.rotation.x = Math.PI / 2;
+    es.add(band);
     const rt = pmrem.fromScene(es, 0.04);
-    eGeo.dispose(); eMat.dispose(); discGeo.dispose(); discMat.dispose();
+    eGeo.dispose(); eMat.dispose(); discGeo.dispose(); discMat.dispose(); bandGeo.dispose(); bandMat.dispose();
     envCache.set(mode, rt);
     return rt;
   };
