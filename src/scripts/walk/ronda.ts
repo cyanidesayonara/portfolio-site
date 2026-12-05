@@ -15,7 +15,7 @@ import { makeLanternPost, makeFingerpost } from './props';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, type DistrictData, type InstanceSink } from './layout';
-import { signTexture } from './textures';
+import { signTexture, grassTextures } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import {
@@ -97,7 +97,11 @@ let lawnMat: THREE.MeshStandardMaterial | undefined;
 /** The park lawn's material: created once and reused across rebuilds; walkable ground, so it never fades. */
 function rondaLawnMat() {
   if (!lawnMat) {
-    lawnMat = new THREE.MeshStandardMaterial({ color: 0x6a8f52, roughness: 0.95 });
+    const g = grassTextures('#6a8f52');
+    lawnMat = new THREE.MeshStandardMaterial({
+      map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.55, 0.55),
+      roughness: 0.95,
+    });
     lawnMat.userData.noFade = true;
   }
   return lawnMat;
@@ -168,7 +172,7 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   // Its own material (not the cached M() one, which props share) so it can opt out of the
   // see-through fade, and kept out of the bake so it does not fall back onto the shared vertex-color material.
   {
-    const lawn = env.ground(-218, -112, T.z1 + 0.2, 192, Y + 0.006, rondaLawnMat(), 8);
+    const lawn = env.ground(-218, -112, T.z1 + 0.2, 192, Y + 0.006, rondaLawnMat(), 4);
     lawn.userData.baked = true;
     root.add(lawn);
   }

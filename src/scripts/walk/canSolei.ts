@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { M, box, cyl, makeBench, makePalm, makePlaneTree } from './models';
 import { makeLanternPost } from './props';
-import { signTexture } from './textures';
+import { signTexture, asphaltTextures, grassTextures, concreteTexture } from './textures';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
@@ -17,6 +17,43 @@ import { CS_AVENUE, CS_PARK, CS_POND } from './canSoleiGeom';
 export { CS_AVENUE, CS_PARK, CS_POND, CS_PASSAGE, clampCanSolei, inCanSolei, inSantPauPassage } from './canSoleiGeom';
 
 const ID = 'cansolei';
+
+let csAsphaltMat: THREE.MeshStandardMaterial | undefined;
+function getAsphaltMat() {
+  if (!csAsphaltMat) {
+    const a = asphaltTextures();
+    csAsphaltMat = new THREE.MeshStandardMaterial({
+      map: a.map, normalMap: a.normalMap, normalScale: new THREE.Vector2(0.6, 0.6),
+      roughnessMap: a.roughnessMap, roughness: 0.92,
+    });
+    csAsphaltMat.userData.noFade = true;
+  }
+  return csAsphaltMat;
+}
+let csLawnMat: THREE.MeshStandardMaterial | undefined;
+function getLawnMat() {
+  if (!csLawnMat) {
+    const g = grassTextures('#6f9154');
+    csLawnMat = new THREE.MeshStandardMaterial({
+      map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.55, 0.55),
+      roughness: 0.95,
+    });
+    csLawnMat.userData.noFade = true;
+  }
+  return csLawnMat;
+}
+let csPathMat: THREE.MeshStandardMaterial | undefined;
+function getPathMat() {
+  if (!csPathMat) {
+    const c = concreteTexture('#d8cdb2');
+    csPathMat = new THREE.MeshStandardMaterial({
+      map: c.map, normalMap: c.normalMap, normalScale: new THREE.Vector2(0.5, 0.5),
+      roughnessMap: c.roughnessMap, roughness: 0.94,
+    });
+    csPathMat.userData.noFade = true;
+  }
+  return csPathMat;
+}
 
 export const CAN_SOLEI = {
   id: ID,
@@ -52,7 +89,9 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
       const P = CS_PARK, A = CS_AVENUE;
       // Avinguda del President Companys: a road between two sidewalks, with a zebra crossing on
       // the line of Carrer de Sant Pau.
-      root.add(env.ground(A.x0, A.x1, A.z0 + 2, A.z1 - 2, Y + 0.004, M(0x4a4640, 0.95), 6));
+      const road = env.ground(A.x0, A.x1, A.z0 + 2, A.z1 - 2, Y + 0.004, getAsphaltMat(), 6);
+      road.userData.baked = true;
+      root.add(road);
       const lineM = M(0xe8e2d4, 0.8);
       const mid = box(A.x1 - A.x0 - 2, 0.01, 0.14, lineM);
       mid.position.set((A.x0 + A.x1) / 2, Y + 0.012, (A.z0 + A.z1) / 2);
@@ -63,14 +102,18 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
         root.add(stripe);
       }
       // The park: lawns over the whole of it (on to the hill's edge), and the paths.
-      const lawn = M(0x6f9154, 0.95), path = M(0xd8cdb2, 0.95);
+      const lawn = getLawnMat(), path = getPathMat();
       // The lawn leaves the pond open (its water sits a little below the grass).
       const W0 = CS_POND;
       for (const [x0, x1, z0, z1] of [[P.x0 - 0.5, -104, P.z0, W0.z0], [P.x0 - 0.5, -104, W0.z1, P.z1], [P.x0 - 0.5, W0.x0, W0.z0, W0.z1], [W0.x1, -104, W0.z0, W0.z1]]) {
-        root.add(env.ground(x0, x1, z0, z1, Y + 0.001, lawn, 6));
+        const m = env.ground(x0, x1, z0, z1, Y + 0.001, lawn, 4);
+        m.userData.baked = true;
+        root.add(m);
       }
       for (const [x0, x1, z0, z1] of [[-126, -118, P.z0, P.z1 - 4], [-224, -114, 211, 217], [-204, -196, P.z0 + 2, 230], [-204, -126, 184, 188], [-160, -156, 217, 228]]) {
-        root.add(env.ground(x0, x1, z0, z1, Y + 0.003, path, 4));
+        const m = env.ground(x0, x1, z0, z1, Y + 0.003, path, 3);
+        m.userData.baked = true;
+        root.add(m);
       }
       yield;
 
