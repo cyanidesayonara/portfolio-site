@@ -14,8 +14,34 @@ import * as THREE from 'three';
 import { M, box, cyl } from './models';
 import { makeLetterSign, makePottedPalm } from './props';
 import { makeCar } from './rondaLife';
+import { asphaltTextures, grassTextures } from './textures';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
+
+let c31AsphaltMat: THREE.MeshStandardMaterial | undefined;
+function getC31AsphaltMat() {
+  if (!c31AsphaltMat) {
+    const a = asphaltTextures();
+    c31AsphaltMat = new THREE.MeshStandardMaterial({
+      map: a.map, normalMap: a.normalMap, normalScale: new THREE.Vector2(0.6, 0.6),
+      roughnessMap: a.roughnessMap, roughness: 0.92,
+    });
+    c31AsphaltMat.userData.noFade = true;
+  }
+  return c31AsphaltMat;
+}
+let c31GrassMat: THREE.MeshStandardMaterial | undefined;
+function getC31GrassMat() {
+  if (!c31GrassMat) {
+    const g = grassTextures('#6f9154');
+    c31GrassMat = new THREE.MeshStandardMaterial({
+      map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.55, 0.55),
+      roughness: 0.95,
+    });
+    c31GrassMat.userData.noFade = true;
+  }
+  return c31GrassMat;
+}
 
 /** The motorway's trench (open between the portals) and its lanes. */
 export const C31 = { x0: -228, x1: 252, z0: 264, z1: 278, floorY: -4, lanes: [266.6, 269.6, 272.4, 275.4] as const };
@@ -42,11 +68,14 @@ export function makeC31District(env: Omit<BlocksEnv, 'extra'>): District {
     ...env,
     *extra(root) {
       const T = C31;
-      const conc = M(0xb9b4aa, 0.9), wallCol = M(0xa8a398, 0.9), asphalt = M(0x4a4640, 0.95), line = M(0xd8d0c0, 0.8);
-      const grass = M(0x6f9154, 0.95);
+      const conc = M(0xb9b4aa, 0.9), wallCol = M(0xa8a398, 0.9), asphalt = getC31AsphaltMat(), line = M(0xd8d0c0, 0.8);
+      const grass = getC31GrassMat();
       // Verges on both sides, and the trench floor and walls.
-      root.add(env.ground(T.x0, T.x1, 254, T.z0, Y + 0.002, grass, 4));
-      root.add(env.ground(T.x0, T.x1, T.z1, 290, Y + 0.002, grass, 4));
+      for (const [z0, z1] of [[254, T.z0], [T.z1, 290]] as const) {
+        const gm = env.ground(T.x0, T.x1, z0, z1, Y + 0.002, grass, 4);
+        gm.userData.baked = true;
+        root.add(gm);
+      }
       // Beyond the motorway the town goes on inland (off the map): a row of plain blocks on a
       // street, so the edge of the world is a skyline rather than sky.
       root.add(env.ground(T.x0, T.x1, 290, 330, Y, M(0x9a958a, 0.95), 6));
@@ -57,7 +86,9 @@ export function makeC31District(env: Omit<BlocksEnv, 'extra'>): District {
         blk.position.set(x + 10, Y + h / 2, 306);
         root.add(blk);
       }
-      root.add(env.ground(T.x0, T.x1, T.z0, T.z1, T.floorY, asphalt, 6));
+      const road = env.ground(T.x0, T.x1, T.z0, T.z1, T.floorY, asphalt, 6);
+      road.userData.baked = true;
+      root.add(road);
       for (const lz of [268.1, 271, 273.9]) {
         const l = box(T.x1 - T.x0 - 4, 0.02, lz === 271 ? 0.16 : 0.08, line);
         l.position.set((T.x0 + T.x1) / 2, T.floorY + 0.02, lz);
