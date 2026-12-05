@@ -58,7 +58,7 @@ import {
 } from './props';
 import {
   badalonaPaverTextures, sandTextures, deckTextures, plasterTextures, asphaltTextures, ballastTextures, grassTextures, waterNormalTexture, foamTexture, lampHaloTexture, signTexture, rng,
-  slabTexture, flagstoneTexture, concreteTexture, wallPanelTexture, tileFloorTexture, muralTexture, paintTexture,
+  slabTexture, flagstoneTexture, concreteTexture, wallPanelTextures, tileFloorTextures, muralTexture, paintTexture,
 } from './textures';
 
 export interface BoxCollider { x0: number; x1: number; z0: number; z1: number; top: number; minY?: number; kind: string; face?: [number, number]; district?: string }
@@ -332,14 +332,14 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const wet = ground(EDGE.groinW, EDGE.sandE, -62, -54, 0, new THREE.MeshStandardMaterial({ color: 0x8a6c44, roughness: 0.5, transparent: true, opacity: 0.4 }), 4, 1, 8, (_x, z) => sandFloor(z) + 0.012);
   root.add(wet);
   // The step down from the boardwalk to the sand: a low white concrete wall.
-  const stepWall = box(EDGE.promE - EDGE.west, 0.56, 0.4, M(0xeeebe4, 0.8));
+  const stepWall = box(EDGE.promE - EDGE.west, 0.56, 0.4, concMat);
   stepWall.position.set((EDGE.west + EDGE.promE) / 2, GROUND_Y - 0.26, -20.1);
   root.add(stepWall);
   for (const rx of RAMPS) {
     const shape = new THREE.Shape();
     shape.moveTo(0, 0); shape.lineTo(3.2, 0); shape.lineTo(0, 0.52); shape.closePath();
     const rg = new THREE.ExtrudeGeometry(shape, { depth: 3, bevelEnabled: false });
-    const rm = new THREE.Mesh(rg, M(0xe2ddd2, 0.9));
+    const rm = new THREE.Mesh(rg, concMat);
     rm.rotation.y = Math.PI / 2;
     rm.position.set(rx - 1.5, SAND_Y, -20.3);
     rm.receiveShadow = true;
@@ -1229,18 +1229,36 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const tunnel = new THREE.Group();
   root.add(tunnel);
   const tLen = CUT.rambla1 - CUT.sea0, tMid = (CUT.rambla1 + CUT.sea0) / 2, tH = GROUND_Y - 0.25 - CUT.floor;
-  const floorTex = tileFloorTexture();
-  floorTex.repeat.set((CUT.tunnelX * 2) / 1.2, tLen / 1.2);
-  const tFloor = new THREE.Mesh(new THREE.PlaneGeometry(CUT.tunnelX * 2, tLen + 0.4), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.7 }));
+  const floorTex = tileFloorTextures();
+  const fRepX = (CUT.tunnelX * 2) / 1.2, fRepY = tLen / 1.2;
+  floorTex.map.repeat.set(fRepX, fRepY);
+  floorTex.normalMap.repeat.set(fRepX, fRepY);
+  floorTex.roughnessMap.repeat.set(fRepX, fRepY);
+  const tFloor = new THREE.Mesh(
+    new THREE.PlaneGeometry(CUT.tunnelX * 2, tLen + 0.4),
+    new THREE.MeshStandardMaterial({
+      map: floorTex.map, normalMap: floorTex.normalMap, normalScale: new THREE.Vector2(0.7, 0.7),
+      roughnessMap: floorTex.roughnessMap, roughness: 0.75,
+    }),
+  );
   tFloor.rotation.x = -Math.PI / 2;
   tFloor.position.set(0, CUT.floor + 0.005, tMid);
   tFloor.receiveShadow = true;
   (tFloor.material as THREE.MeshStandardMaterial).userData.noFade = true;
   tunnel.add(tFloor);
   wetMats.push(tFloor.material as THREE.MeshStandardMaterial);
-  const panelTex = wallPanelTexture();
-  panelTex.repeat.set(tLen / 2.4, tH / 1.6);
-  const panelWall = new THREE.Mesh(new THREE.PlaneGeometry(tLen, tH), new THREE.MeshStandardMaterial({ map: panelTex, roughness: 0.8 }));
+  const panelTex = wallPanelTextures();
+  const pRepX = tLen / 2.4, pRepY = tH / 1.6;
+  panelTex.map.repeat.set(pRepX, pRepY);
+  panelTex.normalMap.repeat.set(pRepX, pRepY);
+  panelTex.roughnessMap.repeat.set(pRepX, pRepY);
+  const panelWall = new THREE.Mesh(
+    new THREE.PlaneGeometry(tLen, tH),
+    new THREE.MeshStandardMaterial({
+      map: panelTex.map, normalMap: panelTex.normalMap, normalScale: new THREE.Vector2(0.8, 0.8),
+      roughnessMap: panelTex.roughnessMap, roughness: 0.82,
+    }),
+  );
   panelWall.rotation.y = Math.PI / 2;
   panelWall.position.set(-CUT.tunnelX, CUT.floor + tH / 2, tMid);
   tunnel.add(panelWall);
@@ -1248,7 +1266,18 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   muralWall.rotation.y = -Math.PI / 2;
   muralWall.position.set(CUT.tunnelX - 0.01, CUT.floor + tH * 0.5, tMid);
   tunnel.add(muralWall);
-  const concWall = new THREE.Mesh(new THREE.PlaneGeometry(tLen, tH), M(0x9e9c96, 0.95, 0, { side: THREE.DoubleSide }));
+  const concWallTex = concreteTexture('#9e9c96');
+  const cRepX = tLen / 3, cRepY = tH / 3;
+  concWallTex.map.repeat.set(cRepX, cRepY);
+  concWallTex.normalMap.repeat.set(cRepX, cRepY);
+  concWallTex.roughnessMap.repeat.set(cRepX, cRepY);
+  const concWall = new THREE.Mesh(
+    new THREE.PlaneGeometry(tLen, tH),
+    new THREE.MeshStandardMaterial({
+      map: concWallTex.map, normalMap: concWallTex.normalMap, normalScale: new THREE.Vector2(0.6, 0.6),
+      roughnessMap: concWallTex.roughnessMap, roughness: 0.94, side: THREE.DoubleSide,
+    }),
+  );
   concWall.rotation.y = -Math.PI / 2;
   concWall.position.set(CUT.tunnelX, CUT.floor + tH / 2, tMid);
   tunnel.add(concWall);
