@@ -271,12 +271,127 @@ export function sandTexture() {
   return sandTextures().map;
 }
 
-export function asphaltTexture() {
-  const S = 256, c = canvas(S), g = c.getContext('2d')!, r = rng(5);
-  g.fillStyle = '#4a4d55';
+export function asphaltTextures() {
+  const S = 256, c = canvas(S), h = canvas(S);
+  const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(5);
+  g.fillStyle = '#474a52';
   g.fillRect(0, 0, S, S);
-  speckle(g, S, S, 6000, ['rgba(20,20,24,0.35)', 'rgba(140,140,150,0.25)', 'rgba(90,90,96,0.3)'], 1.4, r);
-  return tex(c, 1);
+  hg.fillStyle = '#808080';
+  hg.fillRect(0, 0, S, S);
+  // Subtle lengthwise tire-track wear bands.
+  for (const [y, a] of [[68, 0.08], [188, 0.08]] as const) {
+    g.fillStyle = `rgba(28,30,36,${a})`;
+    g.fillRect(0, y - 22, S, 44);
+    hg.fillStyle = 'rgba(165,165,165,0.28)';
+    hg.fillRect(0, y - 22, S, 44);
+  }
+  speckle(g, S, S, 6500, ['rgba(20,20,24,0.35)', 'rgba(140,140,150,0.25)', 'rgba(90,90,96,0.3)'], 1.4, r);
+  speckle(hg, S, S, 5500, ['rgba(70,70,70,0.26)', 'rgba(200,200,200,0.22)'], 1.4, r);
+  return {
+    map: tex(c, 1),
+    normalMap: heightToNormalTexture(h, 1.8),
+    roughnessMap: roughnessFromHeight(h, 0.72, 0.96),
+  };
+}
+
+export function asphaltTexture() {
+  return asphaltTextures().map;
+}
+
+export function ballastTextures() {
+  const S = 256, c = canvas(S), h = canvas(S);
+  const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(61);
+  g.fillStyle = '#7b7468';
+  g.fillRect(0, 0, S, S);
+  hg.fillStyle = '#484848';
+  hg.fillRect(0, 0, S, S);
+  const tones = ['#968f82', '#827b6e', '#a79f92', '#6f695e', '#b2aa9c'];
+  for (let i = 0; i < 420; i++) {
+    const cx = r() * S, cy = r() * S, rad = 3.5 + r() * 5.5;
+    const tone = tones[Math.floor(r() * tones.length)];
+    const hv = 140 + Math.floor(r() * 95);
+    for (const dx of [0, -S, S]) {
+      for (const dy of [0, -S, S]) {
+        g.fillStyle = tone;
+        g.beginPath();
+        hg.fillStyle = `rgb(${hv},${hv},${hv})`;
+        hg.beginPath();
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2 + r() * 0.6;
+          const rr = rad * (0.65 + r() * 0.45);
+          const px = cx + dx + Math.cos(a) * rr, py = cy + dy + Math.sin(a) * rr;
+          if (k === 0) { g.moveTo(px, py); hg.moveTo(px, py); }
+          else { g.lineTo(px, py); hg.lineTo(px, py); }
+        }
+        g.closePath(); g.fill();
+        hg.closePath(); hg.fill();
+      }
+    }
+  }
+  speckle(g, S, S, 2400, ['rgba(30,26,22,0.22)', 'rgba(255,250,240,0.14)'], 1.3, r);
+  return {
+    map: tex(c, 1),
+    normalMap: heightToNormalTexture(h, 2.6),
+  };
+}
+
+export function brickTextures(base = '#9a5b42') {
+  const S = 256, c = canvas(S), h = canvas(S);
+  const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(67);
+  g.fillStyle = '#b9ae9c';
+  g.fillRect(0, 0, S, S);
+  hg.fillStyle = '#2e2e2e';
+  hg.fillRect(0, 0, S, S);
+  const rows = 8, cols = 4, rh = S / rows, cw = S / cols;
+  const baseCol = new THREE.Color(base);
+  for (let y = 0; y < rows; y++) {
+    const off = y % 2 ? cw / 2 : 0;
+    for (let x = -1; x <= cols; x++) {
+      const bc = baseCol.clone().multiplyScalar(0.82 + r() * 0.34).offsetHSL((r() - 0.5) * 0.02, 0, 0);
+      g.fillStyle = `#${bc.getHexString()}`;
+      g.fillRect(x * cw + off + 2, y * rh + 2, cw - 4, rh - 4);
+      const hv = 185 + Math.floor((r() - 0.5) * 32);
+      hg.fillStyle = `rgb(${hv},${hv},${hv})`;
+      hg.fillRect(x * cw + off + 2.5, y * rh + 2.5, cw - 5, rh - 5);
+    }
+  }
+  speckle(g, S, S, 3500, ['rgba(35,24,18,0.16)', 'rgba(255,242,224,0.10)'], 1.4, r);
+  speckle(hg, S, S, 2600, ['rgba(110,110,110,0.24)', 'rgba(235,235,235,0.18)'], 1.4, r);
+  return {
+    map: tex(c, 1),
+    normalMap: heightToNormalTexture(h, 2.1),
+    roughnessMap: roughnessFromHeight(h, 0.78, 0.96),
+  };
+}
+
+export function grassTextures(base = '#6b9446') {
+  const S = 256, c = canvas(S), h = canvas(S);
+  const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(73);
+  g.fillStyle = base;
+  g.fillRect(0, 0, S, S);
+  hg.fillStyle = '#808080';
+  hg.fillRect(0, 0, S, S);
+  for (let i = 0; i < 24; i++) {
+    const x = r() * S, y = r() * S, rad = 18 + r() * 44;
+    const grd = g.createRadialGradient(x, y, 0, x, y, rad);
+    grd.addColorStop(0, r() > 0.5 ? 'rgba(130,168,78,0.22)' : 'rgba(72,108,44,0.20)');
+    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, S, S);
+  }
+  for (let i = 0; i < 900; i++) {
+    const x = r() * S, y = r() * S, len = 3 + r() * 5, tilt = (r() - 0.5) * 2.5;
+    g.strokeStyle = r() > 0.45 ? 'rgba(155,190,94,0.35)' : 'rgba(60,92,36,0.35)';
+    g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + tilt, y - len); g.stroke();
+    hg.strokeStyle = r() > 0.5 ? 'rgba(210,210,210,0.28)' : 'rgba(90,90,90,0.24)';
+    hg.lineWidth = 1.2;
+    hg.beginPath(); hg.moveTo(x, y); hg.lineTo(x + tilt, y - len); hg.stroke();
+  }
+  return {
+    map: tex(c, 1),
+    normalMap: heightToNormalTexture(h, 1.4),
+  };
 }
 
 export function deckTextures() {
