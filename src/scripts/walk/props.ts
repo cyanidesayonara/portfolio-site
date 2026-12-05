@@ -7,7 +7,7 @@
 */
 import * as THREE from 'three';
 import { M, box, cyl, capsule, rod, sphere, shadowed, makeCafeSet, makePerson, type PersonModel } from './models';
-import { rng, signTexture } from './textures';
+import { rng, signTexture, palmTrunkTexture } from './textures';
 import { maskToRects } from './letterBlocks';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -104,11 +104,20 @@ export function makeTamarisk(seed: number) {
   return { group: g, radius: 0.16 };
 }
 
+let cachedPalmTrunkMat: THREE.MeshStandardMaterial | null = null;
+function getPalmTrunkMat() {
+  if (cachedPalmTrunkMat) return cachedPalmTrunkMat;
+  const map = palmTrunkTexture();
+  map.repeat.set(1, 2);
+  cachedPalmTrunkMat = new THREE.MeshStandardMaterial({ map, roughness: 0.92 });
+  return cachedPalmTrunkMat;
+}
+
 /** Date palm (Phoenix): slim shaggy trunk, dense arching crown. */
 export function makeDatePalm(seed: number, height = 11) {
   const r = rng(seed);
   const g = new THREE.Group();
-  const trunkM = M(0x8a6f50, 0.95, 0, { flatShading: true });
+  const trunkM = getPalmTrunkMat();
   const segs = 8;
   const lean = (r() - 0.5) * 0.12;
   let prev = V(0, 0, 0);
@@ -141,7 +150,7 @@ export function makeDatePalm(seed: number, height = 11) {
     geo.computeVertexNormals();
     return geo;
   })();
-  const greens = [M(0x4a6e34, 0.85, 0, { side: THREE.DoubleSide }), M(0x5b7f3e, 0.85, 0, { side: THREE.DoubleSide }), M(0x3f5f2e, 0.85, 0, { side: THREE.DoubleSide })];
+  const greens = [M(0x3e682c, 0.78, 0, { side: THREE.DoubleSide }), M(0x4f7c37, 0.78, 0, { side: THREE.DoubleSide }), M(0x325824, 0.78, 0, { side: THREE.DoubleSide })];
   const n = 22;
   for (let i = 0; i < n; i++) {
     const f = new THREE.Mesh(frondGeo, greens[i % 3]);
