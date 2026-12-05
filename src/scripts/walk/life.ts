@@ -31,8 +31,8 @@ type P = { x: number; z: number };
 type Path = [number, number][];
 
 /**
- * Where everyone goes. v1's positions are V1_LIFE_LAYOUT below; /walk?v2 reads its own
- * from v2/data/life.json. Paths are walked back and forth.
+ * Where everyone goes. v1's positions are V1_LIFE_LAYOUT below.
+ * Paths are walked back and forth.
  */
 export interface LifeLayout {
   /** The sea's surface, for the swimmers and the paddle boarder. */

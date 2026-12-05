@@ -13,9 +13,9 @@ export interface GoalSystemOpts {
   getBones: () => number;
   addBones: (n: number) => void;
   setBones: (n: number) => void;
-  /** localStorage key for saved progress (defaults to v1's). */
+  /** localStorage key for saved progress (defaults to PROGRESS_KEY). */
   storageKey?: string;
-  /** Goal ids this walk has no content for (`/walk?v2` leaves out the newer quests). */
+  /** Goal ids to exclude from this run. */
   exclude?: readonly string[];
 }
 

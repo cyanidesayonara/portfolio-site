@@ -40,11 +40,6 @@ export const AREA_BONUS = 5;
 
 /** v1's save. Never rename it: players' progress lives under it. */
 export const PROGRESS_KEY = 'walk3d-progress-v1';
-/**
- * /walk?v2 saves apart from v1: its goals are not checked the same way yet, so sharing
- * v1's save would let v2 tick off v1 goals. Merge them once both check every goal alike.
- */
-export const PROGRESS_KEY_V2 = 'walk3d-v2-progress-v1';
 
 export interface Saved {
   v: 1;

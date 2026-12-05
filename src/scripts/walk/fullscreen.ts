@@ -1,5 +1,5 @@
 /*
-  The 3D walk's two fullscreen modes, shared by /walk and /walk?v2.
+  The 3D walk's two fullscreen modes for /walk.
 
   "window" fills the browser window (works everywhere, keeps the tabs and address bar);
   "screen" also asks for real fullscreen. A page change (the train or metro to the 2D
