@@ -808,28 +808,46 @@ export function concreteTexture(base = '#d8d2c4') {
 }
 
 /* Beige stone-look wall panels for the underpass (~0.6 × 0.4 m). Canvas covers 2.4 × 1.6 m. */
-export function wallPanelTexture() {
-  const S = 512, c = canvas(S), g = c.getContext('2d')!, r = rng(43);
+export function wallPanelTextures() {
+  const S = 256, c = canvas(S), h = canvas(S);
+  const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(43);
   g.fillStyle = '#8f8573';
   g.fillRect(0, 0, S, S);
+  hg.fillStyle = '#2e2e2e';
+  hg.fillRect(0, 0, S, S);
   const cols = 4, rows = 4, cw = S / cols, rh = S / rows;
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
       const v = (r() - 0.5) * 18;
       const bc = new THREE.Color('#cfc3a8').offsetHSL(0, 0, v / 255);
       g.fillStyle = `#${bc.getHexString()}`;
-      g.fillRect(x * cw + 2, y * rh + 2, cw - 4, rh - 4);
+      g.fillRect(x * cw + 1.5, y * rh + 1.5, cw - 3, rh - 3);
+      const hv = 195 + Math.floor((r() - 0.5) * 24);
+      hg.fillStyle = `rgb(${hv},${hv},${hv})`;
+      hg.fillRect(x * cw + 2, y * rh + 2, cw - 4, rh - 4);
     }
   }
-  speckle(g, S, S, 4000, ['rgba(80,70,56,0.15)', 'rgba(255,255,255,0.12)'], 1.6, r);
-  return tex(c, 1);
+  speckle(g, S, S, 2400, ['rgba(80,70,56,0.15)', 'rgba(255,255,255,0.12)'], 1.4, r);
+  speckle(hg, S, S, 1800, ['rgba(120,120,120,0.2)', 'rgba(230,230,230,0.16)'], 1.3, r);
+  return {
+    map: tex(c, 1),
+    normalMap: heightToNormalTexture(h, 2.0),
+    roughnessMap: roughnessFromHeight(h, 0.65, 0.95),
+  };
+}
+
+export function wallPanelTexture() {
+  return wallPanelTextures().map;
 }
 
 /* Beige running-bond floor tiles for the underpass. Canvas covers 1.2 m. */
-export function tileFloorTexture() {
-  const S = 256, c = canvas(S), g = c.getContext('2d')!, r = rng(47);
+export function tileFloorTextures() {
+  const S = 256, c = canvas(S), h = canvas(S);
+  const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(47);
   g.fillStyle = '#8a7c66';
   g.fillRect(0, 0, S, S);
+  hg.fillStyle = '#262626';
+  hg.fillRect(0, 0, S, S);
   const rows = 4, rh = S / rows, cw = S / 2;
   for (let y = 0; y < rows; y++) {
     const off = y % 2 ? cw / 2 : 0;
@@ -838,9 +856,20 @@ export function tileFloorTexture() {
       const bc = new THREE.Color('#c9b9a0').offsetHSL(0, 0, v / 255);
       g.fillStyle = `#${bc.getHexString()}`;
       g.fillRect(x * cw + off + 1.5, y * rh + 1.5, cw - 3, rh - 3);
+      const hv = 205 + Math.floor((r() - 0.5) * 18);
+      hg.fillStyle = `rgb(${hv},${hv},${hv})`;
+      hg.fillRect(x * cw + off + 2, y * rh + 2, cw - 4, rh - 4);
     }
   }
-  return tex(c, 1);
+  return {
+    map: tex(c, 1),
+    normalMap: heightToNormalTexture(h, 2.1),
+    roughnessMap: roughnessFromHeight(h, 0.42, 0.88),
+  };
+}
+
+export function tileFloorTexture() {
+  return tileFloorTextures().map;
 }
 
 /* A sea-and-pier mural for the underpass wall. */
