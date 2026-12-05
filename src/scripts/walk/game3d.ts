@@ -108,10 +108,6 @@ export interface WalkOptions { home?: boolean }
 export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) {
   // Runtime UI text follows the page's locale (src/i18n/game.ts); set it before the HUD is built.
   setGameLocale(root.dataset.locale);
-  if (new URLSearchParams(window.location.search).has('v2')) {
-    const { startWalk3DV2 } = await import('./v2/runtime');
-    return startWalk3DV2(root, options);
-  }
   const host = root.querySelector<HTMLElement>('[data-stage]');
   if (!host) return;
   const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s);
@@ -1221,7 +1217,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   host.addEventListener('pointerup', endDrag);
   host.addEventListener('pointercancel', endDrag);
 
-  // Two fullscreen modes ("window" and "screen"), shared with /walk?v2 (fullscreen.ts).
+  // Two fullscreen modes ("window" and "screen") (fullscreen.ts).
   let camKick = 0;
   const fs = createFullscreen({ root, host, onEnter: () => { camKick = 1; } });
   const { setFull, restoreFs, canRealFs } = fs;
