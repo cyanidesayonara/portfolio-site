@@ -17,7 +17,7 @@ import { makeLanternPost, makeFingerpost, makeLetterSign, makePottedPalm } from 
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, type DistrictData, type InstanceSink } from './layout';
-import { signTexture } from './textures';
+import { signTexture, slabTexture } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import {
@@ -141,6 +141,19 @@ export function makeMarinaDistrict(env: MarinaEnv): District {
   // Everything below is built in the marina's local frame; the root carries it into place.
   d.root.position.x = MARINA_DX;
   return d;
+}
+
+let cachedPortSquareMat: THREE.MeshStandardMaterial | undefined;
+function getPortSquareMat() {
+  if (!cachedPortSquareMat) {
+    const s = slabTexture('#dcc6a0', 'rgba(95,82,62,0.38)');
+    cachedPortSquareMat = new THREE.MeshStandardMaterial({
+      map: s.map, normalMap: s.normalMap, normalScale: new THREE.Vector2(0.7, 0.7),
+      roughnessMap: s.roughnessMap, roughness: 0.9,
+    });
+    cachedPortSquareMat.userData.noFade = true;
+  }
+  return cachedPortSquareMat;
 }
 
 function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, void> {
@@ -292,7 +305,9 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   // walk-through note), facing the promenade, with the kickabout's quay and the masts beyond.
   // The breakwater promenade starts to their left, and a seafood restaurant has a made-up name
   // (businesses in the game parody real ones rather than use them).
-  root.add(env.ground(-214, -206.3, -14, 3.6, Y + 0.004, M(0xdcc6a0, 0.9), 4));
+  const portSq = env.ground(-214, -206.3, -14, 3.6, Y + 0.004, getPortSquareMat(), 2.4);
+  portSq.userData.baked = true;
+  root.add(portSq);
   {
     const letters = makeLetterSign([{ text: 'Port', indent: 0.35 }, { text: 'Badalona' }], { color: 0x2f86d6, height: 1.45, depth: 0.32 });
     const sign = new THREE.Group();

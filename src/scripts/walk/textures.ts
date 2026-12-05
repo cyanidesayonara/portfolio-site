@@ -448,10 +448,13 @@ export function deckTexture() {
   return deckTextures().map;
 }
 
-export function masonryTexture(base = '#b9ab92') {
-  const S = 512, c = canvas(S), g = c.getContext('2d')!, r = rng(17);
+export function masonryTextures(base = '#b9ab92') {
+  const S = 256, c = canvas(S), h = canvas(S);
+  const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(17);
   g.fillStyle = '#8a7e6a';
   g.fillRect(0, 0, S, S);
+  hg.fillStyle = '#2e2e2e';
+  hg.fillRect(0, 0, S, S);
   const rows = 8, rh = S / rows;
   for (let y = 0; y < rows; y++) {
     let x = y % 2 ? -rh : 0;
@@ -460,12 +463,24 @@ export function masonryTexture(base = '#b9ab92') {
       const t = 0.85 + r() * 0.25;
       const bc = new THREE.Color(base).multiplyScalar(t);
       g.fillStyle = `#${bc.getHexString()}`;
-      g.fillRect(x + 2, y * rh + 2, w - 4, rh - 4);
+      g.fillRect(x + 1.5, y * rh + 1.5, w - 3, rh - 3);
+      const hv = 185 + Math.floor((r() - 0.5) * 32);
+      hg.fillStyle = `rgb(${hv},${hv},${hv})`;
+      hg.fillRect(x + 2, y * rh + 2, w - 4, rh - 4);
       x += w;
     }
   }
-  speckle(g, S, S, 3000, ['rgba(40,34,28,0.12)', 'rgba(255,255,255,0.08)'], 2, r);
-  return tex(c, 1);
+  speckle(g, S, S, 2400, ['rgba(40,34,28,0.12)', 'rgba(255,255,255,0.08)'], 1.6, r);
+  speckle(hg, S, S, 1800, ['rgba(105,105,105,0.22)', 'rgba(235,235,235,0.16)'], 1.5, r);
+  return {
+    map: tex(c, 1),
+    normalMap: heightToNormalTexture(h, 2.2),
+    roughnessMap: roughnessFromHeight(h, 0.76, 0.96),
+  };
+}
+
+export function masonryTexture(base = '#b9ab92') {
+  return masonryTextures(base).map;
 }
 
 export function plasterTextures() {
