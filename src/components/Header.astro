@@ -4,8 +4,10 @@ import { getUi } from '../i18n/ui';
 
 interface Props {
   locale?: Locale;
+  /** The page has no translations (404): the switcher goes to each locale's home page. */
+  langHome?: boolean;
 }
-const { locale = 'en' } = Astro.props;
+const { locale = 'en', langHome = false } = Astro.props;
 const ui = getUi(locale);
 
 const nav = [
@@ -41,7 +43,7 @@ const isCurrent = (base: string) => path === base || path.startsWith(base + '/')
       {
         LOCALES.map((loc) => (
           <a
-            href={switchLocalePath(Astro.url.pathname, loc)}
+            href={langHome ? localePath(loc, '/') : switchLocalePath(Astro.url.pathname, loc)}
             hreflang={loc}
             lang={loc}
             title={LOCALE_NAMES[loc]}

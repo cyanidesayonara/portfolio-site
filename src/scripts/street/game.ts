@@ -921,6 +921,9 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
         const d = Math.hypot(poops[i].x - human.x, poops[i].y - human.y);
         if (d < poopDist) { poopDist = d; poopIdx = i; }
       }
+      // Only go for the bag while Millie stays within slack of it: the human never pins her
+      // or drags her back against the player; a poop she pulls away from waits (or expires).
+      if (poopIdx >= 0 && Math.hypot(poops[poopIdx].x - dog.x, poops[poopIdx].y - dog.y) > leash * 0.8) poopIdx = -1;
       if (poopIdx >= 0 && human.stop <= 0) {
         const p = poops[poopIdx];
         human.heading = Math.atan2(p.y - human.y, p.x - human.x);

@@ -8,6 +8,7 @@ import { getPostsForProject, type LocalizedEntry } from '../../i18n/content';
 import projectMeta from '../../data/project-meta.json';
 import { BCP47, localePath, type Locale } from '../../i18n/utils';
 import { getUi, tKind } from '../../i18n/ui';
+import { publicImageSize } from '../../data/publicImageSize';
 
 interface Props {
   locale: Locale;
@@ -23,6 +24,7 @@ const ui = getUi(locale);
 const p = project.data;
 const { Content } = await render(project);
 const relatedPosts = await getPostsForProject(locale, slug);
+const coverSize = await publicImageSize(p.cover);
 interface ProjectMeta {
   repo?: string;
   latestTag?: string | null;
@@ -63,7 +65,7 @@ const numbers = [
 
     <div class="wrap">
       <div class:list={['cover', { dark: p.coverDark }]}>
-        <img src={p.cover} alt={p.coverAlt} fetchpriority="high" />
+        <img src={p.cover} alt={p.coverAlt} {...coverSize} fetchpriority="high" />
       </div>
     </div>
 

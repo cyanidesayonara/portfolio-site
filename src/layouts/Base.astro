@@ -81,7 +81,7 @@ const xDefaultHref = noHreflang ? null : new URL(switchLocalePath(Astro.url.path
   </head>
   <body>
     <a class="skip-link" href="#main">{ui.site.skipToContent}</a>
-    <Header locale={locale} />
+    <Header locale={locale} langHome={noHreflang} />
     <main id="main">
       <slot />
     </main>

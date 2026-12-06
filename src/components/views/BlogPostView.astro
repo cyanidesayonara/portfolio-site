@@ -4,6 +4,7 @@ import Base from '../../layouts/Base.astro';
 import { getLocalizedProject } from '../../i18n/content';
 import { BCP47, localePath, type Locale } from '../../i18n/utils';
 import { getUi } from '../../i18n/ui';
+import { publicImageSize } from '../../data/publicImageSize';
 
 interface Props {
   locale: Locale;
@@ -15,6 +16,7 @@ const ui = getUi(locale);
 const { Content } = await render(post);
 const fmt = new Intl.DateTimeFormat(BCP47[locale], { day: 'numeric', month: 'long', year: 'numeric' });
 const linkedProject = post.data.project ? await getLocalizedProject(locale, post.data.project) : undefined;
+const coverSize = await publicImageSize(post.data.cover);
 ---
 
 <Base title={post.data.title} description={post.data.description} image={post.data.cover} type="article" locale={locale}>
@@ -37,7 +39,7 @@ const linkedProject = post.data.project ? await getLocalizedProject(locale, post
     </header>
     {
       post.data.cover && (
-        <img class="cover" src={post.data.cover} alt={post.data.coverAlt ?? ''} fetchpriority="high" />
+        <img class="cover" src={post.data.cover} alt={post.data.coverAlt ?? ''} {...coverSize} fetchpriority="high" />
       )
     }
     <div class="prose">

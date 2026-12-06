@@ -44,7 +44,7 @@ None of this works without a gate that nothing skips. Every pull request carries
 - a "feel card": three to five things to try by hand, which I play;
 - a changelog fragment, checked by a script.
 
-With several branches landing a day, the real trap isn't bad syntax; it's shipping player-facing changes faster than you can play them. To keep quality from drifting, the repo enforces a hard WIP limit of **eight** merged player-facing changes in the "Awaiting acceptance" column on the project board. Merging a PR is not acceptance; once the queue hits eight, only bug fixes, tests, tooling, or refactors can land until I've played through the feel cards and signed off on them.
+With several branches landing a day, the bigger risk is shipping player-facing changes faster than you can play them. To keep quality from drifting, the repo enforces a hard WIP limit of **eight** merged player-facing changes in the "Awaiting acceptance" column on the project board. Merging a PR is not acceptance; once the queue hits eight, only bug fixes, tests, tooling, or refactors can land until I've played through the feel cards and signed off on them.
 
 Automated checks catch structural drift before I ever launch a build. Any refactor of `main.gd` has to leave `tools/behaviour_snapshot.sh` byte-identical. `tools/bench_leash.gd` and `tools/bench_leash_draw.gd` guard solver microsecond budgets and geometry hashes. `tools/surface_check.py` overlays the physics surface map onto screenshots to catch spots where sidewalk was drawn like grass or sand reads like water, and `tools/shot_diff.py` compares deterministic render sweeps pixel for pixel. That frees my review time for reading tricky state transitions line by line and actually playing the feel cards.
 
