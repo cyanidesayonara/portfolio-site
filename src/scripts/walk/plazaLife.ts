@@ -309,6 +309,31 @@ export function createPlazaLife(ctx: PlazaCtx) {
     pos: L.castellers,
   });
 
+  // Animated water-spray droplets arcing from the central fountain's brass nozzle.
+  const SPRAY_N = 40;
+  const sprayPos = new Float32Array(SPRAY_N * 3);
+  const sprayGeo = new THREE.BufferGeometry();
+  sprayGeo.setAttribute('position', new THREE.BufferAttribute(sprayPos, 3));
+  const spray = add(new THREE.Points(
+    sprayGeo,
+    new THREE.PointsMaterial({ color: 0xe6f6ff, size: 0.11, sizeAttenuation: true, transparent: true, opacity: 0.78, depthWrite: false }),
+  ));
+  const fx = PLAZA.fountain.x, fz = PLAZA.fountain.z;
+  const updateSpray = (time: number) => {
+    for (let i = 0; i < SPRAY_N; i++) {
+      const u = (time * 0.85 + i / SPRAY_N) % 1;
+      const a = (i * 2.39996) + Math.floor(time * 0.85 + i / SPRAY_N) * 0.7;
+      const rad = 0.06 + u * 1.15;
+      const py = Y + 2.82 + u * 1.15 - u * u * 3.4;
+      sprayPos[i * 3] = fx + Math.cos(a) * rad;
+      sprayPos[i * 3 + 1] = Math.max(Y + 0.54, py);
+      sprayPos[i * 3 + 2] = fz + Math.sin(a) * rad;
+    }
+    sprayGeo.attributes.position.needsUpdate = true;
+    void spray;
+  };
+  updateSpray(0);
+
   // ---- Per-frame ---------------------------------------------------------------------
   let clock = 0;
   let regularPose: 'stand' | 'walk' = 'stand';
@@ -319,6 +344,7 @@ export function createPlazaLife(ctx: PlazaCtx) {
     for (const o of all) o.visible = near;
     castellers.update(dt, time, near);
     if (!near) return;
+    updateSpray(time);
 
     // People idling.
     vendor.animate(time, { speed: 0, pose: 'stand' });
