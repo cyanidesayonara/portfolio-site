@@ -6,7 +6,7 @@
   names are real (AGENTS.md rule 6). Walkable shapes: canSoleiGeom.ts.
 */
 import * as THREE from 'three';
-import { M, box, cyl, makeBench, makePalm, makePlaneTree } from './models';
+import { M, box, cyl, makeBench, makeFountain, makePalm, makePlaneTree } from './models';
 import { makeLanternPost } from './props';
 import { signTexture, asphaltTextures, grassTextures, concreteTexture } from './textures';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
@@ -270,6 +270,52 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
       slide.rotation.x = 0.5;
       root.add(slide);
       addBox({ x0: -138, x1: -136, z0: 194, z1: 196, top: Y + 1.6, kind: 'play' });
+      // Park picnic tables, stone-bordered wildflower beds, and a drinking fountain near the playground.
+      const timberM = M(0x98724e, 0.85);
+      const legM = M(0x4b4640, 0.7, 0.3);
+      for (const [tx, tz] of [[-146, 206], [-158, 232], [-192, 228], [-210, 212]] as const) {
+        const top = box(2.0, 0.08, 0.86, timberM);
+        top.position.set(tx, Y + 0.74, tz);
+        top.castShadow = true;
+        root.add(top);
+        for (const dz of [-0.66, 0.66]) {
+          const seat = box(2.0, 0.06, 0.28, timberM);
+          seat.position.set(tx, Y + 0.44, tz + dz);
+          seat.castShadow = true;
+          root.add(seat);
+        }
+        for (const dx of [-0.72, 0.72]) {
+          const leg = box(0.1, 0.72, 1.45, legM);
+          leg.position.set(tx + dx, Y + 0.36, tz);
+          root.add(leg);
+        }
+        addBox({ x0: tx - 1.05, x1: tx + 1.05, z0: tz - 0.85, z1: tz + 0.85, top: Y + 0.8, kind: 'table' });
+      }
+      const kerbM = M(0xc8bfa8, 0.9);
+      const soilM = M(0x6e533c, 0.96);
+      const leafM = M(0x4f8440, 0.88);
+      const bloomCols = [M(0xe5487a, 0.7), M(0xffc93c, 0.7), M(0xf4f1ea, 0.75)];
+      for (const [fx, fz] of [[-134, 214], [-168, 224], [-196, 238]] as const) {
+        const kerb = box(3.6, 0.22, 1.8, kerbM);
+        kerb.position.set(fx, Y + 0.11, fz);
+        root.add(kerb);
+        const soil = box(3.3, 0.24, 1.5, soilM);
+        soil.position.set(fx, Y + 0.12, fz);
+        root.add(soil);
+        for (let k = 0; k < 6; k++) {
+          const bx = fx - 1.25 + k * 0.5;
+          const bz = fz + (k % 2 === 0 ? -0.28 : 0.28);
+          const bush = box(0.42, 0.26, 0.42, leafM);
+          bush.position.set(bx, Y + 0.34, bz);
+          root.add(bush);
+          const fl = box(0.16, 0.12, 0.16, bloomCols[k % bloomCols.length]);
+          fl.position.set(bx, Y + 0.5, bz);
+          root.add(fl);
+        }
+        addBox({ x0: fx - 1.85, x1: fx + 1.85, z0: fz - 0.95, z1: fz + 0.95, top: Y + 0.55, kind: 'planter' });
+      }
+      place(makeFountain(), -132, Y, 201, Math.PI / 2);
+      addCircle(-132, 201, 0.25, Y + 1.1, 'fountain', true, false);
       yield;
 
       // Lamps, and a skyline of plain blocks beyond the map's Montgat edge.
