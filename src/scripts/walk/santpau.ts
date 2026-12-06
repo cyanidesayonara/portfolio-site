@@ -128,12 +128,32 @@ export function makeSantPauDistrict(env: SantPauEnv): District {
           }
         }
       }
-      // The accordion player's folding stool, and the Placeta's planters.
+      // The accordion player's folding stool, and the Placeta's lush planters.
       builder.addBox(SANTPAU.musician.x - 0.22, Y, SANTPAU.musician.z - 0.22, SANTPAU.musician.x + 0.22, Y + 0.45, SANTPAU.musician.z + 0.22, 0x5a4636);
-      for (const [px, pz] of [[-140, 62], [-134, 62]]) {
-        root.add(box(1.6, 0.6, 1.6, M(0xb2563a, 0.9)).translateX(px).translateY(Y + 0.3).translateZ(pz));
-        root.add(box(1.4, 0.5, 1.4, M(0x5f8a46, 0.9)).translateX(px).translateY(Y + 0.85).translateZ(pz));
-        addBox({ x0: px - 0.8, x1: px + 0.8, z0: pz - 0.8, z1: pz + 0.8, top: Y + 1.1, kind: 'planter' });
+      const bushGeo = new THREE.IcosahedronGeometry(0.42, 1);
+      const bloomGeo = new THREE.IcosahedronGeometry(0.11, 0);
+      const leafA = M(0x4d7d3c, 0.92, 0, { flatShading: true });
+      const leafB = M(0x5f8a46, 0.92, 0, { flatShading: true });
+      const rimM = M(0xc8744e, 0.85);
+      const soilM = M(0x4a3828, 0.95);
+      const bloomCols = [M(0xe5487a, 0.65), M(0xffb020, 0.65)];
+      for (const [idx, [px, pz]] of ([[-140, 62], [-134, 62]] as [number, number][]).entries()) {
+        root.add(box(1.6, 0.56, 1.6, M(0xb2563a, 0.88)).translateX(px).translateY(Y + 0.28).translateZ(pz));
+        root.add(box(1.74, 0.1, 1.74, rimM).translateX(px).translateY(Y + 0.58).translateZ(pz));
+        root.add(box(1.46, 0.04, 1.46, soilM).translateX(px).translateY(Y + 0.62).translateZ(pz));
+        for (const [ox, oy, oz, sc, bi] of [
+          [0, 0.86, 0, 1.15, 0], [-0.4, 0.78, -0.32, 0.85, 1], [0.38, 0.8, 0.34, 0.88, 1],
+          [-0.35, 0.76, 0.38, 0.8, 0], [0.4, 0.78, -0.35, 0.82, 0],
+        ] as const) {
+          const b = new THREE.Mesh(bushGeo, bi % 2 ? leafB : leafA);
+          b.scale.set(sc, sc * 0.82, sc);
+          place(b, px + ox, Y + oy, pz + oz);
+        }
+        const bm = bloomCols[idx % bloomCols.length];
+        for (const [bx, by, bz] of [[-0.25, 1.08, 0.2], [0.28, 1.04, -0.18], [0.05, 1.18, -0.05], [-0.42, 0.96, -0.25]]) {
+          place(new THREE.Mesh(bloomGeo, bm), px + bx, Y + by, pz + bz);
+        }
+        addBox({ x0: px - 0.85, x1: px + 0.85, z0: pz - 0.85, z1: pz + 0.85, top: Y + 1.1, kind: 'planter' });
       }
     },
   });
