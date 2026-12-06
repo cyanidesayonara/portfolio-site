@@ -359,6 +359,32 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   }
   place(makeFountain(), RONDA_LOCAL.drink.x, Y, RONDA_LOCAL.drink.z, Math.PI / 2);
   addCircle(RONDA_LOCAL.drink.x, RONDA_LOCAL.drink.z, 0.25, Y + 1.1, 'fountain', true, false);
+  // Urban park picnic tables & stone-bordered flowerbeds north of the Ronda trench.
+  {
+    const timberC = 0x98724e, legC = 0x4b4640;
+    for (const [tx, tz] of [[-128, 162], [-146, 178], [-194, 174], [-206, 160]] as const) {
+      builder.addBox(tx - 1.0, Y + 0.7, tz - 0.43, tx + 1.0, Y + 0.78, tz + 0.43, timberC);
+      for (const dz of [-0.66, 0.66]) {
+        builder.addBox(tx - 1.0, Y + 0.41, tz + dz - 0.14, tx + 1.0, Y + 0.47, tz + dz + 0.14, timberC);
+      }
+      for (const dx of [-0.72, 0.72]) {
+        builder.addBox(tx + dx - 0.05, Y, tz - 0.72, tx + dx + 0.05, Y + 0.72, tz + 0.72, legC, { cast: false });
+      }
+      addBox({ x0: tx - 1.05, x1: tx + 1.05, z0: tz - 0.85, z1: tz + 0.85, top: Y + 0.8, kind: 'table' });
+    }
+    const bloomCols = [0xe5487a, 0xffc93c, 0x1fc9b7];
+    for (const [fx, fz] of [[-136, 158], [-186, 162], [-204, 178]] as const) {
+      builder.addBox(fx - 1.7, Y, fz - 0.8, fx + 1.7, Y + 0.22, fz + 0.8, 0xc8bfa8, { cast: false });
+      builder.addBox(fx - 1.55, Y + 0.02, fz - 0.65, fx + 1.55, Y + 0.24, fz + 0.65, 0x6e533c, { cast: false });
+      for (let k = 0; k < 5; k++) {
+        const bx = fx - 1.1 + k * 0.55;
+        const bz = fz + (k % 2 === 0 ? -0.24 : 0.24);
+        builder.addBox(bx - 0.2, Y + 0.22, bz - 0.2, bx + 0.2, Y + 0.48, bz + 0.2, 0x4f8440, { cast: false });
+        builder.addBox(bx - 0.08, Y + 0.44, bz - 0.08, bx + 0.08, Y + 0.56, bz + 0.08, bloomCols[k % bloomCols.length], { cast: false });
+      }
+      addBox({ x0: fx - 1.75, x1: fx + 1.75, z0: fz - 0.85, z1: fz + 0.85, top: Y + 0.55, kind: 'planter' });
+    }
+  }
   place(makeFingerpost([
     { title: 'Ronda', sub: 'Pont · Parc', color: '#ffb020', angle: Math.PI / 2 },
     { title: 'Canal i Galeria', sub: 'Sud', color: '#1fc9b7', angle: Math.PI },
