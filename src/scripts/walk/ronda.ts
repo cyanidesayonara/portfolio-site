@@ -385,6 +385,65 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
       addBox({ x0: fx - 1.75, x1: fx + 1.75, z0: fz - 0.85, z1: fz + 0.85, top: Y + 0.55, kind: 'planter' });
     }
   }
+  yield;
+
+  // ---- The rest of the lawn: hedges, a playground, a petanca court, more trees ----
+  // The walks (the x -165 spine, the loops by the pipicà and the skate pad) and the open lawn
+  // north of the skate pad, where the fetch game plays, stay clear.
+  {
+    // Clipped hedges along the park side of the trench, open where the footbridge lands.
+    const hedgeC = 0x3f6e36;
+    for (const [hx0, hx1] of [[-216, B.x0 - 2], [B.x1 + 2, -114]] as const) {
+      builder.addBox(hx0, Y, T.z1 + 0.9, hx1, Y + 0.85, T.z1 + 1.8, hedgeC);
+      addBox({ x0: hx0, x1: hx1, z0: T.z1 + 0.85, z1: T.z1 + 1.85, top: Y + 0.9, kind: 'hedge' });
+    }
+    // Children's playground on a rubber pad (x -134..-118, z 174..184).
+    const padC = 0xa4553f, frameC = 0x2f6f9e, accentC = 0xffb020, seatC = 0x1b1b1f;
+    builder.addBox(-134, Y + 0.01, 174, -118, Y + 0.04, 184, padC, { cast: false });
+    // Swing set: A-frames at both ends, a top bar, two swings.
+    for (const sx of [-132.6, -127.4]) {
+      for (const dz of [-0.7, 0.7]) builder.addBox(sx - 0.06, Y, 179 + dz - 0.06, sx + 0.06, Y + 2.4, 179 + dz + 0.06, frameC);
+      addCircle(sx, 179, 0.5, Y + 2.4, 'frame', true, false);
+    }
+    builder.addBox(-132.7, Y + 2.34, 178.94, -127.3, Y + 2.46, 179.06, frameC);
+    for (const sx of [-131.2, -128.8]) {
+      for (const dx of [-0.22, 0.22]) builder.addBox(sx + dx - 0.012, Y + 0.5, 178.99, sx + dx + 0.012, Y + 2.34, 179.01, 0x8a8e96, { cast: false });
+      builder.addBox(sx - 0.26, Y + 0.44, 178.86, sx + 0.26, Y + 0.5, 179.14, seatC);
+    }
+    // Slide: a tower with a roof, a ladder and a stepped chute down toward the east.
+    builder.addBox(-124.6, Y, 176.4, -123, Y + 1.5, 178, frameC);
+    builder.addBox(-124.75, Y + 2.5, 176.25, -122.85, Y + 2.62, 178.15, accentC);
+    for (const [px, pz] of [[-124.55, 176.45], [-123.05, 176.45], [-124.55, 177.95], [-123.05, 177.95]] as const) {
+      builder.addBox(px - 0.05, Y + 1.5, pz - 0.05, px + 0.05, Y + 2.5, pz + 0.05, frameC);
+    }
+    for (let k = 0; k < 6; k++) builder.addBox(-125.2, Y + 0.25 * k, 176.9, -124.6, Y + 0.25 * k + 0.05, 177.5, accentC);
+    for (let k = 0; k < 6; k++) {
+      const x0 = -123 + k * 0.5, top = Y + 1.5 - k * 0.25;
+      builder.addBox(x0, top - 0.08, 176.85, x0 + 0.5, top, 177.55, accentC);
+    }
+    addBox({ x0: -125.3, x1: -120, z0: 176.3, z1: 178.1, top: Y + 1.6, kind: 'frame' });
+    // Two spring riders and a sandpit.
+    for (const [rx, rz, col] of [[-130, 182.2, 0x8bcb3c], [-127, 182.2, 0xe5487a]] as const) {
+      builder.addBox(rx - 0.06, Y, rz - 0.06, rx + 0.06, Y + 0.45, rz + 0.06, 0x8a8e96);
+      builder.addBox(rx - 0.4, Y + 0.45, rz - 0.18, rx + 0.4, Y + 0.85, rz + 0.18, col);
+      addCircle(rx, rz, 0.4, Y + 0.85, 'rider', false, false);
+    }
+    builder.addBox(-122.6, Y, 180.6, -119.4, Y + 0.25, 183.4, 0x98724e, { cast: false });
+    builder.addBox(-122.4, Y + 0.02, 180.8, -119.6, Y + 0.2, 183.2, 0xe2cf9a, { cast: false });
+    addBox({ x0: -122.6, x1: -119.4, z0: 180.6, z1: 183.4, top: Y + 0.25, kind: 'planter' });
+    // Petanca court: raked gravel in a timber frame, with a bench for the players.
+    builder.addBox(-218, Y + 0.01, 163, -210, Y + 0.12, 169, 0x7c5a3a, { cast: false });
+    builder.addBox(-217.8, Y + 0.02, 163.2, -210.2, Y + 0.1, 168.8, 0xcdb98f, { cast: false });
+    place(makeBench(), -209, Y, 166, Math.PI / 2);
+    addBox({ x0: -209.45, x1: -208.55, z0: 165.1, z1: 166.9, top: Y + 0.5, kind: 'bench' });
+    // More shade trees where the lawn was bare.
+    let seed = 900;
+    for (const [tx, tz] of [[-118, 152], [-114, 168], [-214, 152], [-150, 190], [-196, 154], [-114, 190]] as const) {
+      const t = makePlaneTree(seed++);
+      place(t.group, tx, Y, tz, r() * Math.PI);
+      addCircle(tx, tz, t.radius, Y + 6, 'tree', true, true);
+    }
+  }
   place(makeFingerpost([
     { title: 'Ronda', sub: 'Pont · Parc', color: '#ffb020', angle: Math.PI / 2 },
     { title: 'Canal i Galeria', sub: 'Sud', color: '#1fc9b7', angle: Math.PI },

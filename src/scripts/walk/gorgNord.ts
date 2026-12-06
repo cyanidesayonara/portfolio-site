@@ -6,8 +6,8 @@
   trees, benches, kiosk, café tables and lamps. Walkable shapes: gorgNordGeom.ts.
 */
 import * as THREE from 'three';
-import { M, box, makeBench, makeCafeSet, makeFountain, makeKiosk, makePlaneTree } from './models';
-import { makeLanternPost, makeTerrace } from './props';
+import { M, box, makeBench, makeBin, makeCafeSet, makeFountain, makeKiosk, makePlaneTree } from './models';
+import { makeLanternPost, makeParkedBike, makePlanterPot, makeTerrace } from './props';
 import { signTexture } from './textures';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
@@ -63,8 +63,9 @@ export function makeGorgNordDistrict(env: GorgNordEnv): District {
         place(makeBench(), bx, Y, bz, ry);
         addBox({ x0: bx - 0.35, x1: bx + 0.35, z0: bz - 0.95, z1: bz + 0.95, top: Y + 0.5, kind: 'bench' });
       }
-      // Shaded café terraces along the rambla promenade & terracotta street planters.
-      for (const [tx, tz] of [[308, 120], [308, 136]] as const) {
+      // Shaded café terraces, each to one side of the central walk (x 305..311 stays clear for
+      // the walkers and the pedestrians' path along x 308).
+      for (const [tx, tz] of [[303.6, 120], [312.4, 136]] as const) {
         place(makeTerrace(), tx, Y, tz);
         addCircle(tx, tz, 0.15, Y + 2.4, 'umbrella', true, false);
         addCircle(tx - 0.8, tz - 0.8, 0.45, Y + 0.8, 'table', false, false);
@@ -83,6 +84,48 @@ export function makeGorgNordDistrict(env: GorgNordEnv): District {
         root.add(fl);
         addBox({ x0: px - 0.6, x1: px + 0.6, z0: pz - 0.6, z1: pz + 0.6, top: Y + 0.9, kind: 'planter' });
       }
+      // The gaps between the trees in both rows: more benches, bins, bike racks and planters,
+      // all inside the tree lines so the central walk and the shopfront pavements stay open.
+      const W = GN_STREET.x0 + 4, E = GN_STREET.x1 - 4;
+      const rackM = M(0x46637e, 0.4, 0.6);
+      const bench = (x: number, z: number, ry: number) => {
+        place(makeBench(), x, Y, z, ry);
+        addBox({ x0: x - 0.35, x1: x + 0.35, z0: z - 0.95, z1: z + 0.95, top: Y + 0.5, kind: 'bench' });
+      };
+      const bin = (x: number, z: number) => {
+        place(makeBin(), x, Y, z);
+        addCircle(x, z, 0.26, Y + 0.95, 'bin', true, false);
+      };
+      const planter = (x: number, z: number, col: number) => {
+        place(makePlanterPot(col), x, Y, z);
+        addCircle(x, z, 0.5, Y + 0.8, 'planter', true, false);
+      };
+      const bikes = (x: number, z: number, cols: number[]) => {
+        for (let k = 0; k < 4; k++) {
+          const hz = z - 1.2 + k * 0.8;
+          const hoop = box(0.6, 0.05, 0.05, rackM);
+          hoop.position.set(x, Y + 0.78, hz);
+          root.add(hoop);
+          for (const dx of [-0.28, 0.28]) {
+            const leg = box(0.05, 0.78, 0.05, rackM);
+            leg.position.set(x + dx, Y + 0.39, hz);
+            root.add(leg);
+          }
+        }
+        addBox({ x0: x - 0.9, x1: x + 0.9, z0: z - 1.3, z1: z + 1.3, top: Y + 0.85, kind: 'rail' });
+        cols.forEach((c, k) => place(makeParkedBike(c), x, Y, z - 1.2 + k * 1.6));
+      };
+      bench(W, 145, -Math.PI / 2);
+      bench(E, 121, Math.PI / 2);
+      bench(E, 139, Math.PI / 2);
+      bin(W, 115.6);
+      bin(E, 144.4);
+      bin(W, 128.4);
+      planter(W, 126.4, 0xffc93c);
+      planter(E, 115, 0xe5487a);
+      planter(E, 146.4, 0x1fc9b7);
+      bikes(W, 133, [0x3d73c7, 0x8bcb3c]);
+      bikes(E, 127, [0xe5302a]);
       place(makeFountain(), 316, Y, 155.5, Math.PI / 2);
       addCircle(316, 155.5, 0.25, Y + 1.1, 'fountain', true, false);
       yield;
