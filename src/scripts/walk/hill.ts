@@ -432,13 +432,22 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
   pot(4.9, TOP_Y, 218.5);
   pot(-3.2, TOP_Y, 231.4);
   pot(3.2, TOP_Y, 231.4);
-  // Rose window above the portal.
-  const roseRing = cyl(1.65, 1.65, 0.2, M(trimCol, 0.85), 20);
+  // Rose window above the portal with radial stone tracery.
+  const roseTrimM = M(trimCol, 0.85);
+  const roseRing = cyl(1.65, 1.65, 0.2, roseTrimM, 20);
   roseRing.rotation.x = Math.PI / 2;
   place(roseRing, 0, TOP_Y + 9.4, CH.z0 - 0.1);
   const roseGlass = cyl(1.3, 1.3, 0.24, M(0x3a528a, 0.35), 20);
   roseGlass.rotation.x = Math.PI / 2;
   place(roseGlass, 0, TOP_Y + 9.4, CH.z0 - 0.11);
+  const roseHub = cyl(0.32, 0.32, 0.28, roseTrimM, 12);
+  roseHub.rotation.x = Math.PI / 2;
+  place(roseHub, 0, TOP_Y + 9.4, CH.z0 - 0.12);
+  for (let i = 0; i < 6; i++) {
+    const spoke = box(2.55, 0.09, 0.08, roseTrimM);
+    spoke.rotation.z = (i / 6) * Math.PI;
+    place(spoke, 0, TOP_Y + 9.4, CH.z0 - 0.23);
+  }
   addBox({ x0: CH.x0, x1: CH.x1, z0: CH.z0, z1: CH.z1, top: TOP_Y + 17, kind: 'building' });
 
   // Bell tower (Campanar): square shaft, irregular octagon upper, tile cupola.
@@ -465,10 +474,20 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
     builder.addBox(bx - 0.08, TOP_Y + 24.85, bz - 0.08, bx + 0.08, TOP_Y + 25.55, bz + 0.08, pale);
   }
   builder.addBox(tx0 - 0.55, TOP_Y + 25.55, tz0 - 0.55, tx1 + 0.55, TOP_Y + 25.72, tz1 + 0.55, pale);
-  // Clock face on the south tower face.
-  const clockDial = cyl(1.0, 1.0, 0.14, M(0xf4efe4, 0.7), 16);
+  // Clock face on the south tower face with bronze bezel and iron hands.
+  const clockBezel = cyl(1.12, 1.12, 0.12, M(0x2a2f3d, 0.45, 0.55), 18);
+  clockBezel.rotation.x = Math.PI / 2;
+  place(clockBezel, txMid, TOP_Y + 16.0, tz0 - 0.06);
+  const clockDial = cyl(1.0, 1.0, 0.14, M(0xf4efe4, 0.7), 18);
   clockDial.rotation.x = Math.PI / 2;
-  place(clockDial, txMid, TOP_Y + 16.0, tz0 - 0.08);
+  place(clockDial, txMid, TOP_Y + 16.0, tz0 - 0.09);
+  const clockHandM = M(0x1f2228, 0.4, 0.5);
+  const hrHand = box(0.08, 0.54, 0.04, clockHandM);
+  hrHand.rotation.z = 0.85;
+  place(hrHand, txMid - 0.18, TOP_Y + 16.14, tz0 - 0.18);
+  const minHand = box(0.06, 0.76, 0.04, clockHandM);
+  minHand.rotation.z = -0.55;
+  place(minHand, txMid + 0.18, TOP_Y + 16.24, tz0 - 0.18);
   // Warm glow inside the belfry at night.
   const belfryLamp = box(2.4, 2.6, 2.4, mats.lampGlass);
   belfryLamp.userData.dynamic = true;

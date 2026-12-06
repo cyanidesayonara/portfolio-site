@@ -55,6 +55,19 @@ function getPathMat() {
   return csPathMat;
 }
 
+let csPlayMat: THREE.MeshStandardMaterial | undefined;
+function getPlayMat() {
+  if (!csPlayMat) {
+    const c = concreteTexture('#c4583f');
+    csPlayMat = new THREE.MeshStandardMaterial({
+      map: c.map, normalMap: c.normalMap, normalScale: new THREE.Vector2(0.45, 0.45),
+      roughnessMap: c.roughnessMap, roughness: 0.92,
+    });
+    csPlayMat.userData.noFade = true;
+  }
+  return csPlayMat;
+}
+
 export const CAN_SOLEI = {
   id: ID,
   villa: { x0: -170, x1: -152, z0: 228, z1: 244 },
@@ -117,9 +130,24 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
       }
       yield;
 
-      // The pond, with a low stone rim.
+      // The pond, with a low stone rim and floating water-lily pads.
       const W = CS_POND;
       root.add(env.ground(W.x0, W.x1, W.z0, W.z1, Y - 0.25, env.water, 6));
+      const padM = M(0x427c3a, 0.85), padDark = M(0x35692e, 0.85), lotusM = M(0xf2a7ba, 0.6);
+      const padSpots: [number, number, number, boolean][] = [
+        [W.x0 + 2.4, W.z0 + 2.2, 0.36, true],
+        [W.x0 + 3.2, W.z0 + 2.9, 0.26, false],
+        [W.x0 + 4.1, W.z1 - 2.6, 0.34, false],
+        [W.x1 - 3.2, W.z0 + 3.4, 0.38, true],
+        [W.x1 - 2.3, W.z0 + 2.7, 0.28, false],
+        [W.x1 - 3.8, W.z1 - 2.4, 0.32, true],
+        [(W.x0 + W.x1) / 2 - 1.2, (W.z0 + W.z1) / 2 + 1.0, 0.34, false],
+      ];
+      for (let i = 0; i < padSpots.length; i++) {
+        const [lx, lz, lr, hasBloom] = padSpots[i];
+        place(cyl(lr, lr, 0.025, i % 2 ? padM : padDark, 10), lx, Y - 0.23, lz);
+        if (hasBloom) place(cyl(0.04, 0.11, 0.09, lotusM, 7), lx + 0.05, Y - 0.18, lz - 0.03);
+      }
       const rim = M(0xcfc3a8, 0.9);
       for (const [x0, z0, x1, z1] of [[W.x0 - 0.4, W.z0 - 0.4, W.x1 + 0.4, W.z0], [W.x0 - 0.4, W.z1, W.x1 + 0.4, W.z1 + 0.4], [W.x0 - 0.4, W.z0, W.x0, W.z1], [W.x1, W.z0, W.x1 + 0.4, W.z1]]) {
         const r = box(x1 - x0, 0.4, z1 - z0, rim);
@@ -202,7 +230,9 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
         addBox(along ? { x0: bx - 0.35, x1: bx + 0.35, z0: bz - 0.95, z1: bz + 0.95, top: Y + 0.5, kind: 'bench' } : { x0: bx - 0.95, x1: bx + 0.95, z0: bz - 0.35, z1: bz + 0.35, top: Y + 0.5, kind: 'bench' });
       }
       // A playground near the avenue entrance.
-      root.add(env.ground(-142, -132, 190, 200, Y + 0.006, M(0xc4583f, 0.95), 4));
+      const csPlay = env.ground(-142, -132, 190, 200, Y + 0.006, getPlayMat(), 3);
+      csPlay.userData.baked = true;
+      root.add(csPlay);
       const climb = box(1.8, 1.5, 1.8, M(0xffb020, 0.6));
       climb.position.set(-137, Y + 0.75, 195);
       root.add(climb);
