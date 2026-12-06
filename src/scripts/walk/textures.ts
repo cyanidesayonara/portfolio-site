@@ -33,6 +33,21 @@ const tex = (c: HTMLCanvasElement, repeat = 1, srgb = true) => {
   return t;
 };
 
+const texCache = new Map<string, unknown>();
+function memo<T>(key: string, build: () => T): T {
+  let v = texCache.get(key) as T | undefined;
+  if (!v) {
+    v = build();
+    texCache.set(key, v);
+  }
+  return v;
+}
+function cloneTex(t: THREE.CanvasTexture): THREE.CanvasTexture {
+  const c = t.clone();
+  c.needsUpdate = true;
+  return c;
+}
+
 const speckle = (g: CanvasRenderingContext2D, w: number, h: number, n: number, colors: string[], rMax: number, r: () => number) => {
   for (let i = 0; i < n; i++) {
     g.fillStyle = colors[Math.floor(r() * colors.length)];
@@ -174,6 +189,7 @@ export function roughnessFromHeight(heightCanvas: HTMLCanvasElement, minRough = 
   roughness maps so sunlight catches worn paver centers while joints stay matte.
 */
 export function badalonaPaverTextures(base = '#cfc9be') {
+  return memo(`badalona:${base}`, () => {
   const S = 512, rows = 4, cols = 2, rh = S / rows, cw = S / cols;
   const col = canvas(S), h = canvas(S);
   const g = col.getContext('2d')!, hg = h.getContext('2d')!;
@@ -223,9 +239,11 @@ export function badalonaPaverTextures(base = '#cfc9be') {
     roughnessMap: roughnessFromHeight(h, 0.66, 0.96),
     tileMeters: 1.8,
   };
+  });
 }
 
 export function sandTextures() {
+  return memo('sand', () => {
   const S = 512, c = canvas(S), h = canvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(11);
   g.fillStyle = '#e3cf9f';
@@ -265,6 +283,7 @@ export function sandTextures() {
     normalMap: heightToNormalTexture(h, 1.9),
     roughnessMap: roughnessFromHeight(h, 0.78, 0.98),
   };
+  });
 }
 
 export function sandTexture() {
@@ -272,6 +291,7 @@ export function sandTexture() {
 }
 
 export function asphaltTextures() {
+  return memo('asphalt', () => {
   const S = 256, c = canvas(S), h = canvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(5);
   g.fillStyle = '#474a52';
@@ -292,6 +312,7 @@ export function asphaltTextures() {
     normalMap: heightToNormalTexture(h, 1.8),
     roughnessMap: roughnessFromHeight(h, 0.72, 0.96),
   };
+  });
 }
 
 export function asphaltTexture() {
@@ -336,35 +357,43 @@ export function ballastTextures() {
 }
 
 export function brickTextures(base = '#9a5b42') {
-  const S = 256, c = canvas(S), h = canvas(S);
-  const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(67);
-  g.fillStyle = '#b9ae9c';
-  g.fillRect(0, 0, S, S);
-  hg.fillStyle = '#2e2e2e';
-  hg.fillRect(0, 0, S, S);
-  const rows = 8, cols = 4, rh = S / rows, cw = S / cols;
-  const baseCol = new THREE.Color(base);
-  for (let y = 0; y < rows; y++) {
-    const off = y % 2 ? cw / 2 : 0;
-    for (let x = -1; x <= cols; x++) {
-      const bc = baseCol.clone().multiplyScalar(0.82 + r() * 0.34).offsetHSL((r() - 0.5) * 0.02, 0, 0);
-      g.fillStyle = `#${bc.getHexString()}`;
-      g.fillRect(x * cw + off + 2, y * rh + 2, cw - 4, rh - 4);
-      const hv = 185 + Math.floor((r() - 0.5) * 32);
-      hg.fillStyle = `rgb(${hv},${hv},${hv})`;
-      hg.fillRect(x * cw + off + 2.5, y * rh + 2.5, cw - 5, rh - 5);
+  const cached = memo(`brick:${base}`, () => {
+    const S = 256, c = canvas(S), h = canvas(S);
+    const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(67);
+    g.fillStyle = '#b9ae9c';
+    g.fillRect(0, 0, S, S);
+    hg.fillStyle = '#2e2e2e';
+    hg.fillRect(0, 0, S, S);
+    const rows = 8, cols = 4, rh = S / rows, cw = S / cols;
+    const baseCol = new THREE.Color(base);
+    for (let y = 0; y < rows; y++) {
+      const off = y % 2 ? cw / 2 : 0;
+      for (let x = -1; x <= cols; x++) {
+        const bc = baseCol.clone().multiplyScalar(0.82 + r() * 0.34).offsetHSL((r() - 0.5) * 0.02, 0, 0);
+        g.fillStyle = `#${bc.getHexString()}`;
+        g.fillRect(x * cw + off + 2, y * rh + 2, cw - 4, rh - 4);
+        const hv = 185 + Math.floor((r() - 0.5) * 32);
+        hg.fillStyle = `rgb(${hv},${hv},${hv})`;
+        hg.fillRect(x * cw + off + 2.5, y * rh + 2.5, cw - 5, rh - 5);
+      }
     }
-  }
-  speckle(g, S, S, 3500, ['rgba(35,24,18,0.16)', 'rgba(255,242,224,0.10)'], 1.4, r);
-  speckle(hg, S, S, 2600, ['rgba(110,110,110,0.24)', 'rgba(235,235,235,0.18)'], 1.4, r);
+    speckle(g, S, S, 3500, ['rgba(35,24,18,0.16)', 'rgba(255,242,224,0.10)'], 1.4, r);
+    speckle(hg, S, S, 2600, ['rgba(110,110,110,0.24)', 'rgba(235,235,235,0.18)'], 1.4, r);
+    return {
+      map: tex(c, 1),
+      normalMap: heightToNormalTexture(h, 2.1),
+      roughnessMap: roughnessFromHeight(h, 0.78, 0.96),
+    };
+  });
   return {
-    map: tex(c, 1),
-    normalMap: heightToNormalTexture(h, 2.1),
-    roughnessMap: roughnessFromHeight(h, 0.78, 0.96),
+    map: cloneTex(cached.map),
+    normalMap: cloneTex(cached.normalMap),
+    roughnessMap: cloneTex(cached.roughnessMap),
   };
 }
 
 export function grassTextures(base = '#6b9446') {
+  return memo(`grass:${base}`, () => {
   const S = 256, c = canvas(S), h = canvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(73);
   g.fillStyle = base;
@@ -392,9 +421,11 @@ export function grassTextures(base = '#6b9446') {
     map: tex(c, 1),
     normalMap: heightToNormalTexture(h, 1.4),
   };
+  });
 }
 
 export function deckTextures() {
+  return memo('deck', () => {
   const S = 512, c = canvas(S), h = canvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(13);
   const planks = 8, pw = S / planks;
@@ -442,6 +473,7 @@ export function deckTextures() {
     normalMap: heightToNormalTexture(h, 2.4),
     roughnessMap: roughnessFromHeight(h, 0.72, 0.96),
   };
+  });
 }
 
 export function deckTexture() {
@@ -449,6 +481,7 @@ export function deckTexture() {
 }
 
 export function masonryTextures(base = '#b9ab92') {
+  return memo(`masonry:${base}`, () => {
   const S = 256, c = canvas(S), h = canvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(17);
   g.fillStyle = '#8a7e6a';
@@ -477,6 +510,7 @@ export function masonryTextures(base = '#b9ab92') {
     normalMap: heightToNormalTexture(h, 2.2),
     roughnessMap: roughnessFromHeight(h, 0.76, 0.96),
   };
+  });
 }
 
 export function masonryTexture(base = '#b9ab92') {
@@ -484,6 +518,7 @@ export function masonryTexture(base = '#b9ab92') {
 }
 
 export function plasterTextures() {
+  return memo('plaster', () => {
   const S = 256, c = canvas(S), h = canvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(23);
   g.fillStyle = '#ffffff';
@@ -511,6 +546,7 @@ export function plasterTextures() {
     normalMap: heightToNormalTexture(h, 1.3),
     roughnessMap: roughnessFromHeight(h, 0.80, 0.96),
   };
+  });
 }
 
 export function plasterTexture() {
@@ -518,6 +554,7 @@ export function plasterTexture() {
 }
 
 export function barkTextures() {
+  return memo('bark', () => {
   // Plane-tree bark: olive and cream camouflage patches with peeling-plate relief.
   const S = 256, c = canvas(S), h = canvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(29);
@@ -548,6 +585,7 @@ export function barkTextures() {
     map: tex(c, 1),
     normalMap: heightToNormalTexture(h, 1.8),
   };
+  });
 }
 
 export function barkTexture() {
@@ -567,6 +605,7 @@ export function palmTrunkTexture() {
 
 /* Tileable ripple normal map for the sea (sum of periodic sines). */
 export function waterNormalTexture() {
+  return cloneTex(memo('waterNormal', () => {
   const S = 256, c = canvas(S), g = c.getContext('2d')!;
   const img = g.createImageData(S, S);
   const h = (x: number, y: number) => {
@@ -597,6 +636,7 @@ export function waterNormalTexture() {
   }
   g.putImageData(img, 0, 0);
   return tex(c, 1, false);
+  }));
 }
 
 /* Seamless horizontal lacy seafoam alpha map (white = opaque foam, black = transparent). */
@@ -645,6 +685,7 @@ export function lampHaloTexture() {
 }
 
 export function herasMeshTexture() {
+  return cloneTex(memo('herasMesh', () => {
   const S = 128, c = canvas(S), g = c.getContext('2d')!;
   g.clearRect(0, 0, S, S);
   g.strokeStyle = 'rgba(205,210,210,0.95)';
@@ -656,6 +697,7 @@ export function herasMeshTexture() {
     g.beginPath(); g.moveTo(0, i); g.lineTo(S, i); g.stroke();
   }
   return tex(c, 1);
+  }));
 }
 
 export function hazardTexture() {
@@ -707,6 +749,7 @@ export function signTexture(title: string, subtitle: string, accent: string, opt
 
 /* Large saw-cut stone slabs (the Rambla): ~1.2 × 0.6 m, light grey. Canvas covers 2.4 m. */
 export function slabTexture(base = '#bdbab2', joint = 'rgba(70,66,60,0.45)') {
+  return memo(`slab:${base}:${joint}`, () => {
   const S = 512, c = canvas(S), h = canvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(31);
   g.fillStyle = base;
@@ -748,10 +791,12 @@ export function slabTexture(base = '#bdbab2', joint = 'rgba(70,66,60,0.45)') {
     roughnessMap: roughnessFromHeight(h, 0.66, 0.95),
     tileMeters: 2.4,
   };
+  });
 }
 
 /* Dark grey flagstones (Carrer del Mar): random-length courses. Canvas covers 2 m. */
 export function flagstoneTexture() {
+  return memo('flagstone', () => {
   const S = 512, c = canvas(S), h = canvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(37);
   g.fillStyle = '#383a3f';
@@ -782,9 +827,11 @@ export function flagstoneTexture() {
     roughnessMap: roughnessFromHeight(h, 0.58, 0.94),
     tileMeters: 2,
   };
+  });
 }
 
 export function concreteTexture(base = '#d8d2c4') {
+  return memo(`concrete:${base}`, () => {
   const S = 256, c = canvas(S), h = canvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(41);
   g.fillStyle = base;
@@ -805,6 +852,7 @@ export function concreteTexture(base = '#d8d2c4') {
     roughnessMap: roughnessFromHeight(h, 0.72, 0.96),
     tileMeters: 3,
   };
+  });
 }
 
 /* Beige stone-look wall panels for the underpass (~0.6 × 0.4 m). Canvas covers 2.4 × 1.6 m. */
