@@ -24,6 +24,7 @@
     { "id": "townStreet", "x0": -34, "x1": 34, "z0": 34, "z1": 103, "mapColor": "#bdb19e" },
     { "id": "pipica", "x0": 60, "x1": 80, "z0": -34, "z1": -22.5, "mapColor": "#9bc46a" },
     { "id": "underpass", "x0": -3, "x1": 3, "z0": -4, "z1": 22, "mapColor": "#9a9384" },
+    { "id": "patiBridge", "x0": 227.5, "x1": 230.5, "z0": -6, "z1": 16.5, "mapColor": "#c8322a" },
     { "id": "metroSquare", "x0": 14, "x1": 48, "z0": 161, "z1": 200, "mapColor": "#bdb19e" },
     { "id": "metroPlaza", "x0": 35, "x1": 40.6, "z0": 166.8, "z1": 169.2, "mapColor": "#4a4458" },
     { "id": "pier", "x0": 174.2, "x1": 177.8, "z0": -118.5, "z1": -20, "mapColor": "#8d7356" },
