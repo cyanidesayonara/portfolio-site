@@ -1455,19 +1455,38 @@ export function makeExcavator() {
   return g;
 }
 
-/** Drinking fountain (font) with a little basin. */
+/** Drinking fountain (font) with a cast-iron column, brass spout, and basin. */
 export function makeFountain() {
   const g = new THREE.Group();
-  const body = cyl(0.16, 0.22, 1.0, M(0x2f4a3c, 0.5, 0.5), 10);
-  body.position.y = 0.5;
+  const castIron = M(0x2f4a3c, 0.5, 0.5);
+  const brass = M(0xd8b04a, 0.35, 0.8);
+  const plinth = cyl(0.24, 0.28, 0.14, castIron, 10);
+  plinth.position.y = 0.07;
+  g.add(plinth);
+  const body = cyl(0.16, 0.22, 0.92, castIron, 10);
+  body.position.y = 0.56;
   g.add(body);
-  const cap = sphere(0.18, M(0xd8b04a, 0.35, 0.8), 10, 6);
-  cap.position.y = 1.05;
+  const collar = cyl(0.21, 0.18, 0.07, castIron, 10);
+  collar.position.y = 0.98;
+  g.add(collar);
+  const cap = sphere(0.18, brass, 10, 6);
+  cap.position.y = 1.07;
   g.add(cap);
-  const basin = cyl(0.36, 0.3, 0.12, M(0x8a8f99, 0.4, 0.5), 14);
+  // Brass tap button and downward-curved spout facing the basin (+x).
+  g.add(rod(V(0.16, 0.82, 0), V(0.32, 0.78, 0), 0.022, brass, 6));
+  const tapBtn = cyl(0.028, 0.028, 0.06, brass, 8);
+  tapBtn.rotation.z = Math.PI / 2;
+  tapBtn.position.set(0.19, 0.92, 0);
+  g.add(tapBtn);
+  const basinM = M(0x8a8f99, 0.4, 0.5);
+  const basin = cyl(0.36, 0.3, 0.12, basinM, 14);
   basin.position.set(0.3, 0.18, 0);
   g.add(basin);
-  const water = cyl(0.31, 0.31, 0.02, new THREE.MeshStandardMaterial({ color: 0x6ec6e8, roughness: 0.1, transparent: true, opacity: 0.8 }), 14);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.028, 6, 14), basinM);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.set(0.3, 0.24, 0);
+  g.add(rim);
+  const water = cyl(0.31, 0.31, 0.02, M(0x6ec6e8, 0.1, 0.15, { transparent: true, opacity: 0.8 }), 14);
   water.position.set(0.3, 0.24, 0);
   g.add(water);
   shadowed(g);
@@ -1479,8 +1498,12 @@ export function makeWaterBowl() {
   const bowl = cyl(0.2, 0.16, 0.09, M(0xe5487a, 0.5), 14);
   bowl.position.y = 0.045;
   g.add(bowl);
-  const water = cyl(0.17, 0.17, 0.01, new THREE.MeshStandardMaterial({ color: 0x6ec6e8, roughness: 0.1 }), 14);
-  water.position.y = 0.09;
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.016, 6, 14), M(0xd8dde4, 0.35, 0.65));
+  lip.rotation.x = Math.PI / 2;
+  lip.position.y = 0.09;
+  g.add(lip);
+  const water = cyl(0.17, 0.17, 0.01, M(0x6ec6e8, 0.1, 0.15), 14);
+  water.position.y = 0.088;
   g.add(water);
   return g;
 }
@@ -1489,14 +1512,19 @@ export function makeHurdle() {
   const g = new THREE.Group();
   const white = M(0xf4f1ea, 0.6), red = M(0xd62429, 0.6);
   for (const z of [-0.6, 0.6]) {
+    const foot = box(0.34, 0.05, 0.12, white);
+    foot.position.set(0, 0.025, z);
+    g.add(foot);
     const post = cyl(0.04, 0.04, 0.7, white, 8);
     post.position.set(0, 0.35, z);
     g.add(post);
   }
-  const bar = cyl(0.03, 0.03, 1.2, red, 8);
-  bar.rotation.x = Math.PI / 2;
-  bar.position.y = 0.45;
-  g.add(bar);
+  for (let i = 0; i < 6; i++) {
+    const seg = cyl(0.032, 0.032, 0.2, i % 2 ? white : red, 8);
+    seg.rotation.x = Math.PI / 2;
+    seg.position.set(0, 0.45, -0.5 + i * 0.2);
+    g.add(seg);
+  }
   shadowed(g);
   return g;
 }
