@@ -9,12 +9,12 @@
   Rambla and tears down geometry and colliders on unload.
 */
 import * as THREE from 'three';
-import { M, cyl, makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeHeras } from './models';
+import { M, box, cyl, makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeHeras } from './models';
 import { makeLanternPost, makeFingerpost } from './props';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
-import { signTexture } from './textures';
+import { signTexture, brickTextures, slabTexture } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import {
@@ -111,6 +111,49 @@ const sign = (title: string, sub: string, color: string, w: number, h: number) =
     new THREE.MeshStandardMaterial({ map: signTexture(title, sub, color, { aspect: w / h }), roughness: 0.65 }),
   );
 
+let cachedShaftBrickMat: THREE.MeshStandardMaterial | undefined;
+function getShaftBrickMat() {
+  if (!cachedShaftBrickMat) {
+    const b = brickTextures('#9e4d36');
+    b.map.repeat.set(3, 10);
+    b.normalMap.repeat.set(3, 10);
+    b.roughnessMap.repeat.set(3, 10);
+    cachedShaftBrickMat = new THREE.MeshStandardMaterial({
+      map: b.map, normalMap: b.normalMap, normalScale: new THREE.Vector2(0.75, 0.75),
+      roughnessMap: b.roughnessMap, roughness: 0.92,
+    });
+  }
+  return cachedShaftBrickMat;
+}
+
+let cachedPlinthBrickMat: THREE.MeshStandardMaterial | undefined;
+function getPlinthBrickMat() {
+  if (!cachedPlinthBrickMat) {
+    const b = brickTextures('#9e4d36');
+    b.map.repeat.set(2, 2);
+    b.normalMap.repeat.set(2, 2);
+    b.roughnessMap.repeat.set(2, 2);
+    cachedPlinthBrickMat = new THREE.MeshStandardMaterial({
+      map: b.map, normalMap: b.normalMap, normalScale: new THREE.Vector2(0.75, 0.75),
+      roughnessMap: b.roughnessMap, roughness: 0.92,
+    });
+  }
+  return cachedPlinthBrickMat;
+}
+
+let cachedMedianSlabMat: THREE.MeshStandardMaterial | undefined;
+function getMedianSlabMat() {
+  if (!cachedMedianSlabMat) {
+    const s = slabTexture('#cfc8b8', 'rgba(85,76,64,0.34)');
+    cachedMedianSlabMat = new THREE.MeshStandardMaterial({
+      map: s.map, normalMap: s.normalMap, normalScale: new THREE.Vector2(0.65, 0.65),
+      roughnessMap: s.roughnessMap, roughness: 0.9,
+    });
+    cachedMedianSlabMat.userData.noFade = true;
+  }
+  return cachedMedianSlabMat;
+}
+
 function* buildFabricaSteps(env: FabricaEnv, d: District): Generator<void, void, void> {
   const { groundY: Y, grid, mats, r } = env;
   const root = d.root;
@@ -145,9 +188,11 @@ function* buildFabricaSteps(env: FabricaEnv, d: District): Generator<void, void,
   while (!blocks.next().done) yield;
   for (const b of boxes) grid.addBox(b);
 
-  // ---- Central tree line: granite kerbs and tree grates down the avenue ----
+  // ---- Central tree line: granite kerbs and PBR stone median down the avenue ----
   const kerb = 0xb9b2a4;
-  builder.addBox(A.midX - 1.2, Y, 37, A.midX + 1.2, Y + 0.05, 103, 0xcfc8b8, { cast: false });
+  const median = env.ground(A.midX - 1.2, A.midX + 1.2, 37, 103, Y + 0.052, getMedianSlabMat(), 2.4);
+  median.userData.baked = true;
+  root.add(median);
   for (const sx of [A.midX - 1.25, A.midX + 1.15]) builder.addBox(sx, Y, 37, sx + 0.1, Y + 0.12, 103, kerb, { cast: false });
   yield;
 
@@ -174,13 +219,20 @@ function* buildFabricaSteps(env: FabricaEnv, d: District): Generator<void, void,
   // ---- The old factory chimney: square brick plinth, tapered round shaft ----
   {
     const C = FABRICA_CHIMNEY;
-    const brick = 0x9e4d36, brickDark = 0x7c3a28, stone = 0xcfc8b8;
+    const brickDark = 0x7c3a28, stone = 0xcfc8b8;
     const h0 = C.base / 2;
-    builder.addBox(C.x - h0, Y, C.z - h0, C.x + h0, Y + 4.2, C.z + h0, brick);
+    const plinth = box(C.base, 4.2, C.base, getPlinthBrickMat());
+    plinth.castShadow = true;
+    plinth.receiveShadow = true;
+    plinth.userData.baked = true;
+    place(plinth, C.x, Y + 2.1, C.z);
     builder.addBox(C.x - h0 - 0.15, Y + 4.2, C.z - h0 - 0.15, C.x + h0 + 0.15, Y + 4.6, C.z + h0 + 0.15, stone);
     builder.addBox(C.x - h0 - 0.1, Y, C.z - h0 - 0.1, C.x + h0 + 0.1, Y + 0.5, C.z + h0 + 0.1, stone);
     const shaftH = C.height - 4.6;
-    const shaft = cyl(0.85, 1.35, shaftH, M(brick, 0.92), 14);
+    const shaft = cyl(0.85, 1.35, shaftH, getShaftBrickMat(), 14);
+    shaft.castShadow = true;
+    shaft.receiveShadow = true;
+    shaft.userData.baked = true;
     place(shaft, C.x, Y + 4.6 + shaftH / 2, C.z);
     // Darker brick bands and a corbelled crown, as on the region's old factory stacks.
     for (const f of [0.25, 0.5, 0.75]) {
