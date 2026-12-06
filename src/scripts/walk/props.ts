@@ -744,6 +744,45 @@ export function makeBeachBar(title: string, accent: number) {
   );
   sign.position.set(0, 2.15, -0.84);
   g.add(sign);
+  // The back faces the promenade, so it gets a working side: board battens, a service door,
+  // a shuttered hatch, crates stacked against one end wall and beer kegs at the other. Everything
+  // stays inside x +-2.1, z <= 1.6, the smallest of the bars' colliders.
+  const BZ = 1.4;
+  const accentM = M(accent, 0.7), steel = M(0x9aa3ab, 0.45);
+  for (let x = -1.5; x <= 1.51; x += 0.5) {
+    if (Math.abs(x - 0.8) < 0.5) continue; // the door
+    const batten = box(0.06, 2.2, 0.04, dark);
+    batten.position.set(x, 1.12, BZ + 0.02);
+    g.add(batten);
+  }
+  const doorFrame = box(1.0, 2.0, 0.05, dark);
+  doorFrame.position.set(0.8, 1.0, BZ + 0.02);
+  g.add(doorFrame);
+  const door = box(0.84, 1.9, 0.05, accentM);
+  door.position.set(0.8, 0.97, BZ + 0.04);
+  g.add(door);
+  const handle = box(0.04, 0.16, 0.05, steel);
+  handle.position.set(0.48, 0.95, BZ + 0.09);
+  g.add(handle);
+  const hatch = box(1.1, 0.72, 0.05, dark);
+  hatch.position.set(-0.75, 1.5, BZ + 0.03);
+  g.add(hatch);
+  for (const sx of [-1.02, -0.48]) {
+    const shutter = box(0.5, 0.62, 0.04, accentM);
+    shutter.position.set(sx, 1.5, BZ + 0.07);
+    g.add(shutter);
+  }
+  const crateM = M(0x8a6a42, 0.9);
+  for (const [cz, cy] of [[0.65, 0.18], [1.15, 0.18], [0.9, 0.53]] as const) {
+    const crate = box(0.38, 0.34, 0.46, crateM);
+    crate.position.set(1.9, cy, cz);
+    g.add(crate);
+  }
+  for (const kz of [0.75, 1.2]) {
+    const keg = cyl(0.17, 0.17, 0.55, steel, 12);
+    keg.position.set(-1.9, 0.28, kz);
+    g.add(keg);
+  }
   shadowed(g);
   return g;
 }
