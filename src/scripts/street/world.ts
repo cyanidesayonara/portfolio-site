@@ -246,7 +246,6 @@ export function drawStatic(c: CanvasRenderingContext2D, w: World) {
     else drawPark(c, l);
   }
   for (const s of w.solids) drawSolidBase(c, s);
-  drawStarterSignpost(c, 188, CURB - 6);
   for (const d of w.drinks) {
     if (d.kind !== 'bowl') continue;
     c.fillStyle = 'rgba(30, 20, 10, 0.2)';
@@ -268,21 +267,29 @@ function drawGround(c: CanvasRenderingContext2D, w: World) {
   const rand = rng(7);
   // Sidewalk: Barcelona panots, the four-tablet pattern.
   fillPanots(c, 0, FACADE, w.width, CURB, rand);
-  // Curb
+  // Curb + soft gutter shadow into bike lane
   c.fillStyle = '#c4baa6';
   c.fillRect(0, CURB - 4, w.width, 6);
-  c.fillStyle = 'rgba(255, 252, 244, 0.28)';
+  c.fillStyle = 'rgba(255, 252, 244, 0.30)';
   c.fillRect(0, CURB - 4, w.width, 1);
   c.fillStyle = 'rgba(70, 60, 48, 0.22)';
   for (let cx = 14; cx < w.width; cx += 28) c.fillRect(cx, CURB - 4, 1, 6);
-  c.fillStyle = 'rgba(0,0,0,0.12)';
-  c.fillRect(0, CURB + 2, w.width, 2);
   // Bike lane
   c.fillStyle = '#3f6e5a';
   c.fillRect(0, LANE_TOP, w.width, LANE_BOT - LANE_TOP);
+  const gutterN = c.createLinearGradient(0, CURB + 2, 0, CURB + 9);
+  gutterN.addColorStop(0, 'rgba(18, 22, 20, 0.24)');
+  gutterN.addColorStop(1, 'rgba(18, 22, 20, 0)');
+  c.fillStyle = gutterN;
+  c.fillRect(0, CURB + 2, w.width, 7);
   c.fillStyle = '#e8e4da';
-  c.fillRect(0, LANE_TOP + 1, w.width, 1.5);
+  c.fillRect(0, LANE_TOP + 1.5, w.width, 1.5);
   for (let tx = 0; tx < w.width; tx += 30) c.fillRect(tx, LANE - 0.75, 14, 1.5);
+  // Crisp painted buffer line separating bike lane and asphalt carriageway
+  c.fillStyle = 'rgba(30, 34, 42, 0.35)';
+  c.fillRect(0, LANE_BOT - 2.5, w.width, 2.5);
+  c.fillStyle = '#e8e4da';
+  c.fillRect(0, LANE_BOT - 2, w.width, 1.8);
   // Lane symbols, nudged clear of the zebra crossings painted over the lane.
   const clearOfCrossings = (tx: number) => {
     for (const zx of w.crossings) if (tx + 30 > zx - 8 && tx - 14 < zx + 64) return zx + 64 + 18;
@@ -290,9 +297,15 @@ function drawGround(c: CanvasRenderingContext2D, w: World) {
   };
   for (let tx = 90; tx < w.width; tx += 260) bikeIcon(c, clearOfCrossings(tx), LANE - 11, 1);
   for (let tx = 220; tx < w.width; tx += 260) bikeIcon(c, clearOfCrossings(tx), LANE + 11, -1);
-  // Road, with a little grain
+  // Road, with subtle lane wear and aggregate grain
   c.fillStyle = '#4a4f5c';
   c.fillRect(0, ROAD_TOP, w.width, ROAD_BOT - ROAD_TOP);
+  // Subtle wheel-track sheen along eastbound and westbound lanes
+  c.fillStyle = 'rgba(255, 255, 255, 0.025)';
+  c.fillRect(0, CAR_LANES.east - 10, w.width, 20);
+  c.fillRect(0, CAR_LANES.west - 10, w.width, 20);
+  c.fillStyle = 'rgba(20, 24, 32, 0.14)';
+  c.fillRect(0, ROAD_TOP, w.width, 2);
   c.fillStyle = 'rgba(255,255,255,0.05)';
   for (let i = 0; i < w.width / 3; i++) c.fillRect(rand() * w.width, ROAD_TOP + rand() * (ROAD_BOT - ROAD_TOP), 1.5, 1.5);
   c.fillStyle = '#e8e4da';
@@ -311,8 +324,17 @@ function drawGround(c: CanvasRenderingContext2D, w: World) {
   }
   // Zebra crossings over the bike lane and the road
   for (const zx of w.crossings) {
-    c.fillStyle = 'rgba(244, 241, 234, 0.92)';
-    for (let k = 0; k < 8; k++) c.fillRect(zx, LANE_TOP + 4 + k * 15, 56, 8);
+    for (let k = 0; k < 8; k++) {
+      const zy = LANE_TOP + 4 + k * 15;
+      c.fillStyle = 'rgba(20, 24, 32, 0.16)';
+      c.beginPath();
+      c.roundRect(zx, zy + 1, 56, 8, 1.5);
+      c.fill();
+      c.fillStyle = 'rgba(244, 241, 234, 0.88)';
+      c.beginPath();
+      c.roundRect(zx, zy, 56, 8, 1.5);
+      c.fill();
+    }
   }
   drawFarSide(c, w);
 }
@@ -320,8 +342,11 @@ function drawGround(c: CanvasRenderingContext2D, w: World) {
 // The other side of the road: curb, a second panot sidewalk, and the next
 // block's rooftops along the bottom edge.
 function drawFarSide(c: CanvasRenderingContext2D, w: World) {
-  c.fillStyle = 'rgba(0,0,0,0.12)';
-  c.fillRect(0, ROAD_BOT - 2, w.width, 2);
+  const gutterS = c.createLinearGradient(0, ROAD_BOT - 6, 0, ROAD_BOT);
+  gutterS.addColorStop(0, 'rgba(18, 22, 30, 0)');
+  gutterS.addColorStop(1, 'rgba(18, 22, 30, 0.22)');
+  c.fillStyle = gutterS;
+  c.fillRect(0, ROAD_BOT - 6, w.width, 6);
   c.fillStyle = '#c4baa6';
   c.fillRect(0, ROAD_BOT, w.width, FAR_CURB - ROAD_BOT);
   c.fillStyle = 'rgba(255, 252, 244, 0.26)';
@@ -329,6 +354,12 @@ function drawFarSide(c: CanvasRenderingContext2D, w: World) {
   c.fillStyle = 'rgba(70, 60, 48, 0.22)';
   for (let cx = 14; cx < w.width; cx += 28) c.fillRect(cx, ROAD_BOT, 1, FAR_CURB - ROAD_BOT);
   fillPanots(c, 0, FAR_CURB, w.width, FAR_EDGE, rng(11));
+  // Soft shadow cast onto the south sidewalk by the far-block overhangs.
+  const farShade = c.createLinearGradient(0, FAR_EDGE - 14, 0, FAR_EDGE);
+  farShade.addColorStop(0, 'rgba(36, 26, 16, 0)');
+  farShade.addColorStop(1, 'rgba(36, 26, 16, 0.16)');
+  c.fillStyle = farShade;
+  c.fillRect(0, FAR_EDGE - 14, w.width, 14);
   // Peeking storefront awnings & floral crates along the south sidewalk edge.
   const awnings: { x: number; w: number; c: string; label: string }[] = [
     { x: 392, w: 112, c: '#e5487a', label: 'GELATERIA' },
@@ -627,11 +658,23 @@ function bikeIcon(c: CanvasRenderingContext2D, bx: number, by: number, dir: numb
 }
 
 function shade(c: CanvasRenderingContext2D, x: number, w: number) {
-  c.fillStyle = 'rgba(0,0,0,0.07)';
-  c.fillRect(x, 0, 3, FACADE);
-  // The buildings' shadow on the sidewalk.
-  c.fillStyle = 'rgba(40, 30, 20, 0.08)';
-  c.fillRect(x, FACADE, w, 6);
+  // Subtle recessed party-wall joint between neighbouring buildings.
+  const party = c.createLinearGradient(x, 0, x + 5, 0);
+  party.addColorStop(0, 'rgba(30, 22, 14, 0.14)');
+  party.addColorStop(0.35, 'rgba(30, 22, 14, 0.05)');
+  party.addColorStop(1, 'rgba(30, 22, 14, 0)');
+  c.fillStyle = party;
+  c.fillRect(x, 0, 5, FACADE);
+  // Crisp stone skirting line grounding the facade to the panot sidewalk.
+  c.fillStyle = 'rgba(65, 55, 42, 0.28)';
+  c.fillRect(x, FACADE - 1.5, w, 1.5);
+  // Soft ambient-occlusion shadow cast onto the sidewalk.
+  const ao = c.createLinearGradient(0, FACADE, 0, FACADE + 11);
+  ao.addColorStop(0, 'rgba(36, 26, 16, 0.17)');
+  ao.addColorStop(0.45, 'rgba(36, 26, 16, 0.06)');
+  ao.addColorStop(1, 'rgba(36, 26, 16, 0)');
+  c.fillStyle = ao;
+  c.fillRect(x, FACADE, w, 11);
 }
 
 function drawHouse(c: CanvasRenderingContext2D, w: World, l: Extract<Lot, { type: 'house' }>) {
@@ -866,19 +909,20 @@ function drawStation(c: CanvasRenderingContext2D, w: World, l: Extract<Lot, { ty
 
 function drawPark(c: CanvasRenderingContext2D, l: Extract<Lot, { type: 'park' }>) {
   const rand = rng(3);
+  const lawnBot = CURB - 4;
   c.fillStyle = '#7fb55e';
-  c.fillRect(l.x, 0, l.w, CURB);
+  c.fillRect(l.x + 3, 0, l.w - 3, lawnBot);
   // Soft sunlit and shaded turf patches.
   for (let i = 0; i < 12; i++) {
     c.fillStyle = i % 2 === 0 ? 'rgba(155, 200, 105, 0.22)' : 'rgba(65, 115, 50, 0.14)';
     c.beginPath();
-    c.ellipse(l.x + 24 + rand() * (l.w - 48), 20 + rand() * (CURB - 40), 22 + rand() * 24, 14 + rand() * 14, rand() * Math.PI, 0, Math.PI * 2);
+    c.ellipse(l.x + 24 + rand() * (l.w - 48), 20 + rand() * (lawnBot - 40), 22 + rand() * 24, 14 + rand() * 14, rand() * Math.PI, 0, Math.PI * 2);
     c.fill();
   }
   c.fillStyle = 'rgba(255,255,255,0.13)';
-  for (let i = 0; i < 70; i++) c.fillRect(l.x + rand() * l.w, rand() * CURB, 2.5, 2.5);
+  for (let i = 0; i < 70; i++) c.fillRect(l.x + 6 + rand() * (l.w - 10), rand() * (lawnBot - 6), 2.5, 2.5);
   c.fillStyle = 'rgba(40, 90, 40, 0.25)';
-  for (let i = 0; i < 40; i++) c.fillRect(l.x + rand() * l.w, rand() * CURB, 2, 4);
+  for (let i = 0; i < 40; i++) c.fillRect(l.x + 6 + rand() * (l.w - 10), rand() * (lawnBot - 6), 2, 4);
   // Wildflower clusters scattered on the lawn.
   const flowerCols = ['#f8f5ec', '#ffd65a', '#f28ca8'];
   for (let i = 0; i < 18; i++) {
@@ -888,8 +932,28 @@ function drawPark(c: CanvasRenderingContext2D, l: Extract<Lot, { type: 'park' }>
     c.arc(fx, fy, 1.8, 0, Math.PI * 2);
     c.fill();
   }
-  // Gravel path with stone edge border and pebble speckle.
+  // Low granite kerb + clipped hedge blending the park border cleanly into the panots and curb.
+  c.fillStyle = '#c4baa6';
+  c.fillRect(l.x, 0, 5, 144);
+  c.fillRect(l.x, 188, 5, lawnBot - 188);
+  c.fillRect(l.x, lawnBot - 4, l.w, 4);
+  c.fillStyle = 'rgba(255, 252, 244, 0.30)';
+  c.fillRect(l.x, 0, 1, 144);
+  c.fillRect(l.x, 188, 1, lawnBot - 188);
+  c.fillStyle = 'rgba(40, 32, 22, 0.14)';
+  c.fillRect(l.x - 2, 0, 2, 144);
+  c.fillRect(l.x - 2, 188, 2, lawnBot - 188);
+  // Clipped hedge strip tucked inside the perimeter kerb.
+  c.fillStyle = '#4e7c3a';
+  c.fillRect(l.x + 5, 0, 5, 141);
+  c.fillRect(l.x + 5, 191, 5, lawnBot - 195);
+  c.fillRect(l.x + 5, lawnBot - 8, l.w - 8, 4.5);
+  c.fillStyle = 'rgba(130, 185, 95, 0.35)';
+  c.fillRect(l.x + 6, 0, 2, 140);
+  c.fillRect(l.x + 6, lawnBot - 7.5, l.w - 10, 1.6);
+  // Gravel path with stone edge border, threshold apron onto panots, and pebble speckle.
   c.fillStyle = '#c4b596';
+  c.fillRect(l.x - 3, 146.5, 6, 39);
   c.beginPath();
   c.roundRect(l.x - 1, 146.5, l.w - 27, 39, 19.5);
   c.fill();
@@ -901,10 +965,16 @@ function drawPark(c: CanvasRenderingContext2D, l: Extract<Lot, { type: 'park' }>
     c.fillStyle = i % 2 === 0 ? 'rgba(110, 96, 74, 0.22)' : 'rgba(255, 250, 238, 0.28)';
     c.fillRect(l.x + 4 + rand() * (l.w - 42), 150 + rand() * 32, 1.6, 1.6);
   }
-  // Railings and a gate
+  // Wrought-iron railings and granite gateposts framing the entrance.
   c.fillStyle = '#2a2f3d';
-  for (let ry = 0; ry < 140; ry += 8) c.fillRect(l.x, ry, 3, 5);
-  for (let ry = 192; ry < CURB; ry += 8) c.fillRect(l.x, ry, 3, 5);
+  for (let ry = 0; ry < 140; ry += 8) c.fillRect(l.x + 1, ry, 2.5, 5);
+  for (let ry = 192; ry < lawnBot - 4; ry += 8) c.fillRect(l.x + 1, ry, 2.5, 5);
+  for (const gy of [141, 186]) {
+    c.fillStyle = '#b4aa96';
+    c.fillRect(l.x - 1, gy, 7, 6);
+    c.fillStyle = '#dfd7c6';
+    c.fillRect(l.x, gy + 1, 5, 4);
+  }
   c.fillStyle = '#4e7c3a';
   c.beginPath();
   c.roundRect(l.x + 18, 90, 124, 40, 7);
@@ -1042,40 +1112,6 @@ function drawSolidBase(c: CanvasRenderingContext2D, s: Solid) {
       for (const [ox, oy] of [[-13, 0], [13, 0]]) c.fillRect(s.x + ox - 4, s.y + oy - 4, 8, 8);
       break;
   }
-}
-
-/** Starter Catalan fingerpost pointing east toward Estació and the 3D seafront. */
-function drawStarterSignpost(c: CanvasRenderingContext2D, x: number, y: number) {
-  c.save();
-  c.fillStyle = 'rgba(30, 20, 10, 0.20)';
-  c.beginPath(); c.ellipse(x + 3, y + 3, 6, 3.5, 0, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = '#2a2f3d';
-  c.lineWidth = 2.4;
-  c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 24); c.stroke();
-  c.fillStyle = '#2a2f3d';
-  c.beginPath(); c.arc(x, y, 2.8, 0, Math.PI * 2); c.fill();
-  // Pointed sign blade facing east (+x)
-  const bx = x - 2, by = y - 28, bw = 46, bh = 13;
-  c.fillStyle = '#14203d';
-  c.beginPath();
-  c.moveTo(bx, by);
-  c.lineTo(bx + bw - 6, by);
-  c.lineTo(bx + bw, by + bh / 2);
-  c.lineTo(bx + bw - 6, by + bh);
-  c.lineTo(bx, by + bh);
-  c.closePath();
-  c.fill();
-  c.fillStyle = '#e5302a';
-  c.beginPath(); c.arc(bx + 8, by + bh / 2, 4.5, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#f4f1ea';
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.font = `800 5.5px ${FONT}`;
-  c.fillText('R1', bx + 8, by + bh / 2 + 0.3);
-  c.fillStyle = '#ffb020';
-  c.font = `800 7px ${FONT}`;
-  c.fillText('3D →', bx + 27, by + bh / 2 + 0.4);
-  c.restore();
 }
 
 // ---- Things above the characters -------------------------------------------------
