@@ -981,7 +981,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
 
   const doMark = () => {
     if (dog.peeing > 0 || !dog.onGround || dogSwimming) return;
-    if (pee < 0.2) { audio.whine(); hud.banner('Out of pee — drink at a fountain', 'news'); return; }
+    if (pee < 0.2) { audio.whine(); hud.banner('Out of pee: drink at a fountain', 'news'); return; }
     pee = Math.max(0, pee - 0.25);
     dog.peeing = 0.8;
     audio.pee();
@@ -1897,7 +1897,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         audio.splash();
         burst(human.x, WATER_Y + 0.08, human.z, 0xcfeeff, 10, 1.6, 1.8, 0.45, 5);
         if (!human.toldCold) {
-          humanSay(pickOne(['Wait up, I’m swimming!', 'Hold on, coming in!', 'Brrr—okay, I’m swimming!']), 2.0);
+          humanSay(pickOne(['Wait up, I’m swimming!', 'Hold on, coming in!', 'Brrr… okay, I’m swimming!']), 2.0);
           human.toldCold = true;
         }
       } else if (hDepth < 0.2) {
@@ -2727,8 +2727,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     if (found?.id !== 'metro') metroMenu = false;
     const prompts: { key: string; label: string }[] = [];
     let banner: string | null = null;
-    if (panels.coriolisFocus) { banner = 'Coriolis LED wall — arrows, Enter, [M] menu, [X] step back'; }
-    else if (panels.catFocus) { banner = 'Eat Prey Nap — click/tap screen to pounce, [P] palette, [S] size, [X] step back'; }
+    if (panels.coriolisFocus) { banner = 'Coriolis LED wall: arrows, Enter, [M] menu, [X] step back'; }
+    else if (panels.catFocus) { banner = 'Eat Prey Nap: click/tap screen to pounce, [P] palette, [S] size, [X] step back'; }
     else if (panels.podOpen) { banner = podLabels.banner; }
     else if (nearCoriolis()) { prompts.push({ key: 'X', label: 'Play the LED wall' }); }
     else if (nearCatBooth()) { prompts.push({ key: 'X', label: 'Play Eat Prey Nap' }); }
@@ -2769,11 +2769,11 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     if (chase?.kind === 'gulls' && gullThreat.active && gullThreat.t / gullThreat.dur > 0.35) prompts.push({ key: 'E', label: 'Counter-bark!' });
     if (!chase && chaseCooldown <= 0 && Math.hypot(dog.x - sw.x, dog.z - sw.z) < 7) prompts.push({ key: 'E', label: 'Bark at La Neteja' });
     if (!chase && chaseCooldown <= 0 && Math.hypot(dog.x - cf.x, dog.z - level.correfoc.z) < 9) prompts.push({ key: 'E', label: 'Bark at the devils' });
-    if (chase) banner = chase.kind === 'neteja' ? 'La Neteja is coming — get clear!' : chase.kind === 'gulls' ? 'Gavines! Dodge the dive rings or bark [E] as they swoop!' : 'Correfoc! Run for the underpass!';
-    else if (dimoniBoss.active) banner = 'El Dimoni Gegant — soak in the waves, then bark [E] near the bonfire!';
+    if (chase) banner = chase.kind === 'neteja' ? 'La Neteja is coming. Get clear!' : chase.kind === 'gulls' ? 'Gavines! Dodge the dive rings or bark [E] as they swoop!' : 'Correfoc! Run for the underpass!';
+    else if (dimoniBoss.active) banner = 'El Dimoni Gegant: soak in the waves, then bark [E] near the bonfire!';
     else { const tb = marina.banner() ?? hill.banner() ?? gorg.banner() ?? ronda.banner() ?? fabrica.banner() ?? santpau.banner(); if (tb) banner = tb; }
     if (inTunnel && !banner) banner = 'Carrer del Mar ↔ the beach';
-    if (offLeash && !banner) banner = 'Off the leash — run!';
+    if (offLeash && !banner) banner = 'Off the leash. Run!';
     hud.banner(banner, 'prompt');
     hud.prompts(prompts);
     hud.setVitals({ phones: human.phones, bones, pee, marked: Math.min(5, marked), streak, zoomies: dog.zoom, zoomMode: offLeash ? 'free' : 'normal', time });

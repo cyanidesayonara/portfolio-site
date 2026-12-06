@@ -439,7 +439,7 @@ export function createRondaLife(ctx: RondaCtx) {
     if (!scooterRush.active && scooterRush.canTrigger(dog, !(ctx.canStartThreat?.() ?? true))) {
       scooterRush.start(dog.x);
       hud.shout('SCOOTERS LOOSE!', 'loud');
-      ctx.humanSay('Delivery scooters — dodge!', 2.2, 'loud');
+      ctx.humanSay('Delivery scooters. Dodge!', 2.2, 'loud');
       hud.toast('Runaway scooters', 'Sidestep off the approach or dash north/south to the green zone!', '#ff6b5a', 4);
       audio.honk({ x: L.scooters.lanes[1], z: L.scooters.startZ });
       ctx.feel.kick(0.22);
@@ -574,7 +574,7 @@ export function createRondaLife(ctx: RondaCtx) {
 
   const banner = (): string | null => (
     scooterRush.active
-      ? `Runaway scooters (wave ${scooterRush.wave}/${scooterRush.maxWaves}) — sidestep or reach the green zone!`
+      ? `Runaway scooters (wave ${scooterRush.wave}/${scooterRush.maxWaves}): sidestep or reach the green zone!`
       : null
   );
 

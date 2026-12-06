@@ -163,18 +163,17 @@ export const GAME_TEXT: Record<string, Entry> = {
   'Send them back to the group': ['Devuélvelos al grupo', 'Torna’ls al grup'],
 
   // ---- Banners ----
-  'Out of pee — drink at a fountain': ['Sin pipí: bebe en una fuente', 'Sense pipí: beu en una font'],
   'Out of pee: drink at a fountain': ['Sin pipí: bebe en una fuente', 'Sense pipí: beu en una font'],
-  'Off the leash — run!': ['Sin correa: ¡corre!', 'Sense corretja: corre!'],
+  'Off the leash. Run!': ['Sin correa: ¡corre!', 'Sense corretja: corre!'],
   'Carrer del Mar ↔ the beach': ['Carrer del Mar ↔ la playa', 'Carrer del Mar ↔ la platja'],
   'Back where we started': ['De vuelta al principio', 'De tornada al començament'],
-  'La Neteja is coming — get clear!': ['Viene La Neteja: ¡apártate!', 'Ve La Neteja: aparta’t!'],
+  'La Neteja is coming. Get clear!': ['Viene La Neteja: ¡apártate!', 'Ve La Neteja: aparta’t!'],
   'Gavines! Dodge the dive rings or bark [E] as they swoop!': [
     '¡Gavines! Esquiva los círculos o ladra [E] cuando se lancen.',
     'Gavines! Esquiva els cercles o borda [E] quan es llancin.',
   ],
   'Correfoc! Run for the underpass!': ['¡Correfoc! ¡Corre al paso subterráneo!', 'Correfoc! Corre cap al pas soterrat!'],
-  'El Dimoni Gegant — soak in the waves, then bark [E] near the bonfire!': [
+  'El Dimoni Gegant: soak in the waves, then bark [E] near the bonfire!': [
     'El Dimoni Gegant: mójate en las olas y ladra [E] junto a la hoguera.',
     'El Dimoni Gegant: mulla’t a les onades i borda [E] a prop de la foguera.',
   ],
@@ -188,7 +187,7 @@ export const GAME_TEXT: Record<string, Entry> = {
   'Take the newspaper to the grandpa on the bench': ['Lleva el periódico al abuelo del banco', 'Porta el diari a l’avi del banc'],
   'The butcher wants it back: run down Carrer Major!': ['El carnicero la quiere de vuelta: ¡corre por Carrer Major!', 'El carnisser la vol de tornada: corre per Carrer Major!'],
   'Take the skateboard back to the skater at the ramp': ['Devuelve el monopatín al skater de la rampa', 'Torna el monopatí a l’skater de la rampa'],
-  'Runaway scooters (wave {}/{}) — sidestep or reach the green zone!': ['Motos sin control (oleada {}/{}): ¡apártate o llega a la zona verde!', 'Motos descontrolades (onada {}/{}): aparta’t o arriba a la zona verda!'],
+  'Runaway scooters (wave {}/{}): sidestep or reach the green zone!': ['Motos sin control (oleada {}/{}): ¡apártate o llega a la zona verde!', 'Motos descontrolades (onada {}/{}): aparta’t o arriba a la zona verda!'],
   'Take the bedsheet back to the neighbor on Carrer de Sant Pau': ['Devuelve la sábana a la vecina de Carrer de Sant Pau', 'Torna el llençol a la veïna de Carrer de Sant Pau'],
   'Storm runoff ({}/{}): keep to the middle of the street!': ['Riada ({}/{}): ¡quédate en el centro de la calle!', 'Rierada ({}/{}): queda’t al mig del carrer!'],
   'School trip: keep the class together until the guide finishes!': ['Excursión: ¡mantén unida a la clase hasta que acabe la guía!', 'Sortida escolar: mantén unida la classe fins que acabi la guia!'],
@@ -207,9 +206,21 @@ export const GAME_TEXT: Record<string, Entry> = {
     'Silenci mentre s’aixeca el castell. Quan l’enxaneta faci l’aleta a dalt de tot, borda [E] per animar!',
   ],
   'Beach boss fight': ['Combate en la playa', 'Combat a la platja'],
-  'Wade into the sea to soak your coat, then bark [E] near the bonfire to douse it — or counter-bark a lunging devil!': [
+  'Wade into the sea to soak your coat, then bark [E] near the bonfire to douse it, or counter-bark a lunging devil!': [
     'Métete en el mar para empaparte y ladra [E] junto a la hoguera para apagarla, o contraladra a un diablo que se lance.',
     'Fica’t al mar per xopar-te i borda [E] a prop de la foguera per apagar-la, o contraborda a un diable que es llanci.',
+  ],
+  'Run into the sea to get wet, or bark [E] when a devil lunges close!': [
+    'Corre al mar para mojarte, o ladra [E] cuando un diablo se lance cerca.',
+    'Corre al mar per mullar-te, o borda [E] quan un diable es llanci a prop.',
+  ],
+  'Coriolis LED wall: arrows, Enter, [M] menu, [X] step back': [
+    'Pared LED de Coriolis: flechas, Intro, [M] menú, [X] apartarse',
+    'Paret LED de Coriolis: fletxes, Retorn, [M] menú, [X] apartar-se',
+  ],
+  'Eat Prey Nap: click/tap screen to pounce, [P] palette, [S] size, [X] step back': [
+    'Eat Prey Nap: toca o haz clic en la pantalla para saltar, [P] paleta, [S] tamaño, [X] apartarse',
+    'Eat Prey Nap: toca o fes clic a la pantalla per saltar, [P] paleta, [S] mida, [X] apartar-se',
   ],
   'Bonfire cooled': ['Hoguera apagada', 'Foguera apagada'],
   'El Dimoni returned to smolder on the sand.': ['El Dimoni ha vuelto a humear en la arena.', 'El Dimoni ha tornat a fumejar a la sorra.'],
@@ -435,7 +446,7 @@ export const GAME_TEXT: Record<string, Entry> = {
   'Right on the aleta. The whole plaça cheered with you!': ['Justo en el aleta. ¡Toda la plaza ha aplaudido contigo!', 'Just a l’aleta. Tota la plaça ha aplaudit amb tu!'],
   'Watch out for the devils!': ['¡Cuidado con los diablos!', 'Compte amb els diables!'],
   'Now that is a proper Cremada!': ['¡Eso sí que es una Cremada!', 'Això sí que és una Cremada!'],
-  'Into the waves to soak up water — quick!': ['¡Al agua a empaparte, rápido!', 'A l’aigua a xopar-te, de pressa!'],
+  'Into the waves to soak up water, quick!': ['¡Al agua a empaparte, rápido!', 'A l’aigua a xopar-te, de pressa!'],
   'Here come the morning deliveries!': ['¡Ya llegan los repartos de la mañana!', 'Ja arriben els repartiments del matí!'],
   'Millie, the trolleys!': ['¡Millie, los carritos!', 'Millie, els carros!'],
   'That chimney is older than the whole street.': ['Esa chimenea es más vieja que toda la calle.', 'Aquesta xemeneia és més vella que tot el carrer.'],
@@ -462,7 +473,7 @@ export const GAME_TEXT: Record<string, Entry> = {
   'Ugh, I\'m dizzy': ['Uf, qué mareo', 'Uf, quin mareig'],
   'Wait up, I’m swimming!': ['¡Espera, que estoy nadando!', 'Espera, que estic nedant!'],
   'Hold on, coming in!': ['¡Espera, que voy!', 'Espera, que vinc!'],
-  'Brrr—okay, I’m swimming!': ['¡Brrr… vale, estoy nadando!', 'Brrr… d’acord, estic nedant!'],
+  'Brrr… okay, I’m swimming!': ['¡Brrr… vale, estoy nadando!', 'Brrr… d’acord, estic nedant!'],
   'Brrr, okay, I’m swimming!': ['¡Brrr… vale, estoy nadando!', 'Brrr… d’acord, estic nedant!'],
   'Whoa there!': ['¡Eh, para!', 'Eh, para!'],
   'Leash back on!': ['¡Correa puesta!', 'Corretja posada!'],
@@ -481,7 +492,7 @@ export const GAME_TEXT: Record<string, Entry> = {
   'Millie! That was not ours!': ['¡Millie! ¡Eso no era nuestro!', 'Millie! Això no era nostre!'],
   'Sorry, sorry!': ['¡Perdón, perdón!', 'Perdó, perdó!'],
   'Millie, no!': ['¡Millie, no!', 'Millie, no!'],
-  'Delivery scooters — dodge!': ['¡Motos de reparto, esquívalas!', 'Motos de repartiment, esquiva-les!'],
+  'Delivery scooters. Dodge!': ['¡Motos de reparto, esquívalas!', 'Motos de repartiment, esquiva-les!'],
   'Those riders need a slower lane!': ['¡Esos repartidores necesitan un carril más lento!', 'Aquests repartidors necessiten un carril més lent!'],
   'The drains up the street are overflowing!': ['¡Las alcantarillas de arriba se desbordan!', 'Les clavegueres de dalt es desborden!'],
   'Millie, the water!': ['¡Millie, el agua!', 'Millie, l’aigua!'],
