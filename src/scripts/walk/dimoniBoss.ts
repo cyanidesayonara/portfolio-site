@@ -119,11 +119,11 @@ export function createDimoniBoss(ctx: DimoniBossCtx) {
     ctx.hud.shout('EL DIMONI BLAZES!', 'loud');
     ctx.hud.toast(
       'Beach boss fight',
-      'Wade into the sea to soak your coat, then bark [E] near the bonfire to douse it — or counter-bark a lunging devil!',
+      'Wade into the sea to soak your coat, then bark [E] near the bonfire to douse it, or counter-bark a lunging devil!',
       '#ff6a1a',
       5,
     );
-    ctx.humanSay('Into the waves to soak up water — quick!', 2.4, 'loud');
+    ctx.humanSay('Into the waves to soak up water, quick!', 2.4, 'loud');
     ctx.audio.firework(pos);
     ctx.audio.hey();
     ctx.feel.kick(0.28);
@@ -221,7 +221,7 @@ export function createDimoniBoss(ctx: DimoniBossCtx) {
     wasBossBarOn = true;
     const hint = ctx.dog.wet >= 0.35
       ? 'SOAKED! Race near the bonfire and bark [E] to douse it!'
-      : 'Run into the sea to get wet — or bark [E] when a devil lunges close!';
+      : 'Run into the sea to get wet, or bark [E] when a devil lunges close!';
     ctx.hud.setBoss({
       name: 'EL DIMONI GEGANT',
       hp: state.hp,
