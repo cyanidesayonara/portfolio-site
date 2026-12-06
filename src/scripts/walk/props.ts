@@ -12,6 +12,9 @@ import { maskToRects } from './letterBlocks';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
+let cachedLanternGlassMat: THREE.MeshStandardMaterial | null = null;
+let cachedSpotGlassMat: THREE.MeshStandardMaterial | null = null;
+
 /** Classic dark cast-iron lantern post (the Rambla), ~4.6 m. */
 export function makeLanternPost() {
   const g = new THREE.Group();
@@ -27,7 +30,7 @@ export function makeLanternPost() {
     ring.position.y = y;
     g.add(ring);
   }
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0xe8ecef, emissive: 0xffd88a, emissiveIntensity: 0.05, roughness: 0.2 });
+  const glassMat = cachedLanternGlassMat ?? (cachedLanternGlassMat = new THREE.MeshStandardMaterial({ color: 0xe8ecef, emissive: 0xffd88a, emissiveIntensity: 0.05, roughness: 0.2 }));
   const lantern = cyl(0.22, 0.14, 0.55, glassMat, 6);
   lantern.position.y = 4.5;
   g.add(lantern);
@@ -53,7 +56,7 @@ export function makeSpotMast() {
   const pole = cyl(0.09, 0.16, 11, grey, 10);
   pole.position.y = 5.5;
   g.add(pole);
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0xdfe4e8, emissive: 0xfff0d0, emissiveIntensity: 0.05, roughness: 0.3 });
+  const glassMat = cachedSpotGlassMat ?? (cachedSpotGlassMat = new THREE.MeshStandardMaterial({ color: 0xdfe4e8, emissive: 0xfff0d0, emissiveIntensity: 0.05, roughness: 0.3 }));
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2;
     const spot = cyl(0.14, 0.1, 0.32, glassMat, 8);
