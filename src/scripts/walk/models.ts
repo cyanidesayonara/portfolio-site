@@ -1205,20 +1205,31 @@ export function makeContainers() {
 export function makeKiosk(accent = 0xe5487a) {
   const g = new THREE.Group();
   const green = M(0x2f5a46, 0.6, 0.2);
+  const trim = M(0xd8c79c, 0.5, 0.25);
   const body = box(2.6, 2.3, 1.8, green);
   body.position.y = 1.15;
   g.add(body);
+  // Recessed serving hatch and warm timber counter ledge.
+  const hatch = box(1.5, 0.72, 0.06, M(0x1b2436, 0.6));
+  hatch.position.set(0, 1.82, 0.9);
+  g.add(hatch);
+  const ledge = box(2.5, 0.08, 0.3, M(0xd8c3a5, 0.72));
+  ledge.position.set(0, 1.44, 0.98);
+  g.add(ledge);
   const roof = box(3.2, 0.18, 2.4, green);
   roof.position.y = 2.42;
   g.add(roof);
+  const cornice = box(3.26, 0.06, 2.46, trim);
+  cornice.position.y = 2.32;
+  g.add(cornice);
   const top = box(2.4, 0.5, 1.4, M(accent, 0.6));
   top.position.y = 2.75;
   g.add(top);
-  // Magazine racks on the front.
+  // Magazine racks on the front below the counter ledge.
   const cols = [0xffb020, 0x1fc9b7, 0xe5487a, 0x8bcb3c, 0xf4f1ea, 0x3d73c7];
   for (let i = 0; i < 12; i++) {
-    const mag = box(0.3, 0.4, 0.03, M(cols[i % cols.length], 0.7));
-    mag.position.set(-1.05 + (i % 6) * 0.42, 0.9 + Math.floor(i / 6) * 0.5, 0.92);
+    const mag = box(0.3, 0.38, 0.03, M(cols[i % cols.length], 0.7));
+    mag.position.set(-1.05 + (i % 6) * 0.42, 0.62 + Math.floor(i / 6) * 0.44, 0.92);
     g.add(mag);
   }
   shadowed(g);
@@ -1227,6 +1238,9 @@ export function makeKiosk(accent = 0xe5487a) {
 
 export function makeCafeSet(accent: number) {
   const g = new THREE.Group();
+  const base = cyl(0.16, 0.22, 0.045, iron(), 10);
+  base.position.y = 0.022;
+  g.add(base);
   const top = cyl(0.38, 0.38, 0.04, M(0xc9c2b4, 0.5, 0.3), 16);
   top.position.y = 0.74;
   g.add(top);
@@ -1250,6 +1264,7 @@ export function makeCafeSet(accent: number) {
     chair.rotation.y = -a;
     g.add(chair);
   }
+  // Keep pole and parasol as the last two children (makeTerrace strips slice(-2)).
   const pole = cyl(0.025, 0.025, 2.3, M(0xe8e4da, 0.5), 6);
   pole.position.y = 1.15;
   g.add(pole);
@@ -1293,16 +1308,46 @@ export function makeLifeguardTower() {
   for (const [x, z] of [[-0.6, -0.6], [-0.6, 0.6], [0.6, -0.6], [0.6, 0.6]]) {
     g.add(rod(V(x, 0, z), V(x * 0.6, 2.2, z * 0.6), 0.06, wood));
   }
-  const deck = box(1.2, 0.1, 1.2, wood);
+  // Wooden ladder rungs up the inland side (+z).
+  for (let i = 1; i <= 5; i++) {
+    const t = i / 6;
+    const y = t * 2.15;
+    const span = 0.6 * (1 - t * 0.4);
+    const z = 0.6 * (1 - t * 0.4);
+    g.add(rod(V(-span, y, z), V(span, y, z), 0.028, wood, 6));
+  }
+  const deck = box(1.25, 0.1, 1.25, wood);
   deck.position.y = 2.2;
   g.add(deck);
-  const seat = box(0.8, 0.6, 0.8, red);
-  seat.position.y = 2.55;
+  // Lifeguard chair: seat, backrest, and armrests.
+  const seat = box(0.76, 0.14, 0.72, red);
+  seat.position.y = 2.58;
   g.add(seat);
-  const umbrella = new THREE.Mesh(G('lgu', () => new THREE.ConeGeometry(0.9, 0.3, 8, 1, true)), M(0xffb020, 0.8, 0, { side: THREE.DoubleSide }));
-  umbrella.position.y = 3.5;
+  const back = box(0.76, 0.62, 0.1, red);
+  back.position.set(0, 2.92, 0.31);
+  g.add(back);
+  for (const sx of [-0.36, 0.36]) {
+    const arm = box(0.08, 0.08, 0.68, wood);
+    arm.position.set(sx, 2.86, 0.02);
+    g.add(arm);
+    const post = box(0.06, 0.36, 0.06, wood);
+    post.position.set(sx, 2.42, -0.26);
+    g.add(post);
+  }
+  // Red lifebuoy ring hung on the side rail.
+  const buoy = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.055, 6, 14), red);
+  buoy.rotation.y = Math.PI / 2;
+  buoy.position.set(0.56, 1.55, 0);
+  g.add(buoy);
+  // Green beach-safety flag on a corner mast.
+  g.add(rod(V(-0.55, 2.2, 0.55), V(-0.55, 4.1, 0.55), 0.022, M(0xb8bec8, 0.4, 0.6), 6));
+  const flag = box(0.55, 0.34, 0.02, M(0x38b85a, 0.75));
+  flag.position.set(-0.28, 3.88, 0.55);
+  g.add(flag);
+  const umbrella = new THREE.Mesh(G('lgu', () => new THREE.ConeGeometry(0.95, 0.32, 8, 1, true)), M(0xffb020, 0.8, 0, { side: THREE.DoubleSide }));
+  umbrella.position.y = 3.55;
   g.add(umbrella);
-  g.add(rod(V(0, 2.2, 0), V(0, 3.5, 0), 0.03, wood));
+  g.add(rod(V(0, 2.2, 0), V(0, 3.55, 0), 0.03, wood));
   shadowed(g);
   return g;
 }
