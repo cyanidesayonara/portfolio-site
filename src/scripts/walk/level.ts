@@ -1363,14 +1363,14 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   tunnel.add(muralWall);
   const concWallTex = concreteTexture('#9e9c96');
   const cRepX = tLen / 3, cRepY = tH / 3;
-  concWallTex.map.repeat.set(cRepX, cRepY);
-  concWallTex.normalMap.repeat.set(cRepX, cRepY);
-  concWallTex.roughnessMap.repeat.set(cRepX, cRepY);
+  const cwMap = concWallTex.map.clone(); cwMap.needsUpdate = true; cwMap.repeat.set(cRepX, cRepY);
+  const cwNorm = concWallTex.normalMap.clone(); cwNorm.needsUpdate = true; cwNorm.repeat.set(cRepX, cRepY);
+  const cwRough = concWallTex.roughnessMap.clone(); cwRough.needsUpdate = true; cwRough.repeat.set(cRepX, cRepY);
   const concWall = new THREE.Mesh(
     new THREE.PlaneGeometry(tLen, tH),
     new THREE.MeshStandardMaterial({
-      map: concWallTex.map, normalMap: concWallTex.normalMap, normalScale: new THREE.Vector2(0.6, 0.6),
-      roughnessMap: concWallTex.roughnessMap, roughness: 0.94, side: THREE.DoubleSide,
+      map: cwMap, normalMap: cwNorm, normalScale: new THREE.Vector2(0.6, 0.6),
+      roughnessMap: cwRough, roughness: 0.94, side: THREE.DoubleSide,
     }),
   );
   concWall.rotation.y = -Math.PI / 2;
