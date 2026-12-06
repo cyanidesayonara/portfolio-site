@@ -409,6 +409,38 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     bm.castShadow = false;
     root.add(bm);
   }
+  // Soaring coastal seagulls wheeling above the beach, pier, and seafront (2 instanced draw calls total).
+  const skyGulls = [
+    { cx: -25, cz: -55, rx: 32, rz: 18, y: 15.5, speed: 0.19, phase: 0.2, scale: 1.0 },
+    { cx: 18, cz: -72, rx: 38, rz: 22, y: 18.0, speed: -0.16, phase: 1.4, scale: 1.08 },
+    { cx: 75, cz: -62, rx: 34, rz: 20, y: 16.5, speed: 0.18, phase: 2.7, scale: 0.96 },
+    { cx: 145, cz: -85, rx: 42, rz: 26, y: 20.5, speed: -0.15, phase: 3.9, scale: 1.12 },
+    { cx: 185, cz: -95, rx: 30, rz: 24, y: 17.5, speed: 0.21, phase: 5.1, scale: 1.02 },
+    { cx: 230, cz: -60, rx: 36, rz: 20, y: 19.0, speed: -0.17, phase: 0.8, scale: 0.94 },
+    { cx: -70, cz: -80, rx: 40, rz: 22, y: 21.5, speed: 0.14, phase: 4.3, scale: 1.1 },
+    { cx: 45, cz: -105, rx: 48, rz: 28, y: 23.0, speed: 0.13, phase: 2.0, scale: 1.15 },
+    { cx: 115, cz: -45, rx: 28, rz: 16, y: 14.5, speed: -0.20, phase: 5.7, scale: 0.92 },
+    { cx: 176, cz: -128, rx: 26, rz: 22, y: 16.0, speed: 0.22, phase: 3.1, scale: 1.04 },
+  ];
+  const makeWingGeo = (side: 1 | -1) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([
+      0, 0, 0.14,   side * 0.42, 0.04, 0.02,   0, 0, -0.14,
+      side * 0.42, 0.04, 0.02,   side * 0.82, -0.02, -0.15,   0, 0, -0.14,
+    ], 3));
+    geo.computeVertexNormals();
+    return geo;
+  };
+  const gullMat = new THREE.MeshStandardMaterial({ color: 0xf7f5ef, roughness: 0.72, side: THREE.DoubleSide });
+  const gullWingL = new THREE.InstancedMesh(makeWingGeo(1), gullMat, skyGulls.length);
+  const gullWingR = new THREE.InstancedMesh(makeWingGeo(-1), gullMat, skyGulls.length);
+  for (const gm of [gullWingL, gullWingR]) {
+    gm.userData.always = true;
+    gm.userData.dynamic = true;
+    gm.frustumCulled = false;
+    gm.castShadow = false;
+    root.add(gm);
+  }
   const boatM = new THREE.Matrix4();
   const boatPos = new THREE.Vector3();
   const boatQ = new THREE.Quaternion();
@@ -422,7 +454,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       const x = (((raw + 260) % span) + span) % span - 260;
       const y = WATER_Y + 0.25 + Math.sin(time * 1.1 + i) * 0.08;
       boatPos.set(x, y, b.z);
-      boatE.set(Math.sin(time * 0.9 + i) * 0.06, b.dir > 0 ? 0 : Math.PI, 0);
+      boatE.set(Math.sin(time * 0.9 + i) * 0.06, b.dir > 0 ? 0 : Math.PI, 0, 'XYZ');
       boatQ.setFromEuler(boatE);
       boatS.setScalar(b.scale);
       boatM.compose(boatPos, boatQ, boatS);
@@ -431,6 +463,32 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     hullMesh.instanceMatrix.needsUpdate = true;
     sailMesh.instanceMatrix.needsUpdate = true;
+
+    for (let i = 0; i < skyGulls.length; i++) {
+      const g = skyGulls[i];
+      const a = time * g.speed + g.phase;
+      const gx = g.cx + Math.cos(a) * g.rx;
+      const gz = g.cz + Math.sin(a) * g.rz;
+      const gy = g.y + Math.sin(time * 0.7 + i * 1.3) * 0.9;
+      const vx = -Math.sin(a) * g.rx * g.speed;
+      const vz = Math.cos(a) * g.rz * g.speed;
+      const yaw = Math.atan2(vx, vz);
+      const bank = g.speed > 0 ? -0.22 : 0.22;
+      const glide = 0.2 + 0.8 * Math.max(0, Math.sin(time * 0.55 + i * 1.9));
+      const flap = Math.sin(time * 5.6 + i * 2.1) * 0.42 * glide;
+      boatPos.set(gx, gy, gz);
+      boatS.setScalar(g.scale);
+      boatE.set(0, yaw, bank + flap, 'YXZ');
+      boatQ.setFromEuler(boatE);
+      boatM.compose(boatPos, boatQ, boatS);
+      gullWingL.setMatrixAt(i, boatM);
+      boatE.set(0, yaw, bank - flap, 'YXZ');
+      boatQ.setFromEuler(boatE);
+      boatM.compose(boatPos, boatQ, boatS);
+      gullWingR.setMatrixAt(i, boatM);
+    }
+    gullWingL.instanceMatrix.needsUpdate = true;
+    gullWingR.instanceMatrix.needsUpdate = true;
   };
   updateSailboats(0);
 
