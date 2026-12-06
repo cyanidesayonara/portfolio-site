@@ -92,7 +92,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
   const W = world.width;
 
   // ---- State ----------------------------------------------------------------------
-  const dog = { x: 70, y: 168, heading: 0, moving: false, sprint: false, peeing: 0, step: 0, dig: false, squat: 0 };
+  const dog = { x: 70, y: 168, heading: 0, moving: false, sprint: false, peeing: 0, step: 0, dig: false, squat: 0, idle: 0 };
   const human = { x: 34, y: 150, heading: 0, walking: false, patience: 1, stop: 0, step: 0, stuck: 0, ghost: 0, vx: 0, vy: 0, stumble: 0, bagging: 0 };
   const toM = (q: P) => ({ x: q.x / PX, z: q.y / PX });
   // The rope in meters (walk/leash.ts: pts[0] is Millie, the last is the hand) and a
@@ -107,6 +107,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
   type Whirl = { pole: Obstacle; theta: number; omega: number; swept: number; budget: number; dir: number; r: number; t: number; extra: number };
   let whirl: Whirl | null = null;
   let whooshAcc = 0;
+  let shakeT = 0;
   let spins = 0, flings = 0;
   let leash = ROPE_BASE;
   let heyT = 0;
@@ -607,7 +608,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
 
   // R starts the walk again, like the real game.
   function restart() {
-    Object.assign(dog, { x: 70, y: 168, heading: 0, peeing: 0, squat: 0 });
+    Object.assign(dog, { x: 70, y: 168, heading: 0, peeing: 0, squat: 0, idle: 0 });
     Object.assign(human, { x: 34, y: 150, heading: 0, patience: 1, stop: 0, stuck: 0, ghost: 0, bagging: 0 });
     resetRope();
     leash = ROPE_BASE; heyT = 0; pee = 0.6; zoom = 1; marked = 0; bonesGot = 0;
@@ -666,9 +667,31 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       if (Math.abs(o.x * PX - cx) < reach && Math.abs(o.z * PX - cy) < reach) nearObs.push(o);
     }
     const d = toM(dog), h = toM(human);
+    const hxBefore = h.x, hzBefore = h.z;
     line.step(d, h, nearObs, dt);
     // Tight, like the old pixel leash: a few percent of give, Millie light, her human heavy.
     capStretch(line, d, h, dog.dig ? 14 : 1, 4, 1.04);
+    // Near a pole, redirect the into-pole pull component along the tangent so the human
+    // slides round the lamppost instead of catching on it while wrapping.
+    if (!whirl) {
+      let mx = h.x - hxBefore, mz = h.z - hzBefore;
+      if (mx * mx + mz * mz > 1e-8) {
+        for (const o of nearObs) {
+          if (o.kind !== 'pole') continue;
+          const dx = o.x - hxBefore, dz = o.z - hzBefore;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.7 + o.r || dist < 1e-4) continue;
+          const nx = dx / dist, nz = dz / dist;
+          const into = mx * nx + mz * nz;
+          if (into <= 0) continue;
+          mx -= nx * into; mz -= nz * into;
+          let tx = -nz, tz = nx;
+          if (tx * mx + tz * mz < 0) { tx = -tx; tz = -tz; }
+          mx += tx * into; mz += tz * into;
+        }
+        h.x = hxBefore + mx; h.z = hzBefore + mz;
+      }
+    }
     dog.x = d.x * PX; dog.y = d.z * PX;
     pushOut(dog, DOG_R);
     if (!whirl) {
@@ -725,6 +748,9 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     human.heading = w.theta + Math.PI; // hand toward the pole
     human.walking = true;
     human.step += dt * 14;
+    if (Math.random() < dt * 16) {
+      spawnFx('dust', human.x + (Math.random() - 0.5) * 8, human.y + 4, (Math.random() - 0.5) * 14, -8 - Math.random() * 8, 0.32);
+    }
     const tx = -Math.sin(w.theta) * w.dir, tz = Math.cos(w.theta) * w.dir;
     const toDogX = dog.x / PX - ox, toDogZ = dog.y / PX - oz;
     const dl = Math.hypot(toDogX, toDogZ) || 1;
@@ -738,6 +764,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     const fling = (lx: number, lz: number) => {
       end(lx, lz, clamp(0.94 * w.omega, 5.3, 14), 1, 1.4);
       flings++;
+      shakeT = 0.28;
       say(human, 'Aaaah!', 28, true, 1.4);
       toast = { text: 'Pole spin: FLING!', t: 2 };
       sound.fling();
@@ -803,6 +830,8 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     zoom = dog.sprint ? Math.max(0, zoom - dt * 0.42) : Math.min(1, zoom + dt * 0.16);
     const speed = (!playing ? 70 : dog.sprint ? 235 : 140) * (offLeash ? 1.15 : 1);
     dog.moving = !!dir;
+    if (dog.moving || dog.dig || dog.peeing > 0 || dog.squat > 0) dog.idle = 0;
+    else dog.idle += dt;
     if (dir) {
       dog.x += dir.x * speed * dt;
       dog.y += dir.y * speed * dt;
@@ -1192,6 +1221,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     }
     for (let i = bubbles.length - 1; i >= 0; i--) if ((bubbles[i].ttl -= dt) <= 0) bubbles.splice(i, 1);
     if (toast && (toast.t -= dt) <= 0) toast = null;
+    if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
     for (let i = poops.length - 1; i >= 0; i--) if ((poops[i].t += dt) > 35) poops.splice(i, 1);
 
     const want = clamp(dog.x - viewW * 0.45, 0, Math.max(0, W - viewW));
@@ -1304,16 +1334,26 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     c.restore();
   }
 
-  function drawDogBody(x: number, y: number, heading: number, r: number, color: string, step: number, moving: boolean, peeing: boolean, collar: string) {
-    shadowAt(x, y, r * 1.3, r * 0.75, heading);
+  function drawDogBody(x: number, y: number, heading: number, r: number, color: string, step: number, moving: boolean, peeing: boolean, collar: string, idle = 0, dig = false) {
+    const sitting = !moving && !peeing && !dig && idle > 3.2;
+    shadowAt(x, y, r * (sitting ? 1.05 : 1.3), r * 0.75, heading);
     const t = performance.now() / 1000;
     c.save();
     c.translate(x, y);
     c.rotate(heading);
+    if (dig) {
+      // Planted feet, leaning slightly back against the leash.
+      c.translate(-r * 0.14, 0);
+      c.scale(0.94, 1.06);
+    } else if (sitting) {
+      // Tucked cozy idle sit.
+      c.scale(0.84, 1.04);
+    }
     // Legs
     c.fillStyle = color;
     const legs: [number, number, number][] = [[0.55, -0.5, 0], [0.55, 0.5, Math.PI], [-0.65, -0.5, Math.PI], [-0.65, 0.5, 0]];
     for (const [lx, ly, ph] of legs) {
+      if (sitting && lx < 0) continue;
       const swing = moving ? Math.sin(step + ph) * r * 0.35 : 0;
       const lift = peeing && lx < 0 && ly > 0 ? r * 0.45 : 0;
       c.beginPath();
@@ -1321,7 +1361,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       c.fill();
     }
     // Tail
-    const wag = moving ? Math.sin(t * 18) * 0.6 : Math.sin(t * 5) * 0.35;
+    const wag = moving ? Math.sin(t * 18) * 0.6 : sitting ? Math.sin(t * 2.5) * 0.22 : Math.sin(t * 5) * 0.35;
     c.strokeStyle = color;
     c.lineWidth = r * 0.34;
     c.lineCap = 'round';
@@ -1366,19 +1406,46 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       const wob = v.wobble > 0 ? Math.sin(performance.now() / 40) * 0.15 : 0;
       c.rotate(wob);
       shadowAt(0, 0, 16, 6);
+      // Tires & rims
       c.fillStyle = '#1b1b1f';
       c.beginPath();
-      c.ellipse(-11, 0, 5, 1.8, 0, 0, Math.PI * 2);
-      c.ellipse(11, 0, 5, 1.8, 0, 0, Math.PI * 2);
+      c.ellipse(-11, 0, 5.2, 2, 0, 0, Math.PI * 2);
+      c.ellipse(11, 0, 5.2, 2, 0, 0, Math.PI * 2);
       c.fill();
+      c.strokeStyle = 'rgba(220, 224, 232, 0.45)';
+      c.lineWidth = 0.7;
+      c.beginPath();
+      c.moveTo(-14, 0); c.lineTo(-8, 0);
+      c.moveTo(8, 0); c.lineTo(14, 0);
+      c.stroke();
+      // Frame crossbar and handlebars
+      c.fillStyle = '#2a2f3d';
       c.fillRect(-11, -1, 22, 2);
+      c.strokeStyle = '#3b4560';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(8, -6.5); c.lineTo(8, 6.5);
+      c.stroke();
+      // Rider arms reaching to handlebars
+      c.strokeStyle = v.color;
+      c.lineWidth = 2.4;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(0, -5); c.lineTo(7.5, -5.5);
+      c.moveTo(0, 5); c.lineTo(7.5, 5.5);
+      c.stroke();
+      // Rider shoulders & helmet
       c.fillStyle = v.color;
       c.beginPath();
       c.ellipse(-2, 0, 6.5, 7.5, 0, 0, Math.PI * 2);
       c.fill();
       c.fillStyle = '#e8e4da';
       c.beginPath();
-      c.arc(1, 0, 4, 0, Math.PI * 2);
+      c.arc(1, 0, 4.1, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.35)';
+      c.beginPath();
+      c.arc(2, -1, 1.6, 0, Math.PI * 2);
       c.fill();
       // Lights: white at the front, red at the back.
       c.fillStyle = night ? '#fffbe6' : '#f4f1ea';
@@ -1390,23 +1457,50 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       c.arc(-15, 0, 1.6, 0, Math.PI * 2);
       c.fill();
     } else {
-      shadowAt(0, 0, 26, 13);
+      shadowAt(0, 1, 27, 13.5);
+      // Subtle tire peeks
+      c.fillStyle = '#1b1b1f';
+      c.fillRect(10, -14, 9, 2.2);
+      c.fillRect(10, 11.8, 9, 2.2);
+      c.fillRect(-19, -14, 9, 2.2);
+      c.fillRect(-19, 11.8, 9, 2.2);
+      // Chassis body
       c.fillStyle = v.color;
       c.beginPath();
       c.roundRect(-25, -13, 50, 26, 7);
       c.fill();
-      c.fillStyle = 'rgba(20, 32, 61, 0.7)';
+      // Side mirrors
+      c.fillRect(7, -15, 3, 2.5);
+      c.fillRect(7, 12.5, 3, 2.5);
+      // Hood crease & subtle metallic highlight
+      c.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      c.fillRect(14, -9, 8, 18);
+      // Tinted front & rear windshields with diagonal glass glint
+      c.fillStyle = 'rgba(18, 28, 52, 0.78)';
       c.beginPath();
-      c.roundRect(4, -10, 9, 20, 3);
-      c.roundRect(-18, -10, 6, 20, 3);
+      c.roundRect(4, -10.2, 9.5, 20.4, 3);
+      c.roundRect(-18.5, -10.2, 6.2, 20.4, 3);
       c.fill();
-      c.fillStyle = 'rgba(255,255,255,0.25)';
+      c.strokeStyle = 'rgba(210, 232, 255, 0.3)';
+      c.lineWidth = 1.4;
       c.beginPath();
-      c.roundRect(-11, -10, 14, 20, 3);
+      c.moveTo(6, -8); c.lineTo(11, -3);
+      c.moveTo(6, -2); c.lineTo(11, 3);
+      c.stroke();
+      // Roof panel with subtle bevel
+      c.fillStyle = 'rgba(255, 255, 255, 0.24)';
+      c.beginPath();
+      c.roundRect(-11.5, -9.8, 14.5, 19.6, 3.2);
       c.fill();
+      c.strokeStyle = 'rgba(0, 0, 0, 0.14)';
+      c.lineWidth = 0.8;
+      c.stroke();
+      // Headlights & brake lights
       c.fillStyle = night ? '#fff3c4' : '#f4f1ea';
-      c.fillRect(23, -10, 2.5, 5);
-      c.fillRect(23, 5, 2.5, 5);
+      c.beginPath();
+      c.roundRect(22.5, -10.5, 3, 5, 1);
+      c.roundRect(22.5, 5.5, 3, 5, 1);
+      c.fill();
       c.fillStyle = night ? '#ff4a3d' : '#d9403a';
       c.beginPath();
       c.roundRect(-26, -11, 3, 6, 1);
@@ -1446,18 +1540,30 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
   }
 
   function drawRope() {
-    c.strokeStyle = '#d9403a';
-    c.lineWidth = 2.2;
+    const trace = (ox: number, oy: number) => {
+      c.beginPath();
+      c.moveTo(rope[0].x + ox, rope[0].y + oy);
+      for (let i = 1; i < ROPE_N; i++) {
+        const mx = (rope[i].x + rope[i + 1].x) / 2, my = (rope[i].y + rope[i + 1].y) / 2;
+        c.quadraticCurveTo(rope[i].x + ox, rope[i].y + oy, mx + ox, my + oy);
+      }
+      c.lineTo(rope[ROPE_N].x + ox, rope[ROPE_N].y + oy);
+      c.stroke();
+    };
+    const strain = clamp(line.taut * 0.8 + (whirl ? 0.45 : 0), 0, 1);
     c.lineCap = 'round';
     c.lineJoin = 'round';
-    c.beginPath();
-    c.moveTo(rope[0].x, rope[0].y);
-    for (let i = 1; i < ROPE_N; i++) {
-      const mx = (rope[i].x + rope[i + 1].x) / 2, my = (rope[i].y + rope[i + 1].y) / 2;
-      c.quadraticCurveTo(rope[i].x, rope[i].y, mx, my);
-    }
-    c.lineTo(rope[ROPE_N].x, rope[ROPE_N].y);
-    c.stroke();
+    // Soft ground shadow beneath the leash.
+    c.strokeStyle = 'rgba(28, 20, 12, 0.2)';
+    c.lineWidth = 2.4;
+    trace(2, 3);
+    // Rope body shifts from coral-red toward warm amber as tension builds.
+    const r = Math.round(217 + (255 - 217) * strain);
+    const g = Math.round(64 + (176 - 64) * strain);
+    const b = Math.round(58 + (32 - 58) * strain);
+    c.strokeStyle = `rgb(${r},${g},${b})`;
+    c.lineWidth = 2.2 + strain * 0.45;
+    trace(0, 0);
   }
 
   function drawBubble(b: Bubble) {
@@ -2241,8 +2347,10 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       c.fillStyle = '#a87561';
       c.fillRect(0, Math.floor((offY + WH * scale) * dpr), canvas!.width, Math.ceil(offY * dpr) + 2);
     }
-    c.drawImage(bg, camX * bgScale, 0, viewW * bgScale, WH * bgScale, 0, Math.round(offY * dpr), canvas!.width, Math.round(WH * scale * dpr));
-    c.setTransform(dpr * scale, 0, 0, dpr * scale, -camX * dpr * scale, offY * dpr);
+    const sx = !reduced && shakeT > 0 ? (Math.random() - 0.5) * shakeT * 14 : 0;
+    const sy = !reduced && shakeT > 0 ? (Math.random() - 0.5) * shakeT * 10 : 0;
+    c.drawImage(bg, camX * bgScale, 0, viewW * bgScale, WH * bgScale, Math.round(sx * dpr), Math.round((offY + sy) * dpr), canvas!.width, Math.round(WH * scale * dpr));
+    c.setTransform(dpr * scale, 0, 0, dpr * scale, (-camX * scale + sx) * dpr, (offY + sy) * dpr);
     const x0 = camX, x1 = camX + viewW;
     drawRetroDisplays(x0, x1);
 
@@ -2285,7 +2393,22 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     }
     if (!offLeash) drawRope();
     drawPerson(human.x, human.y, human.heading, HUMAN_R, '#1fc9b7', '#5b3a29', human.step, human.walking, 'phone', night, human.bagging);
-    drawDogBody(dog.x, dog.y, dog.heading, DOG_R, '#1b1b1f', dog.step, dog.moving, dog.peeing > 0, '#ffb020');
+    if (human.stumble > 0) {
+      // Orbiting dizzy stars above the human after a pole fling.
+      c.save();
+      c.globalAlpha = Math.min(1, human.stumble * 1.8);
+      for (let k = 0; k < 3; k++) {
+        const a = retroClock * 7 + (k * TAU) / 3;
+        const dx = Math.cos(a) * 11;
+        const dy = Math.sin(a) * 4.5 - 15;
+        c.fillStyle = '#ffd24a';
+        c.beginPath();
+        c.arc(human.x + dx, human.y + dy, 2.2, 0, TAU);
+        c.fill();
+      }
+      c.restore();
+    }
+    drawDogBody(dog.x, dog.y, dog.heading, DOG_R, '#1b1b1f', dog.step, dog.moving, dog.peeing > 0, '#ffb020', dog.idle, dog.dig);
     if (dog.dig || dog.squat > 0) {
       // Scuff marks behind her paws while she digs in or squats.
       c.strokeStyle = 'rgba(90, 70, 50, 0.45)';
