@@ -257,6 +257,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     map: slab.map, normalMap: slab.normalMap, normalScale: new THREE.Vector2(0.75, 0.75),
     roughnessMap: slab.roughnessMap, roughness: 0.92,
   });
+  yield 'Textures';
   const flag = flagstoneTexture();
   const flagMat = new THREE.MeshStandardMaterial({
     map: flag.map, normalMap: flag.normalMap, normalScale: new THREE.Vector2(0.95, 0.95),
@@ -2812,7 +2813,7 @@ export function buildLevel(scene: THREE.Scene, opts: LevelOpts) {
 }
 
 /** Count of the build's steps, for a loading bar. */
-export const LEVEL_STEPS = 53;
+export const LEVEL_STEPS = 54;
 
 /** Wait for the next frame (or a moment, if the tab is hidden and frames are paused). */
 export const nextFrame = () => new Promise<void>((res) => {

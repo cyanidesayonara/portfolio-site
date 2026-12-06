@@ -60,7 +60,6 @@ export class Leash {
   stretch = 1;
   taut = 0;
   winding = 0; // turns
-  humanEndWinding = 0; // radians, last 8 segments
   contacts = 0; // distinct obstacles touching
   staticWinding = 0; // turns around touched obstacles
   nearestPole: Obstacle | null = null; // contact nearest the human end
@@ -252,7 +251,7 @@ export class Leash {
     this.stretch = len / this.rest;
     this.taut = smoothstep(1.0, 1.05, this.stretch);
 
-    let wind = 0, endWind = 0;
+    let wind = 0;
     for (let i = 1; i < N - 1; i++) {
       const a = pts[i - 1], b = pts[i], c = pts[i + 1];
       const a1 = Math.atan2(b.z - a.z, b.x - a.x);
@@ -260,10 +259,8 @@ export class Leash {
       if (Math.hypot(b.x - a.x, b.z - a.z) < 1e-4 || Math.hypot(c.x - b.x, c.z - b.z) < 1e-4) continue;
       const turn = wrap(a2 - a1);
       wind += turn;
-      if (i >= N - 9) endWind += turn;
     }
     this.winding = wind / TAU;
-    this.humanEndWinding = endWind;
 
     // Contacts: distinct obstacles, total coil around them, and the one nearest the hand.
     const seen = new Map<Obstacle, number>();

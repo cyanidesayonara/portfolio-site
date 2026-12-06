@@ -289,7 +289,9 @@ function emitFacade(b: BlockDef, h: number, ctx: BlockBuildCtx) {
           const hasBalcony = rambla ? r() < 0.75 : fl < b.floors - 1 || r() < 0.5;
           if (hasBalcony) {
             inst.add('slab', slabGeo, () => M(0xb4ada0, 0.85), mtx(...P(s, y - 1.08, 0.3), ry));
-            inst.add('rail', railGeo, ironMat, mtx(...P(s, y - 1.08, 0.3), ry));
+            // Thin bars: their shadow is a few pixels at most but they were most of the shadow
+            // pass's triangles (812 x 156 in the town alone), so they cast none.
+            inst.add('rail', railGeo, ironMat, mtx(...P(s, y - 1.08, 0.3), ry), false);
             if (r() < 0.42) {
               inst.add('planter', planterGeo, terracottaMat, mtx(...P(s, y - 0.92, 0.44), ry), false);
               for (const fx of [-0.22, 0.22]) {

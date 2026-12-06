@@ -24,6 +24,26 @@ export function rng(seed: number) {
   };
 }
 
+/*
+  A height (bump) canvas: it is drawn here and read back once with getImageData for the
+  normal and roughness maps, so it lives in CPU memory (willReadFrequently) instead of
+  paying for a GPU readback, and its pixels are read only once (heightPixels).
+*/
+const heightCanvas = (w: number, h = w) => {
+  const c = canvas(w, h);
+  c.getContext('2d', { willReadFrequently: true });
+  return c;
+};
+const heightCache = new WeakMap<HTMLCanvasElement, Uint8ClampedArray>();
+function heightPixels(c: HTMLCanvasElement) {
+  let px = heightCache.get(c);
+  if (!px) {
+    px = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+    heightCache.set(c, px);
+  }
+  return px;
+}
+
 const tex = (c: HTMLCanvasElement, repeat = 1, srgb = true) => {
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -49,10 +69,19 @@ function cloneTex(t: THREE.CanvasTexture): THREE.CanvasTexture {
 }
 
 const speckle = (g: CanvasRenderingContext2D, w: number, h: number, n: number, colors: string[], rMax: number, r: () => number) => {
+  // Same random sequence as one fillStyle switch per dot, but drawn color by color: setting
+  // fillStyle thousands of times was most of the cost of the big ground textures.
+  const dots: number[][] = colors.map(() => []);
   for (let i = 0; i < n; i++) {
-    g.fillStyle = colors[Math.floor(r() * colors.length)];
+    const k = Math.floor(r() * colors.length);
     const s = 0.5 + r() * rMax;
-    g.fillRect(r() * w, r() * h, s, s);
+    dots[k].push(r() * w, r() * h, s);
+  }
+  for (let k = 0; k < colors.length; k++) {
+    const d = dots[k];
+    if (!d.length) continue;
+    g.fillStyle = colors[k];
+    for (let i = 0; i < d.length; i += 3) g.fillRect(d[i], d[i + 1], d[i + 2], d[i + 2]);
   }
 };
 
@@ -139,17 +168,22 @@ export function panotTextures(base = '#d8d0c0') {
 /** Convert a grayscale height canvas into a seamless wrapped tangent-space normal map. */
 export function heightToNormalTexture(heightCanvas: HTMLCanvasElement, strength = 2.2): THREE.CanvasTexture {
   const w = heightCanvas.width, h = heightCanvas.height;
-  const src = heightCanvas.getContext('2d')!.getImageData(0, 0, w, h).data;
+  const src = heightPixels(heightCanvas);
   const out = canvas(w, h);
   const g = out.getContext('2d')!;
   const dst = g.createImageData(w, h);
   const d = dst.data;
-  const sample = (x: number, y: number) => src[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255;
+  // One height byte per pixel, then a Sobel filter with the wrap-around precomputed per row
+  // and column (the textures tile).
+  const hv = new Float32Array(w * h);
+  for (let i = 0, j = 0; i < hv.length; i++, j += 4) hv[i] = src[j] / 255;
   for (let y = 0; y < h; y++) {
+    const ru = ((y + h - 1) % h) * w, rc = y * w, rd = ((y + 1) % h) * w;
     for (let x = 0; x < w; x++) {
-      const tl = sample(x - 1, y - 1), t = sample(x, y - 1), tr = sample(x + 1, y - 1);
-      const l = sample(x - 1, y), r = sample(x + 1, y);
-      const bl = sample(x - 1, y + 1), b = sample(x, y + 1), br = sample(x + 1, y + 1);
+      const xl = x === 0 ? w - 1 : x - 1, xr = x === w - 1 ? 0 : x + 1;
+      const tl = hv[ru + xl], t = hv[ru + x], tr = hv[ru + xr];
+      const l = hv[rc + xl], r = hv[rc + xr];
+      const bl = hv[rd + xl], b = hv[rd + x], br = hv[rd + xr];
       const dx = (tr + 2 * r + br) - (tl + 2 * l + bl);
       const dy = (bl + 2 * b + br) - (tl + 2 * t + tr);
       const nx = -dx * strength, ny = -dy * strength, nz = 1;
@@ -168,7 +202,7 @@ export function heightToNormalTexture(heightCanvas: HTMLCanvasElement, strength 
 /** Map a grayscale height canvas to a roughness texture (raised surfaces smoother, joints rougher). */
 export function roughnessFromHeight(heightCanvas: HTMLCanvasElement, minRough = 0.62, maxRough = 0.96): THREE.CanvasTexture {
   const w = heightCanvas.width, h = heightCanvas.height;
-  const src = heightCanvas.getContext('2d')!.getImageData(0, 0, w, h).data;
+  const src = heightPixels(heightCanvas);
   const out = canvas(w, h);
   const g = out.getContext('2d')!;
   const dst = g.createImageData(w, h);
@@ -191,7 +225,7 @@ export function roughnessFromHeight(heightCanvas: HTMLCanvasElement, minRough = 
 export function badalonaPaverTextures(base = '#cfc9be') {
   return memo(`badalona:${base}`, () => {
   const S = 512, rows = 4, cols = 2, rh = S / rows, cw = S / cols;
-  const col = canvas(S), h = canvas(S);
+  const col = canvas(S), h = heightCanvas(S);
   const g = col.getContext('2d')!, hg = h.getContext('2d')!;
   const r = rng(19);
   g.fillStyle = '#7b756b';
@@ -244,7 +278,7 @@ export function badalonaPaverTextures(base = '#cfc9be') {
 
 export function sandTextures() {
   return memo('sand', () => {
-  const S = 512, c = canvas(S), h = canvas(S);
+  const S = 512, c = canvas(S), h = heightCanvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(11);
   g.fillStyle = '#e3cf9f';
   g.fillRect(0, 0, S, S);
@@ -292,7 +326,7 @@ export function sandTexture() {
 
 export function asphaltTextures() {
   return memo('asphalt', () => {
-  const S = 256, c = canvas(S), h = canvas(S);
+  const S = 256, c = canvas(S), h = heightCanvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(5);
   g.fillStyle = '#474a52';
   g.fillRect(0, 0, S, S);
@@ -320,7 +354,7 @@ export function asphaltTexture() {
 }
 
 export function ballastTextures() {
-  const S = 256, c = canvas(S), h = canvas(S);
+  const S = 256, c = canvas(S), h = heightCanvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(61);
   g.fillStyle = '#7b7468';
   g.fillRect(0, 0, S, S);
@@ -358,7 +392,7 @@ export function ballastTextures() {
 
 export function brickTextures(base = '#9a5b42') {
   const cached = memo(`brick:${base}`, () => {
-    const S = 256, c = canvas(S), h = canvas(S);
+    const S = 256, c = canvas(S), h = heightCanvas(S);
     const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(67);
     g.fillStyle = '#b9ae9c';
     g.fillRect(0, 0, S, S);
@@ -394,7 +428,7 @@ export function brickTextures(base = '#9a5b42') {
 
 export function grassTextures(base = '#6b9446') {
   return memo(`grass:${base}`, () => {
-  const S = 256, c = canvas(S), h = canvas(S);
+  const S = 256, c = canvas(S), h = heightCanvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(73);
   g.fillStyle = base;
   g.fillRect(0, 0, S, S);
@@ -426,7 +460,7 @@ export function grassTextures(base = '#6b9446') {
 
 export function deckTextures() {
   return memo('deck', () => {
-  const S = 512, c = canvas(S), h = canvas(S);
+  const S = 512, c = canvas(S), h = heightCanvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(13);
   const planks = 8, pw = S / planks;
   for (let i = 0; i < planks; i++) {
@@ -482,7 +516,7 @@ export function deckTexture() {
 
 export function masonryTextures(base = '#b9ab92') {
   return memo(`masonry:${base}`, () => {
-  const S = 256, c = canvas(S), h = canvas(S);
+  const S = 256, c = canvas(S), h = heightCanvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(17);
   g.fillStyle = '#8a7e6a';
   g.fillRect(0, 0, S, S);
@@ -519,7 +553,7 @@ export function masonryTexture(base = '#b9ab92') {
 
 export function plasterTextures() {
   return memo('plaster', () => {
-  const S = 256, c = canvas(S), h = canvas(S);
+  const S = 256, c = canvas(S), h = heightCanvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(23);
   g.fillStyle = '#ffffff';
   g.fillRect(0, 0, S, S);
@@ -556,7 +590,7 @@ export function plasterTexture() {
 export function barkTextures() {
   return memo('bark', () => {
   // Plane-tree bark: olive and cream camouflage patches with peeling-plate relief.
-  const S = 256, c = canvas(S), h = canvas(S);
+  const S = 256, c = canvas(S), h = heightCanvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(29);
   g.fillStyle = '#9b9474';
   g.fillRect(0, 0, S, S);
@@ -750,7 +784,7 @@ export function signTexture(title: string, subtitle: string, accent: string, opt
 /* Large saw-cut stone slabs (the Rambla): ~1.2 × 0.6 m, light grey. Canvas covers 2.4 m. */
 export function slabTexture(base = '#bdbab2', joint = 'rgba(70,66,60,0.45)') {
   return memo(`slab:${base}:${joint}`, () => {
-  const S = 512, c = canvas(S), h = canvas(S);
+  const S = 512, c = canvas(S), h = heightCanvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(31);
   g.fillStyle = base;
   g.fillRect(0, 0, S, S);
@@ -797,7 +831,7 @@ export function slabTexture(base = '#bdbab2', joint = 'rgba(70,66,60,0.45)') {
 /* Dark grey flagstones (Carrer del Mar): random-length courses. Canvas covers 2 m. */
 export function flagstoneTexture() {
   return memo('flagstone', () => {
-  const S = 512, c = canvas(S), h = canvas(S);
+  const S = 512, c = canvas(S), h = heightCanvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(37);
   g.fillStyle = '#383a3f';
   g.fillRect(0, 0, S, S);
@@ -832,7 +866,7 @@ export function flagstoneTexture() {
 
 export function concreteTexture(base = '#d8d2c4') {
   return memo(`concrete:${base}`, () => {
-  const S = 256, c = canvas(S), h = canvas(S);
+  const S = 256, c = canvas(S), h = heightCanvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(41);
   g.fillStyle = base;
   g.fillRect(0, 0, S, S);
@@ -857,7 +891,7 @@ export function concreteTexture(base = '#d8d2c4') {
 
 /* Beige stone-look wall panels for the underpass (~0.6 × 0.4 m). Canvas covers 2.4 × 1.6 m. */
 export function wallPanelTextures() {
-  const S = 256, c = canvas(S), h = canvas(S);
+  const S = 256, c = canvas(S), h = heightCanvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(43);
   g.fillStyle = '#8f8573';
   g.fillRect(0, 0, S, S);
@@ -890,7 +924,7 @@ export function wallPanelTexture() {
 
 /* Beige running-bond floor tiles for the underpass. Canvas covers 1.2 m. */
 export function tileFloorTextures() {
-  const S = 256, c = canvas(S), h = canvas(S);
+  const S = 256, c = canvas(S), h = heightCanvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(47);
   g.fillStyle = '#8a7c66';
   g.fillRect(0, 0, S, S);
