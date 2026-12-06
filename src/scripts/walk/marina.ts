@@ -247,7 +247,17 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   for (const px of [-139.2, -133, -125, -118.8]) builder.addBox(px - 0.14, Y, CZ0 - 1.45, px + 0.14, Y + 3.05, CZ0 - 1.15, 0xe0dad0);
   for (let x = CX0 + 2.2; x < CX1 - 1.5; x += 3.6) {
     builder.addBox(x, Y + 3.6, CZ0 - 0.06, x + 2.2, Y + 5.2, CZ0 + 0.02, 0x2c3850);
+    builder.addBox(x - 0.1, Y + 3.48, CZ0 - 0.14, x + 2.3, Y + 3.6, CZ0 + 0.02, 0xe0dad0);
     builder.addBox(x + 0.15, Y + 0.8, CZ0 - 0.06, x + 1.9, Y + 2.6, CZ0 + 0.02, 0x2c3850);
+  }
+  // Rooftop maritime signal mast with a blue-and-white club pennant.
+  {
+    const mx = (CX0 + CX1) / 2;
+    const mz = (CZ0 + CZ1) / 2 - 1.5;
+    builder.addBox(mx - 0.05, Y + 6.4, mz - 0.05, mx + 0.05, Y + 10.2, mz + 0.05, 0xf2eee4);
+    builder.addBox(mx - 0.9, Y + 8.9, mz - 0.03, mx + 0.9, Y + 8.97, mz + 0.03, 0xf2eee4);
+    builder.addBox(mx + 0.05, Y + 9.45, mz - 0.02, mx + 1.15, Y + 10.05, mz + 0.02, 0x284c75);
+    builder.addBox(mx + 0.35, Y + 9.65, mz - 0.03, mx + 0.85, Y + 9.85, mz + 0.03, 0xf2eee4);
   }
   addBox({ x0: CX0, x1: CX1, z0: CZ0, z1: CZ1, top: Y + 6.6, kind: 'building' });
   const capSign = new THREE.Mesh(
@@ -495,9 +505,14 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     const lh = new THREE.Group();
     const white = M(0xf0ece2, 0.75);
     const red = M(0xc93b32, 0.7);
+    const darkIron = M(0x2a2f3d, 0.45, 0.55);
     const plinth = cyl(2.1, 2.5, 1.4, M(0xd6d0c2, 0.85), 14);
     plinth.position.y = 0.7;
     lh.add(plinth);
+    // Recessed iron entry door facing the breakwater walkway (-x).
+    const lhDoor = box(0.14, 1.3, 0.85, darkIron);
+    lhDoor.position.set(-2.22, 0.75, 0);
+    lh.add(lhDoor);
     for (let i = 0; i < 6; i++) {
       const rb = 1.65 - i * 0.08;
       const rt = 1.57 - i * 0.08;
@@ -506,15 +521,37 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
       lh.add(seg);
     }
     const deckY = 1.4 + 6 * 1.35;
-    const gallery = cyl(1.65, 1.35, 0.35, M(0x2a2f3d, 0.45, 0.5), 16);
+    const gallery = cyl(1.65, 1.35, 0.35, darkIron, 16);
     gallery.position.y = deckY + 0.15;
     lh.add(gallery);
-    const lanternGlass = cyl(0.95, 0.95, 1.1, new THREE.MeshStandardMaterial({ color: 0xbfe6ff, roughness: 0.15, transparent: true, opacity: 0.65 }), 12);
+    // Cast-iron gallery railing ring and upright stanchions.
+    const railRing = new THREE.Mesh(new THREE.TorusGeometry(1.56, 0.04, 6, 16), darkIron);
+    railRing.rotation.x = Math.PI / 2;
+    railRing.position.y = deckY + 0.92;
+    lh.add(railRing);
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      const st = cyl(0.03, 0.03, 0.62, darkIron, 6);
+      st.position.set(Math.cos(a) * 1.56, deckY + 0.61, Math.sin(a) * 1.56);
+      lh.add(st);
+    }
+    // Glowing green harbor beacon core inside the translucent lantern glass.
+    const beaconCore = cyl(0.32, 0.32, 0.62, new THREE.MeshStandardMaterial({
+      color: 0x8dffb0, emissive: 0x5eea8c, emissiveIntensity: 1.6, roughness: 0.2,
+    }), 10);
+    beaconCore.position.y = deckY + 0.85;
+    beaconCore.userData.dynamic = true;
+    lh.add(beaconCore);
+    const lanternGlass = cyl(0.95, 0.95, 1.1, new THREE.MeshStandardMaterial({ color: 0xbfe6ff, roughness: 0.15, transparent: true, opacity: 0.55 }), 12);
     lanternGlass.position.y = deckY + 0.85;
+    lanternGlass.userData.dynamic = true;
     lh.add(lanternGlass);
     const cap = cyl(0.05, 1.15, 0.9, red, 12);
     cap.position.y = deckY + 1.85;
     lh.add(cap);
+    const finial = cyl(0.02, 0.04, 0.75, M(0xc9a74a, 0.35, 0.75), 6);
+    finial.position.y = deckY + 2.6;
+    lh.add(finial);
     shadowed(lh);
     place(lh, MARINA_LOCAL.lighthouse.x, BREAKWATER_Y, MARINA_LOCAL.lighthouse.z);
     addCircle(MARINA_LOCAL.lighthouse.x, MARINA_LOCAL.lighthouse.z, 2.3, BREAKWATER_Y + 11.5, 'lighthouse', true, true, BREAKWATER_Y - 0.5);
