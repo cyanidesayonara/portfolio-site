@@ -1463,7 +1463,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
 
   yield 'The seafront promenade';
   // ---- The seafront promenade ----------------------------------------------------------
-  for (let x = -84; x <= 84; x += 24) {
+  for (let x = -180; x <= 84; x += 24) {
     if (Math.abs(x) < 8) continue;
     addLamp(makeSpotMast(), x, GROUND_Y, -1.5);
   }
@@ -1474,8 +1474,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   for (const x of [118, 130, 166, 190, 214, 238]) addLamp(makeSpotMast(), x, GROUND_Y, -18.8);
   // Extra promenade mast right beside spawn so pole whirling is an immediate first-screen hook.
   addLamp(makeSpotMast(), -24, GROUND_Y, -1.5);
-  for (let x = -80; x <= EDGE.promE - 4; x += 12) {
+  for (let x = -192; x <= EDGE.promE - 4; x += 12) {
     if (Math.abs(x) < 6 || (x > 80 && x < 100) || Math.abs(x - PIER_X) < 6) continue;
+    if (RAMPS.some((rx) => Math.abs(x - rx) < 4.5)) continue;
     // Concrete block bench with a wooden seat.
     const b = new THREE.Group();
     const blk = box(2.2, 0.42, 0.6, M(0xd8d2c4, 0.9));
@@ -1490,6 +1491,67 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     const bz = x > 96 ? -18.2 : -8.6;
     place(b, x, GROUND_Y, bz);
     boxes.push({ x0: x - 1.1, x1: x + 1.1, z0: bz - 0.3, z1: bz + 0.3, top: GROUND_Y + 0.48, kind: 'bench' });
+  }
+  // Montgat-side seafront promenade (x -196..-96): timber shade pergolas, beach showers,
+  // coastal palms, a drinking fountain, and a xiringuito on the sand.
+  {
+    const timberM = M(0x9a7554, 0.85);
+    const steelM = M(0xc6ccd2, 0.28, 0.82);
+    for (const px of [-168, -110]) {
+      const pz = -4.6;
+      for (const [dx, dz] of [[-2.4, -1.4], [2.4, -1.4], [-2.4, 1.4], [2.4, 1.4]] as const) {
+        const post = box(0.16, 2.9, 0.16, timberM);
+        post.position.set(px + dx, GROUND_Y + 1.45, pz + dz);
+        post.castShadow = true;
+        root.add(post);
+        addCircle(px + dx, pz + dz, 0.14, GROUND_Y + 3, 'pole', true, false);
+      }
+      for (const dz of [-1.4, 1.4]) {
+        const beam = box(5.4, 0.18, 0.16, timberM);
+        beam.position.set(px, GROUND_Y + 2.95, pz + dz);
+        beam.castShadow = true;
+        root.add(beam);
+      }
+      for (let sx = -2.4; sx <= 2.45; sx += 0.48) {
+        const slat = box(0.1, 0.08, 3.2, timberM);
+        slat.position.set(px + sx, GROUND_Y + 3.08, pz);
+        slat.castShadow = true;
+        root.add(slat);
+      }
+      place(makeBench(), px, GROUND_Y, pz + 0.6, 0);
+      boxes.push({ x0: px - 0.9, x1: px + 0.9, z0: pz + 0.25, z1: pz + 0.95, top: GROUND_Y + 0.5, kind: 'bench', face: [0, 1] });
+    }
+    // Stainless beach shower columns on slatted timber duckboards beside the Montgat ramps.
+    for (const sx of [-152, -120]) {
+      const sz = -22.2;
+      const sy = sandFloor(sz);
+      const duck = box(2.0, 0.08, 1.8, timberM);
+      duck.position.set(sx, sy + 0.04, sz);
+      duck.receiveShadow = true;
+      root.add(duck);
+      const col = cyl(0.06, 0.07, 2.35, steelM, 8);
+      col.position.set(sx, sy + 1.2, sz);
+      col.castShadow = true;
+      root.add(col);
+      const arm = box(0.06, 0.06, 0.42, steelM);
+      arm.position.set(sx, sy + 2.32, sz - 0.18);
+      root.add(arm);
+      const head = cyl(0.08, 0.04, 0.08, steelM, 8);
+      head.position.set(sx, sy + 2.24, sz - 0.36);
+      root.add(head);
+      addCircle(sx, sz, 0.14, sy + 2.4, 'pole', true, false);
+    }
+    for (const tx of [-194, -174, -142, -104]) {
+      const palm = makeDatePalm(Math.floor(tx * 11 + 911), 9 + r() * 3.5);
+      place(palm.group, tx, GROUND_Y, 1.6);
+      addCircle(tx, 1.6, palm.radius, 13, 'palm', true, false);
+    }
+    place(makeFountain(), -138, GROUND_Y, -2, Math.PI / 2);
+    addCircle(-138, -2, 0.25, GROUND_Y + 1.1, 'fountain', true, false);
+    fountains.push({ x: -138, z: -2 });
+    const xirY = sandFloor(-30);
+    place(makeBeachBar('Xiringuito Montgat', 0x3b8eea), -140, xirY, -30);
+    boxes.push({ x0: -140 - 3.6, x1: -140 + 3.6, z0: -32.2, z1: -27.8, top: xirY + 3.2, kind: 'bar' });
   }
   // Painted cycle path on the promenade's land side.
   const cycleGlyph = paintTexture((g) => {
