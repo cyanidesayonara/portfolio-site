@@ -543,8 +543,22 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       rf.position.set(-w / 2 + (i + 0.5) * (w / halls), 8.2, 0);
       dist.add(rf);
     }
-    // Arched windows face the promenade (-z).
+    // Catalan industrial brick plinth band and arched window surrounds facing the promenade (-z).
+    const brickTrim = M(0x9e4d36, 0.88);
+    const sillTrim = M(0xd8cdb8, 0.85);
+    const distPlinth = box(w + 0.12, 1.05, d + 0.12, brickTrim);
+    distPlinth.position.set(0, 0.525, 0);
+    dist.add(distPlinth);
+    const distCornice = box(w + 0.24, 0.28, d + 0.24, brickTrim);
+    distCornice.position.set(0, 6.95, 0);
+    dist.add(distCornice);
     for (let x = -w / 2 + 2.5; x < w / 2 - 1.5; x += 3.4) {
+      const frame = box(1.72, 2.92, 0.08, brickTrim);
+      frame.position.set(x, 3.65, -d / 2 - 0.03);
+      dist.add(frame);
+      const sill = box(1.88, 0.16, 0.22, sillTrim);
+      sill.position.set(x, 2.15, -d / 2 - 0.08);
+      dist.add(sill);
       const win = box(1.4, 2.6, 0.1, darkWindowMat);
       win.position.set(x, 3.6, -d / 2 - 0.05);
       dist.add(win);
@@ -946,15 +960,18 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   {
     const H = { x0: 249, x1: 257.6, z0: -6, z1: 3.6 };
     const T = { x0: 249.6, x1: 256.8, z0: -1.6, z1: 3.4, top: GROUND_Y + 22 };
-    const white = M(0xf1efe9, 0.7), blue = M(0x2f5f9e, 0.35, 0.2), glass = M(0x1f3550, 0.3, 0.3);
+    const white = facadeMat(0xf1efe9), trim = M(0xe6e2d8, 0.75), blue = M(0x2f5f9e, 0.35, 0.2), glass = M(0x1f3550, 0.3, 0.3);
     const tower = box(T.x1 - T.x0, T.top - GROUND_Y, T.z1 - T.z0, white);
     tower.position.set((T.x0 + T.x1) / 2, (T.top + GROUND_Y) / 2, (T.z0 + T.z1) / 2);
     root.add(tower);
-    // Window bands on the three faces that show (the back faces the tracks).
+    // Window bands and slim balcony ledges on the three faces that show (the back faces the tracks).
     for (let y = GROUND_Y + 5.4; y < T.top - 1; y += 2.5) {
       const front = box(T.x1 - T.x0 - 0.8, 1.1, 0.06, blue);
       front.position.set((T.x0 + T.x1) / 2, y, T.z0 - 0.03);
       root.add(front);
+      const ledge = box(T.x1 - T.x0 + 0.28, 0.14, T.z1 - T.z0 + 0.28, trim);
+      ledge.position.set((T.x0 + T.x1) / 2, y - 0.65, (T.z0 + T.z1) / 2);
+      root.add(ledge);
       for (const sx of [T.x0 - 0.03, T.x1 + 0.03]) {
         const side = box(0.06, 1.1, T.z1 - T.z0 - 0.8, blue);
         side.position.set(sx, y, (T.z0 + T.z1) / 2);
@@ -964,13 +981,16 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     const crown = box(T.x1 - T.x0 - 1.6, 1.6, T.z1 - T.z0 - 1.4, white);
     crown.position.set((T.x0 + T.x1) / 2, T.top + 0.8, (T.z0 + T.z1) / 2);
     root.add(crown);
-    // The pavilion in front, glazed toward the promenade, with a green roof and palms.
+    // The pavilion in front, glazed toward the promenade, with a green roof, canopy, and palms.
     const pav = box(H.x1 - H.x0, 4.2, T.z0 - H.z0, white);
     pav.position.set((H.x0 + H.x1) / 2, GROUND_Y + 2.1, (H.z0 + T.z0) / 2);
     root.add(pav);
     const pavGlass = box(H.x1 - H.x0 - 1.2, 2.6, 0.06, glass);
     pavGlass.position.set((H.x0 + H.x1) / 2, GROUND_Y + 1.5, H.z0 - 0.03);
     root.add(pavGlass);
+    const canopy = box(H.x1 - H.x0 - 0.6, 0.12, 1.1, M(0x2a2f3d, 0.4, 0.6));
+    canopy.position.set((H.x0 + H.x1) / 2, GROUND_Y + 2.95, H.z0 - 0.55);
+    root.add(canopy);
     const roofGreen = box(H.x1 - H.x0 - 0.3, 0.12, T.z0 - H.z0 - 0.3, grassMat);
     roofGreen.position.set((H.x0 + H.x1) / 2, GROUND_Y + 4.26, (H.z0 + T.z0) / 2);
     root.add(roofGreen);
