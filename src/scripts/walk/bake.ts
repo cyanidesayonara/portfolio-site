@@ -32,13 +32,15 @@ export function vcMaterial(side: THREE.Side, flat: boolean, metal = false) {
 const METAL = 0.6;
 const isMetal = (mat: THREE.MeshStandardMaterial) => (mat.metalness ?? 0) >= METAL;
 
+const isEmissive = (mat: THREE.MeshStandardMaterial) =>
+  !!(mat.emissive && (mat.emissive.r + mat.emissive.g + mat.emissive.b > 0 || mat.emissiveIntensity > 0.0001) && mat.emissive.getHex() !== 0);
+
 const mergeable = (o: THREE.Object3D): o is THREE.Mesh => {
   const m = o as THREE.Mesh;
   if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh || o.userData.dynamic || o.userData.baked) return false;
   if (Array.isArray(m.material)) return false;
   const mat = m.material as THREE.MeshStandardMaterial;
   if (!mat || mat.transparent || !(mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) return false;
-  if (mat.emissive && (mat.emissive.r + mat.emissive.g + mat.emissive.b > 0 || mat.emissiveIntensity > 0.0001) && mat.emissive.getHex() !== 0) return false;
   return true;
 };
 
@@ -46,8 +48,8 @@ interface Bucket { mat: THREE.Material; parts: THREE.BufferGeometry[]; cast: boo
 
 function bucketKey(mesh: THREE.Mesh) {
   const mat = mesh.material as THREE.MeshStandardMaterial;
-  const textured = !!(mat.map || mat.normalMap || mat.bumpMap);
-  const base = textured ? `tex|${mat.uuid}` : `vc|${mat.side}|${mat.flatShading}|${isMetal(mat)}`;
+  const keepMat = !!(mat.map || mat.normalMap || mat.bumpMap || isEmissive(mat));
+  const base = keepMat ? `mat|${mat.uuid}` : `vc|${mat.side}|${mat.flatShading}|${isMetal(mat)}`;
   return `${base}|${mesh.castShadow}|${mesh.receiveShadow}`;
 }
 

@@ -2531,7 +2531,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   root.add(lampHalos);
 
   return {
-    root, layout: SEAFRONT_LAYOUT, boxes, circles, poles, stops, mounds, lampSpots, lampGlass, lampHalos, litWindowMat, wetMats,
+    root, layout: SEAFRONT_LAYOUT, boxes, circles, poles, stops, mounds, lampSpots, lampGlass: [...new Set(lampGlass)], lampHalos, litWindowMat, wetMats,
     floor, surface, inPipica, pipicaAt, pipicaBenches, clampBounds, patiWaypoint, ramps: RAMPS, grid, districts, districtAt, addRuntimeCircle,
     churchLandmark,
     /** Where the build time goes (ms): building props, splitting into districts, instancing + baking. */
