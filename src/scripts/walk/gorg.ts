@@ -293,9 +293,12 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     const G = GORG_GALLERY;
     builder.addBox(G.x0, Y, G.z0, G.x1, Y + 9.4, G.z1, 0xefe6d5);
     builder.addBox(G.x0 - 0.3, Y + 9.4, G.z0 - 0.3, G.x1 + 0.3, Y + 10.1, G.z1 + 0.3, 0x2b6e78);
-    // Raised atrium skylight lantern along rooftop.
+    // Raised atrium skylight lantern along rooftop with steel mullions.
     builder.addBox(G.x0 + 6, Y + 10.1, G.z0 + 8, G.x1 - 4, Y + 11.4, G.z1 - 8, 0x3b5870);
     builder.addBox(G.x0 + 5.6, Y + 11.4, G.z0 + 7.6, G.x1 - 3.6, Y + 11.7, G.z1 - 7.6, 0x1fc9b7);
+    for (let z = G.z0 + 11; z <= G.z1 - 11; z += 5) {
+      builder.addBox(G.x1 - 4.08, Y + 10.1, z - 0.08, G.x1 - 3.92, Y + 11.4, z + 0.08, 0xd8d0c0);
+    }
     // Sunlit glazed arcade & shade canopy facing east toward the canal esplanade.
     builder.addBox(G.x1, Y + 3.6, G.z0, G.x1 + 2.2, Y + 3.92, G.z1, 0xd8d0c0);
     builder.addBox(G.x1 + 2.05, Y + 3.55, G.z0, G.x1 + 2.25, Y + 3.98, G.z1, 0xffb020);
@@ -304,6 +307,8 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
       if (z < G.z1 - 5) {
         builder.addBox(G.x1 - 0.04, Y + 0.4, z + 0.8, G.x1 + 0.08, Y + 3.2, z + 6.2, 0x2c3850);
         builder.addBox(G.x1 - 0.04, Y + 4.8, z + 0.8, G.x1 + 0.08, Y + 7.6, z + 6.2, 0x2c3850);
+        // Vertical window mullion dividing each glazed bay.
+        builder.addBox(G.x1 + 0.02, Y + 4.8, z + 3.44, G.x1 + 0.11, Y + 7.6, z + 3.56, 0xd8d0c0);
       }
     }
     addBox({ x0: G.x0, x1: G.x1 + 0.1, z0: G.z0, z1: G.z1, top: Y + 11.8, kind: 'building' });
@@ -331,9 +336,15 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     const courtInner = env.ground(C.x0 + 1.8, C.x1 - 1.8, C.z0 + 1.8, C.z1 - 1.8, Y + 0.024, getCourtMat(0x3a6494), 3.2);
     courtInner.userData.baked = true;
     root.add(courtInner);
-    // White painted court centerline & key stripes.
+    // White painted court centerline, center square & key lane markings beneath both hoops.
     builder.addBox(-135.08, Y + 0.016, C.z0 + 1.8, -134.92, Y + 0.028, C.z1 - 1.8, 0xf4f1ea);
     builder.addBox(-135.8, Y + 0.016, 63.2, -134.2, Y + 0.028, 64.8, 0xf4f1ea);
+    for (const [kx0, kx1] of [[C.x0 + 1.8, C.x0 + 5.2], [C.x1 - 5.2, C.x1 - 1.8]] as const) {
+      builder.addBox(kx0, Y + 0.016, 61.9, kx1, Y + 0.028, 62.06, 0xf4f1ea);
+      builder.addBox(kx0, Y + 0.016, 65.94, kx1, Y + 0.028, 66.1, 0xf4f1ea);
+      const freeX = kx0 < -135 ? kx1 : kx0;
+      builder.addBox(freeX - 0.08, Y + 0.016, 61.9, freeX + 0.08, Y + 0.028, 66.1, 0xf4f1ea);
+    }
 
     // Two hoops facing across the court along z = 64.
     for (const [hx, dir] of [[C.x0 + 1.2, 1], [C.x1 - 1.2, -1]] as const) {
@@ -351,9 +362,16 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     builder.addBox(P.x0, Y, P.z0, P.x1, Y + 10.2, P.z1, 0xdce2e8);
     builder.addBox(P.x0 - 0.4, Y + 10.2, P.z0 - 0.4, P.x1 + 0.4, Y + 11.4, P.z1 + 0.4, 0x3d73c7);
     builder.addBox(P.x0 + 3, Y + 11.4, P.z0 + 2, P.x1 - 3, Y + 12.6, P.z1 - 2, 0x295090);
+    // Horizontal architectural sun-louvers across the upper south arena facade.
+    for (const fy of [6.0, 7.2, 8.4]) {
+      builder.addBox(P.x0 + 1.5, Y + fy, P.z0 - 0.24, P.x1 - 1.5, Y + fy + 0.16, P.z0 + 0.02, 0xb8c4d2);
+    }
     builder.addBox(-142, Y, P.z0 - 1.8, -132, Y + 0.2, P.z0, 0xc9c2b2);
     builder.addBox(-143, Y + 3.6, P.z0 - 2.0, -131, Y + 3.9, P.z0, 0x1fc9b7);
     builder.addBox(-141, Y, P.z0 - 0.05, -133, Y + 3.5, P.z0 + 0.06, 0x2c3850);
+    for (const mx of [-139, -137, -135]) {
+      builder.addBox(mx - 0.06, Y + 0.2, P.z0 - 0.09, mx + 0.06, Y + 3.5, P.z0 + 0.04, 0xb8c4d2);
+    }
     addBox({ x0: P.x0, x1: P.x1, z0: P.z0, z1: P.z1, top: Y + 12.8, kind: 'building' });
     const pavSign = new THREE.Mesh(
       new THREE.BoxGeometry(6.4, 0.95, 0.1),
