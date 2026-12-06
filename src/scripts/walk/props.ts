@@ -31,6 +31,11 @@ export function makeLanternPost() {
   const lantern = cyl(0.22, 0.14, 0.55, glassMat, 6);
   lantern.position.y = 4.5;
   g.add(lantern);
+  // Four wrought-iron corner ribs framing the lantern glass.
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+    g.add(rod(V(Math.cos(a) * 0.15, 4.22, Math.sin(a) * 0.15), V(Math.cos(a) * 0.23, 4.78, Math.sin(a) * 0.23), 0.014, ironG, 4));
+  }
   const cap = cyl(0.04, 0.3, 0.22, ironG, 6);
   cap.position.y = 4.88;
   g.add(cap);
@@ -64,13 +69,33 @@ export function makeSpotMast() {
 export function makeTerrace() {
   const g = new THREE.Group();
   const cream = M(0xefe8da, 0.85, 0, { side: THREE.DoubleSide });
-  const pole = cyl(0.04, 0.04, 2.5, M(0x8a8f99, 0.4, 0.6), 6);
-  pole.position.y = 1.25;
+  const trim = M(0xe3d8c4, 0.88, 0, { side: THREE.DoubleSide });
+  const base = cyl(0.26, 0.32, 0.08, M(0x3a3e48, 0.6, 0.4), 8);
+  base.position.y = 0.04;
+  g.add(base);
+  const pole = cyl(0.04, 0.04, 2.55, M(0x8a8f99, 0.4, 0.6), 6);
+  pole.position.y = 1.28;
   g.add(pole);
   const canopy = new THREE.Mesh(new THREE.ConeGeometry(2.1, 0.5, 4, 1, true), cream);
   canopy.rotation.y = Math.PI / 4;
   canopy.position.y = 2.55;
   g.add(canopy);
+  // Subtle valance skirt around the square umbrella perimeter.
+  const sideLen = 2.1 * Math.SQRT2;
+  const half = sideLen / 2;
+  for (const [x, z, sx, sz] of [[0, half, sideLen, 0.03], [0, -half, sideLen, 0.03], [half, 0, 0.03, sideLen], [-half, 0, 0.03, sideLen]]) {
+    const v = box(sx, 0.14, sz, trim);
+    v.position.set(x, 2.24, z);
+    g.add(v);
+  }
+  // Raised upper wind-vent tier and finial.
+  const vent = new THREE.Mesh(new THREE.ConeGeometry(0.68, 0.22, 4, 1, true), cream);
+  vent.rotation.y = Math.PI / 4;
+  vent.position.y = 2.82;
+  g.add(vent);
+  const fin = sphere(0.055, M(0x8a8f99, 0.4, 0.6));
+  fin.position.y = 2.95;
+  g.add(fin);
   for (const [tx, tz] of [[-0.8, -0.8], [0.8, 0.8]]) {
     const t = makeCafeSet(0xefe8da);
     t.children.slice(-2).forEach((c) => t.remove(c)); // drop its round parasol
@@ -88,17 +113,29 @@ export function makeTamarisk(seed: number) {
   const bark = M(0x5e4a3a, 0.95);
   const lean = (r() - 0.5) * 0.6;
   g.add(rod(V(0, 0, 0), V(lean, 1.6, 0.2), 0.14, bark, 7));
-  for (let k = 0; k < 3; k++) {
-    const a = r() * Math.PI * 2;
-    g.add(rod(V(lean, 1.5, 0.2), V(lean + Math.cos(a) * 1.2, 2.6, 0.2 + Math.sin(a) * 1.2), 0.07, bark, 6));
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + r() * 0.5;
+    const tip = V(lean + Math.cos(a) * 1.25, 2.55 + r() * 0.25, 0.2 + Math.sin(a) * 1.25);
+    g.add(rod(V(lean, 1.45, 0.2), tip, 0.07, bark, 6));
   }
   const crownGeo = new THREE.IcosahedronGeometry(1, 1);
-  for (let i = 0; i < 7; i++) {
-    const c = new THREE.Mesh(crownGeo, M(i % 2 ? 0x7f9a6a : 0x6d8a5c, 0.95, 0, { flatShading: true }));
-    const a = (i / 7) * Math.PI * 2;
-    c.scale.set(1.1, 0.7, 1.1);
-    c.position.set(lean + Math.cos(a) * 1.1, 2.7 + r() * 0.5, 0.2 + Math.sin(a) * 1.1);
+  const tones = [0x7f9a6a, 0x6d8a5c, 0x8ca678];
+  for (let i = 0; i < 9; i++) {
+    const c = new THREE.Mesh(crownGeo, M(tones[i % tones.length], 0.95, 0, { flatShading: true }));
+    const a = (i / 9) * Math.PI * 2 + r() * 0.25;
+    const dist = i === 0 ? 0.2 : 0.95 + r() * 0.35;
+    c.scale.set(1.0 + r() * 0.25, 0.65 + r() * 0.18, 1.0 + r() * 0.25);
+    c.position.set(lean + Math.cos(a) * dist, (i === 0 ? 3.15 : 2.65) + r() * 0.45, 0.2 + Math.sin(a) * dist);
     g.add(c);
+  }
+  // Subtle pale-pink Mediterranean tamarisk summer blossom wisps on top puffs.
+  const bloomM = M(0xe6bcc4, 0.92, 0, { flatShading: true });
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + r() * 0.6;
+    const b = new THREE.Mesh(crownGeo, bloomM);
+    b.scale.set(0.45, 0.26, 0.45);
+    b.position.set(lean + Math.cos(a) * 0.85, 3.25 + r() * 0.3, 0.2 + Math.sin(a) * 0.85);
+    g.add(b);
   }
   shadowed(g);
   return { group: g, radius: 0.16 };
