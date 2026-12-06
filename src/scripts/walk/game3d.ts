@@ -2600,10 +2600,26 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       if (!hunting && fireworksT <= 0) bd.person.group.visible = false;
     }
     const running = chase?.kind === 'correfoc';
+    const returning = !running && cf.x < level.correfoc.x0 - 1;
     for (const dv of devils) {
-      const tx = cf.x + dv.ox, tz = level.correfoc.z + dv.oz;
+      const tx = cf.x + dv.ox;
+      let tz = level.correfoc.z + dv.oz;
+      // Steer smoothly around Rambla kiosks and other solid boxes so devils never clip through them.
+      if (running || returning) {
+        const dirX = running ? -1 : 1;
+        for (const b of level.grid.boxesNear(dv.x + dirX * 1.5, dv.z, 3.5)) {
+          if (b.top <= GROUND_Y + 0.3 || (b.minY !== undefined && b.minY > GROUND_Y + 1.5)) continue;
+          const ahead = dirX < 0 ? (b.x1 >= dv.x - 3.2 && b.x0 <= dv.x + 0.6) : (b.x0 <= dv.x + 3.2 && b.x1 >= dv.x - 0.6);
+          if (ahead && tz > b.z0 - 0.75 && tz < b.z1 + 0.75) {
+            const dNorth = Math.abs(dv.z - (b.z1 + 0.9));
+            const dSouth = Math.abs(dv.z - (b.z0 - 0.9));
+            tz = dNorth < dSouth ? b.z1 + 0.9 : b.z0 - 0.9;
+          }
+        }
+      }
       dv.x += (tx - dv.x) * Math.min(1, dt * 4);
-      dv.z += (tz - dv.z) * Math.min(1, dt * 4) + (running ? Math.sin(time * 3 + dv.ox) * dt : 0);
+      dv.z += (tz - dv.z) * Math.min(1, dt * 6) + (running ? Math.sin(time * 3 + dv.ox) * dt : 0);
+      collide(dv, 0.5, GROUND_Y);
       dv.person.group.position.set(dv.x, GROUND_Y, dv.z);
       // Face the run (-x) while chasing, turn to walk back (+x) while returning, then sway in place.
       const devilYaw = running ? Math.PI : cf.x < level.correfoc.x0 - 1 ? 0 : Math.sin(time + dv.ox) * 0.6 + Math.PI;

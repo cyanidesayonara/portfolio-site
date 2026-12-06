@@ -460,11 +460,20 @@ const EXTRA_KEYS = ui.keys.filter((k) => !['W', 'Space', 'E'].includes(k.keys[0]
     width: 100%;
     min-height: 54px;
     padding: 10px 14px;
-    border-radius: 12px;
+    border-radius: 10px;
     border: 1px solid var(--line);
-    border-left: 5px solid var(--c);
     background: var(--surface);
     color: var(--ink);
+  }
+  :global(html:not(.js)) .stops a .stop-label::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--c);
+    margin-right: 7px;
+    vertical-align: middle;
   }
   :global(html:not(.js)) .stops a:hover {
     background: var(--c);
