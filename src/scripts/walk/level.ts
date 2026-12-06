@@ -801,6 +801,46 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       // Under the high end, a screen keeps walkers out from beneath the stair.
       boxes.push({ x0: S.x0 + 2.5, x1: S.x0 + 2.7, z0: S.z0, z1: S.z1, top: GROUND_Y + 0.9, kind: 'wall', minY: -1 });
     }
+    // Overhead red steel portal frames & top longitudinal truss beams over the railway span,
+    // making the overpass unmistakable from both the seafront and the Rambla.
+    const portalZs = [3.6, 9.0, 14.2];
+    const portalTop = B.y + 2.55;
+    for (const pz of portalZs) {
+      for (const px of [B.x0 + 0.06, B.x1 - 0.06]) {
+        const upright = box(0.12, 2.55, 0.14, red);
+        upright.position.set(px, B.y + 1.275, pz);
+        root.add(upright);
+      }
+      const header = box(bw, 0.18, 0.16, red);
+      header.position.set(bcx, portalTop, pz);
+      root.add(header);
+    }
+    for (const px of [B.x0 + 0.06, B.x1 - 0.06]) {
+      const topChord = box(0.1, 0.12, portalZs[2] - portalZs[0], red);
+      topChord.position.set(px, portalTop, (portalZs[0] + portalZs[2]) / 2);
+      root.add(topChord);
+      for (let i = 0; i < portalZs.length - 1; i++) {
+        const zA = portalZs[i], zB = portalZs[i + 1];
+        root.add(rod(new THREE.Vector3(px, B.y + 1.0, zA), new THREE.Vector3(px, portalTop, zB), 0.045, red, 6));
+        root.add(rod(new THREE.Vector3(px, portalTop, zA), new THREE.Vector3(px, B.y + 1.0, zB), 0.045, red, 6));
+      }
+    }
+    // Bridge wayfinding plaques at both stair entrances (seafront square & Rambla side).
+    const bridgeSignMat = new THREE.MeshStandardMaterial({
+      map: signTexture('Passarel·la', 'Pati de Vela · Rambla', '#c8322a', { aspect: 1.5 / 0.36 }),
+      roughness: 0.55,
+    });
+    for (const S of PATI_STAIRS) {
+      const scz = (S.z0 + S.z1) / 2;
+      const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 1.5), bridgeSignMat);
+      plaque.position.set(S.x0 + 0.12, GROUND_Y + 2.35, scz);
+      root.add(plaque);
+      for (const sz of [S.z0 + 0.08, S.z1 - 0.08]) {
+        const leg = box(0.08, 2.55, 0.08, red);
+        leg.position.set(S.x0 + 0.12, GROUND_Y + 1.275, sz);
+        root.add(leg);
+      }
+    }
   }
 
   // Two basketball courts between the bars and the distillery.
@@ -1044,10 +1084,14 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   }
 
   yield 'The Rambla';
-  // ---- The Rambla ---------------------------------------------------------------------
+  // ---- The Rambla (central + east/west extensions) ------------------------------------
+  const ramblaNorthOpen = (x: number) =>
+    Math.abs(x) < 5 || (x > -172 && x < -116) || (x > 106 && x < 130) || (x > 205 && x < 221);
+  const ramblaSouthOpen = (x: number) =>
+    Math.abs(x) < 6 || (x > 36 && x < 58) || (x > 213 && x < 233);
   for (const [rowZ, off] of [[31, 0], [16.6, 4]] as const) {
-    for (let x = -88 + off; x <= 88; x += 8) {
-      if (Math.abs(x) < 5 || (rowZ < 20 && x > 36 && x < 58)) continue;
+    for (let x = -196 + off; x <= 246; x += 8) {
+      if (rowZ > 25 ? ramblaNorthOpen(x) : ramblaSouthOpen(x)) continue;
       const palm = makeDatePalm(Math.floor(x * 13 + rowZ * 7 + 500), 10 + r() * 4);
       place(palm.group, x, GROUND_Y, rowZ);
       addCircle(x, rowZ, palm.radius, 14, 'palm', true, false);
@@ -1058,19 +1102,19 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     yield 'Palms';
   }
-  for (let x = -84; x <= 84; x += 16) {
-    if (Math.abs(x) < 6 || (x > 36 && x < 58)) continue;
+  for (let x = -188; x <= 244; x += 16) {
+    if (ramblaSouthOpen(x)) continue;
     addLamp(makeLanternPost(), x, GROUND_Y, 15.4);
     for (const dx of [-5, 5]) {
       const bx = x + dx;
-      if (Math.abs(bx) < 5 || (bx > 36 && bx < 58)) continue;
+      if (ramblaSouthOpen(bx) || bx < -196 || bx > 246) continue;
       place(makeBench(), bx, GROUND_Y, 15.8, Math.PI);
       boxes.push({ x0: bx - 0.9, x1: bx + 0.9, z0: 15.4, z1: 16.1, top: GROUND_Y + 0.5, kind: 'bench', face: [0, -1] });
     }
   }
-  // Café terraces under square cream umbrellas.
+  // Café terraces under square cream umbrellas along central and extended Rambla.
   const terraceSeats: { x: number; z: number; ry: number }[] = [];
-  for (const tx of [-30, -24, -18, 12, 18, 24, 50, 56, -62, -68]) {
+  for (const tx of [-182, -176, -108, -102, -68, -62, -30, -24, -18, 12, 18, 24, 50, 56, 138, 144, 166, 172, 198, 238]) {
     for (const tz of [21, 26.5]) {
       if (r() < 0.25) continue;
       place(makeTerrace(), tx, GROUND_Y, tz);
@@ -1081,13 +1125,15 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       if (r() < 0.5) terraceSeats.push({ x: tx + 0.8 - 0.6, z: tz + 0.8, ry: 0 });
     }
   }
-  const fountains = [{ x: -8, z: 30 }, { x: 30, z: 18 }, { x: -44, z: -2 }, { x: 30, z: -3 }];
+  const fountains = [{ x: -140, z: 18 }, { x: -8, z: 30 }, { x: 30, z: 18 }, { x: 156, z: 29 }, { x: 234, z: 29 }, { x: -44, z: -2 }, { x: 30, z: -3 }];
   for (const f of fountains) {
     place(makeFountain(), f.x, GROUND_Y, f.z, Math.PI / 2);
     addCircle(f.x, f.z, 0.25, GROUND_Y + 1.1, 'fountain', true, false);
   }
-  place(makeKiosk(0x1fc9b7), 70, GROUND_Y, 24, -Math.PI / 2);
-  boxes.push({ x0: 69, x1: 71, z0: 22.6, z1: 25.4, top: GROUND_Y + 2.8, kind: 'kiosk' });
+  for (const [kx, col] of [[70, 0x1fc9b7], [186, 0xe5487a], [-126, 0xffb020]] as const) {
+    place(makeKiosk(col), kx, GROUND_Y, 24, -Math.PI / 2);
+    boxes.push({ x0: kx - 1, x1: kx + 1, z0: 22.6, z1: 25.4, top: GROUND_Y + 2.8, kind: 'kiosk' });
+  }
 
   yield 'The railway at grade';
   // ---- The railway at grade --------------------------------------------------------------
