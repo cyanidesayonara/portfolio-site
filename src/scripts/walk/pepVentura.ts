@@ -6,7 +6,7 @@
   playground, kiosks and lamps. Walkable shapes: pepVenturaGeom.ts.
 */
 import * as THREE from 'three';
-import { M, box, makeBench, makeKiosk, makePlaneTree } from './models';
+import { M, box, makeBench, makeCafeSet, makeFountain, makeKiosk, makePlaneTree } from './models';
 import { makeLanternPost } from './props';
 import { signTexture, concreteTexture } from './textures';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
@@ -96,6 +96,35 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
         new THREE.MeshStandardMaterial({ map: signTexture('Xurreria', 'Xocolata', '#e86a1a', { aspect: 2.4 / 0.5 }), roughness: 0.6 }),
       );
       place(churros, 221, Y + 3.3, 179.75);
+      // Café tables outside the Xurreria, a drinking fountain by the playground, and avenue planters/benches.
+      for (const tx of [219, 223]) {
+        place(makeCafeSet(0xe86a1a), tx, Y, 177.2, tx * 0.5);
+        addCircle(tx, 177.2, 0.5, Y + 0.8, 'table', false, false);
+      }
+      place(makeFountain(), 209.5, Y, 159.5, Math.PI / 2);
+      addCircle(209.5, 159.5, 0.25, Y + 1.1, 'fountain', true, false);
+      const potM = M(0xb86442, 0.88), shrubM = M(0x4f8440, 0.88), bloomM = M(0xffc93c, 0.7);
+      for (const [bx, bz, ry] of [
+        [PV_STREET.x0 + 0.65, 58, Math.PI / 2],
+        [PV_STREET.x1 - 0.65, 86, -Math.PI / 2],
+        [PV_STREET.x0 + 0.65, 114, Math.PI / 2],
+        [PV_STREET.x1 - 0.65, 140, -Math.PI / 2],
+      ] as const) {
+        place(makeBench(), bx, Y, bz, ry);
+        addBox({ x0: bx - 0.35, x1: bx + 0.35, z0: bz - 0.95, z1: bz + 0.95, top: Y + 0.5, kind: 'bench' });
+      }
+      for (const [px, pz] of [[PV_STREET.x0 + 0.65, 44], [PV_STREET.x1 - 0.65, 72], [PV_STREET.x0 + 0.65, 100], [PV_STREET.x1 - 0.65, 128]] as const) {
+        const pot = box(0.95, 0.45, 0.95, potM);
+        pot.position.set(px, Y + 0.225, pz);
+        root.add(pot);
+        const shrub = box(0.74, 0.38, 0.74, shrubM);
+        shrub.position.set(px, Y + 0.58, pz);
+        root.add(shrub);
+        const fl = box(0.24, 0.14, 0.24, bloomM);
+        fl.position.set(px, Y + 0.82, pz);
+        root.add(fl);
+        addBox({ x0: px - 0.5, x1: px + 0.5, z0: pz - 0.5, z1: pz + 0.5, top: Y + 0.85, kind: 'planter' });
+      }
       yield;
 
       // A small playground on a soft red floor: a climbing tower with a slide, and a spring rider.
