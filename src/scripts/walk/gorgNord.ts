@@ -6,8 +6,8 @@
   trees, benches, kiosk, café tables and lamps. Walkable shapes: gorgNordGeom.ts.
 */
 import * as THREE from 'three';
-import { makeBench, makeCafeSet, makeKiosk, makePlaneTree } from './models';
-import { makeLanternPost } from './props';
+import { M, box, makeBench, makeCafeSet, makeFountain, makeKiosk, makePlaneTree } from './models';
+import { makeLanternPost, makeTerrace } from './props';
 import { signTexture } from './textures';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
@@ -63,6 +63,28 @@ export function makeGorgNordDistrict(env: GorgNordEnv): District {
         place(makeBench(), bx, Y, bz, ry);
         addBox({ x0: bx - 0.35, x1: bx + 0.35, z0: bz - 0.95, z1: bz + 0.95, top: Y + 0.5, kind: 'bench' });
       }
+      // Shaded café terraces along the rambla promenade & terracotta street planters.
+      for (const [tx, tz] of [[308, 120], [308, 136]] as const) {
+        place(makeTerrace(), tx, Y, tz);
+        addCircle(tx, tz, 0.15, Y + 2.4, 'umbrella', true, false);
+        addCircle(tx - 0.8, tz - 0.8, 0.45, Y + 0.8, 'table', false, false);
+        addCircle(tx + 0.8, tz + 0.8, 0.45, Y + 0.8, 'table', false, false);
+      }
+      const potM = M(0xb86442, 0.88), shrubM = M(0x4f8440, 0.88), bloomM = M(0xe5487a, 0.7);
+      for (const [px, pz] of [[GN_STREET.x0 + 2.2, 110.5], [GN_STREET.x1 - 2.2, 110.5], [GN_SQUARE.x0 + 6, 155], [GN_SQUARE.x1 - 6, 155]] as const) {
+        const pot = box(1.1, 0.48, 1.1, potM);
+        pot.position.set(px, Y + 0.24, pz);
+        root.add(pot);
+        const shrub = box(0.86, 0.42, 0.86, shrubM);
+        shrub.position.set(px, Y + 0.62, pz);
+        root.add(shrub);
+        const fl = box(0.28, 0.16, 0.28, bloomM);
+        fl.position.set(px, Y + 0.88, pz);
+        root.add(fl);
+        addBox({ x0: px - 0.6, x1: px + 0.6, z0: pz - 0.6, z1: pz + 0.6, top: Y + 0.9, kind: 'planter' });
+      }
+      place(makeFountain(), 316, Y, 155.5, Math.PI / 2);
+      addCircle(316, 155.5, 0.25, Y + 1.1, 'fountain', true, false);
       yield;
 
       // The square: trees around its sides, benches, a newsstand and a café's tables.
