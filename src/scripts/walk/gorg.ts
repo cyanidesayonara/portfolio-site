@@ -16,7 +16,7 @@ import { makeLanternPost, makeFingerpost, makeDatePalm } from './props';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, type DistrictData, type InstanceSink } from './layout';
-import { signTexture } from './textures';
+import { signTexture, grassTextures, plasterTextures } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import {
@@ -130,6 +130,33 @@ export function makeGorgDistrict(env: GorgEnv): District {
   return d;
 }
 
+let cachedTramGrassMat: THREE.MeshStandardMaterial | undefined;
+function getTramGrassMat() {
+  if (!cachedTramGrassMat) {
+    const gr = grassTextures('#5c8549');
+    cachedTramGrassMat = new THREE.MeshStandardMaterial({
+      map: gr.map, normalMap: gr.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.94,
+    });
+    cachedTramGrassMat.userData.noFade = true;
+  }
+  return cachedTramGrassMat;
+}
+
+const cachedCourtMats = new Map<number, THREE.MeshStandardMaterial>();
+function getCourtMat(color: number) {
+  let mat = cachedCourtMats.get(color);
+  if (!mat) {
+    const p = plasterTextures();
+    mat = new THREE.MeshStandardMaterial({
+      color, map: p.map, normalMap: p.normalMap, normalScale: new THREE.Vector2(0.6, 0.6),
+      roughnessMap: p.roughnessMap, roughness: 0.86,
+    });
+    mat.userData.noFade = true;
+    cachedCourtMats.set(color, mat);
+  }
+  return mat;
+}
+
 function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void> {
   const { groundY: Y, grid, mats, r } = env;
   const root = d.root;
@@ -217,7 +244,9 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   // ---- Grass-verge Tramway corridor & Parada Canal stop ----
   // Parada Canal is the western terminus: the line ends at a buffer stop just east of the canal
   // promenade and never crosses the canal. The east end runs on under the fence.
-  builder.addBox(GORG_TRAM.trackX0, Y - 0.02, 35.4, GORG_TRAM.trackX1, Y + 0.01, 38.6, 0x5c8549, { skipBottom: true });
+  const tramGrass = env.ground(GORG_TRAM.trackX0, GORG_TRAM.trackX1, 35.4, 38.6, Y + 0.01, getTramGrassMat(), 3.0);
+  tramGrass.userData.baked = true;
+  root.add(tramGrass);
   builder.addBox(GORG_TRAM.stopX - 2.6, Y, 35.3, GORG_TRAM.stopX + 2.6, Y + 0.02, 38.7, 0xd8d0c0, { skipBottom: true });
   const railMetal = 0x8f96a0;
   const railX0 = GORG_TRAM.bufferX - 0.2;
@@ -293,9 +322,15 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   // ---- Streetball Court (Pista) & Pavelló Arena ----
   {
     const C = GORG_COURT;
-    builder.addBox(C.x0, Y, C.z0, C.x1, Y + 0.015, C.z1, 0x3a6494, { skipBottom: true });
-    builder.addBox(C.x0 + 0.4, Y + 0.01, C.z0 + 0.4, C.x1 - 0.4, Y + 0.02, C.z1 - 0.4, 0xc86442, { skipBottom: true });
-    builder.addBox(C.x0 + 1.8, Y + 0.012, C.z0 + 1.8, C.x1 - 1.8, Y + 0.024, C.z1 - 1.8, 0x3a6494, { skipBottom: true });
+    const courtOuter = env.ground(C.x0, C.x1, C.z0, C.z1, Y + 0.014, getCourtMat(0x3a6494), 3.2);
+    courtOuter.userData.baked = true;
+    root.add(courtOuter);
+    const courtBorder = env.ground(C.x0 + 0.4, C.x1 - 0.4, C.z0 + 0.4, C.z1 - 0.4, Y + 0.019, getCourtMat(0xc86442), 3.2);
+    courtBorder.userData.baked = true;
+    root.add(courtBorder);
+    const courtInner = env.ground(C.x0 + 1.8, C.x1 - 1.8, C.z0 + 1.8, C.z1 - 1.8, Y + 0.024, getCourtMat(0x3a6494), 3.2);
+    courtInner.userData.baked = true;
+    root.add(courtInner);
     // White painted court centerline & key stripes.
     builder.addBox(-135.08, Y + 0.016, C.z0 + 1.8, -134.92, Y + 0.028, C.z1 - 1.8, 0xf4f1ea);
     builder.addBox(-135.8, Y + 0.016, 63.2, -134.2, Y + 0.028, 64.8, 0xf4f1ea);

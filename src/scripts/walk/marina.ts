@@ -17,7 +17,7 @@ import { makeLanternPost, makeFingerpost, makeLetterSign, makePottedPalm } from 
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, type DistrictData, type InstanceSink } from './layout';
-import { signTexture, slabTexture } from './textures';
+import { signTexture, slabTexture, plasterTextures } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import {
@@ -154,6 +154,18 @@ function getPortSquareMat() {
     cachedPortSquareMat.userData.noFade = true;
   }
   return cachedPortSquareMat;
+}
+
+let cachedArmorRockMat: THREE.MeshStandardMaterial | undefined;
+function getArmorRockMat() {
+  if (!cachedArmorRockMat) {
+    const p = plasterTextures();
+    cachedArmorRockMat = new THREE.MeshStandardMaterial({
+      color: 0xb4afa4, map: p.map, normalMap: p.normalMap, normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: p.roughnessMap, roughness: 0.95, flatShading: true,
+    });
+  }
+  return cachedArmorRockMat;
 }
 
 function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, void> {
@@ -468,7 +480,7 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
 
   // Armor rocks lining the seaward outside flanks of the breakwater.
   const rockGeo = new THREE.IcosahedronGeometry(1, 0);
-  const rockMat = M(0xb4afa4, 0.95, 0, { flatShading: true });
+  const rockMat = getArmorRockMat();
   for (let z = -30; z >= -104; z -= 2.3) {
     const s = 1.05 + (Math.abs(z * 13) % 7) * 0.14;
     inst.add('mrock', rockGeo, rockMat, mtx(-215.7 - (Math.abs(z * 5) % 3) * 0.4, MARINA_WATER_Y + s * 0.45, z, z * 0.4, s * 1.25, s * 0.95, s));
