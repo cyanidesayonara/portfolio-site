@@ -1,6 +1,8 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+import { satteri } from '@astrojs/markdown-satteri';
+import { publicImageSizePlugin } from './src/plugins/publicImageSizePlugin.mjs';
 
 export default defineConfig({
   site: 'https://santtu.fyi',
@@ -34,5 +36,6 @@ export default defineConfig({
   },
   markdown: {
     shikiConfig: { theme: 'github-dark-dimmed' },
+    processor: satteri({ hastPlugins: [publicImageSizePlugin] }),
   },
 });
