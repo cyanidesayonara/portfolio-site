@@ -637,8 +637,10 @@ function shade(c: CanvasRenderingContext2D, x: number, w: number) {
 function drawHouse(c: CanvasRenderingContext2D, w: World, l: Extract<Lot, { type: 'house' }>) {
   c.fillStyle = HOUSE_TONES[l.tone];
   c.fillRect(l.x, 0, l.w, FACADE);
-  // Cornice
-  c.fillStyle = 'rgba(255,255,255,0.25)';
+  // Subtle stone plinth base and cornice highlight.
+  c.fillStyle = 'rgba(60, 48, 36, 0.14)';
+  c.fillRect(l.x, FACADE - 12, l.w, 12);
+  c.fillStyle = 'rgba(255,255,255,0.28)';
   c.fillRect(l.x, 4, l.w, 3);
   const cols = Math.max(2, Math.round(l.w / 48));
   const gap = l.w / cols;
@@ -649,8 +651,15 @@ function drawHouse(c: CanvasRenderingContext2D, w: World, l: Extract<Lot, { type
       c.fillRect(wx, wy, 18, 26);
       c.fillStyle = 'rgba(255,255,255,0.18)';
       c.fillRect(wx + 2, wy + 2, 6, 22);
+      // Partially lowered wooden persiana on alternating windows.
+      if ((i + f + l.tone) % 3 === 0) {
+        c.fillStyle = '#b99364';
+        c.fillRect(wx, wy, 18, 9);
+        c.fillStyle = 'rgba(60,40,20,0.22)';
+        for (let py = wy + 2; py < wy + 9; py += 2.5) c.fillRect(wx, py, 18, 0.8);
+      }
       w.windows.push({ x: wx, y: wy, w: 18, h: 26 });
-      // Shutters and a wrought-iron balcony
+      // Shutters and a wrought-iron balcony.
       c.fillStyle = '#6f8a6a';
       c.fillRect(wx - 5, wy, 4, 26);
       c.fillRect(wx + 19, wy, 4, 26);
@@ -658,12 +667,28 @@ function drawHouse(c: CanvasRenderingContext2D, w: World, l: Extract<Lot, { type
       c.fillRect(wx - 6, wy + 24, 30, 3);
       for (let k = 0; k < 6; k++) c.fillRect(wx - 5 + k * 5.6, wy + 17, 1.3, 8);
       c.fillRect(wx - 6, wy + 16, 30, 1.3);
+      // Terracotta balcony planter box with geranium blooms on select balconies.
+      if ((i + f + l.tone) % 2 === 0) {
+        c.fillStyle = '#b85c3a';
+        c.fillRect(wx + 2, wy + 20, 14, 4);
+        c.fillStyle = '#4e7c3a';
+        c.fillRect(wx + 1, wy + 18, 16, 2.5);
+        c.fillStyle = (i + l.tone) % 2 === 0 ? '#e5487a' : '#d9483b';
+        c.fillRect(wx + 3, wy + 17, 2.5, 2);
+        c.fillRect(wx + 8, wy + 16.5, 2.5, 2);
+        c.fillRect(wx + 13, wy + 17.5, 2.5, 2);
+      }
     }
   }
+  // Wooden front door with fanlight transom and brass handle.
+  c.fillStyle = '#5a4a3a';
+  c.fillRect(l.x + l.w / 2 - 13, FACADE - 30, 26, 30);
   c.fillStyle = '#6b5a48';
-  c.fillRect(l.x + l.w / 2 - 12, FACADE - 28, 24, 28);
+  c.fillRect(l.x + l.w / 2 - 11, FACADE - 23, 22, 23);
+  c.fillStyle = '#3b4560';
+  c.fillRect(l.x + l.w / 2 - 10, FACADE - 28, 20, 4);
   c.fillStyle = '#d8c79c';
-  c.fillRect(l.x + l.w / 2 + 6, FACADE - 14, 2, 2);
+  c.fillRect(l.x + l.w / 2 + 6, FACADE - 13, 2.5, 2.5);
   shade(c, l.x, l.w);
 }
 
@@ -672,7 +697,7 @@ function drawShop(c: CanvasRenderingContext2D, w: World, l: Extract<Lot, { type:
   const accent = s.color === '#0b0b0b' ? '#5eea8c' : s.color;
   c.fillStyle = '#efe6d3';
   c.fillRect(l.x, 0, l.w, FACADE);
-  c.fillStyle = 'rgba(255,255,255,0.25)';
+  c.fillStyle = 'rgba(255,255,255,0.28)';
   c.fillRect(l.x, 4, l.w, 3);
   for (let i = 0; i < 3; i++) {
     const wx = l.x + 30 + i * 52;
@@ -681,8 +706,16 @@ function drawShop(c: CanvasRenderingContext2D, w: World, l: Extract<Lot, { type:
     c.fillStyle = 'rgba(255,255,255,0.18)';
     c.fillRect(wx + 2, 14, 6, 20);
     w.windows.push({ x: wx, y: 12, w: 18, h: 24 });
+    // Upper residential shutters and wrought-iron railing.
+    c.fillStyle = '#6f8a6a';
+    c.fillRect(wx - 4.5, 12, 3.5, 24);
+    c.fillRect(wx + 19, 12, 3.5, 24);
+    c.fillStyle = '#2a2f3d';
+    c.fillRect(wx - 5, 34, 28, 2.5);
+    c.fillRect(wx - 5, 28, 28, 1.2);
+    for (let k = 0; k < 5; k++) c.fillRect(wx - 4 + k * 6.2, 28.5, 1.2, 6);
   }
-  // Shop front, sign and awning
+  // Shop front, sign and striped awning with scalloped valance.
   c.fillStyle = s.color;
   c.fillRect(l.x + 8, 46, l.w - 16, FACADE - 46);
   c.fillStyle = '#f4f1ea';
@@ -700,12 +733,18 @@ function drawShop(c: CanvasRenderingContext2D, w: World, l: Extract<Lot, { type:
     c.fillText(s.kind.toUpperCase(), l.x + l.w / 2, 77, l.w - 40);
   }
   const aw = l.w - 8;
+  const sw = aw / 8;
   for (let i = 0; i < 8; i++) {
-    c.fillStyle = i % 2 ? '#f4f1ea' : accent;
-    c.fillRect(l.x + 4 + (aw / 8) * i, 38, aw / 8, 9);
+    const col = i % 2 ? '#f4f1ea' : accent;
+    const ax = l.x + 4 + sw * i;
+    c.fillStyle = col;
+    c.fillRect(ax, 38, sw + 0.4, 9);
+    c.beginPath();
+    c.arc(ax + sw / 2, 47, sw / 2, 0, Math.PI);
+    c.fill();
   }
-  c.fillStyle = 'rgba(0,0,0,0.15)';
-  c.fillRect(l.x + 4, 47, aw, 2);
+  c.fillStyle = 'rgba(0,0,0,0.12)';
+  c.fillRect(l.x + 4, 48, aw, 2);
   // Retro dark glass bezels: live 8/16-bit animations draw inside each frame in game.ts.
   for (const wx of [l.x + 18, l.x + l.w / 2 + 16]) {
     const ww = l.w / 2 - 34;
@@ -717,6 +756,10 @@ function drawShop(c: CanvasRenderingContext2D, w: World, l: Extract<Lot, { type:
   }
   c.fillStyle = '#2a2f3d';
   c.fillRect(l.x + l.w / 2 - 11, 88, 22, FACADE - 88);
+  c.fillStyle = 'rgba(130, 180, 220, 0.25)';
+  c.fillRect(l.x + l.w / 2 - 8, 91, 16, 15);
+  c.fillStyle = '#d8c79c';
+  c.fillRect(l.x + l.w / 2 + 6, 108, 2, 4);
   // Doormat
   c.fillStyle = 'rgba(60, 40, 30, 0.35)';
   c.fillRect(l.x + l.w / 2 - 16, FACADE + 1, 32, 7);
@@ -744,6 +787,21 @@ function drawStation(c: CanvasRenderingContext2D, w: World, l: Extract<Lot, { ty
   c.lineTo(cx + 48, 14);
   c.closePath();
   c.fill();
+  // Round station clock in the pediment.
+  c.fillStyle = '#2a2f3d';
+  c.beginPath();
+  c.arc(cx, 9.5, 4.6, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = '#f8f5ec';
+  c.beginPath();
+  c.arc(cx, 9.5, 3.6, 0, Math.PI * 2);
+  c.fill();
+  c.strokeStyle = '#1f2228';
+  c.lineWidth = 0.9;
+  c.beginPath();
+  c.moveTo(cx, 9.5); c.lineTo(cx - 1.6, 8.2);
+  c.moveTo(cx, 9.5); c.lineTo(cx + 1.8, 7.6);
+  c.stroke();
   for (let i = 0; i <= 4; i++) {
     const px = l.x + 4 + i * ((l.w - 14) / 4);
     c.fillRect(px, 14, 6, FACADE - 14);
