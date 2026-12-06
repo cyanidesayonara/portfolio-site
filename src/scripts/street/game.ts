@@ -2275,6 +2275,29 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     for (const lot of world.stops) {
       if (lot.type !== 'station' && lot.type !== 'metro') continue;
       if (lot.x + lot.w < x0 - 20 || lot.x > x1 + 20) continue;
+      // Occasional passing R1 commuter train gliding behind Estació's roof pediment.
+      if (lot.type === 'station') {
+        const cycle = retroClock % 14;
+        if (cycle < 4.5) {
+          const cx = lot.x + lot.w / 2;
+          const tLen = 190;
+          const tx = lot.x - tLen + (cycle / 4.5) * (lot.w + tLen + 16);
+          c.save();
+          c.beginPath();
+          c.rect(lot.x + 8, 2, cx - 48 - (lot.x + 8), 12);
+          c.rect(cx + 48, 2, lot.x + lot.w - 8 - (cx + 48), 12);
+          c.clip();
+          c.fillStyle = '#eaedf2';
+          c.fillRect(tx, 2.5, tLen, 11.5);
+          c.fillStyle = '#e5302a';
+          c.fillRect(tx, 10, tLen, 3.8);
+          c.fillStyle = '#2a2f3d';
+          for (let wx = tx + 10; wx < tx + tLen - 16; wx += 20) c.fillRect(wx, 4.2, 12, 4.6);
+          c.fillStyle = '#ffe9a8';
+          c.fillRect(tx + tLen - 4, 8.5, 4, 2.5);
+          c.restore();
+        }
+      }
       const bx = doorX(lot);
       const by = lot.type === 'station' ? FACADE + 4 : lot.y + lot.h / 2;
       const glow = c.createRadialGradient(bx, by, 2, bx, by, 28);
@@ -2323,6 +2346,18 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
         }
       }
       c.globalCompositeOperation = 'source-over';
+    } else {
+      // Subtle drifting daytime cloud shadows across the sunlit street.
+      c.fillStyle = 'rgba(20, 32, 61, 0.036)';
+      const span = world.width + 420;
+      for (let i = 0; i < 3; i++) {
+        const cx = ((retroClock * (9 + i * 2.5) + i * 760) % span) - 210;
+        if (cx + 220 < x0 || cx - 220 > x1) continue;
+        const cy = 175 + i * 78;
+        c.beginPath();
+        c.ellipse(cx, cy, 170 + i * 24, 52 + i * 10, -0.08, 0, Math.PI * 2);
+        c.fill();
+      }
     }
     for (const b of bubbles) drawBubble(b);
     drawHud();
