@@ -675,7 +675,7 @@ export function makePottedPalm(seed: number) {
   const soil = cyl(0.56, 0.56, 0.04, M(0x4a3a2a, 0.95), 14);
   soil.position.y = 0.77;
   g.add(soil);
-  const trunkM = M(0x8a7458, 0.95);
+  const trunkM = getPalmTrunkMat();
   const hgt = 2.6 + r() * 0.9;
   const lean = (r() - 0.5) * 0.25;
   let prev = V(0, 0.75, 0);
@@ -688,18 +688,19 @@ export function makePottedPalm(seed: number) {
   const crown = sphere(0.2, M(0x6b6a3a, 0.9), 8, 6);
   crown.position.copy(prev);
   g.add(crown);
-  const leafA = M(0x4f8a3c, 0.85), leafB = M(0x3f7432, 0.85);
-  const n = 9;
+  const leaves = [M(0x4f7c37, 0.82), M(0x3e682c, 0.82), M(0x325824, 0.82)];
+  const n = 10;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + r() * 0.3;
+    const leafM = leaves[i % leaves.length];
     const frond = new THREE.Group();
     frond.position.copy(prev);
     frond.rotation.y = a;
-    const inner = box(0.95, 0.03, 0.32, i % 2 ? leafA : leafB);
+    const inner = box(0.95, 0.03, 0.32, leafM);
     inner.position.set(0.45, 0.08, 0);
     inner.rotation.z = 0.28;
     frond.add(inner);
-    const outer = box(0.85, 0.03, 0.26, i % 2 ? leafA : leafB);
+    const outer = box(0.85, 0.03, 0.26, leafM);
     outer.position.set(1.25, -0.08, 0);
     outer.rotation.z = -0.45;
     frond.add(outer);
