@@ -264,7 +264,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   // The rope: one tube whose vertices are rewritten in place every frame (ropeTube.ts).
   // It gets its own material and noFade, so the see-through dither (fade.ts) never eats
   // it: the rope runs right along the camera-to-Millie line and is too thin to hide her.
-  const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd9403a, roughness: 0.6 });
+  const ropeBaseCol = new THREE.Color(0xd9403a);
+  const ropeTautCol = new THREE.Color(0xffb020);
+  const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd9403a, emissive: 0xff8c1a, emissiveIntensity: 0, roughness: 0.6 });
   const ropeRings = ropeRingCount(leash.N);
   const ropeCtl = new Float32Array(leash.N * 3);
   const ropeCenter = new Float32Array(ropeRings * 3);
@@ -281,6 +283,20 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   scene.add(rope);
   let ropeTautVis = 0;
   let offLeash = false;
+
+  // Orbiting dizzy stars shown above the human while stumbling after a fling.
+  const dizzyStars = new THREE.Group();
+  const dizzyGeo = new THREE.OctahedronGeometry(0.065, 0);
+  const dizzyMat = new THREE.MeshBasicMaterial({ color: 0xffd24a });
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const star = new THREE.Mesh(dizzyGeo, dizzyMat);
+    star.position.set(Math.cos(a) * 0.34, 0, Math.sin(a) * 0.34);
+    dizzyStars.add(star);
+  }
+  dizzyStars.visible = false;
+  dizzyStars.userData.noFade = true;
+  scene.add(dizzyStars);
 
   // ---- Game state ---------------------------------------------------------------------
   let pee = 0.8;
@@ -2836,6 +2852,12 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     humanM.animate(time, { speed: hsp, pose, pull: humanPull, scared: !!chase });
     humanShadow.visible = !humanSwimming;
     humanShadow.position.set(human.x, human.y + 0.03, human.z);
+    const showDizzy = human.state === 'stumble' && human.stumbleT > 0;
+    dizzyStars.visible = showDizzy;
+    if (showDizzy) {
+      dizzyStars.position.set(human.x, human.y + 1.98 + Math.sin(time * 9) * 0.04, human.z);
+      dizzyStars.rotation.y = time * 6.5;
+    }
 
     // Rope mesh: hand to collar with a sag that disappears as it goes taut.
     rope.visible = !offLeash;
@@ -2846,6 +2868,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const slack = clamp(1 - leash.stretch, 0, 1);
       // Ease the sag in and out rather than popping it over the last 5% of stretch.
       ropeTautVis += (leash.taut - ropeTautVis) * Math.min(1, dt * 8);
+      const strain = clamp(ropeTautVis * 0.75 + (whirl ? 0.4 : 0), 0, 1);
+      ropeMat.color.lerpColors(ropeBaseCol, ropeTautCol, strain);
+      ropeMat.emissiveIntensity = strain * (whirl ? 0.45 : 0.16);
       // The physics rope starts at Millie's center: bend its first points out to the
       // collar so the rope never cuts back through her body.
       const offX = collarPos.x - dog.x, offZ = collarPos.z - dog.z;
