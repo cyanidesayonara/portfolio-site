@@ -1199,6 +1199,24 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   ped.scale.set(1, 0.2, 1);
   ped.position.set(0, stH + 1.0, stD / 2 - 0.1);
   station.add(ped);
+  // Circular station clock mounted on the pediment front.
+  const stClockBezel = cyl(0.55, 0.55, 0.1, M(0x2a2f3d, 0.45, 0.55), 18);
+  stClockBezel.rotation.x = Math.PI / 2;
+  stClockBezel.position.set(0, stH + 0.88, stD / 2 + 0.12);
+  station.add(stClockBezel);
+  const stClockDial = cyl(0.46, 0.46, 0.08, M(0xf8f5ec, 0.75), 18);
+  stClockDial.rotation.x = Math.PI / 2;
+  stClockDial.position.set(0, stH + 0.88, stD / 2 + 0.15);
+  station.add(stClockDial);
+  const stHandM = M(0x1f2228, 0.4, 0.5);
+  const stHr = box(0.045, 0.25, 0.03, stHandM);
+  stHr.rotation.z = -0.85;
+  stHr.position.set(-0.08, stH + 0.94, stD / 2 + 0.2);
+  station.add(stHr);
+  const stMin = box(0.035, 0.35, 0.03, stHandM);
+  stMin.rotation.z = 0.6;
+  stMin.position.set(0.09, stH + 0.99, stD / 2 + 0.2);
+  station.add(stMin);
   const stSign = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.6, 0.08), new THREE.MeshStandardMaterial({ map: signTexture('Estació', '', '#e5302a', { aspect: 4.6 / 0.6 }) }));
   stSign.position.set(0, 3.6, stD / 2 + 0.16);
   station.add(stSign);
@@ -1865,9 +1883,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const deckNorm2 = deckTex.normalMap.clone();
   deckNorm2.needsUpdate = true;
   deckNorm2.rotation = Math.PI / 2;
+  const deckRough2 = deckTex.roughnessMap.clone();
+  deckRough2.needsUpdate = true;
+  deckRough2.rotation = Math.PI / 2;
   const pierDeckMat = new THREE.MeshStandardMaterial({
     map: deckTex2, normalMap: deckNorm2, normalScale: new THREE.Vector2(0.9, 0.9),
-    roughness: 0.85, color: 0xc9a982,
+    roughnessMap: deckRough2, roughness: 0.90, color: 0xc9a982,
   });
   pierDeckMat.userData.noFade = true;
   // Apron: a flat paved funnel between two low retaining walls, from the boardwalk to the gate.
@@ -1880,8 +1901,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     shape.lineTo(PIER_X - hw1, -PIER.root);
     shape.closePath();
     const geo = new THREE.ShapeGeometry(shape);
+    const uv = geo.attributes.uv as THREE.BufferAttribute;
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, uv.getX(i) / slab.tileMeters, uv.getY(i) / slab.tileMeters);
+    }
     geo.rotateX(-Math.PI / 2); // shape y becomes -z, hence the negated z above
-    const apron = new THREE.Mesh(geo, M(0xd6cfc0, 0.9));
+    const apron = new THREE.Mesh(geo, slabMat);
     apron.position.y = GROUND_Y + 0.004;
     apron.receiveShadow = true;
     apron.userData.noFade = true;
