@@ -160,31 +160,49 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
       // Ca l'Arnús: the villa in its garden, ochre walls, a red tile roof and a corner tower.
       const V = CAN_SOLEI.villa;
       const ochre = M(0xe0b878, 0.85), roofM = M(0xb2563a, 0.9), white = M(0xf1ece0, 0.8), win = M(0x2c3850, 0.4);
+      const stoneTrim = M(0xe8dfc8, 0.85), shutterM = M(0x3f6b47, 0.82);
       const vb = box(V.x1 - V.x0, 7, V.z1 - V.z0, ochre);
       vb.position.set((V.x0 + V.x1) / 2, Y + 3.5, (V.z0 + V.z1) / 2);
       root.add(vb);
+      const vBand = box(V.x1 - V.x0 + 0.25, 0.24, V.z1 - V.z0 + 0.25, stoneTrim);
+      vBand.position.set((V.x0 + V.x1) / 2, Y + 3.55, (V.z0 + V.z1) / 2);
+      root.add(vBand);
       const vr = box(V.x1 - V.x0 + 1, 0.6, V.z1 - V.z0 + 1, roofM);
       vr.position.set((V.x0 + V.x1) / 2, Y + 7.3, (V.z0 + V.z1) / 2);
       root.add(vr);
       const tower = box(4, 11, 4, ochre);
       tower.position.set(V.x0 + 2, Y + 5.5, V.z0 + 2);
       root.add(tower);
+      const tCornice = box(4.35, 0.28, 4.35, stoneTrim);
+      tCornice.position.set(V.x0 + 2, Y + 10.95, V.z0 + 2);
+      root.add(tCornice);
+      const tWin = box(1.1, 1.8, 0.08, win);
+      tWin.position.set(V.x0 + 2, Y + 8.9, V.z0 - 0.04);
+      root.add(tWin);
       const tcap = cyl(0.1, 3.2, 2.4, roofM, 4);
       tcap.position.set(V.x0 + 2, Y + 12.2, V.z0 + 2);
       tcap.rotation.y = Math.PI / 4;
       root.add(tcap);
-      for (let x = V.x0 + 4; x < V.x1 - 1; x += 3) {
-        for (const y of [2, 5]) {
+      for (let x = V.x0 + 4.5; x < V.x1 - 1; x += 3.2) {
+        for (const y of [2, 5.1]) {
+          const sill = box(1.45, 0.14, 0.2, stoneTrim);
+          sill.position.set(x, Y + y - 0.95, V.z0 - 0.08);
+          root.add(sill);
           const w = box(1.2, 1.8, 0.08, win);
           w.position.set(x, Y + y, V.z0 - 0.04);
           root.add(w);
+          for (const sx of [-0.76, 0.76]) {
+            const sh = box(0.28, 1.8, 0.06, shutterM);
+            sh.position.set(x + sx, Y + y, V.z0 - 0.05);
+            root.add(sh);
+          }
         }
       }
       const vSign = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.6, 0.08), new THREE.MeshStandardMaterial({ map: signTexture("Ca l'Arnús", 'Parc', '#5f8a46', { aspect: 3.6 / 0.6 }), roughness: 0.6 }));
       place(vSign, (V.x0 + V.x1) / 2, Y + 1.0, V.z0 - 2.2);
       addBox({ x0: V.x0, x1: V.x1, z0: V.z0, z1: V.z1, top: Y + 8, kind: 'building' });
 
-      // Can Solei: the old white farmhouse with its gable roof.
+      // Can Solei: the old white farmhouse with its gable roof, shutters, and chimney.
       const F = CAN_SOLEI.masia;
       const mb = box(F.x1 - F.x0, 6, F.z1 - F.z0, white);
       mb.position.set((F.x0 + F.x1) / 2, Y + 3, (F.z0 + F.z1) / 2);
@@ -195,11 +213,22 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
         slope.rotation.x = s * 0.42;
         root.add(slope);
       }
+      const mChimney = box(0.85, 1.8, 0.85, roofM);
+      mChimney.position.set(F.x0 + 2.4, Y + 7.9, (F.z0 + F.z1) / 2 - 1.2);
+      root.add(mChimney);
       for (let x = F.x0 + 3; x < F.x1 - 1; x += 4) {
         const w = box(1, 1.4, 0.08, win);
         w.position.set(x, Y + 3.8, F.z0 - 0.04);
         root.add(w);
+        for (const sx of [-0.64, 0.64]) {
+          const sh = box(0.24, 1.4, 0.06, shutterM);
+          sh.position.set(x + sx, Y + 3.8, F.z0 - 0.05);
+          root.add(sh);
+        }
       }
+      const lintel = box(2.3, 0.28, 0.16, stoneTrim);
+      lintel.position.set((F.x0 + F.x1) / 2, Y + 2.74, F.z0 - 0.07);
+      root.add(lintel);
       const door = box(1.8, 2.6, 0.1, M(0x6b4a2e, 0.8));
       door.position.set((F.x0 + F.x1) / 2, Y + 1.3, F.z0 - 0.05);
       root.add(door);
