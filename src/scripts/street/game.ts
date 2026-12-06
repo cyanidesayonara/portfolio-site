@@ -93,7 +93,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
 
   // ---- State ----------------------------------------------------------------------
   const dog = { x: 70, y: 168, heading: 0, moving: false, sprint: false, peeing: 0, step: 0, dig: false, squat: 0 };
-  const human = { x: 34, y: 150, heading: 0, walking: false, patience: 1, stop: 0, step: 0, stuck: 0, ghost: 0, vx: 0, vy: 0, stumble: 0 };
+  const human = { x: 34, y: 150, heading: 0, walking: false, patience: 1, stop: 0, step: 0, stuck: 0, ghost: 0, vx: 0, vy: 0, stumble: 0, bagging: 0 };
   const toM = (q: P) => ({ x: q.x / PX, z: q.y / PX });
   // The rope in meters (walk/leash.ts: pts[0] is Millie, the last is the hand) and a
   // pixel view of it, human end first, for drawing and for the human to follow.
@@ -609,7 +609,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
   // R starts the walk again, like the real game.
   function restart() {
     Object.assign(dog, { x: 70, y: 168, heading: 0, peeing: 0, squat: 0 });
-    Object.assign(human, { x: 34, y: 150, heading: 0, patience: 1, stop: 0, stuck: 0, ghost: 0 });
+    Object.assign(human, { x: 34, y: 150, heading: 0, patience: 1, stop: 0, stuck: 0, ghost: 0, bagging: 0 });
     resetRope();
     leash = ROPE_BASE; heyT = 0; pee = 0.6; zoom = 1; marked = 0; bonesGot = 0;
     offLeash = false; clippedInPark = false; nature = 35; natureCalls = false;
@@ -796,7 +796,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
         natureCalls = false;
         nature = 40 + Math.random() * 30;
         dog.squat = 0;
-        if (!offLeash) { human.stop = 2.2; say(human, pick(['Ugh. Bag time.', 'Really? Here?', 'Fine...']), 26); }
+        if (!offLeash) { human.stop = 0.45; say(human, pick(['Ugh. Bag time.', 'Really? Here?', 'Fine...']), 26); }
       }
     } else dog.squat = Math.max(0, dog.squat - dt * 2);
     const wantSprint = playing && (held.has('ShiftLeft') || held.has('ShiftRight') || held.has('BracketRight') || touchSprint !== null);
@@ -885,15 +885,43 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     // The human walks on autopilot along the leash, eyes on the phone (unless they're
     // swinging round a pole or still staggering from it).
     const hx0 = human.x, hy0 = human.y;
-    if (whirl) updateWhirl(dt);
-    else if (human.stumble > 0) updateStumble(dt);
+    if (whirl) { human.bagging = 0; updateWhirl(dt); }
+    else if (human.stumble > 0) { human.bagging = 0; updateStumble(dt); }
     else {
-      const ropeLen = line.length * PX;
-      if (human.stop <= 0 && (ropeLen > leash * 0.8 || straight > leash * 0.6)) {
-        const guide = rope[5];
-        walkHuman(guide.x, guide.y, playing ? 112 : 55, dt);
-        human.heading = Math.atan2(guide.y - human.y, guide.x - human.x);
-      } else walkHuman(human.x, human.y, 0, dt);
+      let poopIdx = -1, poopDist = 220;
+      for (let i = 0; i < poops.length; i++) {
+        const d = Math.hypot(poops[i].x - human.x, poops[i].y - human.y);
+        if (d < poopDist) { poopDist = d; poopIdx = i; }
+      }
+      if (poopIdx >= 0 && human.stop <= 0) {
+        const p = poops[poopIdx];
+        human.heading = Math.atan2(p.y - human.y, p.x - human.x);
+        if (poopDist < 24) {
+          walkHuman(human.x, human.y, 0, dt);
+          human.bagging += dt;
+          if (human.bagging >= 1.1) {
+            poops.splice(poopIdx, 1);
+            human.bagging = 0;
+            sound.pickup();
+            say(human, 'Bagged it.', 26);
+            for (let k = 0; k < 4; k++) {
+              const a = (k / 4) * TAU + 0.4;
+              spawnFx('dust', p.x, p.y, Math.cos(a) * 16, Math.sin(a) * 12 - 8, 0.35);
+            }
+          }
+        } else {
+          human.bagging = Math.max(0, human.bagging - dt * 2);
+          walkHuman(p.x, p.y, playing ? 96 : 55, dt);
+        }
+      } else {
+        human.bagging = Math.max(0, human.bagging - dt * 2);
+        const ropeLen = line.length * PX;
+        if (human.stop <= 0 && (ropeLen > leash * 0.8 || straight > leash * 0.6)) {
+          const guide = rope[5];
+          walkHuman(guide.x, guide.y, playing ? 112 : 55, dt);
+          human.heading = Math.atan2(guide.y - human.y, guide.x - human.x);
+        } else walkHuman(human.x, human.y, 0, dt);
+      }
     }
     solveRope(dt);
     if (!whirl && human.stumble <= 0 && dt > 0) { human.vx = (human.x - hx0) / dt; human.vy = (human.y - hy0) / dt; }
@@ -1165,7 +1193,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     }
     for (let i = bubbles.length - 1; i >= 0; i--) if ((bubbles[i].ttl -= dt) <= 0) bubbles.splice(i, 1);
     if (toast && (toast.t -= dt) <= 0) toast = null;
-    for (let i = poops.length - 1; i >= 0; i--) if ((poops[i].t += dt) > 3) poops.splice(i, 1);
+    for (let i = poops.length - 1; i >= 0; i--) if ((poops[i].t += dt) > 35) poops.splice(i, 1);
 
     const want = clamp(dog.x - viewW * 0.45, 0, Math.max(0, W - viewW));
     camX = viewW >= W ? (W - viewW) / 2 : camX + (want - camX) * Math.min(1, dt * 4);
@@ -1206,11 +1234,17 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     c.fill();
   }
 
-  function drawPerson(x: number, y: number, heading: number, r: number, coat: string, hair: string, step: number, walking: boolean, prop: Ped['prop'], night: boolean) {
+  function drawPerson(x: number, y: number, heading: number, r: number, coat: string, hair: string, step: number, walking: boolean, prop: Ped['prop'], night: boolean, bagging = 0) {
     shadowAt(x, y, r, r * 0.8);
     c.save();
     c.translate(x, y);
     c.rotate(heading);
+    if (bagging > 0) {
+      // Lean slightly forward toward the ground while bagging poop.
+      const lean = Math.min(1, bagging / 0.25);
+      c.translate(lean * 2.5, 0);
+      c.scale(1 + lean * 0.06, 1 - lean * 0.06);
+    }
     // Feet, striding
     const s = walking ? Math.sin(step) * r * 0.45 : 0;
     c.fillStyle = '#2a2f3d';
@@ -1224,15 +1258,25 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     c.ellipse(0, 0, r * 0.62, r, 0, 0, Math.PI * 2);
     c.fill();
     c.beginPath();
-    c.arc(r * 0.45, -r * 0.55, r * 0.24, 0, Math.PI * 2);
-    c.arc(r * 0.45, r * 0.55, r * 0.24, 0, Math.PI * 2);
+    c.arc(r * (bagging > 0 ? 0.68 : 0.45), -r * 0.5, r * 0.24, 0, Math.PI * 2);
+    c.arc(r * (bagging > 0 ? 0.68 : 0.45), r * 0.5, r * 0.24, 0, Math.PI * 2);
     c.fill();
     // Head
     c.fillStyle = hair;
     c.beginPath();
     c.arc(-r * 0.04, 0, r * 0.47, 0, Math.PI * 2);
     c.fill();
-    if (prop === 'phone') {
+    if (bagging > 0) {
+      // Green poop bag in hand while scooping.
+      const bob = Math.sin(bagging * 14) * 1.1;
+      c.fillStyle = '#38a169';
+      c.beginPath();
+      c.ellipse(r * 0.92 + bob, 0, r * 0.32, r * 0.26, 0, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#1f6f47';
+      c.lineWidth = 1;
+      c.stroke();
+    } else if (prop === 'phone') {
       c.save();
       c.shadowColor = night ? '#bfe6ff' : 'rgba(255,255,255,0.8)';
       c.shadowBlur = night ? 16 : 5;
@@ -1528,7 +1572,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     }
     if (nearCroissant) return coarse ? 'GRAB: snag the croissant' : 'G: snag the croissant';
     if (nearBone) return coarse ? 'GRAB: pick up the bone' : 'G: pick up the bone';
-    if (natureCalls) return coarse ? 'Nature calls! Hold POOP' : 'Nature calls! Hold F';
+    if (natureCalls) return coarse ? 'Nature calls! Hold the POOP button' : 'Nature calls! Hold F to poop';
     if (pee < 0.25 && !nearDrink) return 'Thirsty! Find a water bowl';
     if (offLeash) return 'Off the leash! Go back to your human to clip on';
     if (pee > 0.97 && !goals.mark) return 'Bursting! Go mark a spot';
@@ -2241,7 +2285,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       drawPerson(p.x, p.y, p.dir === 1 ? 0 : Math.PI, PED_R, p.coat, p.hair, performance.now() / 110 + p.x, p.pause <= 0, p.prop, night);
     }
     if (!offLeash) drawRope();
-    drawPerson(human.x, human.y, human.heading, HUMAN_R, '#1fc9b7', '#5b3a29', human.step, human.walking, 'phone', night);
+    drawPerson(human.x, human.y, human.heading, HUMAN_R, '#1fc9b7', '#5b3a29', human.step, human.walking, 'phone', night, human.bagging);
     drawDogBody(dog.x, dog.y, dog.heading, DOG_R, '#1b1b1f', dog.step, dog.moving, dog.peeing > 0, '#ffb020');
     if (dog.dig || dog.squat > 0) {
       // Scuff marks behind her paws while she digs in or squats.
