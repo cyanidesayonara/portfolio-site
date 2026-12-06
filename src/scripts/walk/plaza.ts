@@ -16,7 +16,7 @@ import { makeLanternPost, makeBunting, makeFingerpost } from './props';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
-import { signTexture, masonryTextures, concreteTexture } from './textures';
+import { signTexture, masonryTextures, concreteTexture, waterNormalTexture } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import { HILL_DX } from './hillOffset';
@@ -58,6 +58,20 @@ function getRomanStoneMat() {
     });
   }
   return cachedRomanStoneMat;
+}
+
+let cachedFountainWaterMat: THREE.MeshStandardMaterial | undefined;
+function getFountainWaterMat() {
+  if (!cachedFountainWaterMat) {
+    const wn = waterNormalTexture();
+    wn.repeat.set(3, 3);
+    cachedFountainWaterMat = new THREE.MeshStandardMaterial({
+      color: 0x4b9bc0, roughness: 0.1, metalness: 0.2, envMapIntensity: 1.4,
+      normalMap: wn, normalScale: new THREE.Vector2(0.65, 0.65),
+      transparent: true, opacity: 0.86,
+    });
+  }
+  return cachedFountainWaterMat;
 }
 
 /** Where things are, shared with the runtime systems (plazaLife.ts) and the level. */
@@ -261,6 +275,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     for (const [cx, h] of [[-28, 1.6], [-25.5, 0.9], [-23.6, 2.1]] as const) {
       const c = cyl(0.26, 0.3, h, stone, 12);
       c.position.set(cx, pitY + h / 2, 169);
+      c.userData.baked = true;
       root.add(c);
       const base = box(0.75, 0.2, 0.75, dark);
       base.position.set(cx, pitY + 0.1, 169);
@@ -373,6 +388,20 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   builder.addBox(-1.6, Y + 10.15, MK.z0 - 0.25, 1.6, Y + 11.85, MK.z0 + 0.1, stone);
   builder.addBox(-0.85, Y + 10.4, MK.z0 - 0.3, 0.85, Y + 11.6, MK.z0 - 0.22, 0xf4efe4);
   builder.addBox(-1.8, Y + 11.85, MK.z0 - 0.32, 1.8, Y + 12.1, MK.z0 + 0.15, tile);
+  // Circular clock bezel, dial, and hands on the gable front.
+  const clockBezel = cyl(0.56, 0.56, 0.08, M(0x2a2f3d, 0.45, 0.55), 18);
+  clockBezel.rotation.x = Math.PI / 2;
+  place(clockBezel, 0, Y + 11.0, MK.z0 - 0.31);
+  const clockDial = cyl(0.47, 0.47, 0.06, M(0xf8f5ec, 0.75), 18);
+  clockDial.rotation.x = Math.PI / 2;
+  place(clockDial, 0, Y + 11.0, MK.z0 - 0.34);
+  const handM = M(0x1f2228, 0.4, 0.5);
+  const hrHand = box(0.045, 0.26, 0.03, handM);
+  hrHand.rotation.z = 0.85;
+  place(hrHand, -0.09, Y + 11.07, MK.z0 - 0.38);
+  const minHand = box(0.035, 0.36, 0.03, handM);
+  minHand.rotation.z = -0.6;
+  place(minHand, 0.09, Y + 11.12, MK.z0 - 0.38);
   // Square planters flanking the market door and the square entrance.
   const potMat = M(0xb2563a, 0.85);
   const bushMat = M(0x4e8c40, 0.85, 0, { flatShading: true });
@@ -432,13 +461,20 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   // ---- The fountain: a stone basin, a column and a spouting bowl ----
   const F = PLAZA.fountain;
   const stoneM = M(0xd9cfbd, 0.85);
+  const copingM = M(0xe6dcc8, 0.82);
   const basin = cyl(F.r - 0.1, F.r, 0.55, stoneM, 28);
   place(basin, F.x, Y + 0.275, F.z);
-  const water = new THREE.Mesh(new THREE.CylinderGeometry(F.r - 0.35, F.r - 0.35, 0.05, 28), M(0x5aa6c8, 0.15, 0.1, { transparent: true, opacity: 0.85 }));
-  place(water, F.x, Y + 0.5, F.z);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(F.r - 0.14, 0.11, 8, 28), copingM);
+  rim.rotation.x = Math.PI / 2;
+  place(rim, F.x, Y + 0.56, F.z);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(F.r - 0.28, F.r - 0.28, 0.05, 28), getFountainWaterMat());
+  water.userData.dynamic = true;
+  place(water, F.x, Y + 0.51, F.z);
   place(cyl(0.35, 0.5, 1.6, stoneM, 12), F.x, Y + 1.0, F.z);
   place(cyl(1.0, 0.25, 0.3, stoneM, 16), F.x, Y + 1.9, F.z);
   place(cyl(0.12, 0.18, 0.7, stoneM, 8), F.x, Y + 2.35, F.z);
+  const nozzle = cyl(0.05, 0.08, 0.16, M(0xa88246, 0.35, 0.7), 8);
+  place(nozzle, F.x, Y + 2.76, F.z);
   const spout = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.0, 14, 1, true), M(0xbfe6ff, 0.1, 0, { transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
   spout.rotation.x = Math.PI;
   place(spout, F.x, Y + 2.2, F.z);
