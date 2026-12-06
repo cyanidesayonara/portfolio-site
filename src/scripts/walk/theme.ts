@@ -15,7 +15,7 @@ export function onThemeChange(cb: (night: boolean) => void): void {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', fire);
 }
 
-export type SkyMode = 'day' | 'rain' | 'night';
+export type SkyMode = 'day' | 'sunset' | 'rain' | 'night';
 
 export interface SkyLook {
   skyTop: number;
@@ -52,6 +52,23 @@ export const SKY: Record<SkyMode, SkyLook> = {
     lampsOn: false,
     windowsLit: 0,
     exposure: 1.14,
+  },
+  sunset: {
+    skyTop: 0x2c487c,
+    skyHorizon: 0xf49d6e,
+    fog: 0xe6a882,
+    fogNear: 70,
+    fogFar: 260,
+    sunColor: 0xffb366,
+    sunIntensity: 2.75,
+    hemiSky: 0x9ab0e0,
+    hemiGround: 0xd48a5c,
+    hemiIntensity: 1.28,
+    sea: 0x1c658a,
+    seaDeep: 0x0e3352,
+    lampsOn: true,
+    windowsLit: 0.35,
+    exposure: 1.15,
   },
   rain: {
     skyTop: 0x6b7686,

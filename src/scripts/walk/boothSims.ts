@@ -453,7 +453,7 @@ export interface LeashMirrorState {
   taut: number;
   barkT: number;
   offLeash: boolean;
-  sky: 'day' | 'rain' | 'night';
+  sky: 'day' | 'sunset' | 'rain' | 'night';
 }
 
 /** The dopepod booth's screen: draws what the shared podcast player is really doing. */

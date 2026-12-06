@@ -1383,14 +1383,14 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       case 'Minus': case 'NumpadSubtract': zoomBy(1.15); break;
       case 'Equal': case 'NumpadAdd': zoomBy(1 / 1.15); break;
       case 'BracketLeft': case 'BracketRight': orbitBy(0); break;
-      case 'Digit1': case 'Digit2': case 'Digit3': {
+      case 'Digit1': case 'Digit2': case 'Digit3': case 'Digit4': {
         const n = Number(code.slice(5)) - 1;
-        if (metroMenu && nearStop?.id === 'metro') {
+        if (metroMenu && nearStop?.id === 'metro' && n < 3) {
           const id = level.metroOrder[n];
           if (id && id !== nearStop.station) rideMetro(id);
           break;
         }
-        skySys.applySky((['day', 'rain', 'night'] as const)[n]);
+        skySys.applySky((['day', 'sunset', 'rain', 'night'] as const)[n]);
         break;
       }
       case 'KeyR': resetWalk(); break;
@@ -2891,7 +2891,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       lampSorted.sort((a, b) => a.d - b.d);
       lampPool.forEach((l, i) => {
         const s = lampSorted[i];
-        l.intensity = lit && s ? (mode === 'night' ? 46 : 22) : 0;
+        l.intensity = lit && s ? (mode === 'night' ? 46 : mode === 'sunset' ? 26 : 22) : 0;
         if (s) l.position.set(s.p.x, s.p.y - 0.4, s.p.z);
       });
     }
@@ -2906,12 +2906,12 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     level.foam2.position.z = -62.2 + Math.sin(time * 1.15 + 2.4) * 0.9;
     level.foamMat.opacity = 0.42 + Math.sin(time * 1.15) * 0.26;
     level.foamMat2.opacity = 0.28 + Math.sin(time * 1.15 + 2.4) * 0.18;
-    const foamHex = skyModeNow === 'night' ? 0x9fb3d6 : 0xffffff;
+    const foamHex = skyModeNow === 'night' ? 0x9fb3d6 : skyModeNow === 'sunset' ? 0xffe6d0 : 0xffffff;
     (level.foamMat as THREE.MeshBasicMaterial).color.setHex(foamHex);
     (level.foamMat2 as THREE.MeshBasicMaterial).color.setHex(foamHex);
     level.updateSailboats(time);
     level.lampHalos.visible = SKY[skyModeNow].lampsOn;
-    (level.lampHalos.material as THREE.PointsMaterial).opacity = skyModeNow === 'night' ? 0.62 : 0.34;
+    (level.lampHalos.material as THREE.PointsMaterial).opacity = skyModeNow === 'night' ? 0.62 : skyModeNow === 'sunset' ? 0.42 : 0.34;
 
     // ---- Camera ----
     updateCamera(rawDt, inTunnel);
@@ -3224,7 +3224,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       fishBucket: level.fishBucket,
       gullThreat,
       telegraphs,
-      setSky: (mode: 'day' | 'rain' | 'night') => skySys.applySky(mode),
+      setSky: (mode: 'day' | 'sunset' | 'rain' | 'night') => skySys.applySky(mode),
       debug,
       podcast,
       booths: {

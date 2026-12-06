@@ -56,7 +56,7 @@ export function createBoardwalkBoothScreens(opts: {
     const W = 256, H = 160;
     const active = !!mirror?.active;
     const sky = mirror?.sky ?? 'day';
-    c.fillStyle = active && sky === 'night' ? '#172342' : active && sky === 'rain' ? '#8b96a6' : '#d6ccb8';
+    c.fillStyle = active && sky === 'night' ? '#172342' : active && sky === 'sunset' ? '#e2c6a6' : active && sky === 'rain' ? '#8b96a6' : '#d6ccb8';
     c.fillRect(0, 0, W, H);
     // Panot tile grid
     c.strokeStyle = active && sky === 'night' ? 'rgba(130, 160, 220, 0.22)' : 'rgba(120, 108, 88, 0.25)';

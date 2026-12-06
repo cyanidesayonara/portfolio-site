@@ -285,12 +285,12 @@ export function createLife(ctx: LifeCtx) {
 
   const say = (id: string, text: string, ttl = 1.6, tone: 'paper' | 'win' | 'loud' = 'paper') => hud.say(id, text, ttl, tone);
 
-  function update(dt: number, time: number, sky: 'day' | 'rain' | 'night' = 'day') {
+  function update(dt: number, time: number, sky: 'day' | 'sunset' | 'rain' | 'night' = 'day') {
     clock = time;
     bubbles.length = 0;
     // Who's out depends on the weather: the beach crowd goes home in rain and at night,
     // neighbors and joggers stay out on a warm night, dog walkers go out whatever happens.
-    const beachOut = sky === 'day', streetOut = sky !== 'rain';
+    const beachOut = sky === 'day' || sky === 'sunset', streetOut = sky !== 'rain';
 
     // Dog walkers.
     for (const dw of walkers) {

@@ -235,6 +235,7 @@ export interface UiDictionary {
     nextSong: string;
     weatherAria: string;
     skyDay: string;
+    skySunset: string;
     skyRain: string;
     skyNight: string;
     camStreet: string;
@@ -617,6 +618,7 @@ export const UI: Record<Locale, UiDictionary> = {
       nextSong: 'Next song',
       weatherAria: 'Time and weather',
       skyDay: 'Day',
+      skySunset: 'Sunset',
       skyRain: 'Rain',
       skyNight: 'Night',
       camStreet: 'Cam: Street',
@@ -1015,6 +1017,7 @@ export const UI: Record<Locale, UiDictionary> = {
       nextSong: 'Siguiente canción',
       weatherAria: 'Hora y clima',
       skyDay: 'Día',
+      skySunset: 'Atardecer',
       skyRain: 'Lluvia',
       skyNight: 'Noche',
       camStreet: 'Cám: Calle',
@@ -1413,6 +1416,7 @@ export const UI: Record<Locale, UiDictionary> = {
       nextSong: 'Cançó següent',
       weatherAria: 'Hora i temps',
       skyDay: 'Dia',
+      skySunset: 'Capvespre',
       skyRain: 'Pluja',
       skyNight: 'Nit',
       camStreet: 'Càm: Carrer',
