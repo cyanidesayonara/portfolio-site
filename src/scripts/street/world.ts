@@ -868,19 +868,47 @@ function drawPark(c: CanvasRenderingContext2D, l: Extract<Lot, { type: 'park' }>
   const rand = rng(3);
   c.fillStyle = '#7fb55e';
   c.fillRect(l.x, 0, l.w, CURB);
+  // Soft sunlit and shaded turf patches.
+  for (let i = 0; i < 12; i++) {
+    c.fillStyle = i % 2 === 0 ? 'rgba(155, 200, 105, 0.22)' : 'rgba(65, 115, 50, 0.14)';
+    c.beginPath();
+    c.ellipse(l.x + 24 + rand() * (l.w - 48), 20 + rand() * (CURB - 40), 22 + rand() * 24, 14 + rand() * 14, rand() * Math.PI, 0, Math.PI * 2);
+    c.fill();
+  }
   c.fillStyle = 'rgba(255,255,255,0.13)';
   for (let i = 0; i < 70; i++) c.fillRect(l.x + rand() * l.w, rand() * CURB, 2.5, 2.5);
   c.fillStyle = 'rgba(40, 90, 40, 0.25)';
   for (let i = 0; i < 40; i++) c.fillRect(l.x + rand() * l.w, rand() * CURB, 2, 4);
-  // Gravel path
+  // Wildflower clusters scattered on the lawn.
+  const flowerCols = ['#f8f5ec', '#ffd65a', '#f28ca8'];
+  for (let i = 0; i < 18; i++) {
+    const fx = l.x + 14 + rand() * (l.w - 28), fy = 14 + rand() * 124;
+    c.fillStyle = flowerCols[i % flowerCols.length];
+    c.beginPath();
+    c.arc(fx, fy, 1.8, 0, Math.PI * 2);
+    c.fill();
+  }
+  // Gravel path with stone edge border and pebble speckle.
+  c.fillStyle = '#c4b596';
+  c.beginPath();
+  c.roundRect(l.x - 1, 146.5, l.w - 27, 39, 19.5);
+  c.fill();
   c.fillStyle = '#d8c9a8';
   c.beginPath();
   c.roundRect(l.x, 148, l.w - 30, 36, 18);
   c.fill();
+  for (let i = 0; i < 90; i++) {
+    c.fillStyle = i % 2 === 0 ? 'rgba(110, 96, 74, 0.22)' : 'rgba(255, 250, 238, 0.28)';
+    c.fillRect(l.x + 4 + rand() * (l.w - 42), 150 + rand() * 32, 1.6, 1.6);
+  }
   // Railings and a gate
   c.fillStyle = '#2a2f3d';
   for (let ry = 0; ry < 140; ry += 8) c.fillRect(l.x, ry, 3, 5);
   for (let ry = 192; ry < CURB; ry += 8) c.fillRect(l.x, ry, 3, 5);
+  c.fillStyle = '#4e7c3a';
+  c.beginPath();
+  c.roundRect(l.x + 18, 90, 124, 40, 7);
+  c.fill();
   c.fillStyle = '#f4f1ea';
   c.beginPath();
   c.roundRect(l.x + 20, 92, 120, 36, 6);
@@ -908,10 +936,15 @@ function drawSolidBase(c: CanvasRenderingContext2D, s: Solid) {
     c.fillRect(s.x + 3, s.y + 3, s.w, s.h);
     if (s.what === 'bench') {
       c.fillStyle = '#8a5a3c';
-      for (let k = 0; k < 3; k++) c.fillRect(s.x, s.y + k * 4, s.w, 3);
+      for (let k = 0; k < 3; k++) {
+        c.fillRect(s.x, s.y + k * 4, s.w, 3);
+        c.fillStyle = 'rgba(255, 238, 210, 0.2)';
+        c.fillRect(s.x, s.y + k * 4, s.w, 0.9);
+        c.fillStyle = '#8a5a3c';
+      }
       c.fillStyle = '#2a2f3d';
-      c.fillRect(s.x + 3, s.y - 1, 3, s.h + 2);
-      c.fillRect(s.x + s.w - 6, s.y - 1, 3, s.h + 2);
+      c.fillRect(s.x + 2, s.y - 1.5, 3, s.h + 3);
+      c.fillRect(s.x + s.w - 5, s.y - 1.5, 3, s.h + 3);
     } else {
       c.fillStyle = '#b0674a';
       c.fillRect(s.x, s.y, s.w, s.h);
@@ -945,11 +978,18 @@ function drawSolidBase(c: CanvasRenderingContext2D, s: Solid) {
       c.fillStyle = 'rgba(255, 248, 220, 0.10)';
       c.beginPath(); c.ellipse(s.x + 5, s.y + 5, 4, 2.5, 0, 0, Math.PI * 2); c.fill();
       c.beginPath(); c.ellipse(s.x + 15, s.y + 8, 3, 2, 0, 0, Math.PI * 2); c.fill();
+      // Stone escocell (tree-pit kerb) around the soil square.
+      c.fillStyle = '#c8bfa8';
+      c.fillRect(s.x - 13, s.y - 13, 26, 26);
       c.fillStyle = '#8a7a5e';
-      c.fillRect(s.x - 11, s.y - 11, 22, 22);
+      c.fillRect(s.x - 10.5, s.y - 10.5, 21, 21);
       c.fillStyle = '#6b4a32';
       c.beginPath();
       c.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = 'rgba(220, 195, 160, 0.25)';
+      c.beginPath();
+      c.arc(s.x - 1.5, s.y - 1.5, s.r * 0.55, 0, Math.PI * 2);
       c.fill();
       break;
     case 'hydrant':
