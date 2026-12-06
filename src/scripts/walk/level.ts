@@ -1521,8 +1521,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       place(makeBench(), px, GROUND_Y, pz + 0.6, 0);
       boxes.push({ x0: px - 0.9, x1: px + 0.9, z0: pz + 0.25, z1: pz + 0.95, top: GROUND_Y + 0.5, kind: 'bench', face: [0, 1] });
     }
-    // Stainless beach shower columns on slatted timber duckboards beside the Montgat ramps.
-    for (const sx of [-152, -120]) {
+    // Stainless beach shower columns on slatted timber duckboards beside the Montgat ramps
+    // (offset to the west of each ramp so its foot stays clear).
+    for (const sx of [-155.4, -123.4]) {
       const sz = -22.2;
       const sy = sandFloor(sz);
       const duck = box(2.0, 0.08, 1.8, timberM);
@@ -1552,6 +1553,57 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     const xirY = sandFloor(-30);
     place(makeBeachBar('Xiringuito Montgat', 0x3b8eea), -140, xirY, -30);
     boxes.push({ x0: -140 - 3.6, x1: -140 + 3.6, z0: -32.2, z1: -27.8, top: xirY + 3.2, kind: 'bar' });
+
+    // The seaward strip between the walk and the sand (z -12..-19), in the gaps between the beach
+    // ramps so they stay clear: an outdoor gym, ping-pong tables, tamarisk groves and a bike rack.
+    // The main walk (z -10..4) keeps its full width.
+    const sb = seafrontBuilder;
+    const Y = GROUND_Y;
+    const steel = 0x46637e, padC = 0x3d6b4c, concC = 0x9c978d, netC = 0xe8e4da, tableC = 0x2f6f5a;
+    // Outdoor gym on a rubber pad (x -176..-160).
+    sb.addBox(-176, Y, -18.2, -160, Y + 0.03, -12.8, padC, { cast: false });
+    // Pull-up bars: three heights on four posts.
+    for (const px of [-174.6, -173, -171.4, -169.8]) sb.addBox(px - 0.05, Y, -15.55, px + 0.05, Y + 2.3, -15.45, steel);
+    for (const [bx0, bx1, by] of [[-174.6, -173, 1.7], [-173, -171.4, 2.0], [-171.4, -169.8, 2.3]] as const) {
+      sb.addBox(bx0, Y + by - 0.04, -15.54, bx1, Y + by + 0.04, -15.46, steel);
+    }
+    boxes.push({ x0: -174.75, x1: -169.65, z0: -15.65, z1: -15.35, top: Y + 2.35, kind: 'rail' });
+    // Parallel bars.
+    for (const bz of [-15.8, -15.2]) {
+      sb.addBox(-167.4, Y + 1.12, bz - 0.04, -165.2, Y + 1.2, bz + 0.04, steel);
+      for (const px of [-167.2, -165.4]) sb.addBox(px - 0.04, Y, bz - 0.04, px + 0.04, Y + 1.14, bz + 0.04, steel);
+    }
+    boxes.push({ x0: -167.5, x1: -165.1, z0: -15.95, z1: -15.05, top: Y + 1.25, kind: 'rail' });
+    // Step-up blocks and a sit-up bench.
+    for (const [sx, sh] of [[-163.6, 0.25], [-162.8, 0.4], [-162, 0.55]] as const) sb.addBox(sx - 0.35, Y, -16.2, sx + 0.35, Y + sh, -15.2, concC);
+    boxes.push({ x0: -163.95, x1: -161.65, z0: -16.2, z1: -15.2, top: Y + 0.55, kind: 'step' });
+    sb.addBox(-169, Y + 0.38, -13.9, -167, Y + 0.46, -13.5, steel);
+    for (const px of [-168.8, -167.2]) sb.addBox(px - 0.04, Y, -13.75, px + 0.04, Y + 0.4, -13.65, steel);
+    boxes.push({ x0: -169.05, x1: -166.95, z0: -13.95, z1: -13.45, top: Y + 0.5, kind: 'bench' });
+    // Concrete ping-pong tables (x -146..-126), the kind every Catalan seafront has.
+    for (const tx of [-142, -130]) {
+      sb.addBox(tx - 1.37, Y + 0.7, -16.26, tx + 1.37, Y + 0.76, -13.74, tableC);
+      sb.addBox(tx - 0.02, Y + 0.76, -16.26, tx + 0.02, Y + 0.92, -13.74, netC);
+      sb.addBox(tx - 1.37, Y + 0.761, -15.02, tx + 1.37, Y + 0.763, -14.98, netC, { cast: false });
+      for (const lx of [tx - 0.9, tx + 0.9]) sb.addBox(lx - 0.18, Y, -15.4, lx + 0.18, Y + 0.7, -14.6, concC);
+      boxes.push({ x0: tx - 1.4, x1: tx + 1.4, z0: -16.3, z1: -13.7, top: Y + 0.92, kind: 'table' });
+    }
+    // Tamarisk groves by the far ramps and a bike rack.
+    for (const [tx, tz] of [[-192, -15], [-107, -16.5], [-102, -13.8], [-98, -17.6], [-157, -17.5], [-147.4, -17.6]] as const) {
+      const t = makeTamarisk(Math.floor(tx * 7 + tz * 3));
+      place(t.group, tx, Y, tz);
+      addCircle(tx, tz, t.radius, Y + 4, 'tree', true, false);
+    }
+    for (let k = 0; k < 5; k++) {
+      const hx = -114.4 + k * 0.7;
+      sb.addBox(hx - 0.03, Y, -13.2, hx + 0.03, Y + 0.8, -13.14, steel);
+      sb.addBox(hx - 0.03, Y + 0.74, -13.2, hx + 0.03, Y + 0.8, -12.4, steel);
+      sb.addBox(hx - 0.03, Y, -12.46, hx + 0.03, Y + 0.8, -12.4, steel);
+    }
+    boxes.push({ x0: -114.5, x1: -111.5, z0: -13.7, z1: -11.9, top: Y + 0.85, kind: 'rail' });
+    for (const [bx, col] of [[-113.7, 0x3d73c7], [-112.3, 0xe5302a]] as const) {
+      place(makeParkedBike(col), bx, Y, -12.8, Math.PI / 2);
+    }
   }
   // Painted cycle path on the promenade's land side.
   const cycleGlyph = paintTexture((g) => {
@@ -1893,6 +1945,73 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     tw.position.set(ux + 1.2, sandFloor(uz) + 0.01, uz + 0.3);
     root.add(tw);
     if (r() < 0.65) sunbathers.push({ x: ux + 1.2, z: uz + 0.3, ry: r() * 0.4 });
+  }
+  // The Montgat end of the beach (x -196..-90). Deterministic (no r() calls) so the random
+  // layout after this point is unchanged. The sandcastle (x -150), the quest sunbather
+  // (x -124), the anglers (x -176, z -56) and the shoreline keep their room.
+  {
+    const sb = seafrontBuilder;
+    const frameC = 0xf2efe8;
+    // Rented sun loungers in pairs under shared umbrellas: one block by the Xiringuito
+    // Montgat, one by the far ramp, with a lane left open down from each ramp.
+    const loungerBlocks = [
+      { x0: -115, z0: -27.5, cols: 4, cushion: 0x2f7fc1, umb: [0x2f7fc1, 0xf4f1ea] as [number, number] },
+      { x0: -180, z0: -28.5, cols: 2, cushion: 0xe8a33d, umb: [0xe8a33d, 0xf4f1ea] as [number, number] },
+    ];
+    for (const L of loungerBlocks) {
+      for (let row = 0; row < 2; row++) {
+        for (let c = 0; c < L.cols; c++) {
+          const ux = L.x0 + c * 4, uz = L.z0 - row * 4.2;
+          for (const dx of [-0.85, 0.85]) {
+            const lx = ux + dx, y = sandFloor(uz);
+            sb.addBox(lx - 0.33, y, uz - 0.95, lx + 0.33, y + 0.3, uz + 0.95, frameC, { cast: false });
+            sb.addBox(lx - 0.3, y + 0.3, uz - 0.92, lx + 0.3, y + 0.36, uz + 0.4, L.cushion, { cast: false });
+            // Raised backrest at the inland end, stepped up toward the head.
+            sb.addBox(lx - 0.3, y + 0.3, uz + 0.4, lx + 0.3, y + 0.52, uz + 0.66, L.cushion);
+            sb.addBox(lx - 0.3, y + 0.3, uz + 0.66, lx + 0.3, y + 0.76, uz + 0.92, L.cushion);
+            boxes.push({ x0: lx - 0.35, x1: lx + 0.35, z0: uz - 0.97, z1: uz + 0.97, top: y + 0.4, kind: 'lounger' });
+          }
+          place(makeBeachUmbrella(...L.umb), ux, sandFloor(uz), uz + 0.5);
+          addCircle(ux, uz + 0.5, 0.12, sandFloor(uz) + 2.1, 'umbrella', true, false);
+        }
+      }
+    }
+    // Beach volleyball court with its net across the middle (x -170..-162, z -48..-32).
+    {
+      const cx = -166, cz = -40, hw = 4, hl = 8;
+      const lineC = 0x3d73c7;
+      const line = (x0: number, z0: number, x1: number, z1: number) =>
+        sb.addBox(x0, sandFloor((z0 + z1) / 2) - 0.02, z0, x1, sandFloor((z0 + z1) / 2) + 0.03, z1, lineC, { cast: false });
+      for (const z of [cz - hl, cz + hl]) line(cx - hw, z - 0.04, cx + hw, z + 0.04);
+      // Side lines in short pieces so they follow the beach's slope.
+      for (let z = cz - hl; z < cz + hl; z += 2) for (const x of [cx - hw, cx + hw]) line(x - 0.04, z, x + 0.04, z + 2);
+      const ny = sandFloor(cz);
+      for (const px of [cx - hw - 0.6, cx + hw + 0.6]) {
+        sb.addBox(px - 0.06, ny, cz - 0.06, px + 0.06, ny + 2.55, cz + 0.06, 0xd8d2c4);
+        addCircle(px, cz, 0.1, ny + 2.6, 'pole', true, false);
+      }
+      sb.addBox(cx - hw - 0.6, ny + 2.36, cz - 0.015, cx + hw + 0.6, ny + 2.43, cz + 0.015, 0xf4f1ea);
+      sb.addBox(cx - hw - 0.55, ny + 1.6, cz - 0.01, cx + hw + 0.55, ny + 2.36, cz + 0.01, 0x2a2f3d, { cast: false });
+      sb.addBox(cx - hw - 0.6, ny + 1.55, cz - 0.015, cx + hw + 0.6, ny + 1.6, cz + 0.015, 0xf4f1ea);
+    }
+    // A timber walkway down the sand from the far ramp to the waterline, in slope-following planks.
+    for (let z = -23.6; z > -50; z -= 1.6) {
+      const y = sandFloor(z - 0.8);
+      sb.addBox(-185.2, y - 0.04, z - 1.55, -182.8, y + 0.05, z, 0x9a7554, { cast: false });
+    }
+    // A second lifeguard tower for this end of the beach.
+    place(makeLifeguardTower(), -112, sandFloor(-46), -46);
+    addCircle(-112, -46, 0.8, sandFloor(-46) + 2.2, 'tower', false, false);
+    // A few more umbrellas and towels scattered toward the water.
+    const extra: [number, number, number][] = [[-92, -38, 0], [-100, -46, 1], [-190, -44, 2], [-136, -44, 3]];
+    for (const [ux, uz, k] of extra) {
+      place(makeBeachUmbrella(...umbCols[k % umbCols.length]), ux, sandFloor(uz), uz);
+      addCircle(ux, uz, 0.12, sandFloor(uz) + 2.1, 'umbrella', true, false);
+      const tw = makeTowel(towels[(k * 2 + 1) % towels.length]);
+      tw.position.set(ux + 1.2, sandFloor(uz) + 0.01, uz + 0.3);
+      root.add(tw);
+      if (k !== 2) sunbathers.push({ x: ux + 1.2, z: uz + 0.3, ry: 0.15 * k });
+    }
   }
   // El Dimoni on its woodpile, behind a crowd-control fence.
   const dimoni = makeDimoni();
