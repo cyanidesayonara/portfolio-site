@@ -15,7 +15,7 @@ import { makeLanternPost, makeFingerpost } from './props';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, type DistrictData, type InstanceSink } from './layout';
-import { signTexture, grassTextures } from './textures';
+import { signTexture, grassTextures, asphaltTextures } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import {
@@ -25,6 +25,19 @@ import {
 import { RONDA_DX, RONDA_DZ, shiftXZ } from './marinaOffset';
 
 export { RONDA_BRIDGE, RONDA_PIPICA, RONDA_SKATE, RONDA_TRENCH };
+
+let cachedRondaAsphaltMat: THREE.MeshStandardMaterial | undefined;
+function rondaAsphaltMat() {
+  if (!cachedRondaAsphaltMat) {
+    const a = asphaltTextures();
+    cachedRondaAsphaltMat = new THREE.MeshStandardMaterial({
+      map: a.map, normalMap: a.normalMap, normalScale: new THREE.Vector2(0.6, 0.6),
+      roughnessMap: a.roughnessMap, roughness: 0.92,
+    });
+    cachedRondaAsphaltMat.userData.noFade = true;
+  }
+  return cachedRondaAsphaltMat;
+}
 
 /** Ronda i Parc's predicates in world coordinates (rondaGeom.ts works in the local frame). */
 export const rondaFloor = (x: number, z: number) => rondaFloorLocal(x - RONDA_DX, z - RONDA_DZ);
@@ -182,7 +195,9 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   yield;
 
   // ---- Sunken highway trench (cheek walls block Millie from falling in) ----
-  builder.addBox(T.x0, trenchY - 0.2, T.z0, T.x1, trenchY + 0.02, T.z1, 0x4a4640, { skipBottom: true });
+  const trenchRoad = env.ground(T.x0, T.x1, T.z0, T.z1, trenchY + 0.02, rondaAsphaltMat(), 6);
+  trenchRoad.userData.baked = true;
+  root.add(trenchRoad);
   // Lane markings on the trench floor.
   for (const lz of [137.2, 140.0, 142.8]) {
     builder.addBox(T.x0 + 2, trenchY + 0.03, lz - 0.04, T.x1 - 2, trenchY + 0.05, lz + 0.04, 0xd8d0c0);

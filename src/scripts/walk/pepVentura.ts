@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { M, box, makeBench, makeKiosk, makePlaneTree } from './models';
 import { makeLanternPost } from './props';
-import { signTexture } from './textures';
+import { signTexture, concreteTexture } from './textures';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
@@ -17,6 +17,19 @@ import { PV_SQUARE, PV_STREET } from './pepVenturaGeom';
 export { PV_SQUARE, PV_STREET, clampPepVentura, inPepVentura } from './pepVenturaGeom';
 
 const ID = 'progres';
+
+let pvPlayMat: THREE.MeshStandardMaterial | undefined;
+function getPvPlayMat() {
+  if (!pvPlayMat) {
+    const c = concreteTexture('#c4583f');
+    pvPlayMat = new THREE.MeshStandardMaterial({
+      map: c.map, normalMap: c.normalMap, normalScale: new THREE.Vector2(0.45, 0.45),
+      roughnessMap: c.roughnessMap, roughness: 0.92,
+    });
+    pvPlayMat.userData.noFade = true;
+  }
+  return pvPlayMat;
+}
 
 /** Shared positions in world coordinates. */
 export const PEP_VENTURA = {
@@ -86,7 +99,9 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
       yield;
 
       // A small playground on a soft red floor: a climbing tower with a slide, and a spring rider.
-      root.add(env.ground(200.5, 207.5, 158.5, 164.5, Y + 0.006, M(0xc4583f, 0.95), 4));
+      const pvPlay = env.ground(200.5, 207.5, 158.5, 164.5, Y + 0.006, getPvPlayMat(), 3);
+      pvPlay.userData.baked = true;
+      root.add(pvPlay);
       const tower = box(1.6, 1.4, 1.6, M(0x3d73c7, 0.6));
       tower.position.set(203, Y + 0.7, 161);
       root.add(tower);
