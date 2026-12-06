@@ -295,7 +295,7 @@ p {
 .prose blockquote {
   margin-inline: 0;
   padding: 4px 0 4px 20px;
-  border-left: 4px solid var(--accent);
+  border-left: 1px solid var(--line);
   color: var(--ink-2);
 }
 .prose code {
