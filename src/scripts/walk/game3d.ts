@@ -19,7 +19,7 @@ import { createGoalSystem } from './goals';
 import { createBoothPanels } from './boothPanels';
 import { TelegraphPool, FeelState, inRing } from './telegraph';
 import {
-  Leash, applyTug, capStretch, WhirlDetector, type Obstacle,
+  Leash, applyTug, capStretch, WhirlDetector, whirlBudget, type Obstacle,
   YANK_TIME, YANK_SHORTEN, YANK_REACT, YANK_HUMAN_MASS, yankRest, yankReact,
 } from './leash';
 import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube } from './ropeTube';
@@ -1706,7 +1706,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
 
   // ---- Whirl orbit (main.gd) ------------------------------------------------------------
   const startWhirl = (pole: Obstacle, coil: number) => {
-    const r = Math.max(0.56, Math.hypot(human.x - pole.x, human.z - pole.z));
+    const r = Math.max(0.56, Math.hypot(human.x - pole.x, human.z - pole.z) - pole.r);
     const sp = Math.hypot(human.vx, human.vz);
     // Spin the way that unwinds the rope's local coil around the pole
     // (positive turning from dog->hand means hand must decrease theta to unwind).
@@ -1717,8 +1717,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     whirl = {
       pole, r, t: 0, swept: 0, extra: 0,
       theta: Math.atan2(human.z - pole.z, human.x - pole.x),
-      omega: clamp(sp / r, 5, 9),
-      budget: clamp(Math.abs(coil) / (Math.PI * 2), 0.6, 4) * Math.PI * 2,
+      omega: clamp(sp / r, 5.5, 9.5),
+      budget: whirlBudget(coil),
       dir,
     };
     human.state = 'whirl';
@@ -1754,8 +1754,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const sp = clamp(0.94 * w.omega, 5.3, 14);
       human.vx = lx * sp; human.vz = lz * sp;
       human.state = 'stumble'; human.stumbleT = 1;
-      whirl = null; leash.whirl = false; leash.freeSlip = 1.2;
-      whirlDet.reset(0.9);
+      whirl = null; leash.whirl = false; leash.freeSlip = 1.4;
+      whirlDet.reset(1.4);
       humanSay('Aaaah!', 1.4, 'loud');
       audio.fling();
       shake = 0.35; slowmo = 0.35;
@@ -1764,10 +1764,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       hud.shout('FLING!', 'loud');
       completeGoal('whirl');
     };
-    if (w.swept >= w.budget && dot > 0.5) { fling(tx, tz); return; }
+    if (w.swept >= w.budget && dot > 0.35) { fling(tx, tz); return; }
     if (w.swept >= w.budget) {
       w.extra += Math.abs(dTheta);
-      if (w.extra > 0.6 * Math.PI * 2) {
+      if (w.extra > 0.45 * Math.PI * 2) {
         // Launch with a lean toward the dog of at most 60°.
         const a = Math.atan2(tz, tx), b = Math.atan2(toDog.z, toDog.x);
         let d = b - a;

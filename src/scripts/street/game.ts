@@ -23,7 +23,7 @@ import {
   EatPreyNapSim, DopepodSim, CAT_PALETTES, CAT_SIZES,
 } from '../walk/boothSims';
 import { CoriolisSimulator, type SimKey, type SimCommand } from '../coriolis/sim';
-import { Leash, capStretch, WhirlDetector, type Obstacle } from '../walk/leash';
+import { Leash, capStretch, WhirlDetector, whirlBudget, type Obstacle } from '../walk/leash';
 
 type P = { x: number; y: number };
 type Bubble = { text: string; ttl: number; who: P; lift: number; loud: boolean };
@@ -688,7 +688,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
   // enough wraps gets flung off it.
   function startWhirl(pole: Obstacle, coil: number) {
     const hx = human.x / PX, hz = human.y / PX;
-    const r = Math.max(0.56, Math.hypot(hx - pole.x, hz - pole.z));
+    const r = Math.max(0.56, Math.hypot(hx - pole.x, hz - pole.z) - pole.r);
     const sp = Math.hypot(human.vx, human.vy) / PX;
     const rx = hx - pole.x, rz = hz - pole.z;
     const carry = rx * human.vy - rz * human.vx;
@@ -697,8 +697,8 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     whirl = {
       pole, r, t: 0, swept: 0, extra: 0, dir,
       theta: Math.atan2(hz - pole.z, hx - pole.x),
-      omega: clamp(sp / r, 5, 9),
-      budget: clamp(Math.abs(coil) / TAU, 0.6, 4) * TAU,
+      omega: clamp(sp / r, 5.5, 9.5),
+      budget: whirlBudget(coil),
     };
     line.whirl = true;
     whooshAcc = 0;
@@ -734,20 +734,20 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       human.vx = lx * speed * PX; human.vy = lz * speed * PX;
       human.stumble = stumble;
       whirl = null; line.whirl = false; line.freeSlip = slip;
-      whirlDet.reset(0.9);
+      whirlDet.reset(1.4);
     };
     const fling = (lx: number, lz: number) => {
-      end(lx, lz, clamp(0.94 * w.omega, 5.3, 14), 1, 1.2);
+      end(lx, lz, clamp(0.94 * w.omega, 5.3, 14), 1, 1.4);
       flings++;
       say(human, 'Aaaah!', 28, true, 1.4);
       toast = { text: 'Pole spin: FLING!', t: 2 };
       sound.fling();
       for (let i = 0; i < 6; i++) spawnFx('dust', human.x, human.y + 4, -lx * 30 + (Math.random() - 0.5) * 30, -10 - Math.random() * 12, 0.45);
     };
-    if (w.swept >= w.budget && dot > 0.5) { fling(tx, tz); return; }
+    if (w.swept >= w.budget && dot > 0.35) { fling(tx, tz); return; }
     if (w.swept >= w.budget) {
       w.extra += Math.abs(dTheta);
-      if (w.extra > 0.6 * TAU) {
+      if (w.extra > 0.45 * TAU) {
         // Launch leaning toward Millie, by at most 60 degrees.
         const a = Math.atan2(tz, tx), b = Math.atan2(toDogZ, toDogX);
         let dd = b - a;

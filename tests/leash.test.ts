@@ -5,6 +5,7 @@ import {
   applyTug,
   capStretch,
   WhirlDetector,
+  whirlBudget,
   YANK_TIME,
   YANK_SHORTEN,
   YANK_REACT,
@@ -189,10 +190,35 @@ describe('Leash rope physics (meter scale, ported from Godot suite)', () => {
       // game3d.ts unwinds with dir = -Math.sign(coil), so coil sign is opposite dog orbit dir
       assert.equal(Math.sign(triggered!.coil), -dir, `coil sign should oppose orbit direction dir=${dir}`);
 
-      // Immediate second update within 0.9 s cooldown must not re-fire
+      // Immediate second update within cooldown must not re-fire
       const immediate = detector.update(leash, hand, DT);
       assert.equal(immediate, null, 'WhirlDetector should respect cooldown immediately after firing');
     }
+  });
+
+  it('measures single-wrap CW/CCW pole coils with exact unwinding sign and bounded whirlBudget', () => {
+    const pole: Obstacle = { x: 0, z: 0, r: 0.17, kind: 'pole' };
+    const TAU = Math.PI * 2;
+    for (const dir of [1, -1] as const) {
+      const hand = { x: -0.75, z: 0 };
+      const dog = { x: 1.5, z: 0 };
+      const leash = new Leash(dog, hand);
+      leash.rest = 3.0;
+      settle(leash, dog, hand, [pole], 20);
+      const endDog = orbit(leash, 0, 0, 1.5, 0.55, dir * 360, hand, [pole]);
+      endDog.x = 2.4;
+      endDog.z = dir * 0.3;
+      settle(leash, endDog, hand, [pole], 25);
+
+      const coil = leash.nearestPoleCoil;
+      assert.equal(Math.sign(coil), -dir, `single-wrap coil sign should oppose orbit dir=${dir} (got ${coil.toFixed(2)})`);
+      const turns = Math.abs(coil) / TAU;
+      assert.ok(turns > 0.35 && turns < 1.5, `single wrap should measure ~0.4-1.5 turns, not inflated (got ${turns.toFixed(2)})`);
+      const budgetTurns = whirlBudget(coil) / TAU;
+      assert.ok(budgetTurns >= 0.75 && budgetTurns <= 1.5, `single-wrap budget should be ~0.75-1.5 turns (got ${budgetTurns.toFixed(2)})`);
+    }
+    assert.ok(Math.abs(whirlBudget(0.2 * TAU) / TAU - 0.75) < 1e-6, 'minimum whirl budget is 0.75 turns');
+    assert.ok(Math.abs(whirlBudget(5.0 * TAU) / TAU - 2.0) < 1e-6, 'maximum whirl budget is capped at 2.0 turns');
   });
 
   it('caps stretch at 1.15x rest length and splits displacement by inverse mass', () => {

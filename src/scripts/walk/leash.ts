@@ -296,20 +296,21 @@ export class Leash {
     }
   }
 
-  /** Total turning angle (radians) along interior segments within reach of a pole. */
-  poleWinding(pole: Obstacle, reach = pole.r + 0.65) {
+  /** Total polar angle (radians) wound around a pole by segments touching or hugging it. */
+  poleWinding(pole: Obstacle, reach = pole.r + 0.45) {
     const { N, pts } = this;
     const r2 = reach * reach;
-    let near = 0;
-    for (let i = 1; i < N - 1; i++) {
-      const p = pts[i];
-      if ((p.x - pole.x) ** 2 + (p.z - pole.z) ** 2 >= r2) continue;
-      const ax = p.x - pts[i - 1].x, az = p.z - pts[i - 1].z;
-      const bx = pts[i + 1].x - p.x, bz = pts[i + 1].z - p.z;
-      if (ax * ax + az * az <= 1e-6 || bx * bx + bz * bz <= 1e-6) continue;
-      near += wrap(Math.atan2(bz, bx) - Math.atan2(az, ax));
+    let sweep = 0;
+    for (let i = 0; i < N - 1; i++) {
+      const p = pts[i], q = pts[i + 1];
+      const dp2 = (p.x - pole.x) ** 2 + (p.z - pole.z) ** 2;
+      const dq2 = (q.x - pole.x) ** 2 + (q.z - pole.z) ** 2;
+      if (!((p.c === pole && q.c === pole) || (dp2 < r2 && dq2 < r2))) continue;
+      const a0 = Math.atan2(p.z - pole.z, p.x - pole.x);
+      const a1 = Math.atan2(q.z - pole.z, q.x - pole.x);
+      sweep += wrap(a1 - a0);
     }
-    return Math.abs(near) < 0.05 ? 0 : near;
+    return Math.abs(sweep) < 0.05 ? 0 : sweep;
   }
 
   /** Tangent direction at each end, pointing along the rope (1 segment when coiled at an obstacle). */
@@ -431,18 +432,22 @@ export function yankReact(t: number) {
   return Math.min(1, t / 0.05) * (1 - smoothstep(YANK_TIME * 0.6, YANK_REACT, t));
 }
 
+/** Spin budget (radians) for a pole whirl: unwinds the wrap cleanly without endless loops. */
+export function whirlBudget(coil: number) {
+  return clamp(Math.abs(coil) / TAU, 0.75, 2.0) * TAU;
+}
+
 /**
   Pole whirl trigger (main.gd): all of these must hold for 0.25 s:
-  excess > 8 px, |winding| > 0.55 turns, |human-end winding| > 2.4 rad,
-  the contact nearest the human is a pole within 70 px of them, and
-  0.9 s since the last whirl.
+  excess > 8 px, |winding| > 0.5 turns, |pole coil| > 2.2 rad around the
+  contact nearest the human (within 70 px of them), and cooldown elapsed.
 */
 export class WhirlDetector {
   hold = 0;
   cooldown = 0;
   coilSum = 0;
   frames = 0;
-  reset(cooldown = 0.9) {
+  reset(cooldown = 1.4) {
     this.hold = 0;
     this.coilSum = 0;
     this.frames = 0;
@@ -451,21 +456,22 @@ export class WhirlDetector {
   update(leash: Leash, human: { x: number; z: number }, dt: number): { pole: Obstacle; coil: number } | null {
     if (this.cooldown > 0) this.cooldown -= dt;
     const pole = leash.nearestPole;
+    const coilNow = leash.nearestPoleCoil;
     const ok =
       this.cooldown <= 0 &&
       leash.length - leash.rest > 0.12 &&
-      Math.abs(leash.winding) > 0.55 &&
-      Math.abs(leash.humanEndWinding) > 2.4 &&
+      Math.abs(leash.winding) > 0.5 &&
+      Math.abs(coilNow) > 2.2 &&
       pole !== null &&
       Math.hypot(pole.x - human.x, pole.z - human.z) - pole.r < 1.03;
     if (!ok) { this.hold = 0; this.coilSum = 0; this.frames = 0; return null; }
     this.hold += dt;
-    this.coilSum += leash.nearestPoleCoil || leash.humanEndWinding;
+    this.coilSum += coilNow;
     this.frames++;
     if (this.hold < 0.25) return null;
     const coil = this.coilSum / this.frames;
     this.hold = 0; this.coilSum = 0; this.frames = 0;
-    this.cooldown = 0.9;
+    this.cooldown = 1.4;
     return { pole: pole!, coil };
   }
 }
