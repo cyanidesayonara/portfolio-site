@@ -1104,13 +1104,23 @@ export function drawTops(c: CanvasRenderingContext2D, w: World, x0: number, x1: 
       c.beginPath();
       c.moveTo(s.x, s.y);
       c.lineTo(s.x, s.y - 16);
+      c.moveTo(s.x - 3.5, s.y - 13);
+      c.lineTo(s.x + 3.5, s.y - 13);
       c.stroke();
-      c.fillStyle = night ? '#ffe3a0' : '#3b4560';
+      c.fillStyle = night ? '#ffe3a0' : '#4a5670';
       c.beginPath();
       c.ellipse(s.x, s.y - 18, 7, 4.5, 0, 0, Math.PI * 2);
       c.fill();
+      c.fillStyle = '#2a2f3d';
+      c.beginPath();
+      c.ellipse(s.x, s.y - 20.5, 4.8, 2.0, 0, 0, Math.PI * 2);
+      c.fill();
     } else if (s.what === 'table') {
-      // A striped parasol
+      // Soft parasol shadow ring and striped Mediterranean canopy.
+      c.fillStyle = 'rgba(25, 20, 15, 0.14)';
+      c.beginPath();
+      c.arc(s.x + 2.5, s.y - 1.5, 22.5, 0, Math.PI * 2);
+      c.fill();
       for (let k = 0; k < 8; k++) {
         c.fillStyle = k % 2 ? '#f4f1ea' : s.color ?? '#8bcb3c';
         c.beginPath();
@@ -1118,6 +1128,11 @@ export function drawTops(c: CanvasRenderingContext2D, w: World, x0: number, x1: 
         c.arc(s.x, s.y - 4, 22, (k * Math.PI) / 4, ((k + 1) * Math.PI) / 4);
         c.fill();
       }
+      // Subtle center hub cap.
+      c.fillStyle = '#d8c7a8';
+      c.beginPath();
+      c.arc(s.x, s.y - 4, 2.8, 0, Math.PI * 2);
+      c.fill();
     }
   }
 }
