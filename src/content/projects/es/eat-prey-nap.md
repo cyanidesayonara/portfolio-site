@@ -27,7 +27,7 @@ En lugar de hacer rebotar sprites brillantes sobre fondo negro, el juego toma lo
 
 - **Paletas dicromáticas y tamaño real en milímetros:** los gatos distinguen primero el contraste de brillo y luego el azul frente al amarillo, con poca sensibilidad cerca del turquesa. Incluye tres paletas de alto contraste (paja con azul tinta, azul tinta con amarillo pálido y gris medio con casi negro) y tres tamaños de ratón (28, 40 y 55 mm), calibrables con una regla de 50 mm en la pantalla inicial para que el tamaño físico sea exacto en cualquier tableta.
 - **Acecho y movimiento en ráfagas:** el ratón sigue la máquina de estados `hidden -> tell -> peek -> sniff -> creep -> freeze -> dart -> hide` con tiempos irregulares log-normales. Un leve asomo de orejas o cola avisa antes de aparecer; una pata cerca provoca susto o congelación, y un zarpazo certero lo inmoviliza hasta que escapa o cae atrapado.
-- **Dificultad adaptativa y descaro:** la probabilidad de captura tiende a una de cada tres buenas intentonas —garantizando la captura tras cinco fallos seguidos para que el gato no se frustre—, mientras que un ratón ignorado gana confianza poco a poco y sale más lejos.
+- **Dificultad adaptativa y descaro:** la probabilidad de captura tiende a una de cada tres buenas intentonas (garantizando la captura tras cinco fallos seguidos para que el gato no se frustre), mientras que un ratón ignorado gana confianza poco a poco y sale más lejos.
 - **Multitáctil y salida a prueba de patas:** cada dedo o pata actúa de forma independiente, las almohadillas apoyadas se ignoran y salir de la partida exige mantener pulsadas dos esquinas opuestas durante dos segundos para que el gato no cierre el juego a zarpazos.
 
 <div class="gallery">

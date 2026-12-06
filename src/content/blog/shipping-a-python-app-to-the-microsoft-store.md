@@ -10,7 +10,7 @@ coverAlt: The stemma practice view with stacked stem waveforms and practice cont
 
 A PyInstaller zip on GitHub Releases is a common place for a Python desktop app to stop. That works for developers, until a normal Windows user downloads the zip, unpacks it, and hits a SmartScreen warning telling them the app comes from an unknown publisher.
 
-When I built [stemma](https://github.com/cyanidesayonara/stemma)—a Windows music practice app with local AI stem separation built in Python and PySide6—I wanted it to install and update like any native Windows app. That meant packaging it as an MSIX for the Microsoft Store and automating every piece of the release pipeline in the repository.
+When I built [stemma](https://github.com/cyanidesayonara/stemma), a Windows music practice app with local AI stem separation built in Python and PySide6, I wanted it to install and update like any native Windows app. That meant packaging it as an MSIX for the Microsoft Store and automating every piece of the release pipeline in the repository.
 
 ## Why put a Python app in the Store
 
@@ -42,7 +42,7 @@ If any generated file or "What's new" section is missing, the tag build fails im
 
 Keeping Partner Center copy out of a browser form meant treating `store/listing.yaml` as the single source of truth. Feature bullets, descriptions, product identity, and per-version release notes all live in YAML; running `scripts/build_store_listing.py` regenerates `docs/store-listing.md` and `store/product-update.skeleton.json`, and CI fails if they drift out of sync.
 
-Screenshots are generated the same way, never captured manually. `scripts/generate_screenshots.py` launches the real PySide6 window offscreen against a real 6-stem separation of HoliznaCC0's CC0 track *"Makes-Shift Salvation"* and renders five 1920×1080 PNGs—two composed headline cards and three full-window shots that each show one feature—so every UI redesign refreshes the Store gallery in one command.
+Screenshots are generated the same way, never captured manually. `scripts/generate_screenshots.py` launches the real PySide6 window offscreen against a real 6-stem separation of HoliznaCC0's CC0 track *"Makes-Shift Salvation"* and renders five 1920×1080 PNGs (two composed headline cards and three full-window shots that each show one feature), so every UI redesign refreshes the Store gallery in one command.
 
 ## Two-step Partner Center automation (and the SAS-URL trap)
 

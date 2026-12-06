@@ -10,7 +10,7 @@ coverAlt: Vista de práctica de stemma con formas de onda apiladas por pista y c
 
 Un archivo zip generado con PyInstaller en GitHub Releases suele ser el techo para muchas utilidades de escritorio en Python. Para desarrolladores sirve, hasta que un usuario corriente de Windows descarga el zip, lo descomprime y topa con una pantalla de SmartScreen advirtiendo de un editor desconocido.
 
-Cuando construí [stemma](https://github.com/cyanidesayonara/stemma) —una app de práctica musical para Windows con separación local de pistas por IA en Python y PySide6—, quería que se instalase y actualizase como cualquier aplicación nativa de Windows. Eso implicaba empaquetarla como MSIX para Microsoft Store y automatizar todo el flujo de lanzamiento dentro del propio repositorio.
+Cuando construí [stemma](https://github.com/cyanidesayonara/stemma), una app de práctica musical para Windows con separación local de pistas por IA en Python y PySide6, quería que se instalase y actualizase como cualquier aplicación nativa de Windows. Eso implicaba empaquetarla como MSIX para Microsoft Store y automatizar todo el flujo de lanzamiento dentro del propio repositorio.
 
 ## Por qué llevar una app Python a la Store
 
@@ -42,7 +42,7 @@ Si falta cualquier archivo generado o falta la sección de novedades, el flujo d
 
 Sacar los textos de Partner Center fuera de un formulario web pasó por convertir `store/listing.yaml` en la fuente única de verdad. Puntos clave, descripciones, identidad del producto y notas por versión viven en YAML; `scripts/build_store_listing.py` regenera `docs/store-listing.md` y `store/product-update.skeleton.json`, y CI falla si se desincronizan.
 
-Las capturas nacen igual, nunca sacadas a mano. `scripts/generate_screenshots.py` lanza la ventana real de PySide6 en modo offscreen sobre una separación real de 6 pistas del tema CC0 de HoliznaCC0 *"Makes-Shift Salvation"* y renderiza cinco PNG de 1920×1080 —dos tarjetas con titular compuesto y tres vistas completas enfocando una función cada una—, de modo que cada cambio de interfaz regenera la galería entera con un solo comando.
+Las capturas nacen igual, nunca sacadas a mano. `scripts/generate_screenshots.py` lanza la ventana real de PySide6 en modo offscreen sobre una separación real de 6 pistas del tema CC0 de HoliznaCC0 *"Makes-Shift Salvation"* y renderiza cinco PNG de 1920×1080 (dos tarjetas con titular compuesto y tres vistas completas enfocando una función cada una), de modo que cada cambio de interfaz regenera la galería entera con un solo comando.
 
 ## Envío en dos pasos a Partner Center (y la trampa de las URLs SAS)
 

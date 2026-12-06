@@ -27,7 +27,7 @@ Instead of bouncing bright arcade sprites across a dark screen, the game borrows
 
 - **Dichromatic palettes and real-world sizing:** cats see brightness contrast first and blue against yellow best, with little sensitivity around teal. The game ships three high-contrast palettes (straw with ink blue, ink blue with pale yellow, and mid-grey with near black) and three calibrated mouse lengths (28, 40, and 55 mm), paired with an on-screen 50 mm ruler on the start screen so sizes stay physically accurate across tablets.
 - **Stalking and burst physics:** each mouse follows a `hidden -> tell -> peek -> sniff -> creep -> freeze -> dart -> hide` state machine driven by irregular log-normal timing. Subtle ear or tail tells precede every peek, a nearby paw triggers fright or freezing, and direct hits can pin the mouse before it either wriggles free or is caught.
-- **Adaptive catch rate and boldness:** catch odds lean toward roughly one catch in three good tries—with a guaranteed catch after five misses so a cat doesn't walk away frustrated—while a mouse left undisturbed gradually grows bolder and ventures farther out.
+- **Adaptive catch rate and boldness:** catch odds lean toward roughly one catch in three good tries (with a guaranteed catch after five misses so a cat doesn't walk away frustrated), while a mouse left undisturbed gradually grows bolder and ventures farther out.
 - **Multi-touch and a cat-proof exit:** every paw press acts independently, resting paw pads are ignored, and leaving a match requires holding two opposite corners for two seconds so frantic batting won't close the game.
 
 <div class="gallery">

@@ -27,7 +27,7 @@ En lloc de fer rebotar sprites llampants damunt un fons negre, el joc recull all
 
 - **Paletes dicromàtiques i mida real en mil·límetres:** els gats distingeixen primer el contrast de brillantor i després el blau respecte al groc, amb poca sensibilitat prop del turquesa. Porta tres paletes d'alt contrast (palla amb blau tinta, blau tinta amb groc pàl·lid i gris mitjà amb gairebé negre) i tres mides de ratolí (28, 40 i 55 mm), calibrables amb un regle de 50 mm a la pantalla inicial perquè les dimensions físiques siguin exactes a cada tauleta.
 - **Aguait i moviment a ràfegues:** el ratolí segueix la màquina d'estats `hidden -> tell -> peek -> sniff -> creep -> freeze -> dart -> hide` amb temps irregulars log-normals. Un senyal discret d'orelles o cua precedeix cada sortida; una pota a prop el fa espantar o quedar-se glaçat, i una urpada directa el pot immobilitzar fins que s'escapa o queda atrapat.
-- **Dificultat adaptativa i atreviment:** la probabilitat de captura tendeix a una de cada tres bones temptatives —garantint la captura després de cinc intents fallits seguits perquè el gat no es frustri—, mentre que un ratolí ignorat es torna més agosarat i s'allunya més.
+- **Dificultat adaptativa i atreviment:** la probabilitat de captura tendeix a una de cada tres bones temptatives (garantint la captura després de cinc intents fallits seguits perquè el gat no es frustri), mentre que un ratolí ignorat es torna més agosarat i s'allunya més.
 - **Multitàctil i sortida a prova de potes:** cada dit o pota actua de manera independent, els coixinets recolzats s'ignoren i sortir d'una partida demana mantenir premudes dues cantonades oposades durant dos segons perquè el gat no tanqui el joc a urpades.
 
 <div class="gallery">
