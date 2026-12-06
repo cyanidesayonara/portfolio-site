@@ -105,6 +105,50 @@ export function createSkySystem(
   moon.position.set(-120, 140, -420);
   scene.add(moon);
 
+  // Shimmering Mediterranean sun/moon-path reflection across the open sea (1 draw call).
+  const glintUniforms = {
+    uTime: { value: 0 },
+    glintDir: { value: new THREE.Vector3(30, 32, -28).normalize() },
+    glintCol: { value: new THREE.Color(0xfff4d6) },
+    glintAmt: { value: 0.48 },
+  };
+  const seaGlint = new THREE.Mesh(
+    new THREE.PlaneGeometry(920, 520),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      fog: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: glintUniforms,
+      vertexShader:
+        'varying vec3 vW; void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }',
+      fragmentShader: `
+        uniform float uTime; uniform vec3 glintDir; uniform vec3 glintCol; uniform float glintAmt;
+        varying vec3 vW;
+        void main(){
+          if (glintAmt <= 0.01) discard;
+          vec3 V = normalize(cameraPosition - vW);
+          float t = uTime * 1.35;
+          float w1 = cos(vW.x * 0.24 + vW.z * 0.38 + t) * 0.055;
+          float w2 = sin(vW.x * 0.42 - vW.z * 0.55 - t * 1.2) * 0.045;
+          float w3 = cos(vW.x * 0.85 + vW.z * 0.92 + t * 1.7) * 0.025;
+          vec3 N = normalize(vec3(w1 + w3, 1.0, w2 - w3));
+          vec3 R = reflect(-normalize(glintDir), N);
+          float d = max(dot(V, R), 0.0);
+          float spec = pow(d, 56.0) * 1.1 + pow(d, 14.0) * 0.16;
+          float shoreFade = smoothstep(-60.0, -76.0, vW.z);
+          float distFade = 1.0 - smoothstep(260.0, 540.0, length(vW.xz - cameraPosition.xz));
+          float alpha = spec * glintAmt * shoreFade * distFade;
+          if (alpha <= 0.004) discard;
+          gl_FragColor = vec4(glintCol * alpha, alpha);
+        }`,
+    }),
+  );
+  seaGlint.rotation.x = -Math.PI / 2;
+  seaGlint.position.set(140, -1.57, -320);
+  seaGlint.frustumCulled = false;
+  scene.add(seaGlint);
+
   const hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 2);
@@ -198,6 +242,14 @@ export function createSkySystem(
     ).normalize();
     skyUniforms.cloudCol.value.setHex(mode === 'day' ? 0xf8fbff : mode === 'sunset' ? 0xffcfb0 : mode === 'rain' ? 0x7f8a96 : 0x2c3c68);
     skyUniforms.cloudAmt.value = mode === 'day' ? 0.36 : mode === 'sunset' ? 0.42 : mode === 'rain' ? 0.55 : 0.16;
+    glintUniforms.glintCol.value.setHex(mode === 'sunset' ? 0xffbe76 : mode === 'night' ? 0xd2e0ff : 0xfff5dc);
+    glintUniforms.glintAmt.value = mode === 'sunset' ? 0.85 : mode === 'day' ? 0.45 : mode === 'night' ? 0.36 : 0.0;
+    glintUniforms.glintDir.value.set(
+      mode === 'night' ? -120 : mode === 'sunset' ? 46 : 30,
+      mode === 'night' ? 140 : mode === 'sunset' ? 13 : 32,
+      mode === 'night' ? -420 : mode === 'sunset' ? -24 : -28,
+    ).normalize();
+    seaGlint.visible = mode !== 'rain';
     scene.environment = getEnv(mode).texture;
     scene.environmentIntensity = mode === 'day' ? 0.72 : mode === 'sunset' ? 0.68 : mode === 'rain' ? 0.52 : 0.46;
     scene.fog = new THREE.Fog(s.fog, s.fogNear, s.fogFar);
@@ -247,6 +299,7 @@ export function createSkySystem(
 
   const updateRain = (dt: number, camLook: THREE.Vector3) => {
     skyUniforms.uTime.value += dt;
+    glintUniforms.uTime.value = skyUniforms.uTime.value;
     if (!rain.visible) return;
     rain.position.set(camLook.x, Math.max(0, camLook.y - 2), camLook.z);
     for (let i = 0; i < RAIN_COUNT; i++) {
