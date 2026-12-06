@@ -1231,24 +1231,24 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     if (z >= CUT.sea0) return CUT.floor;
     return CUT.floor + ((CUT.sea0 - z) / (CUT.sea0 - CUT.sea1)) * (GROUND_Y - CUT.floor);
   };
-  // Sunken approaches: broad shallow steps in pinkish pavers with a ramp alongside.
-  const paverMat = M(0xcdb8a0, 0.9);
+  // Sunken approaches: broad shallow steps in PBR stone slabs with a concrete ramp alongside.
   for (const [za, zb] of [[CUT.rambla0, CUT.rambla1], [CUT.sea0, CUT.sea1]] as const) {
     const steps = 14;
     for (let i = 0; i < steps; i++) {
       const z1 = za + ((zb - za) * i) / steps, z2 = za + ((zb - za) * (i + 1)) / steps;
       const yTop = cutY((z1 + z2) / 2);
-      const st = box(CUT.x * 2 - 1.6, Math.max(0.05, yTop - CUT.floor + 0.05), Math.abs(z2 - z1), paverMat);
+      const st = box(CUT.x * 2 - 1.6, Math.max(0.05, yTop - CUT.floor + 0.05), Math.abs(z2 - z1), slabMat);
       st.position.set(-0.8, (yTop + CUT.floor) / 2, (z1 + z2) / 2);
       st.receiveShadow = true;
       root.add(st);
     }
     const rampLen = Math.hypot(za - zb, GROUND_Y - CUT.floor);
-    const ramp = box(1.5, 0.1, rampLen, M(0xc4b29a, 0.9));
+    const ramp = box(1.5, 0.1, rampLen, concMat);
     ramp.position.set(CUT.x - 0.8, (GROUND_Y + CUT.floor) / 2, (za + zb) / 2);
     // Tilt so the street-level end is up (that's za on the town side, zb on the sea side).
     const highZ = cutY(za) > cutY(zb) ? za : zb;
     ramp.rotation.x = Math.atan2(GROUND_Y - CUT.floor, Math.abs(za - zb)) * (highZ > (za + zb) / 2 ? -1 : 1);
+    ramp.receiveShadow = true;
     root.add(ramp);
   }
   // Fingerposts at both ends of the underpass: the way to the projects, the beach and town.
@@ -1265,11 +1265,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     { title: 'Carrer del Mar', sub: 'Centre', color: '#2a5aa8', angle: LAND - 0.7 },
   ]), -4.4, GROUND_Y, 22.6);
   addCircle(-4.4, 22.6, 0.12, GROUND_Y + 3.5, 'pole', true, true);
-  // Grey concrete retaining walls with a timber-topped parapet.
-  const wallM = M(0xa9a7a1, 0.9);
+  // PBR concrete retaining walls with a timber-topped parapet.
   for (const [za, zb] of [[CUT.rambla1, CUT.rambla0], [CUT.sea1, CUT.sea0]] as const) {
     for (const sx of [-CUT.x - 0.15, CUT.x + 0.15]) {
-      const w = box(0.3, GROUND_Y - CUT.floor + 1.0, zb - za, wallM);
+      const w = box(0.3, GROUND_Y - CUT.floor + 1.0, zb - za, concMat);
       w.position.set(sx, (CUT.floor + GROUND_Y + 1.0) / 2, (za + zb) / 2);
       w.castShadow = true;
       w.receiveShadow = true;
@@ -1357,11 +1356,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Portal walls between the 6 m cut and the 4 m tunnel.
   for (const pz of [CUT.rambla1, CUT.sea0]) {
     for (const s of [-1, 1]) {
-      const pw = box(CUT.x - CUT.tunnelX, GROUND_Y - CUT.floor + 0.3, 0.6, wallM);
+      const pw = box(CUT.x - CUT.tunnelX, GROUND_Y - CUT.floor + 0.3, 0.6, concMat);
       pw.position.set(s * (CUT.tunnelX + (CUT.x - CUT.tunnelX) / 2), (CUT.floor + GROUND_Y + 0.3) / 2, pz);
       root.add(pw);
     }
-    const lintel = box(CUT.tunnelX * 2 + 0.2, 0.5, 0.6, wallM);
+    const lintel = box(CUT.tunnelX * 2 + 0.2, 0.5, 0.6, concMat);
     lintel.position.set(0, GROUND_Y + 0.05, pz);
     root.add(lintel);
   }
@@ -1645,20 +1644,47 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
 
   yield 'Beach';
   // ---- Beach ---------------------------------------------------------------------------
-  // White tent beach bar.
+  // White tent beach bar (xiringuito).
   const bar = new THREE.Group();
   const tent = new THREE.Mesh(new THREE.ConeGeometry(4.6, 2.2, 4, 1, true), M(0xf6f4ef, 0.8, 0, { side: THREE.DoubleSide }));
   tent.rotation.y = Math.PI / 4;
   tent.position.y = 3.6;
   bar.add(tent);
+  const valanceM = M(0xeae4d6, 0.85, 0, { side: THREE.DoubleSide });
+  const tentSide = 4.6 * Math.SQRT2;
+  const tentHalf = tentSide / 2;
+  for (const [vx, vz, sx, sz] of [[0, tentHalf, tentSide, 0.04], [0, -tentHalf, tentSide, 0.04], [tentHalf, 0, 0.04, tentSide], [-tentHalf, 0, 0.04, tentSide]]) {
+    const val = box(sx, 0.24, sz, valanceM);
+    val.position.set(vx, 2.42, vz);
+    bar.add(val);
+  }
   for (const [px, pz] of [[-3.2, -3.2], [3.2, -3.2], [-3.2, 3.2], [3.2, 3.2]]) {
     const post = cyl(0.06, 0.06, 2.6, M(0xe9e6df, 0.6, 0.3), 6);
     post.position.set(px, 1.3, pz);
     bar.add(post);
   }
-  const counter = box(4.2, 1.1, 1.0, M(0x8c7362, 0.8));
-  counter.position.set(0, 0.55, -1.2);
+  const counter = box(4.2, 1.08, 1.0, M(0x8c7362, 0.82));
+  counter.position.set(0, 0.54, -1.2);
   bar.add(counter);
+  const counterTop = box(4.4, 0.08, 1.18, M(0xd8c3a5, 0.72));
+  counterTop.position.set(0, 1.12, -1.2);
+  bar.add(counterTop);
+  const stoolWood = M(0x7c5a3a, 0.85);
+  const stoolSeat = M(0xd8c3a5, 0.8);
+  for (const sx of [-1.4, -0.48, 0.48, 1.4]) {
+    const seat = cyl(0.18, 0.17, 0.06, stoolSeat, 10);
+    seat.position.set(sx, 0.74, -0.32);
+    bar.add(seat);
+    const stem = cyl(0.035, 0.05, 0.62, stoolWood, 6);
+    stem.position.set(sx, 0.42, -0.32);
+    bar.add(stem);
+  }
+  const bottleCols = [0x1fc9b7, 0xffb020, 0x8bcb3c, 0xe5487a, 0x3d73c7];
+  for (let i = 0; i < 5; i++) {
+    const b = cyl(0.03, 0.04, 0.28, M(bottleCols[i], 0.35, 0.15), 7);
+    b.position.set(-1.2 + i * 0.22, 1.3, -1.55);
+    bar.add(b);
+  }
   const deckB = box(7, 0.12, 7, deckMat);
   deckB.position.y = 0.06;
   bar.add(deckB);
