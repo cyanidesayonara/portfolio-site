@@ -21,7 +21,7 @@ Two small porting details made the biggest difference in feel:
 
 ## Keeping WebGL draw calls flat in code
 
-Everything in `/walk` is built procedurally—panot textures, plaster walls, signage canvases, buildings, palm trees, bicycles, and characters. Spawning separate `THREE.Mesh` objects per brick, step, and window frame would stall mobile GPUs fast.
+Everything in `/walk` is built procedurally: panot textures, plaster walls, signage canvases, buildings, palm trees, bicycles, and characters. Spawning separate `THREE.Mesh` objects per brick, step, and window frame would stall mobile GPUs fast.
 
 Three rules kept the scene around ~650–700 draw calls on desktop even with multiple districts loaded:
 

@@ -10,7 +10,7 @@ coverAlt: Vista de pràctica de stemma amb formes d'ona apilades per pista i con
 
 Un fitxer zip de PyInstaller a GitHub Releases acostuma a ser on s'aturen moltes aplicacions d'escriptori en Python. Això funciona per a desenvolupadors, fins que un usuari corrent de Windows baixa el zip, el descomprimeix i xoca amb un avís de SmartScreen dient-li que l'app ve d'un editor desconegut.
 
-Quan vaig fer [stemma](https://github.com/cyanidesayonara/stemma) —una aplicació de pràctica musical per a Windows amb separació local de pistes per IA en Python i PySide6—, volia que s'instal·lés i s'actualitzés com qualsevol app nativa de Windows. Això volia dir empaquetar-la com a MSIX per a Microsoft Store i automatitzar cada peça del procés de llançament dins el mateix repositori.
+Quan vaig fer [stemma](https://github.com/cyanidesayonara/stemma), una aplicació de pràctica musical per a Windows amb separació local de pistes per IA en Python i PySide6, volia que s'instal·lés i s'actualitzés com qualsevol app nativa de Windows. Això volia dir empaquetar-la com a MSIX per a Microsoft Store i automatitzar cada peça del procés de llançament dins el mateix repositori.
 
 ## Per què dur una app Python a la Store
 
@@ -42,7 +42,7 @@ Si falta cap fitxer generat o manca l'apartat de novetats, la compilació d'etiq
 
 Treure els textos de Partner Center fora d'un formulari web va significar convertir `store/listing.yaml` en la font única de veritat. Punts clau, descripcions, identitat del producte i notes de versió viuen en YAML; `scripts/build_store_listing.py` regenera `docs/store-listing.md` i `store/product-update.skeleton.json`, i CI falla si se separen.
 
-Les captures es generen igual, mai preses a mà. `scripts/generate_screenshots.py` obre la finestra real de PySide6 en mode offscreen sobre una separació real de 6 pistes del tema CC0 d'HoliznaCC0 *"Makes-Shift Salvation"* i renderitza cinc PNG de 1920×1080 —dues targetes compostes amb titular i tres vistes completes enfocant una funció cadascuna—, així que qualsevol redisseny visual refresca tota la galeria amb una sola ordre.
+Les captures es generen igual, mai preses a mà. `scripts/generate_screenshots.py` obre la finestra real de PySide6 en mode offscreen sobre una separació real de 6 pistes del tema CC0 d'HoliznaCC0 *"Makes-Shift Salvation"* i renderitza cinc PNG de 1920×1080 (dues targetes compostes amb titular i tres vistes completes enfocant una funció cadascuna), així que qualsevol redisseny visual refresca tota la galeria amb una sola ordre.
 
 ## Enviament en dos passos a Partner Center (i el parany de les URLs SAS)
 
