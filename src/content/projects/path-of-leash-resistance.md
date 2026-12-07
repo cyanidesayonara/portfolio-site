@@ -56,3 +56,7 @@ The game keeps growing, so the full list of walks, dogs, chases and bosses, alon
 - **All music and sound is synthesized in code**, then pre-rendered for release builds.
 - **Releases are automated**: a version tag builds and pushes the web and Windows builds to itch.io and packages the Microsoft Store version.
 - **Built with a team of AI coding agents.** Each walk is written up as a brief, built by an agent in its own worktree and branch, gated by automated tests and CI, with every player-facing change played and accepted before it merges. More on that in [How I build](/how-i-build).
+
+## What's next: Path of Leash Resistance 2
+
+The sequel is in development: the same game a generation on, in 3D, in a living miniature Barcelona you can walk around, with a leash that drapes over benches and catches on kerbs, and couch co-op for several pairs. Gràcia comes first. Follow it in the [Building PoLR 2](/blog/building-polr-2-why-a-sequel) devlog.

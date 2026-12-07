@@ -55,3 +55,7 @@ El juego sigue creciendo, así que la lista completa de paseos, perros, persecuc
 - **Toda la música y los efectos están sintetizados en código** y prerrenderizados para las versiones publicadas.
 - **Las entregas están automatizadas**: una etiqueta de versión compila y sube las versiones web y Windows a itch.io y empaqueta la entrega para Microsoft Store.
 - **Construido con un equipo de agentes de programación con IA.** Cada paseo se redacta como un encargo, lo construye un agente en su propio worktree y rama, pasa las pruebas automáticas y CI, y cada cambio visible para el jugador se juega y acepta antes de fusionarse. Más detalles en [Cómo construyo](/es/how-i-build).
+
+## Lo siguiente: Path of Leash Resistance 2
+
+La secuela está en desarrollo: el mismo juego una generación después, en 3D, en una Barcelona en miniatura llena de vida que se puede recorrer a pie, con una correa que cuelga sobre los bancos y se engancha en los bordillos, y cooperativo local para varias parejas. Gràcia va primero. Síguela en el diario de desarrollo [Building PoLR 2](/es/blog/building-polr-2-why-a-sequel) (en inglés).

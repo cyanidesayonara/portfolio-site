@@ -55,3 +55,7 @@ El joc continua creixent, així que la llista completa de passeigs, gossos, pers
 - **Tota la música i els efectes són sintetitzats en codi** i prerenderitzats per a les versions publicades.
 - **Els llançaments són automatitzats**: una etiqueta de versió compila i puja les versions web i Windows a itch.io i empaqueta la versió de Microsoft Store.
 - **Construït amb un equip d'agents de programació amb IA.** Cada passeig s'escriu com un encàrrec, el construeix un agent al seu propi worktree i branca, passa les proves automàtiques i CI, i cada canvi visible per al jugador es juga i s'accepta abans de fusionar-se. Més detalls a [Com construeixo](/ca/how-i-build).
+
+## El que ve: Path of Leash Resistance 2
+
+La seqüela és en desenvolupament: el mateix joc una generació després, en 3D, en una Barcelona en miniatura plena de vida que es pot recórrer a peu, amb una corretja que penja sobre els bancs i s'enganxa a les voravies, i cooperatiu local per a diverses parelles. Gràcia va primer. Segueix-la al diari de desenvolupament [Building PoLR 2](/ca/blog/building-polr-2-why-a-sequel) (en anglès).

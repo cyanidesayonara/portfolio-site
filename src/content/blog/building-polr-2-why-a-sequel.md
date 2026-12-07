@@ -3,7 +3,7 @@ title: "Building PoLR 2, part 1: why a sequel, and what the first game taught"
 description: "Path of Leash Resistance 2 moves the leash game into a 3D miniature Barcelona. Why start over instead of extending the first game, what the first one taught, and the plan."
 date: 2026-12-07
 tags: [godot, polr-2, devlog, testing]
-draft: true
+project: path-of-leash-resistance
 ---
 
 Path of Leash Resistance is a game about walking a dog that has opinions. You are the dog, your human walks on autopilot with their phone, and the leash is a real rope: you wind it round lampposts, cinch your human to a bench and, if you get the angle right, fling them across a plaza. The first game is top-down 2D, and it's out on the web, itch.io and the Microsoft Store.
