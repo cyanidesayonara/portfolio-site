@@ -3,22 +3,22 @@
     "path-of-leash-resistance": {
       "repo": "cyanidesayonara/path-of-leash-resistance",
       "defaultBranch": "main",
-      "latestTag": "v1.79",
-      "latestCommitSha": "e9e19c2",
-      "latestCommitDate": "2026-12-02",
-      "commits": 2363,
-      "mergedPrs": 690,
+      "latestTag": "v1.82",
+      "latestCommitSha": "12bdeac",
+      "latestCommitDate": "2026-12-12",
+      "commits": 2582,
+      "mergedPrs": 776,
       "walksTotal": 56,
       "mainWalks": 55,
       "bossCount": 5,
-      "testFiles": 292
+      "testFiles": 318
     },
     "stemma": {
       "repo": "cyanidesayonara/stemma",
       "defaultBranch": "main",
-      "latestTag": "v3.4.0",
-      "latestCommitSha": "def7ecb",
-      "latestCommitDate": "2026-12-02"
+      "latestTag": "v3.7.0",
+      "latestCommitSha": "8a57052",
+      "latestCommitDate": "2026-12-12"
     },
     "coriolis": {
       "repo": "cyanidesayonara/coriolis",
