@@ -153,7 +153,7 @@ export function createBoardwalkBoothScreens(opts: {
       return;
     }
 
-    const cycle = (t * 48) % (W + 120);
+    const cycle = (t * 48 + 150) % (W + 120);
     const dogX = cycle - 30;
     const humanX = dogX - 46 + Math.sin(t * 2.5) * 6;
     const dy = 96 + Math.sin(t * 4) * 14;

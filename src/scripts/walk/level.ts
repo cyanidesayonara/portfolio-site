@@ -76,7 +76,7 @@ export const WATER_Y = -1.6;
 const SAND_Y = -0.4;
 export const TRAIN_Y = GROUND_Y + 0.35;
 export const TRAIN_Z = 9;
-const CUT = { x: 3, tunnelX: 2, rambla0: 22, rambla1: 14, sea0: 4, sea1: -4, floor: -2.7 };
+const CUT = { x: 3, tunnelX: 2.85, rambla0: 22, rambla1: 14, sea0: 4, sea1: -4, floor: -2.7 };
 /**
  * Seams where the resident seafront and Rambla meet their streamed neighbors. The map
  * re-orientation (docs/superpowers/specs/2026-11-28-walk-reorientation-design.md) moves
@@ -1392,9 +1392,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Fingerposts at both ends of the underpass: the way to the projects, the beach and town.
   const W_ = Math.PI, E_ = 0, SEA = -Math.PI / 2, LAND = Math.PI / 2;
   place(makeFingerpost([
-    { title: 'Projects', sub: 'stemma · Leash · Cat · dopepod', color: '#ffb020', angle: W_ },
-    { title: 'Projects', sub: 'Coriolis · About · Blog · How', color: '#1fc9b7', angle: E_ },
-    { title: 'Platja', sub: 'Beach · old pier', color: '#3d73c7', angle: SEA + 0.75 },
+    { title: 'Games & Audio', sub: 'Leash · stemma · Cat · dopepod', color: '#ffb020', angle: W_ },
+    { title: 'More & Pipicà', sub: 'Coriolis · About · Blog · How', color: '#1fc9b7', angle: E_ },
+    { title: 'Platja', sub: 'Beach · old pier', color: '#3d73c7', angle: SEA },
   ]), -4.3, GROUND_Y, -3.4);
   addCircle(-4.3, -3.4, 0.12, GROUND_Y + 3.5, 'pole', true, true);
   place(makeFingerpost([
@@ -1526,8 +1526,27 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Along the strip toward the port the masts stand on the promenade's seaward edge, clear of
   // the buildings and terraces.
   for (const x of [118, 130, 166, 190, 214, 238]) addLamp(makeSpotMast(), x, GROUND_Y, -18.8);
-  // Extra promenade mast right beside spawn so pole whirling is an immediate first-screen hook.
-  addLamp(makeSpotMast(), -24, GROUND_Y, -1.5);
+  // Extra promenade mast right beside spawn (seaward of Millie so it stays clear of the camera foreground)
+  // while keeping a whirl pole within 4 m of spawn as an immediate first-screen hook.
+  addLamp(makeSpotMast(), -24.5, GROUND_Y, -5.2);
+  // Boardwalk timber planters and benches filling the open gaps between pavilions (clear of the underpass).
+  {
+    const sb = seafrontBuilder;
+    const pot = 0x8f623d, shrub = 0x4b7d42, iron = 0x2f3644;
+    for (const px of [-7.5, 6.5, 45.2, 60.5]) {
+      const pz = -12.6;
+      sb.addBox(px - 0.55, GROUND_Y, pz - 0.55, px + 0.55, GROUND_Y + 0.54, pz + 0.55, pot);
+      sb.addBox(px - 0.44, GROUND_Y + 0.50, pz - 0.44, px + 0.44, GROUND_Y + 1.02, pz + 0.44, shrub);
+      boxes.push({ x0: px - 0.58, x1: px + 0.58, z0: pz - 0.58, z1: pz + 0.58, top: GROUND_Y + 1.05, kind: 'planter' });
+    }
+    for (const bx of [-5.6, 4.6, 62.5]) {
+      const bz = -12.6;
+      sb.addBox(bx - 0.85, GROUND_Y + 0.42, bz - 0.22, bx + 0.85, GROUND_Y + 0.50, bz + 0.22, pot);
+      sb.addBox(bx - 0.72, GROUND_Y, bz - 0.18, bx - 0.60, GROUND_Y + 0.42, bz + 0.18, iron);
+      sb.addBox(bx + 0.60, GROUND_Y, bz - 0.18, bx + 0.72, GROUND_Y + 0.42, bz + 0.18, iron);
+      boxes.push({ x0: bx - 0.88, x1: bx + 0.88, z0: bz - 0.25, z1: bz + 0.25, top: GROUND_Y + 0.52, kind: 'bench' });
+    }
+  }
   for (let x = -192; x <= EDGE.promE - 4; x += 12) {
     if (Math.abs(x) < 6 || (x > 80 && x < 100) || Math.abs(x - PIER_X) < 6) continue;
     if (RAMPS.some((rx) => Math.abs(x - rx) < 4.5)) continue;

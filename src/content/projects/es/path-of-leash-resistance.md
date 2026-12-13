@@ -58,5 +58,5 @@ El juego sigue creciendo, así que la lista completa de paseos, perros, persecuc
 
 ## Lo siguiente
 
-- **Path of Leash Resistance 2**: la secuela en 3D en una Barcelona en miniatura, empezando por Gràcia. El hito del juguete de cuerda en 3D ya está superado y el corte vertical de Gràcia está en marcha, con panots, fachadas catalanas, pasos animados, peatones y música adaptativa. Síguela en el diario de desarrollo [Building PoLR 2](/es/blog/building-polr-2-why-a-sequel) (en inglés).
+- **Path of Leash Resistance 2**: la secuela en 3D en una Barcelona en miniatura, empezando por Gràcia. El hito del juguete de cuerda en 3D ya está superado y el corte vertical de Gràcia está en marcha, con panots, fachadas catalanas, pasos animados, peatones y música adaptativa. Síguela en el diario de desarrollo [Building PoLR 2](/es/blog/building-polr-2-why-a-sequel).
 - **Spin-off multijugador en Roblox**: una versión de rondas festivas que lleva la misma física de correa en 3D a Luau para hasta 12 parejas de perro y humano en una plaza, con el pilla-pilla (Tag) ya funcionando en Roblox Studio.

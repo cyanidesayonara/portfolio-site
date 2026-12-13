@@ -2305,17 +2305,88 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
         c.fillStyle = 'rgba(255, 255, 255, 0.14)';
         c.fillRect(w1x + 4, wy + 2, 4, wh - 4);
         c.fillRect(w2x + 4, wy + 2, 4, wh - 4);
-      } else {
-        const col = id === 'blog' ? '#e5487a' : id === 'about' ? '#8bcb3c' : '#3d73c7';
+      } else if (id === 'about') {
+        // Warm neighborhood café interior: pendant lamps, counter, steaming espresso cups, and pastry case.
         for (const [bi, bx] of [w1x, w2x].entries()) {
-          c.fillStyle = '#0f162b';
+          c.fillStyle = '#241c1a';
           c.fillRect(bx, wy, ww, wh);
-          c.fillStyle = col;
-          c.fillRect(bx + 4, wy + 4, ww - 8, 4);
+          c.fillStyle = '#3d2c24';
+          c.fillRect(bx, wy + 15, ww, wh - 15);
+          // Warm pendant lamp glow
+          c.fillStyle = 'rgba(255, 206, 110, 0.22)';
+          c.fillRect(bx + 8, wy + 4, ww - 16, 12);
+          c.fillStyle = '#ffd27a';
+          c.fillRect(bx + Math.floor(ww / 2) - 4, wy + 2, 8, 3);
+          if (bi === 0) {
+            // Two espresso cups with animated rising steam
+            for (const cx of [bx + 12, bx + 32]) {
+              c.fillStyle = '#f4f1ea';
+              c.fillRect(cx, wy + 11, 7, 5);
+              c.fillStyle = '#6b3e26';
+              c.fillRect(cx + 1, wy + 11, 5, 2);
+              const s = Math.floor(t * 4 + cx) % 3;
+              c.fillStyle = 'rgba(255, 248, 232, 0.55)';
+              c.fillRect(cx + 2 + (s === 1 ? 1 : 0), wy + 7 - s, 2, 3);
+            }
+          } else {
+            // Pastry tray and chalkboard menu
+            c.fillStyle = '#8bcb3c';
+            c.fillRect(bx + 5, wy + 5, 16, 8);
+            c.fillStyle = '#f4f1ea';
+            c.fillRect(bx + 7, wy + 7, 10, 2);
+            c.fillRect(bx + 7, wy + 10, 7, 2);
+            for (const px of [bx + 26, bx + 36, bx + 46]) {
+              c.fillStyle = '#e09a48';
+              c.fillRect(px, wy + 12, 6, 4);
+            }
+          }
+        }
+      } else if (id === 'how') {
+        // Engineering studio: live git worktree graph on the left, CI checkmarks terminal on the right.
+        c.fillStyle = '#0c1324';
+        c.fillRect(w1x, wy, ww, wh);
+        c.fillRect(w2x, wy, ww, wh);
+        // Left window: trunk line + branching worktrees with pulsing active nodes.
+        c.fillStyle = '#3d73c7';
+        c.fillRect(w1x + 6, wy + 12, ww - 12, 2);
+        c.fillStyle = '#1fc9b7';
+        c.fillRect(w1x + 14, wy + 6, 22, 2);
+        c.fillRect(w1x + 14, wy + 6, 2, 6);
+        c.fillRect(w1x + 34, wy + 6, 2, 6);
+        c.fillStyle = '#ffb020';
+        c.fillRect(w1x + 22, wy + 17, 24, 2);
+        c.fillRect(w1x + 22, wy + 13, 2, 5);
+        c.fillRect(w1x + 44, wy + 13, 2, 5);
+        const pulse = Math.floor(t * 3) % 3;
+        for (const [ni, [nx, ny, col]] of ([[14, 11, '#5eea8c'], [25, 5, '#1fc9b7'], [34, 16, '#ffb020']] as const).entries()) {
+          c.fillStyle = ni === pulse ? '#f4f1ea' : col;
+          c.fillRect(w1x + nx, wy + ny, 4, 4);
+        }
+        // Right window: CI check rows lighting up green.
+        const step = Math.floor(t * 2) % 4;
+        for (let row = 0; row < 3; row++) {
+          const ry = wy + 4 + row * 6;
+          c.fillStyle = row <= step ? '#5eea8c' : '#3a4a75';
+          c.fillRect(w2x + 5, ry, 4, 4);
           c.fillStyle = '#b7c2df';
-          const slide = Math.round(((t * 12 + bi * 14) % 20));
-          c.fillRect(bx + 4, wy + 11, ww - 12 - (slide % 14), 3);
-          c.fillRect(bx + 4, wy + 17, Math.max(12, ww - 20 + (slide % 8)), 3);
+          c.fillRect(w2x + 12, ry + 1, ww - 20 - (row === 1 ? 6 : 0), 2);
+        }
+      } else {
+        // Blog newsstand: stacked masthead & articles with blinking cursor.
+        for (const [bi, bx] of [w1x, w2x].entries()) {
+          c.fillStyle = '#161b2e';
+          c.fillRect(bx, wy, ww, wh);
+          c.fillStyle = '#f4f1ea';
+          c.fillRect(bx + 4, wy + 3, ww - 8, wh - 6);
+          c.fillStyle = '#e5487a';
+          c.fillRect(bx + 6, wy + 5, ww - 12, 4);
+          c.fillStyle = '#2a3554';
+          c.fillRect(bx + 6, wy + 11, ww - 16, 2);
+          c.fillRect(bx + 6, wy + 15, ww - 22 + (bi * 4), 2);
+          if (Math.floor(t * 2.5 + bi) % 2 === 0) {
+            c.fillStyle = '#e5487a';
+            c.fillRect(bx + ww - 14, wy + 15, 3, 4);
+          }
         }
       }
     }
