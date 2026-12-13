@@ -60,6 +60,8 @@ export interface BlockDef {
     floor is left plain so a hand-built shop front can go there instead.
   */
   groundFloorSkip?: [number, number][];
+  /** Optional list of faces `groundFloorSkip` applies to (defaults to all faces). */
+  groundFloorSkipFaces?: Face[];
 }
 
 export interface PavilionDef {
@@ -326,9 +328,10 @@ function emitFacade(b: BlockDef, h: number, ctx: BlockBuildCtx) {
     inst.add('band', corniceGeo, trim, mtx(...P((a0 + a1) / 2, y0 + 4.15, 0.12), ry, len, 0.6, 0.6));
     if (!b.groundFloor) continue;
 
+    const skipThisFace = !b.groundFloorSkipFaces || b.groundFloorSkipFaces.includes(f);
     for (let c = 0; c < cols; c++) {
       const s = a0 + pitch * (c + 0.5);
-      if (b.groundFloorSkip?.some(([k0, k1]) => s + pitch / 2 > k0 && s - pitch / 2 < k1)) continue;
+      if (skipThisFace && b.groundFloorSkip?.some(([k0, k1]) => s + pitch / 2 > k0 && s - pitch / 2 < k1)) continue;
       const kind = r();
       const shopChance = rambla ? 0.62 : 0.5;
       if (!industrial && kind < shopChance) {

@@ -455,7 +455,8 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       }
     }
     const inPark = p.x > world.park.x + 12;
-    p.x = clamp(p.x, r, W - r);
+    const xPad = Math.max(r, 18);
+    p.x = clamp(p.x, xPad, W - xPad);
     p.y = clamp(p.y, (inPark ? 30 : WALK_TOP) + r * 0.6, FAR_EDGE - r * 0.6);
   }
 
@@ -1106,12 +1107,16 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     carTimer -= dt;
     const spawn = (kind: Vehicle['kind']) => {
       const dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
+      const sx = dir === 1 ? camX - 60 : camX + viewW + 60;
+      const minGap = kind === 'bike' ? 150 : 220;
+      if (vehicles.some((v) => v.kind === kind && v.dir === dir && Math.abs(v.x - sx) < minGap)) return false;
       const max = kind === 'bike' ? 100 + Math.random() * 50 : 120 + Math.random() * 40;
       const y = kind === 'bike' ? LANE + dir * 10 : dir === 1 ? CAR_LANES.east : CAR_LANES.west;
-      vehicles.push({ kind, x: dir === 1 ? camX - 60 : camX + viewW + 60, y, dir, speed: max, max, color: pick(kind === 'bike' ? COATS : ['#e5487a', '#1fc9b7', '#ffb020', '#f4f1ea', '#3a4a75', '#5c6473']), alerted: 0, wobble: 0 });
+      vehicles.push({ kind, x: sx, y, dir, speed: max, max, color: pick(kind === 'bike' ? COATS : ['#e5487a', '#1fc9b7', '#ffb020', '#f4f1ea', '#3a4a75', '#5c6473']), alerted: 0, wobble: 0 });
+      return true;
     };
-    if (bikeTimer <= 0) { spawn('bike'); bikeTimer = 3 + Math.random() * 5; }
-    if (carTimer <= 0) { spawn('car'); carTimer = 6 + Math.random() * 6; }
+    if (bikeTimer <= 0) bikeTimer = spawn('bike') ? 3 + Math.random() * 5 : 1.2;
+    if (carTimer <= 0) carTimer = spawn('car') ? 6 + Math.random() * 6 : 1.5;
 
     const bodies: P[] = [dog, human, ...peds];
     for (let i = vehicles.length - 1; i >= 0; i--) {

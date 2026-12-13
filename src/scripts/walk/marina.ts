@@ -363,6 +363,7 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     );
     place(tSign, (TX0 + TX1) / 2, Y + 2.95, TZ0 - 1.35);
   }
+  yield;
 
   // ---- Moll de Llevant: the open quay (the kids' kickabout), crane, mooring bollards, safety rails ----
   for (const [bx, bz] of MARINA_LOCAL.arenaBollards) {
@@ -489,6 +490,7 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   quayRail(BREAKWATER.armX1 - 0.05, BREAKWATER.armZ0, BREAKWATER.armX1 - 0.05, BREAKWATER.armZ1, BREAKWATER_Y);
 
   // Armor rocks lining the seaward outside flanks of the breakwater.
+  yield;
   const rockGeo = new THREE.IcosahedronGeometry(1, 0);
   const rockMat = getArmorRockMat();
   for (let z = -30; z >= -104; z -= 2.3) {
@@ -499,6 +501,25 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     const s = 1.05 + (Math.abs(x * 11) % 7) * 0.14;
     inst.add('mrock', rockGeo, rockMat, mtx(x, MARINA_WATER_Y + s * 0.45, -105.7 - (Math.abs(x * 3) % 3) * 0.4, x * 0.4, s, s * 0.95, s * 1.25));
   }
+  // Breakwater benches, mooring bollards, and orange life-ring posts along the 64 m walk to the lighthouse.
+  for (const bz of [-42, -62, -82]) {
+    const bx = BREAKWATER.x0 + 1.05;
+    builder.addBox(bx - 0.25, BREAKWATER_Y + 0.42, bz - 0.9, bx + 0.25, BREAKWATER_Y + 0.50, bz + 0.9, 0x8a5e3c);
+    builder.addBox(bx - 0.22, BREAKWATER_Y, bz - 0.78, bx + 0.22, BREAKWATER_Y + 0.42, bz - 0.64, 0x383e4a);
+    builder.addBox(bx - 0.22, BREAKWATER_Y, bz + 0.64, bx + 0.22, BREAKWATER_Y + 0.42, bz + 0.78, 0x383e4a);
+  }
+  for (const lz of [-36, -54, -74, -92]) {
+    const lx = BREAKWATER.x1 - 0.35;
+    builder.addBox(lx - 0.05, BREAKWATER_Y, lz - 0.05, lx + 0.05, BREAKWATER_Y + 1.45, lz + 0.05, 0x383e4a);
+    builder.addBox(lx - 0.16, BREAKWATER_Y + 0.95, lz - 0.16, lx + 0.16, BREAKWATER_Y + 1.38, lz + 0.16, 0xf26c22);
+  }
+  for (const ax of [-198, -182]) {
+    const az = BREAKWATER.armZ0 + 1.05;
+    builder.addBox(ax - 0.9, BREAKWATER_Y + 0.42, az - 0.25, ax + 0.9, BREAKWATER_Y + 0.50, az + 0.25, 0x8a5e3c);
+    builder.addBox(ax - 0.78, BREAKWATER_Y, az - 0.22, ax - 0.64, BREAKWATER_Y + 0.42, az + 0.22, 0x383e4a);
+    builder.addBox(ax + 0.64, BREAKWATER_Y, az - 0.22, ax + 0.78, BREAKWATER_Y + 0.42, az + 0.22, 0x383e4a);
+  }
+  yield;
 
   // Harbor lighthouse (Far del Port) at the breakwater head.
   {

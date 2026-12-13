@@ -203,19 +203,20 @@ export function buildWorld(stops: Stop[]): World {
     for (const tx of [cafe.x + 38, cafe.x + 152]) solids.push({ shape: 'circle', x: tx, y: 178, r: 8, what: 'table' });
   }
 
-  // Trees in the park are solid too.
-  for (const [tx, ty] of [[park.x + 180, 150], [park.x + 270, 120], [park.x + 240, 210]]) {
+  // Trees, bench, and fountain in the park.
+  for (const [tx, ty] of [[park.x + 185, 134], [park.x + 272, 108], [park.x + 258, 192]]) {
     solids.push({ shape: 'circle', x: tx, y: ty, r: 9, what: 'tree' });
   }
+  solids.push({ shape: 'box', x: park.x + 150, y: 58, w: 48, h: 12, what: 'bench' });
 
   const peeSpots = solids.filter(
     (s): s is Circle => s.shape === 'circle' && ['lamp', 'tree', 'hydrant', 'bin', 'bollard'].includes(s.what),
   );
 
-  // Bones to find: along the shopfronts, one in the road, two on the south side, one in the park.
+  // Bones to find: along the shopfronts, one on the crosswalk, two on the south side, one in the park.
   const bones: { x: number; y: number }[] = [];
   for (let bx = 250; bx < park.x - 60; bx += 340) bones.push({ x: bx, y: 141 });
-  bones.push({ x: crossings[0] + 160, y: 300 }, { x: 505, y: 392 }, { x: 1350, y: 392 }, { x: park.x + 120, y: 70 });
+  bones.push({ x: crossings[0] + 28, y: 300 }, { x: 505, y: 392 }, { x: 1350, y: 392 }, { x: park.x + 120, y: 70 });
 
   // Somewhere to drink: bowls outside About, Blog, and the south-side bakery, plus the park fountain.
   const drinks: { x: number; y: number; kind: 'bowl' | 'fountain' }[] = [];
@@ -224,8 +225,8 @@ export function buildWorld(stops: Stop[]): World {
     if (l) drinks.push({ x: l.x + l.w / 2 + 30, y: 133, kind: 'bowl' });
   }
   drinks.push({ x: 872, y: 407, kind: 'bowl' });
-  drinks.push({ x: park.x + 70, y: 196, kind: 'fountain' });
-  solids.push({ shape: 'circle', x: park.x + 70, y: 196, r: 6, what: 'fountain' });
+  drinks.push({ x: park.x + 116, y: 132, kind: 'fountain' });
+  solids.push({ shape: 'circle', x: park.x + 116, y: 132, r: 6, what: 'fountain' });
 
   return {
     lots, stops: stopLots, solids, peeSpots, benches, farBenches, crossings,
@@ -951,19 +952,67 @@ function drawPark(c: CanvasRenderingContext2D, l: Extract<Lot, { type: 'park' }>
   c.fillStyle = 'rgba(130, 185, 95, 0.35)';
   c.fillRect(l.x + 6, 0, 2, 140);
   c.fillRect(l.x + 6, lawnBot - 7.5, l.w - 10, 1.6);
-  // Gravel path with stone edge border, threshold apron onto panots, and pebble speckle.
+  // Gravel path with a round turnaround clearing, stone edge border, and pebble speckle.
+  const turnX = l.x + l.w - 72;
+  const turnY = 166;
   c.fillStyle = '#c4b596';
   c.fillRect(l.x - 3, 146.5, 6, 39);
   c.beginPath();
-  c.roundRect(l.x - 1, 146.5, l.w - 27, 39, 19.5);
+  c.roundRect(l.x - 1, 146.5, l.w - 68, 39, 19.5);
+  c.fill();
+  c.beginPath();
+  c.arc(turnX, turnY, 31, 0, Math.PI * 2);
   c.fill();
   c.fillStyle = '#d8c9a8';
   c.beginPath();
-  c.roundRect(l.x, 148, l.w - 30, 36, 18);
+  c.roundRect(l.x, 148, l.w - 70, 36, 18);
   c.fill();
+  c.beginPath();
+  c.arc(turnX, turnY, 28, 0, Math.PI * 2);
+  c.fill();
+  // Low stone stepping pads from the gravel path toward the park bench.
+  for (const [sx, sy] of [[l.x + 174, 136], [l.x + 174, 114], [l.x + 174, 92]]) {
+    c.fillStyle = '#c8bfa8';
+    c.beginPath();
+    c.ellipse(sx, sy, 8, 5, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#dfd7c6';
+    c.beginPath();
+    c.ellipse(sx - 1, sy - 1, 6, 3.5, 0, 0, Math.PI * 2);
+    c.fill();
+  }
+  // Two low agility hurdles on the far lawn.
+  for (const hx of [l.x + 224, l.x + 258]) {
+    c.fillStyle = 'rgba(30, 20, 10, 0.16)';
+    c.fillRect(hx - 12, 74, 26, 4);
+    c.fillStyle = '#f4f1ea';
+    c.fillRect(hx - 13, 70, 26, 3.5);
+    c.fillStyle = '#e5487a';
+    c.fillRect(hx - 6, 70, 5, 3.5);
+    c.fillRect(hx + 3, 70, 5, 3.5);
+    c.fillStyle = '#2a2f3d';
+    c.fillRect(hx - 14, 68, 3, 7);
+    c.fillRect(hx + 11, 68, 3, 7);
+  }
+  // Flowering shrub beds framing the back edge of the lawn.
+  for (const [bx, by] of [[l.x + 42, 26], [l.x + 108, 22], [l.x + 292, 34]]) {
+    c.fillStyle = '#4e7c3a';
+    c.beginPath();
+    c.ellipse(bx, by, 16, 10, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#689e4c';
+    c.beginPath();
+    c.ellipse(bx - 3, by - 2, 11, 6.5, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#ffd65a';
+    c.beginPath();
+    c.arc(bx - 5, by - 2, 2, 0, Math.PI * 2);
+    c.arc(bx + 4, by + 1, 2, 0, Math.PI * 2);
+    c.fill();
+  }
   for (let i = 0; i < 90; i++) {
     c.fillStyle = i % 2 === 0 ? 'rgba(110, 96, 74, 0.22)' : 'rgba(255, 250, 238, 0.28)';
-    c.fillRect(l.x + 4 + rand() * (l.w - 42), 150 + rand() * 32, 1.6, 1.6);
+    c.fillRect(l.x + 4 + rand() * (l.w - 50), 150 + rand() * 32, 1.6, 1.6);
   }
   // Wrought-iron railings and granite gateposts framing the entrance.
   c.fillStyle = '#2a2f3d';
@@ -977,19 +1026,19 @@ function drawPark(c: CanvasRenderingContext2D, l: Extract<Lot, { type: 'park' }>
   }
   c.fillStyle = '#4e7c3a';
   c.beginPath();
-  c.roundRect(l.x + 18, 90, 124, 40, 7);
+  c.roundRect(l.x + 18, 92, 108, 34, 6);
   c.fill();
   c.fillStyle = '#f4f1ea';
   c.beginPath();
-  c.roundRect(l.x + 20, 92, 120, 36, 6);
+  c.roundRect(l.x + 20, 94, 104, 30, 5);
   c.fill();
   c.fillStyle = '#0b1430';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.font = `800 13px ${FONT}`;
-  c.fillText(tr('The park'), l.x + 80, 104);
-  c.font = `600 8px ${BODY}`;
-  c.fillText(tr('OFF-LEASH AREA'), l.x + 80, 117);
+  c.font = `800 12px ${FONT}`;
+  c.fillText(tr('The park'), l.x + 72, 104);
+  c.font = `600 7.5px ${BODY}`;
+  c.fillText(tr('OFF-LEASH AREA'), l.x + 72, 116);
 }
 
 function shadow(c: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number) {

@@ -554,15 +554,20 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     distCornice.position.set(0, 6.95, 0);
     dist.add(distCornice);
     for (let x = -w / 2 + 2.5; x < w / 2 - 1.5; x += 3.4) {
-      const frame = box(1.72, 2.92, 0.08, brickTrim);
-      frame.position.set(x, 3.65, -d / 2 - 0.03);
-      dist.add(frame);
-      const sill = box(1.88, 0.16, 0.22, sillTrim);
-      sill.position.set(x, 2.15, -d / 2 - 0.08);
-      dist.add(sill);
-      const win = box(1.4, 2.6, 0.1, darkWindowMat);
-      win.position.set(x, 3.6, -d / 2 - 0.05);
-      dist.add(win);
+      for (const side of [-1, 1] as const) {
+        // Leave room for the works gate on the street (+z) side.
+        if (side === 1 && Math.abs(x - (7 - w / 2)) < 2.6) continue;
+        const zFace = side * (d / 2);
+        const frame = box(1.72, 2.92, 0.08, brickTrim);
+        frame.position.set(x, 3.65, zFace + side * 0.03);
+        dist.add(frame);
+        const sill = box(1.88, 0.16, 0.22, sillTrim);
+        sill.position.set(x, 2.15, zFace + side * 0.08);
+        dist.add(sill);
+        const win = box(1.4, 2.6, 0.1, darkWindowMat);
+        win.position.set(x, 3.6, zFace + side * 0.05);
+        dist.add(win);
+      }
     }
     shadowed(dist);
     place(dist, (dl.x0 + dl.x1) / 2, GROUND_Y, (dl.z0 + dl.z1) / 2);
@@ -572,7 +577,17 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     );
     place(distSign, (dl.x0 + dl.x1) / 2, GROUND_Y + 5.8, dl.z0 - 0.1);
     // The old works gate on the street side (+z), onto Carrer d'Eduard Maristany.
-    place(box(3.4, 3.2, 0.12, M(0x3a2a20, 0.7)), dl.x0 + 7, GROUND_Y + 1.6, dl.z1 + 0.06);
+    const gateWood = M(0x3a2a20, 0.72);
+    const gateIron = M(0x2a2f3d, 0.45, 0.55);
+    place(box(3.4, 3.2, 0.12, gateWood), dl.x0 + 7, GROUND_Y + 1.6, dl.z1 + 0.06);
+    place(box(0.08, 3.2, 0.16, gateIron), dl.x0 + 7, GROUND_Y + 1.6, dl.z1 + 0.08);
+    place(box(3.6, 0.18, 0.16, gateIron), dl.x0 + 7, GROUND_Y + 3.16, dl.z1 + 0.08);
+    for (const gx of [-1.72, 1.72]) {
+      place(box(0.24, 3.3, 0.18, brickTrim), dl.x0 + 7 + gx, GROUND_Y + 1.65, dl.z1 + 0.08);
+    }
+    for (const hx of [-0.22, 0.22]) {
+      place(box(0.06, 0.34, 0.08, M(0xc9a74a, 0.4, 0.7)), dl.x0 + 7 + hx, GROUND_Y + 1.35, dl.z1 + 0.14);
+    }
     place(box(4.0, 0.4, 0.16, M(0xb2563a, 0.85)), dl.x0 + 7, GROUND_Y + 3.4, dl.z1 + 0.08);
     boxes.push({ x0: dl.x0, x1: dl.x1, z0: dl.z0, z1: dl.z1, top: 9, kind: 'building' });
     const ch = SEAFRONT_CHIMNEY;
@@ -661,6 +676,49 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       new THREE.MeshStandardMaterial({ map: signTexture("Carrer d'Eduard Maristany", 'Badalona', '#2a5aa8', { aspect: 2.4 / 0.5 }), roughness: 0.6 }),
     );
     place(plate, 103.5, GROUND_Y + 2.6, FOOT0 + 0.04, Math.PI);
+    // Street furniture along Eduard Maristany's footpath so the 150 m corridor feels lived-in
+    // while keeping both car lanes and the footpath clear for walking.
+    const sb = seafrontBuilder;
+    const postCol = 0x2f3644, potCol = 0xb86446, bushCol = 0x4f7f44, woodCol = 0x8a5e3c, binCol = 0x4a5364;
+    for (const lx of [104, 128, 152, 176, 198, 232]) {
+      const lz = FOOT1 - 0.25;
+      sb.addBox(lx - 0.07, GROUND_Y, lz - 0.07, lx + 0.07, GROUND_Y + 4.4, lz + 0.07, postCol);
+      sb.addBox(lx - 0.06, GROUND_Y + 4.25, lz - 0.06, lx + 0.06, GROUND_Y + 4.4, lz + 0.65, postCol);
+      sb.addBox(lx - 0.16, GROUND_Y + 4.18, lz + 0.48, lx + 0.16, GROUND_Y + 4.30, lz + 0.82, 0xfff0c4);
+      circles.push({ x: lx, z: lz, r: 0.18, top: GROUND_Y + 4.4, kind: 'lamp', canPee: true, canWhirl: true, marked: false });
+    }
+    for (const px of [106, 120, 141, 160, 182, 203, 234, 244]) {
+      const pz = FOOT0 + 0.38;
+      sb.addBox(px - 0.42, GROUND_Y, pz - 0.32, px + 0.42, GROUND_Y + 0.52, pz + 0.32, potCol);
+      sb.addBox(px - 0.34, GROUND_Y + 0.48, pz - 0.24, px + 0.34, GROUND_Y + 0.92, pz + 0.24, bushCol);
+    }
+    for (const bx of [133, 168, 191.5]) {
+      // Pedestrian bollards framing the wider passage openings onto the promenade.
+      const bz = FOOT1 - 0.22;
+      sb.addBox(bx - 0.08, GROUND_Y, bz - 0.08, bx + 0.08, GROUND_Y + 0.78, bz + 0.08, postCol);
+      circles.push({ x: bx, z: bz, r: 0.14, top: GROUND_Y + 0.8, kind: 'bollard', canPee: true, canWhirl: true, marked: false });
+    }
+    for (const wx of [114, 155, 192, 236.5]) {
+      const wz = FOOT0 + 0.35;
+      sb.addBox(wx - 0.22, GROUND_Y, wz - 0.22, wx + 0.22, GROUND_Y + 0.82, wz + 0.22, binCol);
+    }
+    // Two street benches tucked against blank wall spans facing the road.
+    for (const bx of [149, 186]) {
+      const bz = FOOT0 + 0.45;
+      sb.addBox(bx - 0.9, GROUND_Y + 0.40, bz - 0.22, bx + 0.9, GROUND_Y + 0.48, bz + 0.22, woodCol);
+      sb.addBox(bx - 0.9, GROUND_Y + 0.48, bz - 0.22, bx + 0.9, GROUND_Y + 0.88, bz - 0.14, woodCol);
+      sb.addBox(bx - 0.8, GROUND_Y, bz - 0.18, bx - 0.68, GROUND_Y + 0.42, bz + 0.18, postCol);
+      sb.addBox(bx + 0.68, GROUND_Y, bz - 0.18, bx + 0.8, GROUND_Y + 0.42, bz + 0.18, postCol);
+      boxes.push({ x0: bx - 0.92, x1: bx + 0.92, z0: bz - 0.26, z1: bz + 0.26, top: GROUND_Y + 0.9, kind: 'bench' });
+    }
+    // Bike rack near Plaça del Pati de Vela.
+    for (let i = 0; i < 4; i++) {
+      const rx = 207.5 + i * 0.7;
+      const rz = FOOT1 - 0.35;
+      sb.addBox(rx - 0.04, GROUND_Y, rz - 0.25, rx + 0.04, GROUND_Y + 0.72, rz - 0.18, postCol);
+      sb.addBox(rx - 0.04, GROUND_Y, rz + 0.18, rx + 0.04, GROUND_Y + 0.72, rz + 0.25, postCol);
+      sb.addBox(rx - 0.04, GROUND_Y + 0.65, rz - 0.25, rx + 0.04, GROUND_Y + 0.72, rz + 0.25, postCol);
+    }
   }
   // ---- Plaça del Pati de Vela ------------------------------------------------------------
   // Where the unmarked block between Pizzeria Vesuvi and Tapes i Més stood (Santtu's walk-through
@@ -2116,6 +2174,46 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const bowls = [{ x: 78, z: -24 }];
   const humanBench = { x: P.x0 - 2.6, z: -28 };
   place(makeBench(), humanBench.x - 0.35, SAND_Y, humanBench.z, Math.PI / 2);
+  // Fill out the seafront Pipicà enclosure: shaded owner bench, weave poles, agility hoop,
+  // bag-dispenser waste bin, and coastal shrubs in the far corners (all batched in seafrontBuilder).
+  {
+    const sb = seafrontBuilder;
+    const timber = 0x8f623d, iron = 0x2f3644, redStripe = 0xd6453a, cream = 0xf2ede2, shrub = 0x4b7d42;
+    // Shaded timber pergola + bench inside the northwest corner of the enclosure.
+    const px = P.x0 + 3.2, pz = P.z1 - 2.2;
+    for (const [dx, dz] of [[-1.3, -0.7], [1.3, -0.7], [-1.3, 0.7], [1.3, 0.7]]) {
+      sb.addBox(px + dx - 0.08, SAND_Y, pz + dz - 0.08, px + dx + 0.08, SAND_Y + 2.35, pz + dz + 0.08, timber);
+    }
+    for (let s = -1.35; s <= 1.36; s += 0.45) {
+      sb.addBox(px + s - 0.05, SAND_Y + 2.32, pz - 0.85, px + s + 0.05, SAND_Y + 2.42, pz + 0.85, timber);
+    }
+    sb.addBox(px - 0.9, SAND_Y + 0.42, pz - 0.24, px + 0.9, SAND_Y + 0.50, pz + 0.24, timber);
+    sb.addBox(px - 0.9, SAND_Y + 0.50, pz + 0.16, px + 0.9, SAND_Y + 0.92, pz + 0.24, timber);
+    sb.addBox(px - 0.8, SAND_Y, pz - 0.2, px - 0.68, SAND_Y + 0.44, pz + 0.2, iron);
+    sb.addBox(px + 0.68, SAND_Y, pz - 0.2, px + 0.8, SAND_Y + 0.44, pz + 0.2, iron);
+    boxes.push({ x0: px - 1.38, x1: px + 1.38, z0: pz - 0.78, z1: pz + 0.78, top: SAND_Y + 2.4, kind: 'bench' });
+    // Five striped agility weave poles along the seaward half.
+    for (let i = 0; i < 5; i++) {
+      const wx = P.x0 + 5.5 + i * 1.45, wz = P.z0 + 2.8;
+      sb.addBox(wx - 0.05, SAND_Y, wz - 0.05, wx + 0.05, SAND_Y + 0.55, wz + 0.05, cream);
+      sb.addBox(wx - 0.05, SAND_Y + 0.55, wz - 0.05, wx + 0.05, SAND_Y + 1.05, wz + 0.05, i % 2 === 0 ? redStripe : 0x2f6b4f);
+      circles.push({ x: wx, z: wz, r: 0.10, top: SAND_Y + 1.05, kind: 'post', canPee: false, canWhirl: true, marked: false });
+    }
+    // Agility hoop frame near the east end.
+    const hx = P.x1 - 3.6, hz = (P.z0 + P.z1) / 2;
+    sb.addBox(hx - 0.06, SAND_Y, hz - 0.85, hx + 0.06, SAND_Y + 1.45, hz - 0.73, iron);
+    sb.addBox(hx - 0.06, SAND_Y, hz + 0.73, hx + 0.06, SAND_Y + 1.45, hz + 0.85, iron);
+    sb.addBox(hx - 0.06, SAND_Y + 1.35, hz - 0.85, hx + 0.06, SAND_Y + 1.47, hz + 0.85, redStripe);
+    // Dog waste bin and bag dispenser right inside the gate.
+    const gx = P.x0 + 1.0, gz = P.gateZ1 + 0.8;
+    sb.addBox(gx - 0.22, SAND_Y, gz - 0.22, gx + 0.22, SAND_Y + 0.92, gz + 0.22, 0x2f6b4f);
+    sb.addBox(gx - 0.14, SAND_Y + 0.92, gz - 0.14, gx + 0.14, SAND_Y + 1.18, gz + 0.14, redStripe);
+    // Coastal shrubs tucked into the east corners.
+    for (const [sx, sz] of [[P.x1 - 1.4, P.z0 + 1.4], [P.x1 - 1.4, P.z1 - 1.4]]) {
+      sb.addBox(sx - 0.65, SAND_Y, sz - 0.65, sx + 0.65, SAND_Y + 0.68, sz + 0.65, shrub);
+      sb.addBox(sx - 0.42, SAND_Y + 0.52, sz - 0.42, sx + 0.42, SAND_Y + 0.95, sz + 0.42, 0x5f9452);
+    }
+  }
 
   yield 'The old pier (Pont del Petroli)';
   // ---- The old pier (Pont del Petroli) ----------------------------------------------------
