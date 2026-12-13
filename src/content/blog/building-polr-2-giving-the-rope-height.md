@@ -40,4 +40,4 @@ The verdict was yes. The leash itself is already fun to play with, even before a
 
 Since clearing Milestone 2, the vertical slice has started coming together fast. The grey boxes on Plaça del Sol and Plaça de la Virreina are giving way to Panot de flor paving, Catalan facades, swaying trees, cafe terrace umbrellas, and overhead garlands. An animated four-leg dog gait and human stride are in, twenty pedestrians and other dog walkers now cross the neighborhood with tangling leashes, the first walk teaches seven mechanics by doing, Festa de Gràcia's El Gegant set piece is in place, and spatial SFX with adaptive Mediterranean music just landed.
 
-Next time: turning grey boxes into Gràcia, and what happens when twenty pedestrians walk through a live leash simulation.
+Next time: turning grey boxes into Gràcia, and what happens when twenty pedestrians walk through a live leash simulation. You can follow the project on the [PoLR 2 website](https://cyanidesayonara.github.io/path-of-leash-resistance-2/) or browse the [source on GitHub](https://github.com/cyanidesayonara/path-of-leash-resistance-2).
