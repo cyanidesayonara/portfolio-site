@@ -58,5 +58,5 @@ El joc continua creixent, així que la llista completa de passeigs, gossos, pers
 
 ## El que ve
 
-- **Path of Leash Resistance 2**: la seqüela en 3D dins una Barcelona en miniatura, començant per Gràcia. La fita de la joguina de corda en 3D ja ha passat i el tall vertical de Gràcia és en marxa, amb panots, façanes catalanes, passos animats, vianants i música adaptativa. Segueix-la al diari de desenvolupament [Building PoLR 2](/ca/blog/building-polr-2-why-a-sequel) (en anglès).
+- **Path of Leash Resistance 2**: la seqüela en 3D dins una Barcelona en miniatura, començant per Gràcia. La fita de la joguina de corda en 3D ja ha passat i el tall vertical de Gràcia és en marxa, amb panots, façanes catalanes, passos animats, vianants i música adaptativa. Segueix-la al diari de desenvolupament [Building PoLR 2](/ca/blog/building-polr-2-why-a-sequel).
 - **Spin-off multijugador a Roblox**: una versió de rondes festives que porta la mateixa física de corretja en 3D a Luau per a fins a 12 parelles de gos i humà en una plaça, amb el joc del toca-toca (Tag) ja funcionant a Roblox Studio.

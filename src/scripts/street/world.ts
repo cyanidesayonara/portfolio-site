@@ -160,11 +160,13 @@ export function buildWorld(stops: Stop[]): World {
     );
   }
 
-  // Benches with planters, in front of the houses (never a shop door).
+  // Benches with planters, in front of the houses (never a shop door or crossing).
   const benches: Box[] = [];
   lots.forEach((l, i) => {
     if (l.type !== 'house' || i === 0 || l.x + l.w > park.x) return;
-    benches.push({ shape: 'box', x: l.x + l.w / 2 - 24, y: 168, w: 48, h: 12, what: 'bench' });
+    const bx = l.x + l.w / 2 - 24;
+    if (crossings.some((c) => bx < c + 78 && bx + 48 > c - 22)) return;
+    benches.push({ shape: 'box', x: bx, y: 168, w: 48, h: 12, what: 'bench' });
   });
   solids.push(...benches);
   lots.forEach((l) => {
