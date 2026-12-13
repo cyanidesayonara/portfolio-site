@@ -103,6 +103,13 @@ export function makeSantPauDistrict(env: SantPauEnv): District {
       place(makeWaterBowl(), SANTPAU.bowl.x, Y, SANTPAU.bowl.z);
       place(makeFountain(), SANTPAU.drink.x, Y, SANTPAU.drink.z, Math.PI / 2);
       addCircle(SANTPAU.drink.x, SANTPAU.drink.z, 0.25, Y + 1.1, 'fountain', true, false);
+      // Agility weave poles and dog waste bin inside the eighth Pipicà.
+      for (let i = 0; i < 3; i++) {
+        const wx = PIP.x0 + 2.0 + i * 1.4, wz = (PIP.z0 + PIP.z1) / 2;
+        builder.addBox(wx - 0.05, Y, wz - 0.05, wx + 0.05, Y + 0.52, wz + 0.05, 0xf2ede2);
+        builder.addBox(wx - 0.05, Y + 0.52, wz - 0.05, wx + 0.05, Y + 1.0, wz + 0.05, i % 2 === 0 ? 0xe5487a : 0x2f6b4f);
+      }
+      builder.addBox(PIP.x1 - 1.05, Y, PIP.gateZ1 + 0.45, PIP.x1 - 0.62, Y + 0.9, PIP.gateZ1 + 0.88, 0x2f6b4f);
       yield;
 
       // Lamps.
@@ -154,6 +161,16 @@ export function makeSantPauDistrict(env: SantPauEnv): District {
           place(new THREE.Mesh(bloomGeo, bm), px + bx, Y + by, pz + bz);
         }
         addBox({ x0: px - 0.85, x1: px + 0.85, z0: pz - 0.85, z1: pz + 0.85, top: Y + 1.1, kind: 'planter' });
+      }
+      // Placeta bench and waste bins so the neighborhood square reads as a hangout spot.
+      const bx = -137, bz = 75.2;
+      builder.addBox(bx - 0.95, Y + 0.42, bz - 0.22, bx + 0.95, Y + 0.50, bz + 0.22, 0x8a5e3c);
+      builder.addBox(bx - 0.95, Y + 0.50, bz + 0.14, bx + 0.95, Y + 0.90, bz + 0.22, 0x8a5e3c);
+      builder.addBox(bx - 0.82, Y, bz - 0.18, bx - 0.70, Y + 0.42, bz + 0.18, 0x2a2f3d);
+      builder.addBox(bx + 0.70, Y, bz - 0.18, bx + 0.82, Y + 0.42, bz + 0.18, 0x2a2f3d);
+      addBox({ x0: bx - 0.98, x1: bx + 0.98, z0: bz - 0.26, z1: bz + 0.26, top: Y + 0.9, kind: 'bench' });
+      for (const [wx, wz] of [[-129.5, 63], [-144.5, 74]] as const) {
+        builder.addBox(wx - 0.22, Y, wz - 0.22, wx + 0.22, Y + 0.82, wz + 0.22, 0x4a5364);
       }
     },
   });
