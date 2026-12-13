@@ -671,11 +671,6 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       edgeLine.position.set((SX0 + SX1) / 2, GROUND_Y + 0.012, ez);
       root.add(edgeLine);
     }
-    const plate = new THREE.Mesh(
-      new THREE.BoxGeometry(2.4, 0.5, 0.05),
-      new THREE.MeshStandardMaterial({ map: signTexture("Carrer d'Eduard Maristany", 'Badalona', '#2a5aa8', { aspect: 2.4 / 0.5 }), roughness: 0.6 }),
-    );
-    place(plate, 103.5, GROUND_Y + 2.6, FOOT0 + 0.04, Math.PI);
     // Street furniture along Eduard Maristany's footpath so the 150 m corridor feels lived-in
     // while keeping both car lanes and the footpath clear for walking.
     const sb = seafrontBuilder;
