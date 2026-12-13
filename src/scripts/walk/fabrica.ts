@@ -244,6 +244,12 @@ function* buildFabricaSteps(env: FabricaEnv, d: District): Generator<void, void,
     addCircle(C.x, C.z, h0 + 0.2, Y + 4.6, 'chimney', true, false);
     const plaque = sign('Xemeneia', 'Antiga fàbrica', '#9e4d36', 2.6, 0.55);
     place(plaque, C.x, Y + 2.4, C.z - h0 - 0.06);
+    // Low brick planters framing the chimney plinth corners, plus square waste bins.
+    for (const [dx, dz] of [[-3.6, -3.6], [3.6, -3.6], [-3.6, 3.6], [3.6, 3.6]]) {
+      const px = C.x + dx, pz = C.z + dz;
+      builder.addBox(px - 0.55, Y, pz - 0.55, px + 0.55, Y + 0.52, pz + 0.55, 0x9e4d36);
+      builder.addBox(px - 0.44, Y + 0.48, pz - 0.44, px + 0.44, Y + 0.95, pz + 0.44, 0x4f7f44);
+    }
   }
   yield;
 
@@ -286,6 +292,13 @@ function* buildFabricaSteps(env: FabricaEnv, d: District): Generator<void, void,
       z0: FABRICA.pipicaBench.z - 0.9, z1: FABRICA.pipicaBench.z + 0.9,
       top: Y + 0.5, kind: 'bench',
     });
+    // Agility weave poles and dog waste bin inside the seventh Pipicà.
+    for (let i = 0; i < 4; i++) {
+      const wx = PIP.x0 + 2.4 + i * 1.4, wz = PIP.z0 + 2.4;
+      builder.addBox(wx - 0.05, Y, wz - 0.05, wx + 0.05, Y + 0.52, wz + 0.05, 0xf2ede2);
+      builder.addBox(wx - 0.05, Y + 0.52, wz - 0.05, wx + 0.05, Y + 1.0, wz + 0.05, i % 2 === 0 ? 0xd98c2b : 0x2f6b4f);
+    }
+    builder.addBox(PIP.x0 + 0.65, Y, PIP.gateZ1 + 0.5, PIP.x0 + 1.08, Y + 0.9, PIP.gateZ1 + 0.94, 0x2f6b4f);
   }
   yield;
 
@@ -329,6 +342,14 @@ function* buildFabricaSteps(env: FabricaEnv, d: District): Generator<void, void,
   for (const px of [A.midX - 2.75, A.midX + 2.75]) {
     builder.addBox(px - 0.06, Y, 35.14, px + 0.06, Y + 3.55, 35.26, 0x383e4a);
     addCircle(px, 35.2, 0.12, Y + 3.6, 'pole', true, true);
+  }
+  // Avenue waste bins and a bike rack near the Rambla mouth.
+  for (const [wx, wz] of [[A.x0 + 0.7, 52], [A.x1 - 0.7, 68], [A.x0 + 0.7, 88]] as const) {
+    builder.addBox(wx - 0.22, Y, wz - 0.22, wx + 0.22, Y + 0.82, wz + 0.22, 0x4a5364);
+  }
+  for (let i = 0; i < 4; i++) {
+    const rx = A.x1 - 3.6 + i * 0.68;
+    builder.addBox(rx - 0.04, Y, 37.2, rx + 0.04, Y + 0.72, 37.65, 0x383e4a);
   }
   // The avenue's far end is closed off for works for now (the town goes on beyond).
   for (let x = A.x0 + 2; x <= A.x1 - 2; x += 4) place(makeHeras(4.0), x, Y, A.z1 + 0.2, 0);

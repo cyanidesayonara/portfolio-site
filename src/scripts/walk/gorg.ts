@@ -322,6 +322,16 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     place(makeCafeSet(0x1fc9b7), tx, Y, tz, r() * 3);
     addCircle(tx, tz, 0.5, Y + 0.8, 'table', false, false);
   }
+  // Arcade planters and waste bins along the Galeria del Canal esplanade.
+  for (const pz of [43, 55, 68, 82]) {
+    const px = GORG_GALLERY.x1 + 2.6;
+    builder.addBox(px - 0.42, Y, pz - 0.42, px + 0.42, Y + 0.52, pz + 0.42, 0xb86446);
+    builder.addBox(px - 0.34, Y + 0.48, pz - 0.34, px + 0.34, Y + 0.94, pz + 0.34, 0x4f7f44);
+  }
+  for (const wz of [51, 72]) {
+    const wx = GORG_GALLERY.x1 + 2.55;
+    builder.addBox(wx - 0.22, Y, wz - 0.22, wx + 0.22, Y + 0.82, wz + 0.22, 0x4a5364);
+  }
   yield;
 
   // ---- Streetball Court (Pista) & Pavelló Arena ----
@@ -357,6 +367,15 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
       builder.addBox(rx - 0.25, Y + 3.0, 63.75, rx + 0.25, Y + 3.08, 64.25, 0xff6a1a);
       addCircle(hx, 64, 0.25, Y + 3.5, 'hoop', true, true);
     }
+    // Two courtside spectator benches along the south edge of Pista.
+    for (const bx of [-141, -129]) {
+      const bz = C.z0 - 1.1;
+      builder.addBox(bx - 1.1, Y + 0.42, bz - 0.25, bx + 1.1, Y + 0.50, bz + 0.25, 0x8a5e3c);
+      builder.addBox(bx - 0.95, Y, bz - 0.20, bx - 0.82, Y + 0.42, bz + 0.20, 0x2a2f3d);
+      builder.addBox(bx + 0.82, Y, bz - 0.20, bx + 0.95, Y + 0.42, bz + 0.20, 0x2a2f3d);
+      addBox({ x0: bx - 1.12, x1: bx + 1.12, z0: bz - 0.28, z1: bz + 0.28, top: Y + 0.52, kind: 'bench' });
+    }
+    yield;
 
     const P = GORG_PAVELLO;
     builder.addBox(P.x0, Y, P.z0, P.x1, Y + 10.2, P.z1, 0xdce2e8);
@@ -378,6 +397,15 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
       new THREE.MeshStandardMaterial({ map: signTexture('Pavelló', 'Esports · Pista', '#3d73c7', { aspect: 6.4 / 0.95 }), roughness: 0.65 }),
     );
     place(pavSign, -137, Y + 4.5, P.z0 - 2.08, Math.PI);
+    // Bike rack and planters flanking the Pavelló plaza entrance.
+    for (let i = 0; i < 4; i++) {
+      const rx = -146.5 + i * 0.68;
+      builder.addBox(rx - 0.04, Y, P.z0 - 1.55, rx + 0.04, Y + 0.72, P.z0 - 1.10, 0x2a2f3d);
+    }
+    for (const px of [-143.5, -130.5]) {
+      builder.addBox(px - 0.45, Y, P.z0 - 1.4, px + 0.45, Y + 0.54, P.z0 - 0.5, 0xb86446);
+      builder.addBox(px - 0.35, Y + 0.5, P.z0 - 1.3, px + 0.35, Y + 0.96, P.z0 - 0.6, 0x4f7f44);
+    }
   }
   yield;
 
@@ -411,7 +439,15 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     place(makeWaterBowl(), GORG_LOCAL.bowl.x, Y, GORG_LOCAL.bowl.z);
     place(makeBench(), GORG_LOCAL.pipicaBench.x + 0.35, Y, GORG_LOCAL.pipicaBench.z, -Math.PI / 2);
     addBox({ x0: GORG_LOCAL.pipicaBench.x + 0.15, x1: GORG_LOCAL.pipicaBench.x + 0.7, z0: GORG_LOCAL.pipicaBench.z - 0.9, z1: GORG_LOCAL.pipicaBench.z + 0.9, top: Y + 0.5, kind: 'bench' });
+    // Agility weave poles and dog-park waste bin inside the fifth Pipicà.
+    for (let i = 0; i < 4; i++) {
+      const wx = PIP.x0 + 2.2 + i * 1.4, wz = (PIP.z0 + PIP.z1) / 2;
+      builder.addBox(wx - 0.05, Y, wz - 0.05, wx + 0.05, Y + 0.52, wz + 0.05, 0xf2ede2);
+      builder.addBox(wx - 0.05, Y + 0.52, wz - 0.05, wx + 0.05, Y + 1.0, wz + 0.05, i % 2 === 0 ? 0x1fc9b7 : 0x2f6b4f);
+    }
+    builder.addBox(PIP.x1 - 1.1, Y, PIP.gateZ1 + 0.5, PIP.x1 - 0.66, Y + 0.9, PIP.gateZ1 + 0.94, 0x2f6b4f);
   }
+  yield;
 
   // ---- Trees, lamps, benches, fountains, and outer perimeter fences ----
   for (let i = 0; i < GORG_LOCAL.trees.length; i++) {

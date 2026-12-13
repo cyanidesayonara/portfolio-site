@@ -237,21 +237,24 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
 
       // Trees: plane trees along the avenue side and the paths, palms by the villa and the pond.
       let seed = 1100;
-      for (let x = P.x0 + 4; x < P.x1 - 2; x += 9) {
+      for (let x = P.x0 + 4, ti = 0; x < P.x1 - 2; x += 9, ti++) {
         if (Math.abs(x + 122) < 6) continue;
         const t = makePlaneTree(seed++);
         place(t.group, x, Y, P.z0 + 2.5);
         addCircle(x, P.z0 + 2.5, t.radius, Y + 4, 'tree', true, false);
+        if (ti % 4 === 3) yield;
       }
-      for (const [x, z] of [[-140, 196], [-150, 204], [-184, 224], [-212, 196], [-140, 238], [-176, 250], [-118, 232], [-212, 222]]) {
+      for (const [ti, [x, z]] of ([[-140, 196], [-150, 204], [-184, 224], [-212, 196], [-140, 238], [-176, 250], [-118, 232], [-212, 222]] as [number, number][]).entries()) {
         const t = makePlaneTree(seed++);
         place(t.group, x, Y, z);
         addCircle(x, z, t.radius, Y + 4, 'tree', true, false);
+        if (ti % 3 === 2) yield;
       }
       for (const [x, z] of [[-150, 226], [-174, 232], [-206, 199], [-170, 196], [-170, 210]]) {
         place(makePalm(seed++, 8).group, x, Y, z);
         addCircle(x, z, 0.3, Y + 4, 'palm', true, false);
       }
+      yield;
       // Benches along the paths.
       for (const [bx, bz, ry] of [[-128.5, 196, -Math.PI / 2], [-128.5, 230, -Math.PI / 2], [-150, 219, Math.PI], [-182, 209.5, 0], [-206, 205, -Math.PI / 2]] as const) {
         place(makeBench(), bx, Y, bz, ry);
@@ -316,6 +319,25 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
       }
       place(makeFountain(), -132, Y, 201, Math.PI / 2);
       addCircle(-132, 201, 0.25, Y + 1.1, 'fountain', true, false);
+      // Park waste bins, low timber path bollards, and a bike rack by the avenue entrance.
+      const binM = M(0x3f4c45, 0.8);
+      const postM = M(0x7c5a3c, 0.88);
+      for (const [wx, wz] of [[-128.5, 199], [-149, 217], [-182, 211.5], [-206, 208]] as const) {
+        const bin = box(0.42, 0.82, 0.42, binM);
+        bin.position.set(wx, Y + 0.41, wz);
+        root.add(bin);
+      }
+      for (const [px, pz] of [[-130, 187], [-155, 214], [-176, 214], [-198, 214]] as const) {
+        const post = box(0.16, 0.72, 0.16, postM);
+        post.position.set(px, Y + 0.36, pz);
+        root.add(post);
+      }
+      for (let i = 0; i < 4; i++) {
+        const rx = -126.5 + i * 0.65;
+        const rack = box(0.06, 0.68, 0.46, legM);
+        rack.position.set(rx, Y + 0.34, P.z0 + 1.1);
+        root.add(rack);
+      }
       yield;
 
       // Lamps, and a skyline of plain blocks beyond the map's Montgat edge.
