@@ -1,7 +1,7 @@
 ---
 title: stemma
 tagline: Silencia tu instrumento. Toca encima. Separación de pistas con IA que corre en tu propio PC.
-summary: Un reproductor de música para Windows que separa cualquier canción en pistas para quitar tu instrumento y repetir en bucle los compases que estás practicando.
+summary: Un reproductor de música de escritorio para Windows y Linux que separa cualquier canción en pistas para quitar tu instrumento y repetir en bucle los compases que estás practicando.
 kind: Desktop app
 stack: [Python, PySide6, ONNX Runtime, HTDemucs, DirectML, librosa]
 years: "2026"
@@ -14,6 +14,8 @@ links:
     href: https://cyanidesayonara.github.io/stemma/
   - label: Microsoft Store
     href: https://apps.microsoft.com/detail/9p2w12l8f381
+  - label: itch.io
+    href: https://cyanidesayonara.itch.io/stemma
   - label: Código en GitHub
     href: https://github.com/cyanidesayonara/stemma
 featured: true
@@ -26,9 +28,10 @@ Importa una canción, sepárala en pistas (voz, batería, bajo, guitarra, piano,
 ## La cabina de práctica
 
 - Forma de onda apilada alta con un carril de color por pista que comparte cabezal y región de bucle A-B. La propia forma de onda funciona como deslizador accesible por teclado, y el estado de la sesión (canción, posición, mezclador, bucle, velocidad, metrónomo y tomas) se restaura al abrir.
-- **Carril de acordes y secciones de canción**: todos los acordes del tema a lo largo de la línea de tiempo con lectura anticipada en directo, más una regla experimental de secciones sobre los compases donde puedes hacer clic para saltar o doble clic (`Shift+L`) para fijar el bucle al compás exacto.
-- **Entrenador de bucle**: con un bucle activo, la velocidad sube un escalón en cada repetición hasta alcanzar el tempo completo.
-- Velocidad en vivo manteniendo el tono, transposición de ±7 semitonos, detección automática de tempo, tonalidad y pulso, metrónomo sincronizado con cuenta previa y temas claro y oscuro.
+- **Carril de acordes y secciones de canción**: todos los acordes del tema a lo largo de la línea de tiempo con lectura anticipada en directo, más una regla editable de secciones sobre los compases donde puedes hacer clic para saltar, doble clic (`Shift+L`) para fijar el bucle al compás exacto, o renombrar, dividir, fusionar y arrastrar límites.
+- **Bucles guardados y entrenador de bucle**: guarda hasta 20 bucles con nombre por canción (`Shift+S`) y pasa de uno a otro (`Shift+N` / `Shift+P`), o activa el entrenador de bucle para subir la velocidad un escalón en cada repetición hasta el tempo completo.
+- **Panorama y EQ de 3 bandas por pista**: balance estéreo y bandas grave, media y aguda en cada pista y toma grabada, guardados por canción e incluidos al exportar la mezcla.
+- Velocidad en vivo manteniendo el tono, transposición de ±7 semitonos, detección automática de tempo, tonalidad y pulso, metrónomo sincronizado con cuenta previa, paneles ocultables y temas claro y oscuro.
 
 ![Grabando tomas sobre las pistas](/img/projects/stemma-takes.webp)
 
@@ -40,9 +43,11 @@ Importa una canción, sepárala en pistas (voz, batería, bajo, guitarra, piano,
 
 ## Separación
 
-- **HTDemucs v4** para separación en cuatro y seis pistas (CPU) y **MDX-Net** en dos pistas por GPU mediante DirectML con respaldo automático a CPU, más filtrado de Wiener y puerta suave para reducir residuos entre pistas.
-- Inferencia con ONNX Runtime, sin PyTorch. Los modelos se descargan la primera vez y se verifican mediante suma de comprobación.
+- **HTDemucs v4** (cuatro y seis pistas), **SCNet Small** (cuatro pistas rápido), **MDX-Net** (dos pistas) y **Mel-Band RoFormer** (dos pistas opcional para las voces más limpias), todos por GPU mediante DirectML cuando Windows lo admite y respaldo automático a CPU. El filtrado de Wiener y la puerta suave reducen residuos entre pistas.
+- Una canción de cinco minutos se separa en cuatro o seis pistas en alrededor de un minuto con una gráfica compatible; el modo de dos pistas es aún más rápido, y puedes abrir y empezar a reproducir una canción mientras todavía se separa.
+- Inferencia con ONNX Runtime (`onnxruntime-windowsml` en Windows), sin PyTorch. Los modelos se descargan la primera vez y se verifican mediante suma de comprobación.
 - Las importaciones corren en segundo plano, desde un archivo local, arrastrando y soltando o desde una URL de YouTube (con un runtime integrado de QuickJS-ng para `yt-dlp`).
+- Disponible para Windows (Microsoft Store y zip portátil) y Linux (AppImage), además de una interfaz de terminal con Textual (`--tui`) y un comando `separate` sin interfaz sobre el mismo motor.
 
 ## Tocar encima
 

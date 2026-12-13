@@ -37,7 +37,7 @@ The leash is real rope. The one you see is the one doing the physics: it wraps p
 
 - **Fifty-five main walks across five chapters**, plus a First Walk tutorial, from La Rambla and El Gòtic out to Sitges, Girona, Montserrat and new stops such as Rambla del Poblenou, Les Tres Xemeneies, Fira de Santa Llúcia and Santa Coloma. Each walk can be played in any weather, by day or at night.
 - **Ten chase walks and five statue bosses**, from La Neteja's dawn sweeper to El Mamut, El Drac, Els Lleons, La Lleona and El Gat.
-- **Seven dogs**, each with a knack and skill goal of her own, plus buried finds, training, collars, bandanas and coats.
+- **Seven dogs**, each with a knack and skill goal of her own, plus buried finds, carryable gifts along every walk, training, collars, bandanas and coats.
 - **Dares and combo tricks**: swing round a pole, grind a ledge, fling your human, or take a dare for its own tune.
 - **Per-action control rebinding** for keyboard, gamepad buttons, sticks and triggers, with automatic Xbox and PlayStation prompt detection.
 - **English, Catalan and Spanish**, with adjustable screen shake, flashes, text size and controls.
@@ -57,6 +57,7 @@ The game keeps growing, so the full list of walks, dogs, chases and bosses, alon
 - **Releases are automated**: a version tag builds and pushes the web and Windows builds to itch.io and packages the Microsoft Store version.
 - **Built with a team of AI coding agents.** Each walk is written up as a brief, built by an agent in its own worktree and branch, gated by automated tests and CI, with every player-facing change played and accepted before it merges. More on that in [How I build](/how-i-build).
 
-## What's next: Path of Leash Resistance 2
+## What's next
 
-The sequel is in development: the same game a generation on, in 3D, in a living miniature Barcelona you can walk around, with a leash that drapes over benches and catches on kerbs, and couch co-op for several pairs. Gràcia comes first. Follow it in the [Building PoLR 2](/blog/building-polr-2-why-a-sequel) devlog.
+- **Path of Leash Resistance 2**: the 3D sequel in a miniature Barcelona, starting with Gràcia. The 3D rope toy milestone is done, and the Gràcia vertical slice is underway with Panot paving, Catalan facades, animated gait, pedestrians, and adaptive music. Follow it in the [Building PoLR 2](/blog/building-polr-2-why-a-sequel) devlog.
+- **Roblox multiplayer spin-off**: a party-round spin-off bringing the same 3D leash physics into Luau for up to 12 dog-and-human pairs on a plaça, with Tag already running in Roblox Studio.

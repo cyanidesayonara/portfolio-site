@@ -153,7 +153,8 @@ export class Minimap {
 
     const r = (this.big ? 5 : 4.5) * dpr;
     const font = (size: number) => `800 ${Math.round(size * dpr)}px "Bricolage Grotesque", system-ui, sans-serif`;
-    const labels: { x: number; y: number; text: string; color: string }[] = [];
+    const labels: { x: number; y: number; text: string; color: string; prio: number }[] = [];
+    const markerBoxes: { x0: number; y0: number; x1: number; y1: number }[] = [];
 
     for (const m of markers) {
       const { x, y } = tf(m.x, m.z);
@@ -191,7 +192,14 @@ export class Minimap {
       } else {
         g.beginPath(); g.arc(x, y, m.kind === 'stop' ? r : r * 0.8, 0, Math.PI * 2); g.fill(); g.stroke();
       }
-      if (m.label && (this.big || named.has(m))) labels.push({ x, y, text: t(this.big ? m.label : m.short ?? m.label), color: m.color });
+      if (m.kind !== 'train') {
+        const mr = r * 1.1;
+        markerBoxes.push({ x0: x - mr, y0: y - mr, x1: x + mr, y1: y + mr });
+      }
+      if (m.label && (this.big || named.has(m))) {
+        const prio = m.kind === 'place' ? 0 : m.kind === 'stop' ? 1 : m.kind === 'quest' ? 2 : 3;
+        labels.push({ x, y, text: t(this.big ? (m.short ?? m.label) : m.short ?? m.label), color: m.color, prio });
+      }
     }
 
     // Millie and her human.
@@ -208,23 +216,30 @@ export class Minimap {
     g.fillStyle = '#ffb020'; g.fill(); g.stroke();
     g.restore();
 
-    // Labels last, on top, nudged apart.
+    // Labels last, on top, nudged apart with marker-aware collision avoidance.
     if (labels.length) {
-      g.font = font(this.big ? 12 : 9.5);
+      labels.sort((a, b) => a.prio - b.prio);
+      g.font = font(this.big ? 11 : 9.5);
       g.textAlign = 'left'; g.textBaseline = 'middle';
-      const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
-      // Each label tries right, left, above and below its marker; if all collide it's skipped.
+      const placed: { x0: number; y0: number; x1: number; y1: number }[] = [...markerBoxes];
+      const padX = 4 * dpr, padY = 2 * dpr;
       const hit = (b: { x0: number; y0: number; x1: number; y1: number }) => placed.some((p) => b.x0 < p.x1 && b.x1 > p.x0 && b.y0 < p.y1 && b.y1 > p.y0);
       for (const l of labels) {
-        const tw = g.measureText(l.text).width, th = (this.big ? 15 : 12) * dpr, gap = r + 3 * dpr;
+        const tw = g.measureText(l.text).width, th = (this.big ? 14 : 12) * dpr, gap = r + 4 * dpr;
         const spots = [
-          { x: l.x + gap, y: l.y }, { x: l.x - gap - tw, y: l.y },
-          { x: l.x - tw / 2, y: l.y - th }, { x: l.x - tw / 2, y: l.y + th },
-        ].map((p) => ({ x: Math.max(2 * dpr, Math.min(w - tw - 2 * dpr, p.x)), y: Math.max(th / 2, Math.min(h - th / 2, p.y)) }));
-        const spot = spots.find((p) => !hit({ x0: p.x - 2, y0: p.y - th / 2, x1: p.x + tw + 2, y1: p.y + th / 2 }));
+          { x: l.x + gap, y: l.y },
+          { x: l.x - gap - tw, y: l.y },
+          { x: l.x - tw / 2, y: l.y - th - 2 * dpr },
+          { x: l.x - tw / 2, y: l.y + th + 2 * dpr },
+          { x: l.x + gap, y: l.y - th },
+          { x: l.x - gap - tw, y: l.y - th },
+          { x: l.x + gap, y: l.y + th },
+          { x: l.x - gap - tw, y: l.y + th },
+        ].map((p) => ({ x: Math.max(4 * dpr, Math.min(w - tw - 4 * dpr, p.x)), y: Math.max(th / 2 + 2 * dpr, Math.min(h - th / 2 - 2 * dpr, p.y)) }));
+        const spot = spots.find((p) => !hit({ x0: p.x - padX, y0: p.y - th / 2 - padY, x1: p.x + tw + padX, y1: p.y + th / 2 + padY }));
         if (!spot) continue;
         const x = spot.x, y = spot.y;
-        placed.push({ x0: x - 2, y0: y - th / 2, x1: x + tw + 2, y1: y + th / 2 });
+        placed.push({ x0: x - padX, y0: y - th / 2 - padY, x1: x + tw + padX, y1: y + th / 2 + padY });
         g.lineWidth = 3.5 * dpr; g.strokeStyle = 'rgba(11,20,48,0.9)';
         g.strokeText(l.text, x, y);
         g.fillStyle = '#f4f1ea';

@@ -116,10 +116,10 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
   let offLeash = false, offT = 0, clippedInPark = false;
   let nature = 35, natureCalls = false;
   const poops: { x: number; y: number; t: number }[] = [];
-  const ball = { x: world.park.x + 210, y: 110, vx: 0, vy: 0 };
+  const ball = { x: world.park.x + 210, y: 110, vx: 0, vy: 0, held: false };
   const croissant = { x: world.croissant.x, y: world.croissant.y, got: false };
   const alleyCat = { x: world.alleyCat.x, y: world.alleyCat.y, startled: 0, hop: 0, vy: 0 };
-  let nearBone: { x: number; y: number; got: boolean } | null = null;
+  let nearBall = false;
   let nearCroissant = false;
   let nearDrink = false;
   let touchDig: number | null = null, touchSquat: number | null = null;
@@ -455,7 +455,8 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       }
     }
     const inPark = p.x > world.park.x + 12;
-    p.x = clamp(p.x, r, W - r);
+    const xPad = Math.max(r, 18);
+    p.x = clamp(p.x, xPad, W - xPad);
     p.y = clamp(p.y, (inPark ? 30 : WALK_TOP) + r * 0.6, FAR_EDGE - r * 0.6);
   }
 
@@ -562,6 +563,13 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
   }
 
   function doPickup() {
+    if (ball.held) {
+      ball.held = false;
+      ball.vx = Math.cos(dog.heading) * 190;
+      ball.vy = Math.sin(dog.heading) * 190;
+      sound.pickup();
+      return;
+    }
     if (nearCroissant) {
       croissant.got = true;
       nearCroissant = false;
@@ -575,12 +583,13 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       complete('bakery', 'snag the croissant');
       return;
     }
-    if (!nearBone) return;
-    nearBone.got = true;
-    nearBone = null;
-    bonesGot++;
-    sound.pickup();
-    if (bonesGot >= 5) complete('bones', 'find 5 bones');
+    if (nearBall) {
+      ball.held = true;
+      ball.vx = 0;
+      ball.vy = 0;
+      nearBall = false;
+      sound.pickup();
+    }
   }
 
   function syncRope() {
@@ -617,6 +626,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     for (const sp of world.peeSpots) sp.marked = false;
     for (const b of bones) b.got = false;
     croissant.got = false;
+    Object.assign(ball, { x: world.park.x + 210, y: 110, vx: 0, vy: 0, held: false });
     Object.assign(alleyCat, { startled: 0, hop: 0, vy: 0 });
     allDone = false;
     celebrateT = 0;
@@ -848,8 +858,17 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       if (digSfxCd <= 0) { sound.dig(); digSfxCd = 0.34 + Math.random() * 0.16; }
     } else digSfxCd = 0;
     pushOut(dog, DOG_R);
-    nearBone = null;
-    for (const b of bones) if (!b.got && Math.hypot(b.x - dog.x, b.y - dog.y) < DOG_R + 16) nearBone = b;
+    // Floating bones are stat collectibles: auto-collect on touch.
+    for (const b of bones) {
+      if (!b.got && Math.hypot(b.x - dog.x, b.y - dog.y) < DOG_R + 15) {
+        b.got = true;
+        bonesGot++;
+        sound.pickup();
+        spawnFx('ring', b.x, b.y, 0, 0, 0.35);
+        if (bonesGot >= 5) complete('bones', 'find 5 bones');
+      }
+    }
+    nearBall = !ball.held && Math.hypot(ball.x - dog.x, ball.y - dog.y) < DOG_R + 18;
     nearCroissant = !croissant.got && Math.hypot(croissant.x - dog.x, croissant.y - dog.y) < DOG_R + 18;
     if (offLeash) dog.x = Math.max(dog.x, world.park.x + 14);
     // Drinking refills the pee meter; nothing else does.
@@ -983,6 +1002,13 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
   }
 
   function updateBall(dt: number) {
+    if (ball.held) {
+      ball.x = dog.x + Math.cos(dog.heading) * 11;
+      ball.y = dog.y + Math.sin(dog.heading) * 11;
+      ball.vx = 0;
+      ball.vy = 0;
+      return;
+    }
     const d = Math.hypot(ball.x - dog.x, ball.y - dog.y);
     if (d < DOG_R + 5 && d > 1e-4) {
       const kick = dog.sprint ? 260 : 190;
@@ -1106,12 +1132,16 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
     carTimer -= dt;
     const spawn = (kind: Vehicle['kind']) => {
       const dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
+      const sx = dir === 1 ? camX - 60 : camX + viewW + 60;
+      const minGap = kind === 'bike' ? 150 : 220;
+      if (vehicles.some((v) => v.kind === kind && v.dir === dir && Math.abs(v.x - sx) < minGap)) return false;
       const max = kind === 'bike' ? 100 + Math.random() * 50 : 120 + Math.random() * 40;
       const y = kind === 'bike' ? LANE + dir * 10 : dir === 1 ? CAR_LANES.east : CAR_LANES.west;
-      vehicles.push({ kind, x: dir === 1 ? camX - 60 : camX + viewW + 60, y, dir, speed: max, max, color: pick(kind === 'bike' ? COATS : ['#e5487a', '#1fc9b7', '#ffb020', '#f4f1ea', '#3a4a75', '#5c6473']), alerted: 0, wobble: 0 });
+      vehicles.push({ kind, x: sx, y, dir, speed: max, max, color: pick(kind === 'bike' ? COATS : ['#e5487a', '#1fc9b7', '#ffb020', '#f4f1ea', '#3a4a75', '#5c6473']), alerted: 0, wobble: 0 });
+      return true;
     };
-    if (bikeTimer <= 0) { spawn('bike'); bikeTimer = 3 + Math.random() * 5; }
-    if (carTimer <= 0) { spawn('car'); carTimer = 6 + Math.random() * 6; }
+    if (bikeTimer <= 0) bikeTimer = spawn('bike') ? 3 + Math.random() * 5 : 1.2;
+    if (carTimer <= 0) carTimer = spawn('car') ? 6 + Math.random() * 6 : 1.5;
 
     const bodies: P[] = [dog, human, ...peds];
     for (let i = vehicles.length - 1; i >= 0; i--) {
@@ -1678,8 +1708,9 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       if (isRetroId(near.stop.id)) return coarse ? `TRY: ${near.stop.label} · GO IN: page` : `X: try ${near.stop.label} · Enter: go in`;
       return coarse ? `Tap GO IN or sign: ${near.stop.label}` : `Enter: go into ${near.stop.label}`;
     }
+    if (ball.held) return coarse ? 'GRAB: drop the ball' : 'G: drop the ball';
     if (nearCroissant) return coarse ? 'GRAB: snag the croissant' : 'G: snag the croissant';
-    if (nearBone) return coarse ? 'GRAB: pick up the bone' : 'G: pick up the bone';
+    if (nearBall) return coarse ? 'GRAB: pick up the ball' : 'G: pick up the ball';
     if (natureCalls) return coarse ? 'Nature calls! Hold the POOP button' : 'Nature calls! Hold F to poop';
     if (pee < 0.25 && !nearDrink) return 'Thirsty! Find a water bowl';
     if (offLeash) return 'Off the leash! Go back to your human to clip on';
@@ -1885,7 +1916,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       { id: 'dig', label: 'DIG', x: x(2), y, r },
       { id: 'run', label: 'RUN', x: x(3), y, r },
     ];
-    const grabActive = !!nearBone || nearCroissant;
+    const grabActive = ball.held || nearBall || nearCroissant;
     if (grabActive) list.push({ id: 'grab', label: 'GRAB', x: x(0), y: y - step, r });
     if (near) {
       const col = grabActive ? 1 : 0;

@@ -2114,13 +2114,14 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     }
     for (const m of level.mounds) if (m.dug) m.loot.rotation.y += dt * 2;
 
-    // Bones.
+    // Bones (auto-collected stat pickups, distinct from G carryables).
     for (const b of bonesList) {
       if (b.got) continue;
       b.m.position.set(b.x, level.floor(b.x, b.z, 3) + 0.25 + Math.sin(time * 3 + b.x) * 0.05, b.z);
       b.m.rotation.y += dt * 1.8;
-      if (Math.hypot(b.x - dog.x, b.z - dog.z) < 0.8 && Math.abs(b.m.position.y - dog.y) < 1.5) {
+      if (Math.hypot(b.x - dog.x, b.z - dog.z) < 1.0 && Math.abs(b.m.position.y - dog.y) < 1.5) {
         b.got = true; b.m.visible = false; bones++; audio.pickup();
+        burst(b.x, b.m.position.y, b.z, 0xffd65a, 8, 1.6, 2.2, 0.35);
       }
     }
 
