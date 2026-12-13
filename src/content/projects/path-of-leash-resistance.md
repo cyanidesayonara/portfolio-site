@@ -59,5 +59,5 @@ The game keeps growing, so the full list of walks, dogs, chases and bosses, alon
 
 ## What's next
 
-- **Path of Leash Resistance 2**: the 3D sequel in a miniature Barcelona, starting with Gràcia. The 3D rope toy milestone is done, and the Gràcia vertical slice is underway with Panot paving, Catalan facades, animated gait, pedestrians, and adaptive music. Follow it in the [Building PoLR 2](/blog/building-polr-2-why-a-sequel) devlog.
-- **Roblox multiplayer spin-off**: a party-round spin-off bringing the same 3D leash physics into Luau for up to 12 dog-and-human pairs on a plaça, with Tag already running in Roblox Studio.
+- **Path of Leash Resistance 2**: the 3D sequel in a miniature Barcelona, starting with Vila de Gràcia. The 3D rope toy milestone is done, and the Gràcia vertical slice is underway with five connected plazas, Panot paving, Catalan facades, animated gait, pedestrians, dynamic rain, and adaptive music. Visit the [PoLR 2 website](https://cyanidesayonara.github.io/path-of-leash-resistance-2/), browse the [source on GitHub](https://github.com/cyanidesayonara/path-of-leash-resistance-2), or follow the [Building PoLR 2](/blog/building-polr-2-why-a-sequel) devlog.
+- **Leash Party (Roblox spin-off)**: a multiplayer party-round spin-off bringing the same 3D leash physics into Luau for up to 12 dog-and-human pairs on a plaça, with Tag already running in Roblox Studio. Browse the [source on GitHub](https://github.com/cyanidesayonara/polr-roblox) or read the [Luau rope spike write-up](/blog/polr-roblox-porting-the-3d-rope-to-luau).

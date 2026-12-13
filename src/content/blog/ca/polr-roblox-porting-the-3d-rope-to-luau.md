@@ -48,4 +48,4 @@ També vam portar les eines d'estrès automàtiques de PoLR 2: un corredor de pr
 
 ## Què ve ara
 
-Amb la prova marcada com a Endavant, el prototip està acotat a quatre setmanes: comprovar que Tag és divertit amb dos jugadors, afegir una segona ronda (**Fetch Frenzy**, desenterrar ossos i pilotes per portar-los al teu humà perquè el vestíbul funcioni d'1 a 8 jugadors), muntar una rotació de rondes de 3 minuts amb entrada instantània a mitja ronda i veure si el bucle de joc festiu s'aguanta.
+Amb la prova marcada com a Endavant, el prototip de **Leash Party** està acotat a quatre setmanes: comprovar que Tag és divertit amb dos jugadors, afegir una segona ronda (**Fetch Frenzy**, desenterrar ossos i pilotes per portar-los al teu humà perquè el vestíbul funcioni d'1 a 8 jugadors), muntar una rotació de rondes de 3 minuts amb entrada instantània a mitja ronda i veure si el bucle de joc festiu s'aguanta. La simulació en Luau i les proves són a [GitHub](https://github.com/cyanidesayonara/polr-roblox).

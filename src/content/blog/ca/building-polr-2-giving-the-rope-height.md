@@ -40,4 +40,4 @@ El veredicte va ser que sí. La corretja per si sola ja és divertida fins i tot
 
 Des que vam superar la Fita 2, el tall vertical ha començat a prendre forma ràpidament. Les caixes grises de la Plaça del Sol i la Plaça de la Virreina deixen pas al paviment de panot de flor, façanes catalanes, arbres que gronxen, para-sols de terrassa i garlandes penjades. Ja hi ha el pas animat a quatre potes del gos i la gambada de l'humà, vint vianants i altres passejadors travessen el barri amb corretges que s'embullen, el primer passeig ensenya set mecàniques practicant-les, El Gegant de la Festa de Gràcia ja és a lloc, i acaben d'entrar els efectes de so espacials amb música mediterrània adaptativa.
 
-La propera vegada: convertir caixes grises en Gràcia i què passa quan vint vianants caminen a través d'una simulació de corretja en directe.
+La propera vegada: convertir caixes grises en Gràcia i què passa quan vint vianants caminen a través d'una simulació de corretja en directe. Pots seguir el projecte a la [web de PoLR 2](https://cyanidesayonara.github.io/path-of-leash-resistance-2/) o mirar el [codi a GitHub](https://github.com/cyanidesayonara/path-of-leash-resistance-2).
