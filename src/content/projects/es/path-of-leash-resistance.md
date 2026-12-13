@@ -37,7 +37,7 @@ La correa es una cuerda real. La que ves en pantalla es la misma que hace la fí
 
 - **Paseos por Barcelona y alrededores**, desde La Rambla y El Gòtic hasta Montjuïc, Sitges, Girona y Montserrat, además de un tutorial que enseña cada truco poco a poco. Cada ruta se puede jugar con cualquier clima, de día o de noche.
 - **Persecuciones y estatuas jefe**, desde una barredora al amanecer hasta El Drac, la salamandra de mosaico.
-- **Varios perros para elegir**, cada uno con su propia habilidad y objetivo técnico, además de objetos enterrados, adiestramiento, collares, pañuelos y abrigos.
+- **Varios perros para elegir**, cada uno con su propia habilidad y objetivo técnico, además de objetos enterrados, regalos que puedes llevar a tu humano en cada paseo, adiestramiento, collares, pañuelos y abrigos.
 - **Retos y combos**: da la vuelta a un poste, desliza por un bordillo, lanza a tu humano o acepta un reto con sintonía propia.
 - **Inglés, catalán y español**, con sacudida de pantalla, destellos, tamaño de texto y controles ajustables.
 - Sin anuncios, sin compras y sin cuenta. Funciona sin conexión.
@@ -56,6 +56,7 @@ El juego sigue creciendo, así que la lista completa de paseos, perros, persecuc
 - **Las entregas están automatizadas**: una etiqueta de versión compila y sube las versiones web y Windows a itch.io y empaqueta la entrega para Microsoft Store.
 - **Construido con un equipo de agentes de programación con IA.** Cada paseo se redacta como un encargo, lo construye un agente en su propio worktree y rama, pasa las pruebas automáticas y CI, y cada cambio visible para el jugador se juega y acepta antes de fusionarse. Más detalles en [Cómo construyo](/es/how-i-build).
 
-## Lo siguiente: Path of Leash Resistance 2
+## Lo siguiente
 
-La secuela está en desarrollo: el mismo juego una generación después, en 3D, en una Barcelona en miniatura llena de vida que se puede recorrer a pie, con una correa que cuelga sobre los bancos y se engancha en los bordillos, y cooperativo local para varias parejas. Gràcia va primero. Síguela en el diario de desarrollo [Building PoLR 2](/es/blog/building-polr-2-why-a-sequel) (en inglés).
+- **Path of Leash Resistance 2**: la secuela en 3D en una Barcelona en miniatura, empezando por Gràcia. El hito del juguete de cuerda en 3D ya está superado y el corte vertical de Gràcia está en marcha, con panots, fachadas catalanas, pasos animados, peatones y música adaptativa. Síguela en el diario de desarrollo [Building PoLR 2](/es/blog/building-polr-2-why-a-sequel) (en inglés).
+- **Spin-off multijugador en Roblox**: una versión de rondas festivas que lleva la misma física de correa en 3D a Luau para hasta 12 parejas de perro y humano en una plaza, con el pilla-pilla (Tag) ya funcionando en Roblox Studio.

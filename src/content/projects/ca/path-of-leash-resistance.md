@@ -37,7 +37,7 @@ La corretja és una corda real. La que veus en pantalla és la mateixa que calcu
 
 - **Passeigs per Barcelona i rodalies**, des de La Rambla i El Gòtic fins a Montjuïc, Sitges, Girona i Montserrat, a més d'un tutorial que ensenya cada truc d'un en un. Cada ruta es pot jugar amb qualsevol temps, de dia o de nit.
 - **Persecucions i estàtues cap**, des d'una escombradora a trenc d'alba fins a El Drac, la salamandra de mosaic.
-- **Diversos gossos per triar**, cadascun amb una traça i un objectiu d'habilitat propis, a més de troballes enterrades, ensinistrament, collars, mocadors i abrics.
+- **Diversos gossos per triar**, cadascun amb una traça i un objectiu d'habilitat propis, a més de troballes enterrades, regals que pots portar al teu humà en cada passeig, ensinistrament, collars, mocadors i abrics.
 - **Reptes i combos**: fes girar l'humà al voltant d'un pal, llisca per un ressalt, llança'l pels aires o accepta un repte amb música pròpia.
 - **Anglès, català i espanyol**, amb intensitat de tremolor de pantalla, centelleigs, mida de text i controls ajustables.
 - Sense anuncis, sense compres i sense compte. Juga fora de línia.
@@ -56,6 +56,7 @@ El joc continua creixent, així que la llista completa de passeigs, gossos, pers
 - **Els llançaments són automatitzats**: una etiqueta de versió compila i puja les versions web i Windows a itch.io i empaqueta la versió de Microsoft Store.
 - **Construït amb un equip d'agents de programació amb IA.** Cada passeig s'escriu com un encàrrec, el construeix un agent al seu propi worktree i branca, passa les proves automàtiques i CI, i cada canvi visible per al jugador es juga i s'accepta abans de fusionar-se. Més detalls a [Com construeixo](/ca/how-i-build).
 
-## El que ve: Path of Leash Resistance 2
+## El que ve
 
-La seqüela és en desenvolupament: el mateix joc una generació després, en 3D, en una Barcelona en miniatura plena de vida que es pot recórrer a peu, amb una corretja que penja sobre els bancs i s'enganxa a les voravies, i cooperatiu local per a diverses parelles. Gràcia va primer. Segueix-la al diari de desenvolupament [Building PoLR 2](/ca/blog/building-polr-2-why-a-sequel) (en anglès).
+- **Path of Leash Resistance 2**: la seqüela en 3D dins una Barcelona en miniatura, començant per Gràcia. La fita de la joguina de corda en 3D ja ha passat i el tall vertical de Gràcia és en marxa, amb panots, façanes catalanes, passos animats, vianants i música adaptativa. Segueix-la al diari de desenvolupament [Building PoLR 2](/ca/blog/building-polr-2-why-a-sequel) (en anglès).
+- **Spin-off multijugador a Roblox**: una versió de rondes festives que porta la mateixa física de corretja en 3D a Luau per a fins a 12 parelles de gos i humà en una plaça, amb el joc del toca-toca (Tag) ja funcionant a Roblox Studio.
