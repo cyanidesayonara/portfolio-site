@@ -4,7 +4,6 @@ description: "A technical spike bringing Path of Leash Resistance 2's 3D Verlet 
 date: 2026-12-13
 tags: [roblox, luau, physics, networking, polr-roblox, devlog]
 project: path-of-leash-resistance
-draft: true
 ---
 
 While Path of Leash Resistance 2 focuses on a single-player and couch co-op miniature Barcelona in Godot, the leash mechanic kept suggesting a second, very different game: quick multiplayer party rounds on a compact plaça with a dozen dog-and-human pairs tangling, whirling, and chasing each other at once.
