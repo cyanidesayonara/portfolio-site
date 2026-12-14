@@ -21,7 +21,6 @@ const CORIOLIS_SCREENS = [
   'exercise',
   'fireplace',
   'labyrinth',
-  'launcher',
   'lava',
   'mandala',
   'snake',
