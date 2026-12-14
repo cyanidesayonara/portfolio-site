@@ -4,10 +4,10 @@
       "repo": "cyanidesayonara/path-of-leash-resistance",
       "defaultBranch": "main",
       "latestTag": "v1.85",
-      "latestCommitSha": "4a2e10d",
+      "latestCommitSha": "95eb715",
       "latestCommitDate": "2026-12-14",
-      "commits": 2662,
-      "mergedPrs": 810,
+      "commits": 2664,
+      "mergedPrs": 811,
       "walksTotal": 56,
       "mainWalks": 55,
       "bossCount": 5,
@@ -17,29 +17,29 @@
       "repo": "cyanidesayonara/stemma",
       "defaultBranch": "main",
       "latestTag": "v3.7.0",
-      "latestCommitSha": "d53d627",
+      "latestCommitSha": "fef5cbd",
       "latestCommitDate": "2026-12-14"
     },
     "coriolis": {
       "repo": "cyanidesayonara/coriolis",
       "defaultBranch": "main",
       "latestTag": null,
-      "latestCommitSha": "5fb43a7",
-      "latestCommitDate": "2026-11-24"
+      "latestCommitSha": "339ea5a",
+      "latestCommitDate": "2026-12-14"
     },
     "eat-prey-nap": {
       "repo": "cyanidesayonara/eat-prey-nap",
       "defaultBranch": "main",
       "latestTag": null,
-      "latestCommitSha": "7f338ab",
-      "latestCommitDate": "2026-11-25"
+      "latestCommitSha": "0f8d541",
+      "latestCommitDate": "2026-12-14"
     },
     "dopepod": {
       "repo": "cyanidesayonara/dop3pod",
       "defaultBranch": "master",
       "latestTag": null,
-      "latestCommitSha": "51dcdce",
-      "latestCommitDate": "2026-12-01"
+      "latestCommitSha": "b9b941e",
+      "latestCommitDate": "2026-12-14"
     }
   }
 }
