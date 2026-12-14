@@ -14,6 +14,8 @@ links:
     href: https://github.com/cyanidesayonara/dop3pod
   - label: Codi versió web (v1)
     href: https://github.com/cyanidesayonara/dopepod
+  - label: Deixa una propina a Ko-fi
+    href: https://ko-fi.com/santtunykanen
 order: 10
 color: magenta
 ---
@@ -22,10 +24,10 @@ Un reproductor de pòdcasts que va néixer com a aplicació web en Django, va es
 
 ## Avui: un reproductor estàtic
 
-La versió actual està escrita en Svelte i TypeScript i allotjada a GitHub Pages. Explora un catàleg triat a mà en quatre idiomes, cerca en un directori d'uns 27.000 pòdcasts més, posa episodis a la cua, canvia la velocitat, programa un temporitzador, desa preferits i continua on ho vas deixar. Tot el que recorda es queda al teu navegador.
+La versió actual està escrita en Svelte i TypeScript i allotjada a GitHub Pages. Explora en una sola llista, en quadrícula o en llista, un catàleg triat a mà en quatre idiomes i un directori cercable d'uns 27.000 pòdcasts més. Posa episodis a la cua i reordena-la, marca episodis com a escoltats, desa preferits (també del directori), continua on ho vas deixar, canvia la velocitat i programa un temporitzador. Tot el que recorda es queda al teu navegador, i es pot instal·lar com a aplicació des del navegador.
 
 - **Sense backend:** una GitHub Action diària llegeix els feeds del catàleg i publica petits fitxers JSON i miniatures de les portades.
-- **Un directori i llistes de Podcast Index:** un cop al mes la mateixa Action construeix el directori a partir del bolcat públic de Podcast Index, i cada dia descarrega les llistes de novetats en alça per categoria i idioma. La seva clau d'API es queda a l'Action; el web només rep les llistes ja fetes.
+- **Un directori i llistes de Podcast Index:** un cop per setmana la mateixa Action construeix el directori a partir del bolcat públic de Podcast Index, i cada dia descarrega les llistes de novetats en alça per categoria i idioma. La seva clau d'API es queda a l'Action; el web només rep les llistes ja fetes.
 - **L'àudio arriba directe de qui el publica:** no es copia ni es torna a allotjar res.
 - **Els feeds no són de fiar:** l'analitzador tolera XML defectuós, només accepta àudio per https i redueix les descripcions a text pla.
 

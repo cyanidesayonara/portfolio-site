@@ -3,23 +3,27 @@ title: Eat Prey Nap
 tagline: Un joc gratuït de tauleta per a gats, abans Trivial Purrsuit. El jugador és el gat.
 summary: Un joc per a tauleta en Godot 4.7 dissenyat segons com veuen i cacen de debò els gats, refet a partir d'un prototip anterior en Flutter.
 kind: Game
-stack: [Godot 4, GDScript, Android, Multitàctil, Art procedural]
+stack: [Godot 4, GDScript, Android, Web, Multitàctil, Art procedural]
 years: "2025 fins avui"
 cover: /img/projects/eat-prey-nap-cover.png
 coverAlt: Un ratolí blau tinta traient el cap d'un cau cap a unes molles en un camp color palla a Eat Prey Nap
 coverDark: false
 links:
+  - label: Web i prototip al navegador
+    href: https://cyanidesayonara.github.io/eat-prey-nap/
   - label: Codi a GitHub
     href: https://github.com/cyanidesayonara/eat-prey-nap
   - label: Prototip Flutter (flutter-legacy)
     href: https://github.com/cyanidesayonara/eat-prey-nap/tree/flutter-legacy
+  - label: Deixa una propina a Ko-fi
+    href: https://ko-fi.com/santtunykanen
 order: 11
 color: saffron
 ---
 
 Un joc gratuït de tauleta per a gats, abans **Trivial Purrsuit**. Va començar el 2025 com un prototip en Flutter (conservat amb l'etiqueta `flutter-legacy`) i ara s'està refent des de zero amb **Godot 4.7** al voltant d'una regla clara: **el jugador és el gat**. Si una decisió agrada als humans però no als gats, guanya el gat.
 
-Ara mateix és a la fita **M0**, un prototip jugable d'un sol ratolí per provar en PC i tauletes Android, sense anuncis, comptes, compres ni permís d'internet.
+Ara mateix és a la fita **M0**, un prototip d'un sol ratolí que pots [provar al navegador](https://cyanidesayonara.github.io/eat-prey-nap/play/) o en un PC, amb una aplicació per a tauletes Android prevista. Encara no és a cap botiga, i no té anuncis, comptes, compres ni permís d'internet.
 
 ## Dissenyat per a com veuen i cacen els gats
 
@@ -39,4 +43,4 @@ En lloc de fer rebotar sprites llampants damunt un fons negre, el joc recull all
 
 ## Properes passes
 
-Després de provar M0 amb gats reals, el pla hi afegeix sessions completes de **presa -> menjar -> migdiada** (acabant en una captura, un avís per donar-li una llaminadura real i la pantalla atenuada, a banda del mode només observació ja inclòs a M0), i preses d'insecte i peix abans de sortir a Google Play.
+Després de provar M0 amb gats reals, el pla hi afegeix sessions completes de **presa -> menjar -> migdiada** (acabant en una captura, un avís per donar-li una llaminadura real i la pantalla atenuada, a banda del mode només observació ja inclòs a M0), i preses d'insecte i peix, i després una primera versió pública a itch.io abans de Google Play.

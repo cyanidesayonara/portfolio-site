@@ -2,7 +2,7 @@
   Coriolis 128x128 LED matrix simulator in TypeScript.
   Ports the core FrameBuffer, palettes, 5x7 & 3x5 fonts, Shell (splash,
   categorized launcher, settings, clock overlay, transitions, toasts), and
-  20+ scenes (clocks, ambient art, guided fitness, and playable games).
+  25 scenes (clocks, ambient art, guided fitness, and playable games).
 */
 
 export const LED_W = 128;

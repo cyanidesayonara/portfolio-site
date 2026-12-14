@@ -14,6 +14,8 @@ links:
     href: https://github.com/cyanidesayonara/dop3pod
   - label: Código versión web (v1)
     href: https://github.com/cyanidesayonara/dopepod
+  - label: Deja una propina en Ko-fi
+    href: https://ko-fi.com/santtunykanen
 order: 10
 color: magenta
 ---
@@ -22,10 +24,10 @@ Un reproductor de podcasts que nació como aplicación web en Django, pasó a se
 
 ## Hoy: un reproductor estático
 
-La versión actual está escrita en Svelte y TypeScript y alojada en GitHub Pages. Explora un catálogo elegido a mano en cuatro idiomas, busca en un directorio de unos 27.000 podcasts más, pon episodios en cola, cambia la velocidad, programa un temporizador, guarda favoritos y sigue donde lo dejaste. Todo lo que recuerda se queda en tu navegador.
+La versión actual está escrita en Svelte y TypeScript y alojada en GitHub Pages. Explora en una sola lista, en cuadrícula o en lista, un catálogo elegido a mano en cuatro idiomas y un directorio con buscador de unos 27.000 podcasts más. Pon episodios en cola y reordénala, marca episodios como escuchados, guarda favoritos (también del directorio), sigue donde lo dejaste, cambia la velocidad y programa un temporizador. Todo lo que recuerda se queda en tu navegador, y se puede instalar como aplicación desde el navegador.
 
 - **Sin backend:** una GitHub Action diaria lee los feeds del catálogo y publica pequeños archivos JSON y miniaturas de las portadas.
-- **Un directorio y listas de Podcast Index:** una vez al mes la misma Action construye el directorio a partir del volcado público de Podcast Index, y cada día descarga las listas de novedades en auge por categoría e idioma. Su clave de API se queda en la Action; la web solo recibe las listas ya hechas.
+- **Un directorio y listas de Podcast Index:** una vez por semana la misma Action construye el directorio a partir del volcado público de Podcast Index, y cada día descarga las listas de novedades en auge por categoría e idioma. Su clave de API se queda en la Action; la web solo recibe las listas ya hechas.
 - **El audio llega directo de quien lo publica:** no se copia ni se vuelve a alojar nada.
 - **Los feeds no son de fiar:** el analizador tolera XML defectuoso, solo acepta audio por https y reduce las descripciones a texto plano.
 

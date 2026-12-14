@@ -20,7 +20,7 @@ Publicar a través de Microsoft Store resol tres maldecaps pràctics per a una u
 - **Actualitzacions automàtiques i desinstal·lació neta.** El paquet MSIX gestiona la instal·lació, les entrades del menú Inici i les actualitzacions sense instal·ladors propis ni scripts netejant el registre.
 - **Mantenir lleuger el paquet.** stemma no encabeix dins l'instal·lador els prop de 450 MB de pesos dels models. Els models d'HTDemucs, MDX-Net i detecció de pols es baixen a la primera importació i es verifiquen contra sumes SHA-256 revisades abans de passar a la memòria cau de l'app.
 
-GitHub Releases continua publicant un `stemma.zip` portàtil al costat de `stemma.msix` per a qui s'estimi més no passar per cap botiga, compilats amb exactament els mateixos binaris.
+GitHub Releases continua publicant un `stemma.zip` portàtil al costat de `stemma.msix` per a qui s'estimi més no passar per cap botiga, compilats amb exactament els mateixos binaris. *(Actualització, desembre de 2026: des de la v3.7.0 l'MSIX ja no és un fitxer de la Release. La CI el desa com a artefacte del workflow que descarrega l'enviament a la Store, i les Releases publiquen `stemma.zip` i una AppImage per a Linux.)*
 
 ## De PyInstaller a MSIX
 

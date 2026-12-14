@@ -3,23 +3,27 @@ title: Eat Prey Nap
 tagline: Un juego gratuito de tableta para gatos, antes Trivial Purrsuit. El jugador es el gato.
 summary: Un juego para tablet en Godot 4.7 diseñado según cómo ven y cazan de verdad los gatos, reconstruido desde un prototipo previo en Flutter.
 kind: Game
-stack: [Godot 4, GDScript, Android, Multitáctil, Arte procedural]
+stack: [Godot 4, GDScript, Android, Web, Multitáctil, Arte procedural]
 years: "2025 hasta hoy"
 cover: /img/projects/eat-prey-nap-cover.png
 coverAlt: Un ratón azul tinta asomándose desde un montículo hacia migas en un campo color paja en Eat Prey Nap
 coverDark: false
 links:
+  - label: Web y prototipo en el navegador
+    href: https://cyanidesayonara.github.io/eat-prey-nap/
   - label: Código en GitHub
     href: https://github.com/cyanidesayonara/eat-prey-nap
   - label: Prototipo Flutter (flutter-legacy)
     href: https://github.com/cyanidesayonara/eat-prey-nap/tree/flutter-legacy
+  - label: Deja una propina en Ko-fi
+    href: https://ko-fi.com/santtunykanen
 order: 11
 color: saffron
 ---
 
 Un juego gratuito de tableta para gatos, anteriormente **Trivial Purrsuit**. Empezó en 2025 como un prototipo en Flutter (conservado bajo la etiqueta `flutter-legacy`) y ahora se está reconstruyendo desde cero en **Godot 4.7** alrededor de una regla simple: **el jugador es el gato**. Si una decisión agrada a un humano pero no a un gato, gana el gato.
 
-Actualmente está en el hito **M0**, un prototipo jugable de un solo ratón para probar en PC y tabletas Android, sin anuncios, cuentas, compras ni permiso de internet.
+Actualmente está en el hito **M0**, un prototipo de un solo ratón que puedes [probar en el navegador](https://cyanidesayonara.github.io/eat-prey-nap/play/) o en un PC, con una aplicación para tabletas Android prevista. Todavía no está en ninguna tienda, y no tiene anuncios, cuentas, compras ni permiso de internet.
 
 ## Diseñado para cómo ven y cazan los gatos
 
@@ -39,4 +43,4 @@ En lugar de hacer rebotar sprites brillantes sobre fondo negro, el juego toma lo
 
 ## Próximos pasos
 
-Tras probar M0 con gatos reales, el plan incorpora sesiones completas de **presa -> premio -> siesta** (terminando en una captura, un aviso para darle una golosina real y una pantalla atenuada, además del modo solo observación ya incluido en M0), así como presas de insecto y pez antes de llegar a Google Play.
+Tras probar M0 con gatos reales, el plan incorpora sesiones completas de **presa -> premio -> siesta** (terminando en una captura, un aviso para darle una golosina real y una pantalla atenuada, además del modo solo observación ya incluido en M0), así como presas de insecto y pez, y después una primera versión pública en itch.io antes de Google Play.

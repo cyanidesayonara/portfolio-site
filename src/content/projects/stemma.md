@@ -18,6 +18,8 @@ links:
     href: https://cyanidesayonara.itch.io/stemma
   - label: Source on GitHub
     href: https://github.com/cyanidesayonara/stemma
+  - label: Leave a tip on Ko-fi
+    href: https://ko-fi.com/santtunykanen
 featured: true
 order: 2
 color: turquoise
@@ -44,10 +46,10 @@ Import a song, separate it into stems (vocals, drums, bass, guitar, piano, other
 ## Separation
 
 - **HTDemucs v4** (four- and six-stem), **SCNet Small** (fast four-stem), **MDX-Net** (two-stem) and **Mel-Band RoFormer** (optional two-stem for the cleanest vocals), all on the GPU via DirectML when Windows supports it, with automatic CPU fallback. Wiener filtering and soft gating reduce bleed between stems.
-- A five-minute song separates into four or six stems in about a minute on a supported graphics card; two-stem mode is quicker still, and you can open and start playing a song while it is still separating.
+- A five-minute song separates into four or six stems in about a minute on a fast desktop graphics card on Windows (on Linux, separation runs on the processor); two-stem mode is quicker still, and you can open and start playing a song while it is still separating.
 - ONNX Runtime inference (`onnxruntime-windowsml` on Windows), with no PyTorch. Models download on first use and are checksum-verified.
 - Imports run in the background, from a file, by drag and drop, or from a YouTube URL (with a bundled QuickJS-ng runtime for `yt-dlp`).
-- Ships for Windows (Microsoft Store and portable zip) and Linux (AppImage), plus a Textual terminal UI (`--tui`) and a headless `separate` CLI over the same backend.
+- Ships for Windows (Microsoft Store and portable zip) and Linux (AppImage). The AppImage also runs a Textual terminal UI (`--tui`) and a headless `separate` command over the same backend.
 
 ## Playing along
 

@@ -15,6 +15,8 @@ links:
     href: https://github.com/cyanidesayonara/coriolis
   - label: Borealis a GitHub
     href: https://github.com/cyanidesayonara/borealis
+  - label: Deixa una propina a Ko-fi
+    href: https://ko-fi.com/santtunykanen
 featured: true
 order: 3
 color: led
@@ -41,7 +43,7 @@ El simulador d'escriptori és l'entorn principal de desenvolupament, i exactamen
 
 </div>
 
-- **Rellotges i horari**: rellotges digital, analògic i de paraules, previsió i calendari, mode nit programat amb atenuació automàtica i un rellotge superposat mòbil i redimensionable damunt qualsevol escena.
+- **Rellotges i horari**: rellotges digital, analògic i de paraules, el temps i calendari, mode nit programat amb atenuació automàtica i un rellotge superposat mòbil i redimensionable damunt qualsevol escena.
 - **Art ambiental**: aurora, lava, llar de foc, pluja, camp d'estrelles, mandala, un aquari, espirògrafs i el Joc de la Vida, amb transicions suaus per lliscament i esvaïment.
 - **Exercici físic**: seqüències bilaterals de ioga i rutines guiades amb figures cinemàtiques suavitzades, tabata, respiració, temporitzadors de concentració i veu amb DFPlayer Mini.
 - **Jocs i maquinari**: Tetris, snake, pong i un laberint amb raycasting, a més d'un receptor IR NEC i limitació dinàmica de brillantor per fotograma per al maquinari amb Teensy 4.1.

@@ -15,6 +15,8 @@ links:
     href: https://github.com/cyanidesayonara/coriolis
   - label: Borealis en GitHub
     href: https://github.com/cyanidesayonara/borealis
+  - label: Deja una propina en Ko-fi
+    href: https://ko-fi.com/santtunykanen
 featured: true
 order: 3
 color: led
@@ -41,10 +43,10 @@ El simulador de escritorio es el entorno principal de desarrollo, y exactamente 
 
 </div>
 
-- **Relojes y horario**: relojes digital, analógico y de palabras, previsión y calendario, modo noche programado con atenuación automática y un reloj superpuesto movible y redimensionable sobre cualquier escena.
+- **Relojes y horario**: relojes digital, analógico y de palabras, el tiempo y calendario, modo noche programado con atenuación automática y un reloj superpuesto movible y redimensionable sobre cualquier escena.
 - **Arte ambiental**: aurora, lava, chimenea, lluvia, campo estelar, mandala, un acuario, espirógrafos y el Juego de la Vida, con transiciones suaves deslizantes y fundidos.
 - **Ejercicio físico**: secuencias bilaterales de yoga y rutinas guiadas con figuras cinemáticas suavizadas, tabata, respiración, temporizadores de concentración y paquete de voz en DFPlayer Mini.
-- **Juegos y hardware**: Tetris, snake, pong y un laberinto con raycasting, además de receptor IR NEC y limitador dinámico de corriente por cuadro para el hardware con Teensy 4.1.
+- **Juegos y hardware**: Tetris, snake, pong y un laberinto con raycasting, además de receptor IR NEC y limitación dinámica del brillo por cuadro para el hardware con Teensy 4.1.
 
 La [web de Coriolis](https://cyanidesayonara.github.io/coriolis/) y el repositorio incluyen los manuales descargables `Coriolis_User_Manual.pdf` y `Coriolis_Build_Guide.pdf`, junto con las notas del diario de montaje.
 

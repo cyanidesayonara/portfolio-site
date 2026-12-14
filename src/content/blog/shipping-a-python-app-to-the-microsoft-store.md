@@ -20,7 +20,7 @@ Shipping through the Microsoft Store solves three practical headaches for a desk
 - **Automatic updates and clean uninstalls.** The MSIX package handles installation, Start Menu entries and updates without a custom installer or registry cleanup scripts.
 - **Keeping the package lean.** stemma doesn't bundle its roughly 450 MB of model weights inside the installer. Models for HTDemucs, MDX-Net, and beat tracking download on first import and are verified against reviewed SHA-256 checksums before being published to the app's cache.
 
-GitHub Releases still ships a portable `stemma.zip` alongside `stemma.msix` for anyone who prefers no store at all, built from the exact same binaries.
+GitHub Releases still ships a portable `stemma.zip` alongside `stemma.msix` for anyone who prefers no store at all, built from the exact same binaries. *(Update, December 2026: since v3.7.0 the MSIX is no longer a release asset. CI keeps it as a workflow artifact that the Store submission downloads, and Releases ship `stemma.zip` plus a Linux AppImage.)*
 
 ## From PyInstaller to MSIX
 

@@ -15,6 +15,8 @@ links:
     href: https://github.com/cyanidesayonara/coriolis
   - label: Borealis on GitHub
     href: https://github.com/cyanidesayonara/borealis
+  - label: Leave a tip on Ko-fi
+    href: https://ko-fi.com/santtunykanen
 featured: true
 order: 3
 color: led
