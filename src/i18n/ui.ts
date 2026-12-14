@@ -107,6 +107,7 @@ export interface UiDictionary {
     contactTitle: string;
     contactBody: string;
     contactCta: string;
+    tipCta: string;
     skillGroups: { group: string; items: string[] }[];
     howIGotHereHeading: string;
     howIGotHereP1BeforeScratch: string;
@@ -399,6 +400,7 @@ export const UI: Record<Locale, UiDictionary> = {
       contactTitle: 'Get in touch',
       contactBody: 'The quickest way is email.',
       contactCta: 'Email me',
+      tipCta: 'Leave a tip on Ko-fi',
       skillGroups: [
         { group: 'Languages', items: ['Python', 'TypeScript', 'JavaScript', 'Java', 'GDScript', 'C++', 'Dart', 'SQL'] },
         { group: 'Frameworks', items: ['Django', 'Spring Boot', 'React', 'Vue', 'Node.js', 'Flutter', 'Godot', 'Qt (PySide6)', 'Astro'] },
@@ -798,6 +800,7 @@ export const UI: Record<Locale, UiDictionary> = {
       contactTitle: 'Contacto',
       contactBody: 'La forma más rápida es por correo.',
       contactCta: 'Escríbeme',
+      tipCta: 'Deja una propina en Ko-fi',
       skillGroups: [
         { group: 'Lenguajes', items: ['Python', 'TypeScript', 'JavaScript', 'Java', 'GDScript', 'C++', 'Dart', 'SQL'] },
         { group: 'Frameworks', items: ['Django', 'Spring Boot', 'React', 'Vue', 'Node.js', 'Flutter', 'Godot', 'Qt (PySide6)', 'Astro'] },
@@ -1197,6 +1200,7 @@ export const UI: Record<Locale, UiDictionary> = {
       contactTitle: 'Contacte',
       contactBody: 'La manera més ràpida és per correu.',
       contactCta: 'Escriu-me',
+      tipCta: 'Deixa una propina a Ko-fi',
       skillGroups: [
         { group: 'Llenguatges', items: ['Python', 'TypeScript', 'JavaScript', 'Java', 'GDScript', 'C++', 'Dart', 'SQL'] },
         { group: 'Frameworks', items: ['Django', 'Spring Boot', 'React', 'Vue', 'Node.js', 'Flutter', 'Godot', 'Qt (PySide6)', 'Astro'] },
