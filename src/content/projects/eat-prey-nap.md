@@ -3,23 +3,27 @@ title: Eat Prey Nap
 tagline: A free tablet game for cats, formerly Trivial Purrsuit. The player is the cat.
 summary: A Godot 4.7 tablet game built around how cats actually see and hunt, rebuilt from an earlier Flutter prototype.
 kind: Game
-stack: [Godot 4, GDScript, Android, Multi-touch, Procedural art]
+stack: [Godot 4, GDScript, Android, Web, Multi-touch, Procedural art]
 years: "2025 to now"
 cover: /img/projects/eat-prey-nap-cover.png
 coverAlt: An ink-blue mouse creeping from a hiding mound toward crumbs on a straw-colored field in Eat Prey Nap
 coverDark: false
 links:
+  - label: Website and browser prototype
+    href: https://cyanidesayonara.github.io/eat-prey-nap/
   - label: Source on GitHub
     href: https://github.com/cyanidesayonara/eat-prey-nap
   - label: Flutter prototype (flutter-legacy)
     href: https://github.com/cyanidesayonara/eat-prey-nap/tree/flutter-legacy
+  - label: Leave a tip on Ko-fi
+    href: https://ko-fi.com/santtunykanen
 order: 11
 color: saffron
 ---
 
 A free tablet game for cats, formerly **Trivial Purrsuit**. It started in 2025 as a Flutter prototype (still kept under the `flutter-legacy` tag) and is now being rebuilt from scratch in **Godot 4.7** around a simple rule: **the player is the cat**. If a choice pleases humans but not cats, the cat wins.
 
-Right now it is at milestone **M0**, a playable one-mouse prototype for PC testing and Android tablets, with no ads, accounts, purchases, or internet permission.
+Right now it is at milestone **M0**, a one-mouse prototype you can [try in the browser](https://cyanidesayonara.github.io/eat-prey-nap/play/) or run on a PC, with an Android tablet app planned. It is not on any store yet, and has no ads, accounts, purchases, or internet permission.
 
 ## Built for how cats actually see and hunt
 
@@ -39,4 +43,4 @@ Instead of bouncing bright arcade sprites across a dark screen, the game borrows
 
 ## What's next
 
-After testing M0 with real cats, the roadmap adds full **prey -> eat -> nap** sessions (ending on a catch, a prompt for the human to give a real treat, and a dimmed resting screen alongside the watch-only mode already in M0), plus bug and fish prey types ahead of a Google Play release.
+After testing M0 with real cats, the roadmap adds full **prey -> eat -> nap** sessions (ending on a catch, a prompt for the human to give a real treat, and a dimmed resting screen alongside the watch-only mode already in M0), plus bug and fish prey types, then a first public release on itch.io before Google Play.

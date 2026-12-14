@@ -20,7 +20,7 @@ Publicar a través de Microsoft Store resuelve tres roces prácticos en una herr
 - **Actualizaciones automáticas y desinstalación limpia.** El paquete MSIX gestiona instalación, accesos directos del menú Inicio y actualizaciones sin instaladores propios ni scripts limpiando registro.
 - **Mantener ligero el paquete.** stemma no mete dentro del instalador sus cerca de 450 MB de pesos de red neuronal. Los modelos de HTDemucs, MDX-Net y detección de pulsos se descargan la primera vez y se validan contra hashes SHA-256 revisados antes de moverlos a la caché de la app.
 
-GitHub Releases sigue publicando un `stemma.zip` portátil junto a `stemma.msix` para quien prefiera evitar tiendas, generado con exactamente los mismos binarios.
+GitHub Releases sigue publicando un `stemma.zip` portátil junto a `stemma.msix` para quien prefiera evitar tiendas, generado con exactamente los mismos binarios. *(Actualización, diciembre de 2026: desde la v3.7.0 el MSIX ya no es un archivo de la Release. La CI lo guarda como artefacto del workflow que descarga el envío a la Store, y las Releases publican `stemma.zip` y una AppImage para Linux.)*
 
 ## De PyInstaller a MSIX
 

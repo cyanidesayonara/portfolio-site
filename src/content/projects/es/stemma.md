@@ -18,6 +18,8 @@ links:
     href: https://cyanidesayonara.itch.io/stemma
   - label: Código en GitHub
     href: https://github.com/cyanidesayonara/stemma
+  - label: Deja una propina en Ko-fi
+    href: https://ko-fi.com/santtunykanen
 featured: true
 order: 2
 color: turquoise
@@ -44,10 +46,10 @@ Importa una canción, sepárala en pistas (voz, batería, bajo, guitarra, piano,
 ## Separación
 
 - **HTDemucs v4** (cuatro y seis pistas), **SCNet Small** (cuatro pistas rápido), **MDX-Net** (dos pistas) y **Mel-Band RoFormer** (dos pistas opcional para las voces más limpias), todos por GPU mediante DirectML cuando Windows lo admite y respaldo automático a CPU. El filtrado de Wiener y la puerta suave reducen residuos entre pistas.
-- Una canción de cinco minutos se separa en cuatro o seis pistas en alrededor de un minuto con una gráfica compatible; el modo de dos pistas es aún más rápido, y puedes abrir y empezar a reproducir una canción mientras todavía se separa.
+- Una canción de cinco minutos se separa en cuatro o seis pistas en alrededor de un minuto con una gráfica rápida de sobremesa en Windows (en Linux, la separación se ejecuta en el procesador); el modo de dos pistas es aún más rápido, y puedes abrir y empezar a reproducir una canción mientras todavía se separa.
 - Inferencia con ONNX Runtime (`onnxruntime-windowsml` en Windows), sin PyTorch. Los modelos se descargan la primera vez y se verifican mediante suma de comprobación.
 - Las importaciones corren en segundo plano, desde un archivo local, arrastrando y soltando o desde una URL de YouTube (con un runtime integrado de QuickJS-ng para `yt-dlp`).
-- Disponible para Windows (Microsoft Store y zip portátil) y Linux (AppImage), además de una interfaz de terminal con Textual (`--tui`) y un comando `separate` sin interfaz sobre el mismo motor.
+- Disponible para Windows (Microsoft Store y zip portátil) y Linux (AppImage). La AppImage también incluye una interfaz de terminal con Textual (`--tui`) y un comando `separate` sin interfaz sobre el mismo motor.
 
 ## Tocar encima
 

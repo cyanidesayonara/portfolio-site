@@ -9,13 +9,19 @@ cover: /img/projects/leash-street.jpg
 coverAlt: Un gos estira el seu humà distret amb el mòbil pel paviment ondulat de La Rambla al costat d'un carril bici amb una corretja vermella
 links:
   - label: Juga al navegador
-    href: https://cyanidesayonara.github.io/path-of-leash-resistance/
+    href: https://cyanidesayonara.github.io/path-of-leash-resistance/play/
+  - label: Web del joc
+    href: https://cyanidesayonara.github.io/path-of-leash-resistance/ca/
   - label: itch.io
     href: https://cyanidesayonara.itch.io/path-of-leash-resistance
   - label: Microsoft Store
     href: https://apps.microsoft.com/detail/9p5d14v8rbqx
   - label: Codi a GitHub
     href: https://github.com/cyanidesayonara/path-of-leash-resistance
+  - label: Kit de premsa
+    href: https://cyanidesayonara.github.io/path-of-leash-resistance/ca/press/
+  - label: Deixa una propina a Ko-fi
+    href: https://ko-fi.com/santtunykanen
 featured: true
 order: 1
 color: saffron
@@ -35,10 +41,11 @@ La corretja és una corda real. La que veus en pantalla és la mateixa que calcu
 
 ## Què inclou
 
-- **Passeigs per Barcelona i rodalies**, des de La Rambla i El Gòtic fins a Montjuïc, Sitges, Girona i Montserrat, a més d'un tutorial que ensenya cada truc d'un en un. Cada ruta es pot jugar amb qualsevol temps, de dia o de nit.
-- **Persecucions i estàtues cap**, des d'una escombradora a trenc d'alba fins a El Drac, la salamandra de mosaic.
-- **Diversos gossos per triar**, cadascun amb una traça i un objectiu d'habilitat propis, a més de troballes enterrades, regals que pots portar al teu humà en cada passeig, ensinistrament, collars, mocadors i abrics.
+- **Cinquanta-cinc passeigs principals en cinc capítols**, a més del tutorial First Walk, des de La Rambla i El Gòtic fins a Sitges, Girona, Montserrat i parades noves com la Rambla del Poblenou, les Tres Xemeneies, la Fira de Santa Llúcia i Santa Coloma. Cada passeig es pot jugar amb qualsevol temps, de dia o de nit.
+- **Deu passeigs de persecució i cinc estàtues cap**, des de l'escombradora de La Neteja a trenc d'alba fins a El Mamut, El Drac, Els Lleons, La Lleona i El Gat.
+- **Set gossos**, cadascun amb una traça i un objectiu d'habilitat propis, a més de troballes enterrades, regals que pots portar al teu humà en cada passeig, ensinistrament, collars, mocadors i abrics.
 - **Reptes i combos**: fes girar l'humà al voltant d'un pal, llisca per un ressalt, llança'l pels aires o accepta un repte amb música pròpia.
+- **Reassignació de controls per acció** per a teclat, botons de comandament, palanques i gatells, amb detecció automàtica d'indicacions d'Xbox i PlayStation.
 - **Anglès, català i espanyol**, amb intensitat de tremolor de pantalla, centelleigs, mida de text i controls ajustables.
 - Sense anuncis, sense compres i sense compte. Juga fora de línia.
 
@@ -58,5 +65,5 @@ El joc continua creixent, així que la llista completa de passeigs, gossos, pers
 
 ## El que ve
 
-- **Path of Leash Resistance 2**: la seqüela en 3D dins una Barcelona en miniatura. La fita de la joguina de corda en 3D ja ha passat i el tall vertical avança per diversos barris de Barcelona amb estil propi (començant per la Vila de Gràcia i el Gòtic), amb llum diferenciada, mobiliari urbà, vianants vestits, gossos al trot, pluja dinàmica, siluetes de l'horitzó i música adaptativa. Visita la [web de PoLR 2](https://cyanidesayonara.github.io/path-of-leash-resistance-2/), mira el [codi a GitHub](https://github.com/cyanidesayonara/path-of-leash-resistance-2) o segueix el diari [Building PoLR 2](/ca/blog/building-polr-2-why-a-sequel).
-- **Leash Party (spin-off a Roblox)**: una versió multijugador de rondes festives que porta la mateixa física de corretja en 3D a Luau per a fins a 12 parelles de gos i humà en una plaça de trencadís, amb Tag i Fetch Frenzy ja funcionant a Roblox Studio amb animacions i rotació de rondes. Visita la [web de Leash Party](https://cyanidesayonara.github.io/polr-roblox/), mira el [codi a GitHub](https://github.com/cyanidesayonara/polr-roblox) o llegeix [l'article sobre el port a Luau](/ca/blog/polr-roblox-porting-the-3d-rope-to-luau).
+- **Path of Leash Resistance 2**: la seqüela en 3D dins una Barcelona en miniatura. La fita de la joguina de corda en 3D ja ha passat i el tall vertical de la Vila de Gràcia és en proves actives, amb més barris (el Gòtic, la Barceloneta, la superilla de l'Eixample, la Sagrada Família, el Park Güell i Montjuïc) connectats pel metro, cooperatiu local per a dos jugadors, mode foto, llum diferenciada, mobiliari urbà, vianants vestits, gossos al trot, pluja dinàmica, siluetes de l'horitzó i música adaptativa. Visita la [web de PoLR 2](https://cyanidesayonara.github.io/path-of-leash-resistance-2/), mira el [codi a GitHub](https://github.com/cyanidesayonara/path-of-leash-resistance-2) o segueix el diari [Building PoLR 2](/ca/blog/building-polr-2-why-a-sequel).
+- **Leash Party (spin-off a Roblox)**: una versió multijugador de rondes festives que porta la mateixa física de corretja en 3D a Luau per a rondes de dues a vuit parelles de gos i humà en una plaça de trencadís, amb Tag i Fetch Frenzy ja funcionant a Roblox Studio amb animacions i rotació de rondes. Visita la [web de Leash Party](https://cyanidesayonara.github.io/polr-roblox/), mira el [codi a GitHub](https://github.com/cyanidesayonara/polr-roblox) o llegeix [l'article sobre el port a Luau](/ca/blog/polr-roblox-porting-the-3d-rope-to-luau).

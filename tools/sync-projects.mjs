@@ -46,8 +46,9 @@ const REPOS = [
     repo: 'cyanidesayonara/coriolis',
     localDir: path.resolve(REPO_ROOT, '..', 'coriolis'),
     assets: [
-      { src: 'web/build/coriolis.js', dest: 'public/coriolis/coriolis.js', optional: false },
-      { src: 'web/build/coriolis.wasm', dest: 'public/coriolis/coriolis.wasm', optional: false },
+      // The WebAssembly build is not committed to the repo; CI publishes it to Pages.
+      { src: 'https://cyanidesayonara.github.io/coriolis/emu/coriolis.js', dest: 'public/coriolis/coriolis.js', optional: false },
+      { src: 'https://cyanidesayonara.github.io/coriolis/emu/coriolis.wasm', dest: 'public/coriolis/coriolis.wasm', optional: false },
       ...CORIOLIS_SCREENS.map((name) => ({
         src: `docs/screenshots/${name}.png`,
         dest: `public/img/projects/coriolis-${name}.png`,
@@ -145,6 +146,16 @@ async function ghFetchBytes(ownerRepo, branch, relPath) {
   return Buffer.from(await res.arrayBuffer());
 }
 
+const isUrl = (src) => /^https?:\/\//.test(src);
+
+// Assets published only on a project's website (build outputs), fetched the same way in both modes.
+async function fetchUrlBytes(url) {
+  const res = await fetch(url, { headers: { 'User-Agent': 'santtu-fyi-sync' } });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Fetch ${res.status} for ${url}`);
+  return Buffer.from(await res.arrayBuffer());
+}
+
 async function inspectLocalRepo(spec, prevProjectMeta) {
   if (!fs.existsSync(path.join(spec.localDir, '.git'))) {
     return {
@@ -193,6 +204,12 @@ async function inspectLocalRepo(spec, prevProjectMeta) {
 
   const assetReads = [];
   for (const a of spec.assets) {
+    if (isUrl(a.src)) {
+      const buf = await fetchUrlBytes(a.src);
+      if (buf) assetReads.push({ ...a, missing: false, buf });
+      else if (!a.optional) assetReads.push({ ...a, missing: true, buf: null });
+      continue;
+    }
     const fullSrc = path.join(spec.localDir, a.src);
     if (!fs.existsSync(fullSrc)) {
       if (!a.optional) assetReads.push({ ...a, missing: true, buf: null });
@@ -278,7 +295,7 @@ async function inspectGithubRepo(spec, prevProjectMeta) {
 
   const assetReads = [];
   for (const a of spec.assets) {
-    const buf = await ghFetchBytes(spec.repo, defaultBranch, a.src);
+    const buf = isUrl(a.src) ? await fetchUrlBytes(a.src) : await ghFetchBytes(spec.repo, defaultBranch, a.src);
     if (!buf) {
       if (!a.optional) assetReads.push({ ...a, missing: true, buf: null });
       continue;

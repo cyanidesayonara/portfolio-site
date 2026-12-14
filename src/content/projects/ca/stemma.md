@@ -18,6 +18,8 @@ links:
     href: https://cyanidesayonara.itch.io/stemma
   - label: Codi a GitHub
     href: https://github.com/cyanidesayonara/stemma
+  - label: Deixa una propina a Ko-fi
+    href: https://ko-fi.com/santtunykanen
 featured: true
 order: 2
 color: turquoise
@@ -44,10 +46,10 @@ Importa una cançó, separa-la en pistes (veu, bateria, baix, guitarra, piano, a
 ## Separació
 
 - **HTDemucs v4** (quatre i sis pistes), **SCNet Small** (quatre pistes ràpid), **MDX-Net** (dues pistes) i **Mel-Band RoFormer** (dues pistes opcional per a la veu més neta), tots per GPU amb DirectML quan Windows ho admet i retorn automàtic a CPU. El filtratge de Wiener i la porta suau redueixen restes entre pistes.
-- Una cançó de cinc minuts se separa en quatre o sis pistes en aproximadament un minut amb una gràfica compatible; el mode de dues pistes és encara més ràpid, i pots obrir i començar a reproduir una cançó mentre encara se separa.
+- Una cançó de cinc minuts se separa en quatre o sis pistes en aproximadament un minut amb una gràfica ràpida de sobretaula a Windows (a Linux, la separació corre al processador); el mode de dues pistes és encara més ràpid, i pots obrir i començar a reproduir una cançó mentre encara se separa.
 - Inferència amb ONNX Runtime (`onnxruntime-windowsml` a Windows), sense PyTorch. Els models es baixen en el primer ús i es verifiquen per suma de control.
 - Les importacions corren en segon pla, des d'un fitxer local, arrossegant-hi o des d'un enllaç de YouTube (amb un runtime integrat de QuickJS-ng per a `yt-dlp`).
-- Disponible per a Windows (Microsoft Store i zip portàtil) i Linux (AppImage), a més d'una interfície de terminal amb Textual (`--tui`) i una ordre `separate` sense interfície sobre el mateix motor.
+- Disponible per a Windows (Microsoft Store i zip portàtil) i Linux (AppImage). L'AppImage també inclou una interfície de terminal amb Textual (`--tui`) i una ordre `separate` sense interfície sobre el mateix motor.
 
 ## Tocar-hi a sobre
 
