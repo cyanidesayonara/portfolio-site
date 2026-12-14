@@ -67,6 +67,7 @@ const ui = getUi(locale).about;
         <h2>{ui.contactTitle}</h2>
         <p>{ui.contactBody}</p>
         <a class="btn btn-primary" href="mailto:santtu.nykanen@gmail.com">{ui.contactCta}</a>
+        <a class="tip-link" href="https://ko-fi.com/santtunykanen">{ui.tipCta}</a>
       </div>
     </aside>
   </section>
@@ -143,5 +144,15 @@ const ui = getUi(locale).about;
   }
   .contact p {
     color: var(--ink-2);
+  }
+  .tip-link {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .tip-link:hover {
+    color: var(--ink);
   }
 </style>
