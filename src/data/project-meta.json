@@ -3,11 +3,11 @@
     "path-of-leash-resistance": {
       "repo": "cyanidesayonara/path-of-leash-resistance",
       "defaultBranch": "main",
-      "latestTag": "v1.85",
-      "latestCommitSha": "95eb715",
-      "latestCommitDate": "2026-12-14",
-      "commits": 2664,
-      "mergedPrs": 811,
+      "latestTag": "v1.86",
+      "latestCommitSha": "31e51aa",
+      "latestCommitDate": "2026-12-16",
+      "commits": 2683,
+      "mergedPrs": 820,
       "walksTotal": 56,
       "mainWalks": 55,
       "bossCount": 5,
@@ -38,7 +38,7 @@
       "repo": "cyanidesayonara/dop3pod",
       "defaultBranch": "master",
       "latestTag": null,
-      "latestCommitSha": "b9b941e",
+      "latestCommitSha": "0fdb098",
       "latestCommitDate": "2026-12-14"
     }
   }
