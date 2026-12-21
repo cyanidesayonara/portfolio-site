@@ -27,6 +27,9 @@ export function applyNearFade(root: THREE.Object3D) {
       if (!m || patched.has(m) || m.userData.noFade || !(m as THREE.MeshStandardMaterial).isMeshStandardMaterial) continue;
       patched.add(m);
       const prev = m.onBeforeCompile;
+      // Keep any patch already on the material (facadeShaders.ts) in the program's cache key,
+      // or two differently patched materials with the same parameters would share a shader.
+      const prevKey = m.customProgramCacheKey.bind(m);
       m.onBeforeCompile = (shader, renderer) => {
         prev?.call(m, shader, renderer);
         shader.uniforms.uFadeA = fadeUniforms.uFadeA;
@@ -74,7 +77,7 @@ export function applyNearFade(root: THREE.Object3D) {
             }`,
           );
       };
-      m.customProgramCacheKey = () => 'seethrough4';
+      m.customProgramCacheKey = () => `seethrough4|${prevKey()}`;
       m.needsUpdate = true;
     }
   });
