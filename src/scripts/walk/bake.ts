@@ -63,6 +63,8 @@ function bucketKey(mesh: THREE.Mesh, rig = false) {
   return `${base}|${mesh.castShadow}|${mesh.receiveShadow}`;
 }
 
+const isCharacter = (mat: THREE.Material) => [...vcCache.entries()].some(([k, m]) => m === mat && k.endsWith('|true'));
+
 const vcFor = (key: string, mat: THREE.MeshStandardMaterial) =>
   vcMaterial(mat.side, !!mat.flatShading, isMetal(mat), key.startsWith('vcs'));
 
@@ -73,18 +75,28 @@ function prepared(mesh: THREE.Mesh, matrix: THREE.Matrix4, vc: boolean) {
   if (!g.attributes.normal) g.computeVertexNormals();
   g.applyMatrix4(matrix);
   const n = g.attributes.position.count;
+  const mat = mesh.material as THREE.MeshStandardMaterial;
+  // A part that is already merged (a collapsed rig's joint, baked again into a far stand-in)
+  // carries its colors, and for character parts its surface ids, in its own attributes.
+  const own = vc && mat.vertexColors && g.attributes.color ? (g.attributes.color.array as Float32Array) : null;
+  const ownSurfaces = own && isCharacter(mat);
   if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
   for (const name of Object.keys(g.attributes)) {
     if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
   }
   if (vc) {
-    const c = (mesh.material as THREE.MeshStandardMaterial).color;
+    const c = mat.color;
     const col = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    for (let i = 0; i < n; i++) {
+      col[i * 3] = c.r * (own ? own[i * 3] : 1);
+      col[i * 3 + 1] = c.g * (own ? own[i * 3 + 1] : 1);
+      col[i * 3 + 2] = c.b * (own ? own[i * 3 + 2] : 1);
+    }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    // Character parts: the surface kind rides in uv.x for the shared surface shader.
-    const surf = surfaceOf(mesh.material as THREE.Material);
-    if (surf) {
+    // Character parts: the surface kind rides in uv.x for the shared surface shader (0 for
+    // untagged parts, whose own uvs would otherwise read as a random surface).
+    if (!ownSurfaces) {
+      const surf = surfaceOf(mat);
       const uv = new Float32Array(n * 2);
       for (let i = 0; i < n; i++) uv[i * 2] = surf;
       g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));

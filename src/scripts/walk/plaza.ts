@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { M, box, cyl, shadowed, makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeKiosk, makeCafeSet, makeFruitCrate } from './models';
 import { makeLanternPost, makeBunting, makeFingerpost } from './props';
+import { makeShrub } from './foliage';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
@@ -404,11 +405,9 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   place(minHand, 0.09, Y + 11.12, MK.z0 - 0.38);
   // Square planters flanking the market door and the square entrance.
   const potMat = M(0xb2563a, 0.85);
-  const bushMat = M(0x4e8c40, 0.85, 0, { flatShading: true });
-  const bushGeo = new THREE.IcosahedronGeometry(0.36, 1);
-  for (const [px, pz] of [[-3.3, MK.z0 - 0.5], [3.3, MK.z0 - 0.5], [-5.2, 102.2], [5.2, 102.2]]) {
+  for (const [i, [px, pz]] of ([[-3.3, MK.z0 - 0.5], [3.3, MK.z0 - 0.5], [-5.2, 102.2], [5.2, 102.2]] as [number, number][]).entries()) {
     place(cyl(0.28, 0.21, 0.42, potMat, 10), px, Y + 0.21, pz);
-    place(new THREE.Mesh(bushGeo, bushMat), px, Y + 0.62, pz);
+    place(makeShrub(i, 0.4, 0.36), px, Y + 0.7, pz);
     addBox({ x0: px - 0.35, x1: px + 0.35, z0: pz - 0.35, z1: pz + 0.35, top: Y + 1.0, kind: 'planter' });
   }
   // Corner piers stop at the hall front so their sides never share the hall side planes (z-fighting).

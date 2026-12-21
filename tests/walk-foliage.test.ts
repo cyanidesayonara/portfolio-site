@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { canopyGeometry, cypressGeometry, frondGeometry } from '../src/scripts/walk/foliageGeom.ts';
+import { canopyGeometry, cypressGeometry, frondGeometry, shrubGeometry } from '../src/scripts/walk/foliageGeom.ts';
 
 /*
   The tree cards are lit by the normals they are built with (the foliage material ignores
@@ -76,5 +76,19 @@ describe('Cypress sprays', () => {
     const b = g.boundingBox!;
     assert.ok(b.max.y - b.min.y > 5, 'tall');
     assert.ok(b.max.x - b.min.x < 2.6 && b.max.z - b.min.z < 2.6, 'narrow');
+  });
+});
+
+describe('Shrubs', () => {
+  it('fills a rounded bush of about the asked size, with normals pointing out of it', () => {
+    const g = shrubGeometry(seeded(5), 0.5, 0.4, 30);
+    g.computeBoundingBox();
+    const b = g.boundingBox!;
+    assert.ok(b.max.x - b.min.x < 1.6 && b.max.x - b.min.x > 0.6, 'about a meter across');
+    assert.ok(b.max.y > 0.2 && b.min.y > -0.6, 'fuller on top than below');
+    const pos = g.getAttribute('position'), nor = g.getAttribute('normal');
+    let out = 0;
+    for (let i = 0; i < pos.count; i++) if (pos.getX(i) * nor.getX(i) + pos.getY(i) * nor.getY(i) + pos.getZ(i) * nor.getZ(i) > 0) out++;
+    assert.ok(out / pos.count > 0.9, 'normals face out of the bush');
   });
 });

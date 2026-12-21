@@ -3239,7 +3239,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
 
   if (walktest) {
     (window as unknown as Record<string, unknown>).__walk = {
-      dog, human, leash, level, goals, quest,
+      dog, human, leash, level, goals, quest, scene,
       get offLeash() { return offLeash; },
       i18nMisses: gameTextMisses,
       get dogSwimming() { return dogSwimming; },
