@@ -389,7 +389,9 @@ export function makeShrub(seed: number, rx: number, ry = rx * 0.85, kind: 'leave
   core.castShadow = true;
   g.add(core);
   const leaves = new THREE.Mesh(geo, foliageMaterial(kind));
-  leaves.castShadow = true;
+  // Small pot shrubs let the core cast their shadow: it reads the same at that size and
+  // saves a shadow draw per bake chunk.
+  leaves.castShadow = rx >= 0.6;
   leaves.receiveShadow = true;
   g.add(leaves);
   return g;

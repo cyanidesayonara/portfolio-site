@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
 import { makeDog, makePerson, NPC_HAIRS, NPC_SKINS, NPC_TOPS, M, type DogLook } from './models';
-import { collapseRig } from './bake';
+import { bakeRigSnapshot, collapseRig } from './bake';
 
 const VIEW = 48;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -285,6 +285,16 @@ export function createLife(ctx: LifeCtx) {
     const p = anyone({ prop: pickOne(['phone', 'coffee', 'none', 'none']) });
     p.group.position.set(b.x, floorAt(b.x, b.z) + 0.02, b.z);
     p.group.rotation.y = Math.PI / 2; // heading -z
+    // A sitter only moves their head, so the rest of them is baked once, seated, into one or
+    // two meshes (that still cast a shadow) instead of a dozen limbs: about 9 draw calls less each.
+    p.animate(0, { speed: 0, pose: 'sit' });
+    p.head.visible = false;
+    const body = bakeRigSnapshot(p.group);
+    p.head.visible = true;
+    const underHead = (o: THREE.Object3D) => { for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q === p.head) return true; return false; };
+    p.group.traverse((o) => { if ((o as THREE.Mesh).isMesh && !underHead(o)) o.visible = false; });
+    body.children.forEach((m) => { m.castShadow = true; });
+    p.group.add(body);
     return { p, b, id: `bs${k}`, saidT: rand(0, 6), look: 0 };
   });
 
