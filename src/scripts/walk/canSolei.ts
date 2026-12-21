@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { M, box, cyl, makeBench, makeFountain, makePalm, makePlaneTree } from './models';
 import { makeLanternPost } from './props';
 import { signTexture, asphaltTextures, grassTextures, concreteTexture } from './textures';
+import { grassTufts } from './foliage';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
@@ -118,12 +119,18 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
       const lawn = getLawnMat(), path = getPathMat();
       // The lawn leaves the pond open (its water sits a little below the grass).
       const W0 = CS_POND;
-      for (const [x0, x1, z0, z1] of [[P.x0 - 0.5, -104, P.z0, W0.z0], [P.x0 - 0.5, -104, W0.z1, P.z1], [P.x0 - 0.5, W0.x0, W0.z0, W0.z1], [W0.x1, -104, W0.z0, W0.z1]]) {
+      const lawnRects = [[P.x0 - 0.5, -104, P.z0, W0.z0], [P.x0 - 0.5, -104, W0.z1, P.z1], [P.x0 - 0.5, W0.x0, W0.z0, W0.z1], [W0.x1, -104, W0.z0, W0.z1]] as const;
+      for (const [x0, x1, z0, z1] of lawnRects) {
         const m = env.ground(x0, x1, z0, z1, Y + 0.001, lawn, 4);
         m.userData.baked = true;
         root.add(m);
       }
-      for (const [x0, x1, z0, z1] of [[-126, -118, P.z0, P.z1 - 4], [-224, -114, 211, 217], [-204, -196, P.z0 + 2, 230], [-204, -126, 184, 188], [-160, -156, 217, 228]]) {
+      const pathRects = [[-126, -118, P.z0, P.z1 - 4], [-224, -114, 211, 217], [-204, -196, P.z0 + 2, 230], [-204, -126, 184, 188], [-160, -156, 217, 228]] as const;
+      // Tufts of longer grass over the lawns, kept off the paths and back from the pond's edge.
+      root.add(grassTufts(41, lawnRects, () => Y, 0.9, (x, z) =>
+        pathRects.some(([a, b, c, d]) => x > a - 0.6 && x < b + 0.6 && z > c - 0.6 && z < d + 0.6)
+        || (x > W0.x0 - 1 && x < W0.x1 + 1 && z > W0.z0 - 1 && z < W0.z1 + 1)));
+      for (const [x0, x1, z0, z1] of pathRects) {
         const m = env.ground(x0, x1, z0, z1, Y + 0.003, path, 3);
         m.userData.baked = true;
         root.add(m);

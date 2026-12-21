@@ -21,6 +21,7 @@
 import * as THREE from 'three';
 import { patchSea, patchSwash, patchBeachSand, setBeachShape } from './waterShaders';
 import { patchPlaster, patchWindowGlass } from './facadeShaders';
+import { grassTufts } from './foliage';
 import type { Obstacle } from './leash';
 import { bakeStatic, bakeSteps, collapseRig, drain } from './bake';
 import { DirectBuilder } from './meshbuilder';
@@ -730,6 +731,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     patiGround.userData.baked = true;
     root.add(patiGround);
     root.add(ground(PATI_LAWN.x0, PATI_LAWN.x1, PATI_LAWN.z0, PATI_LAWN.z1, 0, grassMat, 3, 2, 6, (_x, z) => lawnY(z) + 0.01));
+    root.add(grassTufts(17, [[PATI_LAWN.x0, PATI_LAWN.x1, PATI_LAWN.z0, PATI_LAWN.z1]], (_x, z) => lawnY(z) + 0.01, 0.6));
     const stoneM = M(0xd8d0c0, 0.85);
     // The back retaining wall and the side edging that follows the slope.
     const wallTop = GROUND_Y + PATI_LAWN.rise + 0.15;

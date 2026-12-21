@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { M, box, cyl, capsule, rod, sphere, shadowed, makeCafeSet, makePerson, type PersonModel } from './models';
 import { rng, signTexture, palmTrunkTexture, brickTextures } from './textures';
 import { maskToRects } from './letterBlocks';
+import { foliageMaterial, frondGeometry } from './foliage';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -177,27 +178,15 @@ export function makeDatePalm(seed: number, height = 11) {
   const crown = new THREE.Group();
   crown.position.copy(prev);
   g.add(crown);
-  const frondGeo = (() => {
-    const geo = new THREE.PlaneGeometry(3.8, 0.55, 10, 1);
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i) + 1.9;
-      const y = pos.getY(i);
-      pos.setY(i, y * (1 - x / 4.2));
-      pos.setZ(i, -Math.pow(x / 3.8, 2) * 1.8);
-      pos.setX(i, x);
-    }
-    geo.computeVertexNormals();
-    return geo;
-  })();
-  const greens = [M(0x3e682c, 0.78, 0, { side: THREE.DoubleSide }), M(0x4f7c37, 0.78, 0, { side: THREE.DoubleSide }), M(0x325824, 0.78, 0, { side: THREE.DoubleSide })];
-  const n = 22;
-  for (let i = 0; i < n; i++) {
-    const f = new THREE.Mesh(frondGeo, greens[i % 3]);
-    f.rotation.order = 'YXZ';
-    f.rotation.y = (i / n) * Math.PI * 2 + r() * 0.25;
-    f.rotation.x = -Math.PI / 2 + (i % 2 ? 0.15 : 0.55) + r() * 0.2;
-    crown.add(f);
+  // A dense Phoenix head: many stiff fronds, the lowest arching down past the crown.
+  crown.add(new THREE.Mesh(frondGeometry(rng(seed * 11 + 5), 30, 4.6, 1.6, 1.1), foliageMaterial('frond')));
+  // Orange date clusters hang under the fronds.
+  for (let k = 0; k < 3; k++) {
+    const a = r() * Math.PI * 2;
+    const dates = sphere(0.22, M(0xc8862a, 0.8, 0, { flatShading: true }), 7, 5);
+    dates.scale.set(1, 1.5, 1);
+    dates.position.set(Math.cos(a) * 0.45, -0.55, Math.sin(a) * 0.45);
+    crown.add(dates);
   }
   shadowed(g);
   return { group: g, crown, radius: 0.3 };
@@ -691,24 +680,9 @@ export function makePottedPalm(seed: number) {
   const crown = sphere(0.2, M(0x6b6a3a, 0.9), 8, 6);
   crown.position.copy(prev);
   g.add(crown);
-  const leaves = [M(0x4f7c37, 0.82), M(0x3e682c, 0.82), M(0x325824, 0.82)];
-  const n = 10;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + r() * 0.3;
-    const leafM = leaves[i % leaves.length];
-    const frond = new THREE.Group();
-    frond.position.copy(prev);
-    frond.rotation.y = a;
-    const inner = box(0.95, 0.03, 0.32, leafM);
-    inner.position.set(0.45, 0.08, 0);
-    inner.rotation.z = 0.28;
-    frond.add(inner);
-    const outer = box(0.85, 0.03, 0.26, leafM);
-    outer.position.set(1.25, -0.08, 0);
-    outer.rotation.z = -0.45;
-    frond.add(outer);
-    g.add(frond);
-  }
+  const fronds = new THREE.Mesh(frondGeometry(rng(seed * 5 + 9), 12, 1.5, 0.75, 0.9), foliageMaterial('frond'));
+  fronds.position.copy(prev);
+  g.add(fronds);
   shadowed(g);
   return g;
 }

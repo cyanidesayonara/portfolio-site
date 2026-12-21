@@ -4,6 +4,7 @@
 */
 import * as THREE from 'three';
 import { waterUniforms } from './waterShaders';
+import { foliageUniforms } from './foliage';
 import { isNightTheme, onThemeChange, SKY, type SkyMode } from './theme';
 import { facadeUniforms } from './facadeShaders';
 
@@ -288,6 +289,7 @@ export function createSkySystem(
       waterUniforms.uShallow.value.setHex(mode === 'day' ? 0x48b5a8 : mode === 'sunset' ? 0x24566a : mode === 'rain' ? 0x5f8584 : 0x123844);
       waterUniforms.uClarity.value = mode === 'day' ? 1 : mode === 'sunset' ? 0.35 : mode === 'rain' ? 0.5 : 0.35;
       waterUniforms.uChop.value = mode === 'rain' ? 1.6 : 1;
+      foliageUniforms.uWind.value = mode === 'rain' ? 1.9 : mode === 'night' ? 0.7 : 1;
       waterUniforms.uCaustic.value = mode === 'day' ? 1 : mode === 'sunset' ? 0.5 : mode === 'rain' ? 0.12 : 0;
       bound.lampGlass.forEach((m) => {
         m.emissiveIntensity = mode === 'sunset' ? 1.5 : s.lampsOn ? 2.6 : 0.05;
