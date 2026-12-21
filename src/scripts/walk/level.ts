@@ -20,7 +20,7 @@
 */
 import * as THREE from 'three';
 import { patchSea, patchSwash, patchBeachSand, setBeachShape } from './waterShaders';
-import { patchPlaster, patchWindowGlass } from './facadeShaders';
+import { patchPavement, patchPlaster, patchSlats, patchWindowGlass } from './facadeShaders';
 import { grassTufts } from './foliage';
 import type { Obstacle } from './leash';
 import { bakeStatic, bakeSteps, collapseRig, drain } from './bake';
@@ -275,6 +275,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const panotMat = new THREE.MeshStandardMaterial({
     map: panot.map, normalMap: panot.normalMap, normalScale: new THREE.Vector2(0.9, 0.9),
     roughnessMap: panot.roughnessMap, roughness: 0.92,
+    // A touch darker than the texture: the bare pale pavers blew out to white in the sun.
+    color: 0xeeeae4,
   });
   yield 'Textures';
   const conc = concreteTexture();
@@ -294,6 +296,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     roughnessMap: deckTex.roughnessMap, roughness: 0.90, color: 0xb9ab9a,
   });
   wetMats.push(slabMat, flagMat, panotMat, concMat);
+  // Break up the tiled paving with world-space wear, stains and rain puddles (facadeShaders.ts).
+  patchPavement(slabMat, 'slab');
+  patchPavement(flagMat, 'flag');
+  patchPavement(panotMat, 'panot');
+  patchPavement(concMat, 'conc');
   // Walkable ground never dissolves near the camera (fade.ts): there is nothing below it but the sky.
   for (const gm of [slabMat, flagMat, panotMat, concMat, sandMat, deckMat]) gm.userData.noFade = true;
   const plaster = plasterTextures();
@@ -1527,7 +1534,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   for (const x of [118, 130, 166, 190, 214, 238]) addLamp(makeSpotMast(), x, GROUND_Y, -18.8);
   // Extra promenade mast right beside spawn (seaward of Millie so it stays clear of the camera foreground)
   // while keeping a whirl pole within 4 m of spawn as an immediate first-screen hook.
-  addLamp(makeSpotMast(), -24.5, GROUND_Y, -5.2);
+  addLamp(makeSpotMast(), -24.5, GROUND_Y, -4.0);
   // Boardwalk timber planters and benches filling the open gaps between pavilions (clear of the underpass).
   {
     const sb = seafrontBuilder;
@@ -1685,6 +1692,38 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     g.beginPath(); g.moveTo(70, 150); g.lineTo(120, 80); g.lineTo(186, 150); g.moveTo(120, 80); g.lineTo(170, 80); g.lineTo(186, 150); g.stroke();
   });
   const glyphMat = new THREE.MeshBasicMaterial({ map: cycleGlyph, transparent: true, depthWrite: false, color: 0xdddddd });
+  // The lane itself: a strip of red resin over the pavers with white edge lines and a dashed
+  // middle line, from the Montgat side to where the strip's buildings begin.
+  {
+    const LANE_Z0 = -6.9, LANE_Z1 = -4.5;
+    const laneMat = new THREE.MeshStandardMaterial({
+      color: 0xa95a50, map: conc.map, normalMap: asphalt.normalMap, normalScale: new THREE.Vector2(0.35, 0.35),
+      roughnessMap: asphalt.roughnessMap, roughness: 0.88,
+    });
+    laneMat.userData.noFade = true;
+    patchPavement(laneMat, 'lane');
+    wetMats.push(laneMat);
+    const lineM = M(0xeeeae0, 0.75);
+    const LANE_X0 = -96, LANE_X1 = 96;
+    const dl = SEAFRONT_DISTILLERY;
+    const spans = ([[LANE_X0, Math.min(LANE_X1, dl.x0 - 2)], [Math.max(LANE_X0, dl.x1 + 2), LANE_X1]] as [number, number][])
+      .filter(([a, b]) => b - a > 2);
+    for (const [x0, x1] of spans) {
+      root.add(ground(x0, x1, LANE_Z0, LANE_Z1, GROUND_Y + 0.006, laneMat, 4));
+      for (const lz of [LANE_Z0 + 0.08, LANE_Z1 - 0.08]) {
+        const line = box(x1 - x0, 0.004, 0.1, lineM);
+        line.position.set((x0 + x1) / 2, GROUND_Y + 0.008, lz);
+        line.receiveShadow = true;
+        root.add(line);
+      }
+      for (let x = x0 + 1; x + 1.5 < x1; x += 3) {
+        const dash = box(1.5, 0.004, 0.08, lineM);
+        dash.position.set(x + 0.75, GROUND_Y + 0.008, (LANE_Z0 + LANE_Z1) / 2);
+        dash.receiveShadow = true;
+        root.add(dash);
+      }
+    }
+  }
   for (let x = -84; x <= EDGE.promE - 8; x += 28) {
     if (x > SEAFRONT_DISTILLERY.x0 - 2 && x < SEAFRONT_DISTILLERY.x1 + 2) continue;
     if (x > 96 || seafrontLayout.blocks.some((b) => x > b.x0 - 1 && x < b.x1 + 1)) continue;
@@ -1700,17 +1739,42 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const PZ0 = pavilions[0].z0, PZ1 = pavilions[0].z1;
   let catScreenMesh: THREE.Mesh | null = null;
   let catScreenPos = { x: -58.2, y: GROUND_Y + 1.38, z: PZ1 + 0.13, w: 3.84, h: 2.4 };
+  // The light pavilions are clad in horizontal timber boards on the sides and back, with a
+  // plastered front around the shop window; all of them stand on a concrete plinth under a
+  // metal-capped roof whose canopy has a timber soffit.
+  // (A texture map keeps it out of the bake's shared vertex-colored material, which would drop the boards.)
+  const cladM = new THREE.MeshStandardMaterial({
+    color: 0x9c7d62, map: plaster.map, roughnessMap: plaster.roughnessMap, roughness: 0.86,
+  });
+  patchSlats(cladM, 7, 0.32);
+  const soffitM = M(0xb08a64, 0.85);
+  const plinthM = M(0x8d8a84, 0.9);
+  const copingM = M(0x8a8d92, 0.5, 0.5);
   for (const p of pavilions) {
     const g = new THREE.Group();
     const accent = parseInt(p.color.slice(1), 16);
-    const bodyM = p.dark ? M(0x101933, 0.6) : facadeMat(0xf4f1ea);
+    const depth = PZ1 - PZ0;
     const h = 3.9;
-    const body = box(p.w, h, PZ1 - PZ0, bodyM);
+    const body = box(p.w, h, depth, p.dark ? M(0x101933, 0.6) : cladM);
     body.position.set(0, h / 2, 0);
     g.add(body);
-    const roofSlab = box(p.w + 0.6, 0.25, PZ1 - PZ0 + 2.2, M(0xe9e6df, 0.8));
+    if (!p.dark) {
+      const front = box(p.w + 0.04, h - 0.22, 0.08, facadeMat(0xf4f1ea));
+      front.position.set(0, (h + 0.22) / 2, depth / 2 - 0.02);
+      g.add(front);
+    }
+    const plinth = box(p.w + 0.1, 0.24, depth + 0.1, plinthM);
+    plinth.position.set(0, 0.12, 0);
+    g.add(plinth);
+    const roofSlab = box(p.w + 0.6, 0.25, depth + 2.2, M(0xe9e6df, 0.8));
     roofSlab.position.set(0, h + 0.12, 1.1);
     g.add(roofSlab);
+    const coping = box(p.w + 0.66, 0.07, depth + 2.26, copingM);
+    coping.position.set(0, h + 0.27, 1.1);
+    g.add(coping);
+    const soffit = box(p.w + 0.5, 0.03, 2.15, soffitM);
+    soffit.position.set(0, h - 0.015, depth / 2 + 1.08);
+    g.add(soffit);
     const fascia = box(p.w + 0.62, 0.5, 0.08, M(accent, 0.6));
     fascia.position.set(0, h - 0.05, (PZ1 - PZ0) / 2 + 2.2);
     g.add(fascia);

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { waterUniforms } from './waterShaders';
 import { foliageUniforms } from './foliage';
 import { isNightTheme, onThemeChange, SKY, type SkyMode } from './theme';
-import { facadeUniforms } from './facadeShaders';
+import { facadeUniforms, groundUniforms } from './facadeShaders';
 
 export interface SkyTargets {
   waterMat: THREE.MeshStandardMaterial;
@@ -303,6 +303,7 @@ export function createSkySystem(
       bound.wetMats.forEach((m) => {
         m.roughness = mode === 'rain' ? 0.35 : 0.92;
       });
+      groundUniforms.uWet.value = mode === 'rain' ? 1 : 0;
     }
 
     root.querySelectorAll<HTMLButtonElement>('[data-sky]').forEach((b) => {
