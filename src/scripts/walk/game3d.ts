@@ -6,6 +6,7 @@
 */
 import { gameTextMisses, setGameLocale, t } from '../../i18n/game';
 import * as THREE from 'three';
+import { waterUniforms } from './waterShaders';
 import { CoriolisSimulator, type SimKey, type SimCommand } from '../coriolis/sim';
 import { WalkAudio, STEM_GROUPS } from './audio';
 import { Hud } from './hud';
@@ -2941,17 +2942,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
 
     // Rain follows the camera.
     skySys.updateRain(dt, camLook);
-    // Water ripples, dual-wave shoreline surf, distant sailboats, and lamp halos.
+    // The sea and surf clock (waterShaders.ts), distant sailboats, and lamp halos.
     const skyModeNow = skySys.getMode();
-    level.waterMat.normalMap!.offset.set(time * 0.012, time * 0.02);
-    level.foamTex.offset.x = (time * 0.014) % 1;
-    level.foam.position.z = -57.4 + Math.sin(time * 1.15) * 0.75;
-    level.foam2.position.z = -62.2 + Math.sin(time * 1.15 + 2.4) * 0.9;
-    level.foamMat.opacity = 0.42 + Math.sin(time * 1.15) * 0.26;
-    level.foamMat2.opacity = 0.28 + Math.sin(time * 1.15 + 2.4) * 0.18;
-    const foamHex = skyModeNow === 'night' ? 0x9fb3d6 : skyModeNow === 'sunset' ? 0xffe6d0 : 0xffffff;
-    (level.foamMat as THREE.MeshBasicMaterial).color.setHex(foamHex);
-    (level.foamMat2 as THREE.MeshBasicMaterial).color.setHex(foamHex);
+    waterUniforms.uSeaTime.value = time;
     level.updateSailboats(time);
     level.lampHalos.visible = SKY[skyModeNow].lampsOn;
     (level.lampHalos.material as THREE.PointsMaterial).opacity = skyModeNow === 'night' ? 0.62 : skyModeNow === 'sunset' ? 0.42 : 0.34;
