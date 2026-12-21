@@ -86,6 +86,8 @@ export class WalkAudio {
   private playing: Playing | null = null;
   private loadToken = 0;
   private noise: AudioBuffer | null = null;
+  private rainTone: BiquadFilterNode | null = null;
+  private rainGain: GainNode | null = null;
   private levelData = new Uint8Array(256);
   songs: SongMeta[] = [];
   songId = 'summer-trip';
@@ -459,6 +461,47 @@ export class WalkAudio {
     this.tone(2300, 0.5, 'sine', 0.1); this.tone(2300, 0.5, 'sine', 0.08, undefined, 0.16);
   }
   hey() { this.tone(330, 0.25, 'sawtooth', 0.06, 280); }
+  /**
+   * The rain's steady hiss, 0 to 1, called every frame: the patter on paving over a duller
+   * wash from the roofs and trees. `covered` (the underpass) leaves mostly the wash.
+   */
+  rain(level: number, covered = false) {
+    if (!this.ctx || !this.sfxBus) return;
+    const c = this.ctx;
+    if (!this.rainGain) {
+      if (level < 0.01) return;
+      const b = c.createBuffer(2, c.sampleRate * 5, c.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = b.getChannelData(ch);
+        let low = 0;
+        for (let i = 0; i < d.length; i++) {
+          const w = Math.random() * 2 - 1;
+          low += (w - low) * 0.06;
+          // Sparse louder drops on top of the wash.
+          d[i] = low * 1.4 + w * 0.16 + (Math.random() < 0.0006 ? w * 0.9 : 0);
+        }
+      }
+      const src = c.createBufferSource();
+      src.buffer = b;
+      src.loop = true;
+      this.rainTone = c.createBiquadFilter();
+      this.rainTone.type = 'lowpass';
+      this.rainTone.frequency.value = 6500;
+      this.rainGain = c.createGain();
+      this.rainGain.gain.value = 0;
+      src.connect(this.rainTone);
+      this.rainTone.connect(this.rainGain);
+      this.rainGain.connect(this.sfxBus);
+      src.start();
+    }
+    this.rainGain.gain.setTargetAtTime(level * (covered ? 0.12 : 0.24), c.currentTime, 0.4);
+    this.rainTone!.frequency.setTargetAtTime(covered ? 900 : 6500, c.currentTime, 0.2);
+  }
+  /** A lifeguard's pea whistle: a short trill and a long blast. */
+  whistle() {
+    for (let i = 0; i < 4; i++) this.tone(2950, 0.06, 'sine', 0.07, 2750, i * 0.075);
+    this.tone(3000, 0.5, 'sine', 0.08, 2850, 0.34);
+  }
   splash(at?: { x: number; z: number }) {
     if (this.sample('splash', { at, vol: 0.9 })) return;
     this.hiss(0.35, 1200, 0.8, 0.18, 'bandpass', 500);

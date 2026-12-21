@@ -30,13 +30,15 @@ import { followRecenterRate, easeYawToward, easeBoom } from './camera';
 import { buildLevelSteps, runSliced, LEVEL_STEPS, PIPICA, WATER_Y, RAMBLA_Y, GROUND_Y, TRAIN_Y, TRAIN_Z, type Level } from './level';
 import { Streamer, type District } from './world';
 import {
-  makeDog, makePerson, makeBike, makeSweeper, makeTrain, makeBird, makeBone, makeBall, makeFruitCrate,
+  makeDog, makePerson, makeBike, makeSweeper, makeTrain, makeBird, makeBone, makeBall, makeFruitCrate, SAFETY_FLAG_MAT,
   makeFishingRod, blobShadow, MILLIE, HUMAN_LOOK, NPC_TOPS, NPC_HAIRS, NPC_SKINS, M, sphere, setAttention,
   type DogModel, type PersonModel, type Pose, type BikeStyle,
 } from './models';
 import { makeTofu, makeDevil } from './props';
 import { Minimap, type MapMarker } from './minimap';
 import { createLife, V1_LIFE_LAYOUT } from './life';
+import { createFootprints } from './footprints';
+import { createUmbrellas } from './umbrellas';
 import { createPlazaLife, type PlazaItem } from './plazaLife';
 import { createHillLife } from './hillLife';
 import { HILL } from './hill';
@@ -142,7 +144,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
 
   // AO, bloom and grading; the tier follows the device and steps down if frames run long.
   const fx = createPostFx(renderer, scene, camera);
-  const skySys = createSkySystem(scene, renderer, root, (mode) => fx.setLook(mode));
+  const skySys = createSkySystem(scene, renderer, root, (mode, k) => fx.setLook(mode, k));
 
   // ---- Coriolis & boardwalk booth screens ---------------------------------------------
   const cCanvas = document.createElement('canvas');
@@ -455,9 +457,12 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       walkers.push({ m, path, i, x: path[i][0], z: path[i][1], speed: rand(1.0, 1.5), pause: 0, dir: Math.random() < 0.5 ? 1 : -1, saidT: 0, id: `w${pi}-${k}` });
     }
   });
+  // Three in four have an umbrella for the rain; the rest get wet.
+  const umbrellas = createUmbrellas(scene, walkers.filter((_, i) => i % 4 !== 3).map((w) => w.m));
   // Ambient life: dog walkers, joggers, the beach, neighbors, kids (life.ts).
   const life = createLife({
     scene, layout: V1_LIFE_LAYOUT, floor: level.floor, addCircle: level.addRuntimeCircle, showers: level.showers, hud, audio, dog, human,
+    dogInSea: () => dogSwimming || level.surface(dog.x, dog.z, dog.y) === 'water',
     collide: (p, r, y) => collide(p, r, y),
     onFriend: (name) => { addBones(1); hud.shout('NEW FRIEND', 'good'); humanSay(`Aww, hi ${name}!`, 1.6); },
   });
@@ -830,13 +835,17 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   };
   addBirds(level.birdSpots.pigeons, 'pigeon');
   addBirds(level.birdSpots.gulls, 'gull');
-  // Sunbathers and anglers.
+  // Sunbathers and anglers. The sunbathers and their towels are a group of their own: they
+  // pack up when it rains, and at night.
+  const beachers = new THREE.Group();
+  beachers.add(level.beachTowels);
+  scene.add(beachers);
   for (const s of level.sunbathers) {
     const p = makePerson({ top: pickOne([0xe5487a, 0x1fc9b7, 0xffb020, 0x3d73c7]), skin: pickOne(NPC_SKINS), hair: pickOne(NPC_HAIRS), hairStyle: pickOne(['short', 'long', 'bun']), prop: 'none', shorts: true });
     p.animate(0, { speed: 0, pose: 'lie' });
     p.group.position.set(s.x, level.floor(s.x, s.z, 0) + 0.02, s.z);
     p.group.rotation.y = Math.PI / 2 + s.ry;
-    statics.add(p.group);
+    beachers.add(p.group);
   }
   for (const f of level.fishers) {
     const p = makePerson({ top: pickOne([0x667a5c, 0x4c6185, 0x6b5a48]), hair: 0x8a8a8a, hairStyle: pickOne(['short', 'bald']), prop: 'none' });
@@ -849,6 +858,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     statics.add(p.group);
   }
   bakeStatic(statics);
+  bakeStatic(beachers);
   // Free dogs in the pipicà.
   const freeDogs = [
     { look: { fur: 0xc98b4a, dark: 0x8a5a2a, muzzle: 0xe8c79a, paws: 0xf4efe2, collar: 0x1fc9b7, scale: 0.85, ears: 'prick' as const } },
@@ -913,6 +923,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     }
   };
   // Millie's and her human's floors: seabed, or swimming height where it's deep.
+  // Paw and shoe prints in the sand.
+  const prints = createFootprints(scene);
   let dogSwimming = false;
   let humanSwimming = false;
   const dogFloor = (x: number, z: number, y: number) => {
@@ -1411,7 +1423,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
           if (id && id !== nearStop.station) rideMetro(id);
           break;
         }
-        skySys.applySky((['day', 'sunset', 'rain', 'night'] as const)[n]);
+        skySys.go((['day', 'sunset', 'rain', 'night'] as const)[n]);
         break;
       }
       case 'KeyR': resetWalk(); break;
@@ -2947,8 +2959,18 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     skySys.updateRain(dt, camLook);
     // The sea and surf clock (waterShaders.ts), the wind in the trees (foliage.ts), distant sailboats, and lamp halos.
     const skyModeNow = skySys.getMode();
+    beachers.visible = skyModeNow === 'day' || skyModeNow === 'sunset';
+    umbrellas.update(dt, time, skySys.raining());
+    audio.rain(skySys.raining(), inTunnel);
     waterUniforms.uSeaTime.value = time;
     foliageUniforms.uFolTime.value = time;
+    // The lifeguards' flags: green, or red when the storm is in.
+    SAFETY_FLAG_MAT.color.setHex(skyModeNow === 'rain' ? 0xd62429 : 0x38b85a);
+    prints.update(time, skyModeNow === 'rain');
+    prints.dog(dog.x, level.floor(dog.x, dog.z, dog.y + 0.3) + 0.012, dog.z, dog.heading,
+      dog.onGround && !dogSwimming && level.surface(dog.x, dog.z, dog.y) === 'sand');
+    prints.human(human.x, level.floor(human.x, human.z, human.y + 0.3) + 0.012, human.z, human.heading,
+      !humanSwimming && !human.seated && level.surface(human.x, human.z, human.y) === 'sand');
     level.updateSailboats(time);
     level.lampHalos.visible = SKY[skyModeNow].lampsOn;
     (level.lampHalos.material as THREE.PointsMaterial).opacity = skyModeNow === 'night' ? 0.62 : skyModeNow === 'sunset' ? 0.42 : 0.34;
@@ -3193,6 +3215,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     contextLost = false;
     lostOverlay?.remove();
     lostOverlay = null;
+    skySys.restore();
     fx.restore();
     fx.render();
     setRunning();
@@ -3267,6 +3290,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       gullThreat,
       telegraphs,
       setSky: (mode: 'day' | 'sunset' | 'rain' | 'night') => skySys.applySky(mode),
+      /** Ease into a sky, as the buttons do (setSky cuts straight to it). */
+      goSky: (mode: 'day' | 'sunset' | 'rain' | 'night') => skySys.go(mode, true),
       strike: () => skySys.strikeSoon(),
       debug,
       podcast,

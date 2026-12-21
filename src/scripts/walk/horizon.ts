@@ -213,7 +213,8 @@ class Silhouettes {
     m.onBeforeRender = (_r, scene) => {
       const fog = scene.fog as THREE.Fog | null;
       mat.color.copy(baseColor);
-      if (fog) mat.color.multiplyScalar(lightOfHour(scene)).lerp(fog.color, haze);
+      // In the rain (the shortest fog) far land all but dissolves into the murk.
+      if (fog) mat.color.multiplyScalar(lightOfHour(scene)).lerp(fog.color, haze + (1 - haze) * 0.8 * smooth(188, 152, fog.far));
     };
     m.frustumCulled = false;
     m.userData.always = true;

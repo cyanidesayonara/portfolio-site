@@ -96,6 +96,16 @@ export const FX_LOOK: Record<SkyMode, FxLook> = {
   },
 };
 
+/** Part-way from one look to another, for a change of hour or weather. */
+function mixLook(a: FxLook, b: FxLook, k: number): FxLook {
+  const out = {} as Record<string, number | number[]>;
+  for (const key of Object.keys(b) as (keyof FxLook)[]) {
+    const x = a[key], y = b[key];
+    out[key] = Array.isArray(x) ? x.map((v, i) => v + ((y as number[])[i] - v) * k) : (x as number) + ((y as number) - (x as number)) * k;
+  }
+  return out as unknown as FxLook;
+}
+
 interface TierSpec {
   pixelRatio: number;
   msaa: number;
@@ -221,7 +231,8 @@ export interface PostFx {
   readonly tier: FxTier;
   render(): void;
   setSize(width: number, height: number): void;
-  setLook(mode: SkyMode): void;
+  /** Take on a mode's look; `k` below 1 is that far on from the look at the last `k` of 0. */
+  setLook(mode: SkyMode, k?: number): void;
   setTier(tier: FxTier): void;
   /** Feed the last frame's duration; steps the tier down when frames run long. */
   frame(frameMs: number): void;
@@ -249,6 +260,7 @@ export function createPostFx(
   let composer: EffectComposer | null = null;
   let ao: N8AOPostPass | null = null;
   let bloom: BloomEffect | null = null;
+  let lookFrom = look;
   const grade = new GradeEffect();
   const budget = new FrameBudget();
 
@@ -333,8 +345,9 @@ export function createPostFx(
       if (composer) composer.setSize(width, height, false);
       else renderer.setSize(width, height, false);
     },
-    setLook(mode) {
-      look = FX_LOOK[mode];
+    setLook(mode, k = 1) {
+      if (k <= 0) { lookFrom = look; return; }
+      look = k >= 1 ? FX_LOOK[mode] : mixLook(lookFrom, FX_LOOK[mode], k);
       applyLookToPasses();
     },
     setTier(next) {

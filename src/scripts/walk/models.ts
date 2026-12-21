@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { barkTextures, palmTrunkTexture, herasMeshTexture, rng } from './textures';
 import { sampleGaitSpeed, gaitSpeed } from './gaitLogic';
 import { collapseRig } from './bake';
-import { canopyGeometry, foliageMaterial, frondGeometry } from './foliage';
+import { canopyGeometry, foliageMaterial, foliageUniforms, frondGeometry } from './foliage';
 import { trackPersonShadows } from './personShadows';
 import { densify, loftGeometry, shellGeometry, spineRings, stackRings } from './loft';
 import { surface } from './characterShaders';
@@ -1366,6 +1366,21 @@ export function makeTowel(color: number) {
   return t;
 }
 
+/** The lifeguard towers' flag: one material, so a change of weather recolors every flag. */
+export const SAFETY_FLAG_MAT = (() => {
+  const m = new THREE.MeshStandardMaterial({ color: 0x38b85a, roughness: 0.75, side: THREE.DoubleSide });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uFolTime = foliageUniforms.uFolTime;
+    sh.uniforms.uWind = foliageUniforms.uWind;
+    sh.vertexShader = 'uniform float uFolTime; uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      float fly = position.x / 0.55;
+      transformed.z += sin(position.x * 11.0 - uFolTime * 9.0) * 0.05 * fly * uWind;
+      transformed.y -= fly * fly * 0.03 / uWind;`);
+  };
+  m.customProgramCacheKey = () => 'safetyFlag1';
+  return m;
+})();
+
 export function makeLifeguardTower() {
   const g = new THREE.Group();
   const wood = M(0xe8e4da, 0.7), red = M(0xd62429, 0.6);
@@ -1403,10 +1418,12 @@ export function makeLifeguardTower() {
   buoy.rotation.y = Math.PI / 2;
   buoy.position.set(0.56, 1.55, 0);
   g.add(buoy);
-  // Green beach-safety flag on a corner mast.
+  // Beach-safety flag on a corner mast: it flies in the wind, and its color follows the
+  // weather (SAFETY_FLAG_MAT; game3d.ts sets green, or red in a storm).
   g.add(rod(V(-0.55, 2.2, 0.55), V(-0.55, 4.1, 0.55), 0.022, M(0xb8bec8, 0.4, 0.6), 6));
-  const flag = box(0.55, 0.34, 0.02, M(0x38b85a, 0.75));
-  flag.position.set(-0.28, 3.88, 0.55);
+  const flag = new THREE.Mesh(G('safetyFlag', () => new THREE.PlaneGeometry(0.55, 0.34, 8, 1).translate(0.275, 0, 0)), SAFETY_FLAG_MAT);
+  flag.position.set(-0.55, 3.88, 0.55);
+  flag.userData.dynamic = true; // keep it out of the bake: shared material, animated
   g.add(flag);
   const umbrella = new THREE.Mesh(G('lgu', () => new THREE.ConeGeometry(0.95, 0.32, 8, 1, true)), M(0xffb020, 0.8, 0, { side: THREE.DoubleSide }));
   umbrella.position.y = 3.55;
