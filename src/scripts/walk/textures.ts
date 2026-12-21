@@ -673,35 +673,6 @@ export function waterNormalTexture() {
   }));
 }
 
-/* Seamless horizontal lacy seafoam alpha map (white = opaque foam, black = transparent). */
-export function foamTexture() {
-  const W = 512, H = 128, c = canvas(W, H), g = c.getContext('2d')!, r = rng(53);
-  g.fillStyle = '#000000';
-  g.fillRect(0, 0, W, H);
-  // Soft undulating shoreline band fading toward sand (top) and deeper water (bottom).
-  const grad = g.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0.0, 'rgba(255,255,255,0.0)');
-  grad.addColorStop(0.32, 'rgba(255,255,255,0.55)');
-  grad.addColorStop(0.55, 'rgba(255,255,255,0.85)');
-  grad.addColorStop(0.82, 'rgba(255,255,255,0.22)');
-  grad.addColorStop(1.0, 'rgba(255,255,255,0.0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, W, H);
-  // Lacy organic bubbles/gaps wrapped horizontally.
-  for (let i = 0; i < 140; i++) {
-    const x = r() * W, y = H * (0.18 + r() * 0.64), rad = 6 + r() * 20;
-    const isHole = r() > 0.48;
-    const rg = g.createRadialGradient(x, y, 0, x, y, rad);
-    rg.addColorStop(0, isHole ? 'rgba(0,0,0,0.75)' : 'rgba(255,255,255,0.65)');
-    rg.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = rg;
-    for (const dx of [0, -W, W]) {
-      g.beginPath(); g.arc(x + dx, y, rad, 0, Math.PI * 2); g.fill();
-    }
-  }
-  return tex(c, 1, false);
-}
-
 /* Soft radial glow sprite for night/rain streetlights. */
 export function lampHaloTexture() {
   const S = 64, c = canvas(S), g = c.getContext('2d')!;

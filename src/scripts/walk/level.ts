@@ -19,6 +19,7 @@
   deep water.
 */
 import * as THREE from 'three';
+import { patchSea, patchSwash, patchBeachSand, setBeachShape } from './waterShaders';
 import { patchPlaster, patchWindowGlass } from './facadeShaders';
 import type { Obstacle } from './leash';
 import { bakeStatic, bakeSteps, collapseRig, drain } from './bake';
@@ -58,7 +59,7 @@ import {
   makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makeBeachBar, makePottedPalm, railFenceGeometry, makeFingerpost, makePlanterPot, makeParkedBike,
 } from './props';
 import {
-  badalonaPaverTextures, sandTextures, deckTextures, plasterTextures, asphaltTextures, ballastTextures, grassTextures, waterNormalTexture, foamTexture, lampHaloTexture, signTexture, rng,
+  badalonaPaverTextures, sandTextures, deckTextures, plasterTextures, asphaltTextures, ballastTextures, grassTextures, lampHaloTexture, signTexture, rng,
   slabTexture, flagstoneTexture, concreteTexture, wallPanelTextures, tileFloorTextures, muralTexture, paintTexture,
 } from './textures';
 
@@ -335,8 +336,17 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   root.add(deck);
   // Beach, under the sea too, from the western rock groin to the port's breakwater root.
   root.add(ground(EDGE.groinW, EDGE.sandE, -120, -20, 0, sandMat, 6, 1, 50, (_x, z) => sandFloor(z)));
-  const wet = ground(EDGE.groinW, EDGE.sandE, -62, -54, 0, new THREE.MeshStandardMaterial({ color: 0x8a6c44, roughness: 0.5, transparent: true, opacity: 0.4 }), 4, 1, 8, (_x, z) => sandFloor(z) + 0.012);
-  root.add(wet);
+  // Wet sand and sea-floor caustics on the beach, and the swash that runs up the sand (waterShaders.ts).
+  setBeachShape({ x0: EDGE.groinW, x1: EDGE.sandE, shoreZ: SHORE_Z, slope: 0.095 });
+  patchBeachSand(sandMat);
+  const swashMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, transparent: true, depthWrite: false });
+  swashMat.userData.noFade = true;
+  patchSwash(swashMat);
+  // Vertices every half meter so one lands on SHORE_Z, where the floor's slope changes.
+  const swash = ground(EDGE.groinW, EDGE.sandE, SHORE_Z - 1.5, SHORE_Z + 7, 0, swashMat, 4, 1, 17, (_x, z) => sandFloor(z) + 0.015);
+  swash.receiveShadow = true;
+  swash.userData.always = true;
+  root.add(swash);
   // The step down from the boardwalk to the sand: a low white concrete wall.
   const stepWall = box(EDGE.promE - EDGE.west, 0.56, 0.4, concMat);
   stepWall.position.set((EDGE.west + EDGE.promE) / 2, GROUND_Y - 0.26, -20.1);
@@ -354,12 +364,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
 
   yield 'The sea';
   // The sea.
-  const waterNormal = waterNormalTexture();
-  waterNormal.repeat.set(70, 70);
-  const waterMat = new THREE.MeshStandardMaterial({
-    color: 0x2187ab, roughness: 0.08, metalness: 0.22, envMapIntensity: 1.5, normalMap: waterNormal, normalScale: new THREE.Vector2(0.85, 0.85),
-    transparent: true, opacity: 0.9,
-  });
+  const waterMat = new THREE.MeshStandardMaterial({ color: 0x2187ab, roughness: 0.04, metalness: 0, envMapIntensity: 1.25, transparent: true });
+  patchSea(waterMat);
+  // The sea never dissolves near the camera (fade.ts): there is nothing under it to show.
+  waterMat.userData.noFade = true;
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1000), waterMat);
   sea.rotation.x = -Math.PI / 2;
   sea.position.set(0, WATER_Y, -540);
@@ -371,23 +379,6 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   harborWater.position.set((HARBOR_WATER.x0 + HARBOR_WATER.x1) / 2, WATER_Y, (HARBOR_WATER.z0 + HARBOR_WATER.z1) / 2);
   harborWater.userData.always = true;
   root.add(harborWater);
-  const foamTex = foamTexture();
-  foamTex.repeat.set(Math.round((EDGE.sandE - EDGE.groinW) / 14), 1);
-  const foamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, alphaMap: foamTex, transparent: true, opacity: 0.72, depthWrite: false });
-  const foam = new THREE.Mesh(new THREE.PlaneGeometry(EDGE.sandE - EDGE.groinW, 2.4), foamMat);
-  foam.rotation.x = -Math.PI / 2;
-  foam.position.set((EDGE.groinW + EDGE.sandE) / 2, WATER_Y + 0.03, -57.4);
-  foam.userData.always = true;
-  foam.userData.dynamic = true;
-  root.add(foam);
-
-  const foamMat2 = new THREE.MeshBasicMaterial({ color: 0xffffff, alphaMap: foamTex, transparent: true, opacity: 0.45, depthWrite: false });
-  const foam2 = new THREE.Mesh(new THREE.PlaneGeometry(EDGE.sandE - EDGE.groinW, 2.0), foamMat2);
-  foam2.rotation.x = -Math.PI / 2;
-  foam2.position.set((EDGE.groinW + EDGE.sandE) / 2, WATER_Y + 0.028, -62.2);
-  foam2.userData.always = true;
-  foam2.userData.dynamic = true;
-  root.add(foam2);
 
   // Distant Mediterranean sailboats gliding off the coast (2 instanced draw calls total).
   const boats = [
@@ -2882,7 +2873,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     churchLandmark,
     /** Where the build time goes (ms): building props, splitting into districts, instancing + baking. */
     timings: { build: tBuilt - T0, split: tSplit - tBuilt, bake: tBaked - tSplit },
-    waterMat, foamMat, foamMat2, foam, foam2, foamTex, updateSailboats, sea, sunbathers, fishers, hurdles, bowls, fountains, humanBench, terraceSeats,
+    waterMat, updateSailboats, sea, sunbathers, fishers, hurdles, bowls, fountains, humanBench, terraceSeats,
     dimoni: { ...dimoni, x: 24, z: -38, glow: dimoniGlow },
     fishBucket: fishBucketPos,
     pierEnd: { x: PIER_X, z: PIER.ring.cz - ringMid },

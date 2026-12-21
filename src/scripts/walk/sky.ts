@@ -3,6 +3,7 @@
   and rain streak particle system for the 3D seafront walk.
 */
 import * as THREE from 'three';
+import { waterUniforms } from './waterShaders';
 import { isNightTheme, onThemeChange, SKY, type SkyMode } from './theme';
 import { facadeUniforms } from './facadeShaders';
 
@@ -281,6 +282,13 @@ export function createSkySystem(
 
     if (bound) {
       bound.waterMat.color.setHex(s.sea);
+      waterUniforms.uDeep.value.setHex(s.seaDeep);
+      // A low sun leaves the sky over the sea dim: keep the reflection from washing the water out.
+      bound.waterMat.envMapIntensity = mode === 'day' ? 1.25 : mode === 'sunset' ? 0.55 : mode === 'rain' ? 1.1 : 1;
+      waterUniforms.uShallow.value.setHex(mode === 'day' ? 0x48b5a8 : mode === 'sunset' ? 0x24566a : mode === 'rain' ? 0x5f8584 : 0x123844);
+      waterUniforms.uClarity.value = mode === 'day' ? 1 : mode === 'sunset' ? 0.35 : mode === 'rain' ? 0.5 : 0.35;
+      waterUniforms.uChop.value = mode === 'rain' ? 1.6 : 1;
+      waterUniforms.uCaustic.value = mode === 'day' ? 1 : mode === 'sunset' ? 0.5 : mode === 'rain' ? 0.12 : 0;
       bound.lampGlass.forEach((m) => {
         m.emissiveIntensity = mode === 'sunset' ? 1.5 : s.lampsOn ? 2.6 : 0.05;
       });

@@ -41,7 +41,7 @@ export interface GlassOpts {
 /** Upper-floor windows: `winGeo` in layout.ts. */
 export const FLAT_WINDOW: GlassOpts = { width: 1.1, height: 2.0, centerY: 1.15 };
 
-const NOISE = /* glsl */ `
+export const NOISE = /* glsl */ `
 float facHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec3 facHash3(vec3 p) {
   p = fract(p * vec3(0.1031, 0.1030, 0.0973));
@@ -58,7 +58,7 @@ float facFbm(vec2 p) { return facNoise(p) * 0.55 + facNoise(p * 2.13 + 7.1) * 0.
 
 type Shader = THREE.WebGLProgramParametersWithUniforms;
 
-function patch(mat: THREE.Material, key: string, fn: (s: Shader) => void) {
+export function patch(mat: THREE.Material, key: string, fn: (s: Shader) => void) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (shader, renderer) => {
     prev?.call(mat, shader, renderer);
