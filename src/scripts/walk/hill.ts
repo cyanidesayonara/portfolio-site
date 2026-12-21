@@ -15,7 +15,7 @@ import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
 import { signTexture, grassTextures, rng } from './textures';
-import { cypressGeometry, foliageMaterial } from './foliage';
+import { cypressGeometry, foliageMaterial, makeShrub } from './foliage';
 import { HeightGrid, stairFloor, addStairsToBuilder, type StairDef } from './terrain';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider, Surface } from './level';
@@ -418,11 +418,10 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
     addBox({ x0: gx - 0.4, x1: gx + 0.4, z0: 177.15, z1: 177.95, top: BASE_Y + 2.4, kind: 'wall' });
   }
   const potMat = M(0xb2563a, 0.85);
-  const bushMat = M(0x4e8c40, 0.85, 0, { flatShading: true });
-  const bushGeo = new THREE.IcosahedronGeometry(0.34, 1);
+  let potN = 0;
   const pot = (px: number, py: number, pz: number) => {
     place(cyl(0.26, 0.19, 0.38, potMat, 10), px, py + 0.19, pz);
-    place(new THREE.Mesh(bushGeo, bushMat), px, py + 0.58, pz);
+    place(makeShrub(potN++, 0.38, 0.34), px, py + 0.66, pz);
     addBox({ x0: px - 0.32, x1: px + 0.32, z0: pz - 0.32, z1: pz + 0.32, top: py + 0.95, kind: 'planter' });
   };
   pot(15.5, MID_Y, 198.0);
@@ -513,7 +512,7 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
   place(porchGlow, -23.84, TOP_Y + 2.95, hz);
   // Potted shrub by the doorway.
   place(cyl(0.24, 0.18, 0.36, M(0xb2563a, 0.85), 10), -23.62, TOP_Y + 0.18, hz - 1.25);
-  place(new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 1), M(0x4e8c40, 0.85, 0, { flatShading: true })), -23.62, TOP_Y + 0.56, hz - 1.25);
+  place(makeShrub(9, 0.36, 0.32), -23.62, TOP_Y + 0.62, hz - 1.25);
   yield;
 
   // ---- Third Pipicà (mid-terrace west, base at MID_Y) ----

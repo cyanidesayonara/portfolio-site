@@ -21,7 +21,7 @@
 import * as THREE from 'three';
 import { patchSea, patchSwash, patchBeachSand, setBeachShape } from './waterShaders';
 import { patchPavement, patchPlaster, patchSlats, patchWindowGlass } from './facadeShaders';
-import { grassTufts } from './foliage';
+import { grassTufts, makeShrub } from './foliage';
 import type { Obstacle } from './leash';
 import { bakeStatic, bakeSteps, collapseRig, drain } from './bake';
 import { DirectBuilder } from './meshbuilder';
@@ -1538,11 +1538,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Boardwalk timber planters and benches filling the open gaps between pavilions (clear of the underpass).
   {
     const sb = seafrontBuilder;
-    const pot = 0x8f623d, shrub = 0x4b7d42, iron = 0x2f3644;
+    const pot = 0x8f623d, iron = 0x2f3644;
     for (const px of [-7.5, 6.5, 45.2, 60.5]) {
       const pz = -12.6;
       sb.addBox(px - 0.55, GROUND_Y, pz - 0.55, px + 0.55, GROUND_Y + 0.54, pz + 0.55, pot);
-      sb.addBox(px - 0.44, GROUND_Y + 0.50, pz - 0.44, px + 0.44, GROUND_Y + 1.02, pz + 0.44, shrub);
+      place(makeShrub(Math.round(px), 0.56, 0.42), px, GROUND_Y + 0.86, pz);
       boxes.push({ x0: px - 0.58, x1: px + 0.58, z0: pz - 0.58, z1: pz + 0.58, top: GROUND_Y + 1.05, kind: 'planter' });
     }
     for (const bx of [-5.6, 4.6, 62.5]) {
@@ -1570,6 +1570,47 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     const bz = x > 96 ? -18.2 : -8.6;
     place(b, x, GROUND_Y, bz);
     boxes.push({ x0: x - 1.1, x1: x + 1.1, z0: bz - 0.3, z1: bz + 0.3, top: GROUND_Y + 0.48, kind: 'bench' });
+  }
+  // The main promenade (x -96..96) gets what the Montgat side has: a line of date palms along
+  // its land side (clear of the underpass and of the start view), a litter bin by every
+  // bench, and a stainless shower on a duckboard beside each beach ramp.
+  {
+    const timberM = M(0x9a7554, 0.85);
+    const steelM = M(0xc6ccd2, 0.28, 0.82);
+    for (const tx of [-90, -78, -66, -54, -42, 18, 30, 42, 54, 66, 78]) {
+      // By the rail fence, clear of the dog walkers' and joggers' lines (life.ts).
+      const palm = makeDatePalm(Math.floor(tx * 17 + 313), 9 + r() * 3.5);
+      place(palm.group, tx, GROUND_Y, 3.0);
+      addCircle(tx, 3.0, palm.radius, 13, 'palm', true, false);
+    }
+    for (let x = -84; x <= 72; x += 12) {
+      if (Math.abs(x) < 6 || RAMPS.some((rx) => Math.abs(x - rx) < 4.5)) continue;
+      const bx = x + 1.65, bz = -8.6;
+      place(makeBin(), bx, GROUND_Y, bz, Math.PI);
+      addCircle(bx, bz, 0.25, GROUND_Y + 0.9, 'bin', true, false);
+    }
+    for (const rx of RAMPS.filter((x) => x > -96 && x < 80)) {
+      const sx = rx - 3.4, sz = -22.2;
+      const sy = sandFloor(sz);
+      const duck = box(2.0, 0.08, 1.8, timberM);
+      duck.position.set(sx, sy + 0.04, sz);
+      duck.receiveShadow = true;
+      root.add(duck);
+      const col = cyl(0.06, 0.07, 2.35, steelM, 8);
+      col.position.set(sx, sy + 1.2, sz);
+      col.castShadow = true;
+      root.add(col);
+      const arm = box(0.06, 0.06, 0.42, steelM);
+      arm.position.set(sx, sy + 2.32, sz - 0.18);
+      root.add(arm);
+      const head = cyl(0.08, 0.04, 0.08, steelM, 8);
+      head.position.set(sx, sy + 2.24, sz - 0.36);
+      root.add(head);
+      const tap = box(0.1, 0.08, 0.1, steelM);
+      tap.position.set(sx, sy + 1.05, sz - 0.08);
+      root.add(tap);
+      addCircle(sx, sz, 0.14, sy + 2.4, 'pole', true, false);
+    }
   }
   // Montgat-side seafront promenade (x -196..-96): timber shade pergolas, beach showers,
   // coastal palms, a drinking fountain, and a xiringuito on the sand.
@@ -2255,7 +2296,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // bag-dispenser waste bin, and coastal shrubs in the far corners (all batched in seafrontBuilder).
   {
     const sb = seafrontBuilder;
-    const timber = 0x8f623d, iron = 0x2f3644, redStripe = 0xd6453a, cream = 0xf2ede2, shrub = 0x4b7d42;
+    const timber = 0x8f623d, iron = 0x2f3644, redStripe = 0xd6453a, cream = 0xf2ede2;
     // Shaded timber pergola + bench inside the northwest corner of the enclosure.
     const px = P.x0 + 3.2, pz = P.z1 - 2.2;
     for (const [dx, dz] of [[-1.3, -0.7], [1.3, -0.7], [-1.3, 0.7], [1.3, 0.7]]) {
@@ -2287,8 +2328,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     sb.addBox(gx - 0.14, SAND_Y + 0.92, gz - 0.14, gx + 0.14, SAND_Y + 1.18, gz + 0.14, redStripe);
     // Coastal shrubs tucked into the east corners.
     for (const [sx, sz] of [[P.x1 - 1.4, P.z0 + 1.4], [P.x1 - 1.4, P.z1 - 1.4]]) {
-      sb.addBox(sx - 0.65, SAND_Y, sz - 0.65, sx + 0.65, SAND_Y + 0.68, sz + 0.65, shrub);
-      sb.addBox(sx - 0.42, SAND_Y + 0.52, sz - 0.42, sx + 0.42, SAND_Y + 0.95, sz + 0.42, 0x5f9452);
+      place(makeShrub(Math.round(sz), 0.75, 0.55, 'cypress'), sx, SAND_Y + 0.45, sz);
     }
   }
 

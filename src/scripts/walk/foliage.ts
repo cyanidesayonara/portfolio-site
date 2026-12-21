@@ -17,9 +17,9 @@
 */
 import * as THREE from 'three';
 import { rng } from './textures';
-import { CardBuilder } from './foliageGeom';
+import { CardBuilder, shrubGeometry } from './foliageGeom';
 
-export { canopyGeometry, cypressGeometry, frondGeometry } from './foliageGeom';
+export { canopyGeometry, cypressGeometry, frondGeometry, shrubGeometry } from './foliageGeom';
 
 /** Set by the game loop (`uFolTime`) and the sky mode (`uWind`: calm by day, gusty in rain). */
 export const foliageUniforms = {
@@ -358,4 +358,39 @@ export function grassTufts(seed: number, rects: readonly (readonly [number, numb
   const mesh = new THREE.Mesh(b.geometry(), foliageMaterial('grass'));
   mesh.receiveShadow = true;
   return mesh;
+}
+
+const shrubGeos = new Map<string, THREE.BufferGeometry>();
+const coreGeo = new THREE.SphereGeometry(1, 12, 8);
+const coreMats = new Map<string, THREE.MeshStandardMaterial>();
+/**
+  A leafy bush for planters and beds: a dark rounded core (so it never looks
+  hollow) wrapped in leaf cards. `kind` 'cypress' gives the feathery sprays
+  (tamarisk, rosemary). Geometry is shared between bushes of the same size.
+*/
+export function makeShrub(seed: number, rx: number, ry = rx * 0.85, kind: 'leaves' | 'cypress' = 'leaves') {
+  const key = `${seed % 5}|${rx.toFixed(2)}|${ry.toFixed(2)}|${kind}`;
+  let geo = shrubGeos.get(key);
+  if (!geo) {
+    const cards = Math.round(Math.min(64, Math.max(14, 30 * rx * ry / 0.09)));
+    geo = shrubGeometry(rng(seed % 5 * 17 + 3), rx, ry, cards, Math.min(0.55, rx * (kind === 'cypress' ? 0.9 : 0.75)));
+    shrubGeos.set(key, geo);
+  }
+  let coreMat = coreMats.get(kind);
+  if (!coreMat) {
+    coreMat = new THREE.MeshStandardMaterial({ color: kind === 'cypress' ? 0x44523a : 0x2f4a27, roughness: 0.95 });
+    coreMats.set(kind, coreMat);
+  }
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(coreGeo, coreMat);
+  // The feathery sprays are sparse: a smaller core stays hidden inside them.
+  const k = kind === 'cypress' ? 0.45 : 0.72;
+  core.scale.set(rx * k, ry * k, rx * k);
+  core.castShadow = true;
+  g.add(core);
+  const leaves = new THREE.Mesh(geo, foliageMaterial(kind));
+  leaves.castShadow = true;
+  leaves.receiveShadow = true;
+  g.add(leaves);
+  return g;
 }

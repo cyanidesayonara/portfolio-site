@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { M, box, cyl, capsule, rod, sphere, shadowed, makeCafeSet, makePerson, type PersonModel } from './models';
 import { rng, signTexture, palmTrunkTexture, brickTextures } from './textures';
 import { maskToRects } from './letterBlocks';
-import { foliageMaterial, frondGeometry } from './foliage';
+import { foliageMaterial, frondGeometry, makeShrub } from './foliage';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -122,24 +122,13 @@ export function makeTamarisk(seed: number) {
     const tip = V(lean + Math.cos(a) * 1.25, 2.55 + r() * 0.25, 0.2 + Math.sin(a) * 1.25);
     g.add(rod(V(lean, 1.45, 0.2), tip, 0.07, bark, 6));
   }
-  const crownGeo = new THREE.IcosahedronGeometry(1, 1);
-  const tones = [0x7f9a6a, 0x6d8a5c, 0x8ca678];
-  for (let i = 0; i < 9; i++) {
-    const c = new THREE.Mesh(crownGeo, M(tones[i % tones.length], 0.95, 0, { flatShading: true }));
-    const a = (i / 9) * Math.PI * 2 + r() * 0.25;
-    const dist = i === 0 ? 0.2 : 0.95 + r() * 0.35;
-    c.scale.set(1.0 + r() * 0.25, 0.65 + r() * 0.18, 1.0 + r() * 0.25);
-    c.position.set(lean + Math.cos(a) * dist, (i === 0 ? 3.15 : 2.65) + r() * 0.45, 0.2 + Math.sin(a) * dist);
-    g.add(c);
-  }
-  // Subtle pale-pink Mediterranean tamarisk summer blossom wisps on top puffs.
-  const bloomM = M(0xe6bcc4, 0.92, 0, { flatShading: true });
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2 + r() * 0.6;
-    const b = new THREE.Mesh(crownGeo, bloomM);
-    b.scale.set(0.45, 0.26, 0.45);
-    b.position.set(lean + Math.cos(a) * 0.85, 3.25 + r() * 0.3, 0.2 + Math.sin(a) * 0.85);
-    g.add(b);
+  // A crown of feathery spray clumps (the cypress sprays read as tamarisk needles).
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + r() * 0.25;
+    const dist = i === 0 ? 0.2 : 0.95 + r() * 0.3;
+    const clump = makeShrub(i + Math.floor(r() * 5), 1.0, 0.62, 'cypress');
+    clump.position.set(lean + Math.cos(a) * dist, (i === 0 ? 3.1 : 2.7) + r() * 0.4, 0.2 + Math.sin(a) * dist);
+    g.add(clump);
   }
   shadowed(g);
   return { group: g, radius: 0.16 };
@@ -489,21 +478,9 @@ export function makePlanterPot(flowerColor = 0xe5487a) {
   soil.position.y = 0.44;
   g.add(soil);
 
-  const bushGeo = new THREE.IcosahedronGeometry(0.18, 1);
-  const leafA = M(0x4d7d3c, 0.92);
-  const leafB = M(0x5e9148, 0.92);
-  const bushOffsets: [number, number, number, number][] = [
-    [0, 0.58, 0, 1.1],
-    [-0.12, 0.53, 0.09, 0.8],
-    [0.13, 0.54, 0.06, 0.82],
-    [0.02, 0.55, -0.12, 0.8],
-  ];
-  bushOffsets.forEach(([x, y, z, s], i) => {
-    const b = new THREE.Mesh(bushGeo, i % 2 ? leafA : leafB);
-    b.scale.setScalar(s);
-    b.position.set(x, y, z);
-    g.add(b);
-  });
+  const bush = makeShrub(flowerColor, 0.3, 0.24);
+  bush.position.y = 0.62;
+  g.add(bush);
 
   const bloomM = M(flowerColor, 0.65);
   const blooms: [number, number, number][] = [

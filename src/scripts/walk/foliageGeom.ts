@@ -137,3 +137,38 @@ export function cypressGeometry(r: () => number, height: number, radius: number)
   return b.geometry();
 }
 
+
+/**
+  A shrub: leaf cards scattered through an ellipsoid (half-axes `rx`, `ry`) centered
+  on the origin, thickest toward the surface, with normals pointing out of the
+  bush so it shades as one rounded mass.
+*/
+export function shrubGeometry(r: () => number, rx: number, ry: number, cards = 28, cardSize = rx * 0.75) {
+  const b = new CardBuilder();
+  const radii = new THREE.Vector3(rx, ry, rx);
+  const out = new THREE.Vector3();
+  for (let k = 0; k < cards; k++) {
+    // A direction biased upward (a bush is fullest on top), pushed out toward the surface.
+    const th = r() * Math.PI * 2, y = r() * 1.6 - 0.6;
+    const d = new THREE.Vector3(Math.cos(th) * Math.sqrt(Math.max(0, 1 - y * y)), y, Math.sin(th) * Math.sqrt(Math.max(0, 1 - y * y)));
+    const p = d.clone().multiply(radii).multiplyScalar(0.55 + r() * 0.42);
+    const s = cardSize * (0.75 + r() * 0.5);
+    tmpE.set((r() - 0.5) * Math.PI, r() * Math.PI * 2, (r() - 0.5) * Math.PI * 0.6);
+    tmpQ.setFromEuler(tmpE);
+    const ax = new THREE.Vector3(s / 2, 0, 0).applyQuaternion(tmpQ);
+    const ay = new THREE.Vector3(0, s / 2, 0).applyQuaternion(tmpQ);
+    const face = new THREE.Vector3(0, 0, 1).applyQuaternion(tmpQ);
+    const corners = [p.clone().sub(ax).sub(ay), p.clone().add(ax).sub(ay), p.clone().add(ax).add(ay), p.clone().sub(ax).add(ay)];
+    const normals = corners.map((q) => {
+      out.copy(q).divide(radii);
+      if (out.lengthSq() < 1e-4) out.set(0, 1, 0);
+      out.normalize();
+      const f = face.dot(out) < 0 ? face.clone().negate() : face.clone();
+      return out.clone().multiplyScalar(0.82).add(f.multiplyScalar(0.18)).normalize();
+    });
+    const v = Math.floor(r() * 4);
+    const u0 = (v % 2) * 0.5, v0 = Math.floor(v / 2) * 0.5;
+    b.quad(corners, normals, u0, v0, u0 + 0.5, v0 + 0.5);
+  }
+  return b.geometry();
+}

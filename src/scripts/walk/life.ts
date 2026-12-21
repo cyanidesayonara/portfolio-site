@@ -53,6 +53,8 @@ export interface LifeLayout {
   seats: { x: number; z: number; face: number }[];
   /** Where the two kids play tag. */
   tag: P;
+  /** People sitting on the promenade's benches, looking out to sea (-z). */
+  benchSitters?: P[];
 }
 
 export const V1_LIFE_LAYOUT: LifeLayout = {
@@ -77,6 +79,8 @@ export const V1_LIFE_LAYOUT: LifeLayout = {
     { x: -24, z: 50.6, face: 1 }, { x: 24, z: 55.4, face: -1 }, { x: -8, z: 73.4, face: -1 }, { x: 8, z: 86.6, face: 1 }, { x: -22, z: 91.4, face: -1 },
   ],
   tag: { x: -44, z: 26.5 },
+  // On the concrete benches at x -48, -12, 12 and 72 (level.ts), seat top 0.48 m.
+  benchSitters: [{ x: -48.4, z: -8.55 }, { x: -11.2, z: -8.55 }, { x: -12.2, z: -8.55 }, { x: 12.3, z: -8.55 }, { x: 71.6, z: -8.55 }],
 };
 
 export interface LifeCollider {
@@ -274,6 +278,14 @@ export function createLife(ctx: LifeCtx) {
     p.group.add(chair);
     ctx.addCircle({ x: s.x, z: s.z, r: 0.4, top: 1.6, kind: 'chair', canPee: false, canWhirl: false, marked: false });
     return { p, s, id: `sn${k}`, saidT: rand(0, 4), look: 0 };
+  });
+
+  // ---- People on the promenade benches, watching the sea --------------------------------
+  const benchers = (layout.benchSitters ?? []).map((b, k) => {
+    const p = anyone({ prop: pickOne(['phone', 'coffee', 'none', 'none']) });
+    p.group.position.set(b.x, floorAt(b.x, b.z) + 0.02, b.z);
+    p.group.rotation.y = Math.PI / 2; // heading -z
+    return { p, b, id: `bs${k}`, saidT: rand(0, 6), look: 0 };
   });
 
   // ---- Kids playing tag on the Rambla -----------------------------------------------------
@@ -494,6 +506,24 @@ export function createLife(ctx: LifeCtx) {
         sn.saidT = 14;
       }
       bubbles.push({ id: sn.id, x: sn.s.x, y: floorAt(sn.s.x, sn.s.z) + 1.7, z: sn.s.z });
+    }
+
+    for (const bs of benchers) {
+      const vis = streetOut && near(bs.b.x, bs.b.z);
+      bs.p.group.visible = vis;
+      if (!vis) continue;
+      if (bs.saidT > 0) bs.saidT -= dt;
+      bs.p.animate(0, { speed: 0, pose: 'sit' });
+      const d = Math.hypot(dog.x - bs.b.x, dog.z - bs.b.z);
+      // Turn to look at Millie when she comes close behind or beside the bench.
+      const want = d < 7 ? clamp(angLerp(0, Math.atan2(dog.z - bs.b.z, dog.x - bs.b.x) + Math.PI / 2, 1), -1.1, 1.1) : 0;
+      bs.look = angLerp(bs.look, -want, Math.min(1, dt * 3));
+      bs.p.head.rotation.y = bs.look;
+      if (d < 3.5 && bs.saidT <= 0) {
+        say(bs.id, pickOne(['Hola, guapa!', 'Quin dia més bo, eh?', 'Vigila amb les bicis!', 'Que maca que ets!']), 1.8);
+        bs.saidT = 16;
+      }
+      bubbles.push({ id: bs.id, x: bs.b.x, y: floorAt(bs.b.x, bs.b.z) + 1.6, z: bs.b.z });
     }
 
     // Tag.
