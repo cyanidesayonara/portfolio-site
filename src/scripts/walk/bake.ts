@@ -10,19 +10,23 @@
     joint are merged the same way, keeping the joints themselves animatable.
 */
 import * as THREE from 'three';
+import { patchCharacter, surfaceOf } from './characterShaders.ts';
 
 const vcCache = new Map<string, THREE.MeshStandardMaterial>();
 /**
  * The shared vertex-colored material for merged plain-colored parts. Clearly metallic parts
  * (bronze, steel, gold) get their own shiny variant, so a bake does not turn them matte.
  */
-export function vcMaterial(side: THREE.Side, flat: boolean, metal = false) {
-  const key = `${side}|${flat}|${metal}`;
+export function vcMaterial(side: THREE.Side, flat: boolean, metal = false, character = false) {
+  const key = `${side}|${flat}|${metal}|${character}`;
   let m = vcCache.get(key);
   if (!m) {
-    m = metal
+    m = character
+      ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, side, flatShading: flat })
+      : metal
       ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.78, side, flatShading: flat })
       : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.08, side, flatShading: flat });
+    if (character) patchCharacter(m);
     vcCache.set(key, m);
   }
   return m;
@@ -46,12 +50,21 @@ const mergeable = (o: THREE.Object3D): o is THREE.Mesh => {
 
 interface Bucket { mat: THREE.Material; parts: THREE.BufferGeometry[]; cast: boolean; receive: boolean }
 
-function bucketKey(mesh: THREE.Mesh) {
+/**
+ * Inside a character rig (`rig`), every plain part joins the surface-shaded bucket, tagged or
+ * not, so a joint with skin, a shoe sole and a coffee cup is still one draw call.
+ */
+function bucketKey(mesh: THREE.Mesh, rig = false) {
   const mat = mesh.material as THREE.MeshStandardMaterial;
   const keepMat = !!(mat.map || mat.normalMap || mat.bumpMap || isEmissive(mat));
-  const base = keepMat ? `mat|${mat.uuid}` : `vc|${mat.side}|${mat.flatShading}|${isMetal(mat)}`;
+  const base = keepMat ? `mat|${mat.uuid}`
+    : surfaceOf(mat) || (rig && !isMetal(mat)) ? `vcs|${mat.side}|${mat.flatShading}`
+    : `vc|${mat.side}|${mat.flatShading}|${isMetal(mat)}`;
   return `${base}|${mesh.castShadow}|${mesh.receiveShadow}`;
 }
+
+const vcFor = (key: string, mat: THREE.MeshStandardMaterial) =>
+  vcMaterial(mat.side, !!mat.flatShading, isMetal(mat), key.startsWith('vcs'));
 
 /** Prepare one geometry: transform it, make it non-indexed, and give it the shared attributes. */
 function prepared(mesh: THREE.Mesh, matrix: THREE.Matrix4, vc: boolean) {
@@ -69,6 +82,13 @@ function prepared(mesh: THREE.Mesh, matrix: THREE.Matrix4, vc: boolean) {
     const col = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    // Character parts: the surface kind rides in uv.x for the shared surface shader.
+    const surf = surfaceOf(mesh.material as THREE.Material);
+    if (surf) {
+      const uv = new Float32Array(n * 2);
+      for (let i = 0; i < n; i++) uv[i * 2] = surf;
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    }
   }
   g.clearGroups();
   return g;
@@ -116,11 +136,11 @@ export function bakeRigSnapshot(root: THREE.Object3D): THREE.Group {
   root.traverse((o) => {
     if (o.userData.snapshot || !mergeable(o) || !shown(o)) return;
     const m = o as THREE.Mesh;
-    const key = bucketKey(m);
+    const key = bucketKey(m, true);
     const mat = m.material as THREE.MeshStandardMaterial;
     const vc = key.startsWith('vc');
     let b = buckets.get(key);
-    if (!b) { b = { mat: vc ? vcMaterial(mat.side, !!mat.flatShading, isMetal(mat)) : mat, parts: [], cast: false, receive: false }; buckets.set(key, b); }
+    if (!b) { b = { mat: vc ? vcFor(key, mat) : mat, parts: [], cast: false, receive: false }; buckets.set(key, b); }
     rel.multiplyMatrices(inv, m.matrixWorld);
     b.parts.push(prepared(m, rel, vc));
   });
@@ -164,7 +184,7 @@ export function* bakeSteps(root: THREE.Object3D, originZ = 0, chunk = true): Gen
     const mat = o.material as THREE.MeshStandardMaterial;
     const vc = key.startsWith('vc');
     let b = buckets.get(key);
-    if (!b) { b = { mat: vc ? vcMaterial(mat.side, !!mat.flatShading, isMetal(mat)) : mat, parts: [], cast: o.castShadow, receive: o.receiveShadow }; buckets.set(key, b); }
+    if (!b) { b = { mat: vc ? vcFor(key, mat) : mat, parts: [], cast: o.castShadow, receive: o.receiveShadow }; buckets.set(key, b); }
     b.parts.push(prepared(o, new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), vc));
     victims.push(o);
     if (++n % 8 === 0) yield;
@@ -212,15 +232,15 @@ export function bakeStatic(root: THREE.Object3D, originZ = 0, chunk = true) {
 export function collapseRig(root: THREE.Object3D) {
   const visit = (node: THREE.Object3D) => {
     const leaves = node.children.filter((c) => c.children.length === 0 && mergeable(c)) as THREE.Mesh[];
-    if (leaves.length > 1) {
+    if (leaves.length > 1 || leaves.some((m) => surfaceOf(m.material as THREE.Material))) {
       const buckets = new Map<string, Bucket>();
       for (const m of leaves) {
         m.updateMatrix();
-        const key = bucketKey(m);
+        const key = bucketKey(m, true);
         const mat = m.material as THREE.MeshStandardMaterial;
         const vc = key.startsWith('vc');
         let b = buckets.get(key);
-        if (!b) { b = { mat: vc ? vcMaterial(mat.side, !!mat.flatShading, isMetal(mat)) : mat, parts: [], cast: m.castShadow, receive: m.receiveShadow }; buckets.set(key, b); }
+        if (!b) { b = { mat: vc ? vcFor(key, mat) : mat, parts: [], cast: m.castShadow, receive: m.receiveShadow }; buckets.set(key, b); }
         b.parts.push(prepared(m, m.matrix, vc));
         node.remove(m);
       }
