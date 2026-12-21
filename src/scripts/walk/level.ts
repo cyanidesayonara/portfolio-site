@@ -25,7 +25,7 @@ import { grassTufts, makeShrub } from './foliage';
 import type { Obstacle } from './leash';
 import { bakeStatic, bakeSteps, collapseRig, drain } from './bake';
 import { DirectBuilder } from './meshbuilder';
-import { makeCitySkyline, makeInlandHills, makeSantRocHorizon } from './horizon';
+import { beaconPoints, makeCitySkyline, makeInlandHills, makeSantRocHorizon } from './horizon';
 import { PLAZA, inPlazaPipica, makePlazaDistrict } from './plaza';
 import { HILL, hillFloor, inHillPipica, makeChurchLandmark, makeHillDistrict } from './hill';
 import { MARINA, inMarinaPipica, makeMarinaDistrict, BREAKWATER_Y } from './marina';
@@ -2116,12 +2116,14 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const umbCols: [number, number][] = [[0xe5487a, 0xf4f1ea], [0xffb020, 0x1fc9b7], [0x3d73c7, 0xf4f1ea], [0x8bcb3c, 0xffb020], [0xd9705a, 0xf4f1ea]];
   const towels = [0xe5487a, 0x1fc9b7, 0xffb020, 0x3d73c7, 0x8bcb3c, 0xf4f1ea];
   const sunbathers: { x: number; z: number; ry: number }[] = [];
+  // Towels go home with their owners (game3d.ts), so they stay out of the baked scenery.
+  const beachTowels = new THREE.Group();
   for (const [ux, uz] of [[-20, -34], [-14, -41], [6, -36], [16, -42], [36, -36], [48, -41], [-30, -44], [28, -48], [62, -44], [-70, -40], [-76, -30]]) {
     place(makeBeachUmbrella(...pick(umbCols)), ux, sandFloor(uz), uz);
     addCircle(ux, uz, 0.12, sandFloor(uz) + 2.1, 'umbrella', true, false);
     const tw = makeTowel(pick(towels));
     tw.position.set(ux + 1.2, sandFloor(uz) + 0.01, uz + 0.3);
-    root.add(tw);
+    beachTowels.add(tw);
     if (r() < 0.65) sunbathers.push({ x: ux + 1.2, z: uz + 0.3, ry: r() * 0.4 });
   }
   // The Montgat end of the beach (x -196..-90). Deterministic (no r() calls) so the random
@@ -2187,7 +2189,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       addCircle(ux, uz, 0.12, sandFloor(uz) + 2.1, 'umbrella', true, false);
       const tw = makeTowel(towels[(k * 2 + 1) % towels.length]);
       tw.position.set(ux + 1.2, sandFloor(uz) + 0.01, uz + 0.3);
-      root.add(tw);
+      beachTowels.add(tw);
       if (k !== 2) sunbathers.push({ x: ux + 1.2, z: uz + 0.3, ry: 0.15 * k });
     }
   }
@@ -2510,6 +2512,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   xem.scale.setScalar(0.9);
   xem.userData.always = true;
   root.add(xem);
+  // Red aviation lights at the top and two-thirds up each chimney.
+  root.add(beaconPoints([-28, 0, 28].flatMap((x) => [760 + x * 0.9, WATER_Y + 201 * 0.9, -120 - 3.4, 760 + x * 0.9, WATER_Y + 134 * 0.9, -120 - 5])));
   // Hills inland (+Z) running down to a headland toward Montgat (-X), and the city's skyline
   // far down the coast behind the chimneys (+X, southwest).
   root.add(makeInlandHills(WATER_Y - 12));
@@ -2980,7 +2984,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     churchLandmark,
     /** Where the build time goes (ms): building props, splitting into districts, instancing + baking. */
     timings: { build: tBuilt - T0, split: tSplit - tBuilt, bake: tBaked - tSplit },
-    waterMat, updateSailboats, sea, sunbathers, fishers, hurdles, bowls, fountains, humanBench, terraceSeats,
+    waterMat, updateSailboats, sea, sunbathers, beachTowels, fishers, hurdles, bowls, fountains, humanBench, terraceSeats,
     dimoni: { ...dimoni, x: 24, z: -38, glow: dimoniGlow },
     fishBucket: fishBucketPos,
     pierEnd: { x: PIER_X, z: PIER.ring.cz - ringMid },

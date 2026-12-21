@@ -1,6 +1,12 @@
 /*
-  Sky dome gradient shader, stars, moon, sun + rim directional lights,
-  and rain streak particle system for the 3D seafront walk.
+  Sky dome shader (gradient, sun, moon, Milky Way, city glow, lit cumulus and cirrus),
+  twinkling stars, sun + rim directional lights, and the weather: slanted rain streaks
+  and, in the rain, lightning out at sea with thunder.
+
+  Changing the sky is a transition, not a cut: `applySky()` writes the new hour's values,
+  then `go()` winds them back and eases every one of them over a few seconds (the "channels"
+  below), so the sun really sinks into the sunset. Rain leaves the streets wet, and they dry
+  slowly; if the sun comes out behind it, a rainbow stands over the sea.
 */
 import * as THREE from 'three';
 import { waterUniforms } from './waterShaders';
@@ -19,27 +25,63 @@ export interface SkyTargets {
 }
 
 const RAIN_COUNT = 900;
+const RAIN_OPACITY = 0.55;
+/** The horizon opposite the sun: only the sunset's differs (the dusky band over the sea). */
+const awayHex = (mode: SkyMode) => (mode === 'sunset' ? 0x9a86ac : SKY[mode].skyHorizon);
+/** The sunset sun's height (light and sky): low and long-shadowed, still above the hills. */
+const SUNSET_Y = 11;
+/** Seconds a change of hour or weather takes. */
+const FADE = 5;
+/** Seconds for the ground to soak in the rain, and to dry after it. */
+const SOAK = 5, DRY = 55;
+/** Rain falls slanted by the sea wind: x drift per meter of fall. */
+const RAIN_SLANT = 0.24;
 
 /** Builds sky dome, lighting rig, rain streaks, and theme/sky mode switching. */
 export function createSkySystem(
   scene: THREE.Scene,
   renderer: THREE.WebGLRenderer,
   root: HTMLElement,
-  /** Told the sky mode on every change, for the post-processing look (exposure lives there). */
-  onApply?: (mode: SkyMode) => void,
+  /**
+   * Told the sky mode and how far into it the change is (0 at the start, 1 when done), for the
+   * post-processing look (exposure lives there).
+   */
+  onApply?: (mode: SkyMode, k: number) => void,
 ) {
   const skyUniforms = {
     top: { value: new THREE.Color() },
     horizon: { value: new THREE.Color() },
+    /** The horizon away from the sun: at sunset the cooler, violet side over the sea. */
+    horizonAway: { value: new THREE.Color() },
     sunDir: { value: new THREE.Vector3(30, 48, 22).normalize() },
+    /** Compass bearing of the warm side of the horizon, and of the light on the clouds. */
+    glowXZ: { value: new THREE.Vector2(30, 22).normalize() },
+    lightXZ: { value: new THREE.Vector2(30, 22).normalize() },
+    /** The rainbow after rain: strength, and the direction it is centered on (below the horizon). */
+    bow: { value: 0 },
+    bowDir: { value: new THREE.Vector3(-30, -9.3, -22).normalize() },
     sunCol: { value: new THREE.Color(0xfff0c4) },
     cloudCol: { value: new THREE.Color(0xf8fbff) },
-    cloudAmt: { value: 0.36 },
+    cloudShade: { value: new THREE.Color(0xa9b6c8) },
+    cloudAmt: { value: 0.38 },
+    cirrus: { value: 0.35 },
     sunGlow: { value: 1.0 },
+    moonDir: { value: new THREE.Vector3(-120, 140, -420).normalize() },
+    night: { value: 0 },
+    cityCol: { value: new THREE.Color(0xd08a4a) },
+    cityAmt: { value: 0 },
+    flash: { value: 0 },
     uTime: { value: 0 },
   };
+  /*
+    The sky is one shader on a big back-faced sphere: a gradient with sun haze, the sun's
+    disc, the moon (with maria) and a faint Milky Way at night, a warm glow over the city to
+    the southwest, and two cloud layers projected onto a plane overhead: lit cumulus (each
+    texel looks a step toward the sun, so the sunward sides brighten and the far sides fall
+    into shade, with a silver edge against the sun) and thin high cirrus.
+  */
   const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(600, 24, 14),
+    new THREE.SphereGeometry(600, 32, 18),
     new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -48,29 +90,101 @@ export function createSkySystem(
       vertexShader:
         'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: `
-        uniform vec3 top; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunCol;
-        uniform vec3 cloudCol; uniform float cloudAmt; uniform float sunGlow; uniform float uTime;
+        uniform vec3 top; uniform vec3 horizon; uniform vec3 horizonAway; uniform vec3 sunDir; uniform vec3 sunCol;
+        uniform vec3 cloudCol; uniform vec3 cloudShade; uniform float cloudAmt; uniform float cirrus;
+        uniform float sunGlow; uniform vec3 moonDir; uniform float night;
+        uniform vec3 cityCol; uniform float cityAmt; uniform float flash; uniform float uTime;
+        uniform vec2 glowXZ; uniform vec2 lightXZ; uniform float bow; uniform vec3 bowDir;
         varying vec3 vP;
+        // A spectral ramp, violet (0) to red (1), soft at both ends.
+        vec3 spectrum(float t){
+          vec3 c = vec3(smoothstep(0.42, 0.72, t) + 0.35 * (1.0 - smoothstep(0.0, 0.22, t)),
+                        smoothstep(0.2, 0.48, t) * (1.0 - smoothstep(0.62, 0.92, t)),
+                        1.0 - smoothstep(0.24, 0.5, t));
+          return c * smoothstep(0.0, 0.16, t) * (1.0 - smoothstep(0.84, 1.0, t));
+        }
+        float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        float vnoise(vec2 p){
+          vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+        }
+        // Fractal noise; the lighting and cirrus lookups use fewer octaves (cheaper on phones).
+        float fbmN(vec2 p, int oct){
+          float a = 0.5, s = 0.0; mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+          for (int i = 0; i < 5; i++) { if (i >= oct) break; s += a * vnoise(p); p = m * p; a *= 0.5; }
+          return s;
+        }
+        float fbm(vec2 p){ return fbmN(p, 5); }
         void main(){
           vec3 d = normalize(vP);
-          float h = clamp(d.y * 1.6, 0.0, 1.0);
-          vec3 col = mix(horizon, top, pow(h, 0.72));
-          if (sunGlow > 0.01) {
-            float sc = max(dot(d, normalize(sunDir)), 0.0);
-            float horizonWarm = exp(-abs(d.y) * 7.0) * pow(sc, 2.5) * 0.18;
-            col += sunCol * (horizonWarm + pow(sc, 12.0) * 0.28 + smoothstep(0.9965, 0.9992, sc) * 1.35) * sunGlow;
+          float h = max(d.y, 0.0);
+          vec3 S = normalize(sunDir);
+          float sc = max(dot(d, S), 0.0);
+          float toSun = dot(normalize(d.xz + 1e-4), normalize(glowXZ)) * 0.5 + 0.5;
+          vec3 hz = mix(horizonAway, horizon, smoothstep(0.15, 0.85, toSun));
+          vec3 col = mix(hz, top, pow(smoothstep(0.0, 1.0, h * 1.35), 0.62));
+          // Haze around the sun, warmest low on the horizon beneath it.
+          col += sunCol * (pow(sc, 8.0) * 0.22 + pow(sc, 90.0) * 0.4 + exp(-h * 9.0) * pow(sc, 3.0) * 0.25) * sunGlow;
+          // The city's light dome, low over the coast to the southwest (+X).
+          vec2 dx = normalize(d.xz + 1e-4);
+          col += cityCol * cityAmt * exp(-h * 12.0) * pow(max(dot(dx, vec2(0.97, 0.24)), 0.0), 5.0);
+          if (night > 0.0) {
+            // A faint Milky Way: a soft band across the sky, mottled.
+            float band = exp(-pow(dot(d, normalize(vec3(0.35, 0.55, -0.76))) * 5.0, 2.0));
+            float mw = fbmN(vec2(atan(d.z, d.x) * 4.0, d.y * 9.0), 4);
+            col += vec3(0.5, 0.56, 0.78) * band * smoothstep(0.3, 0.85, mw) * 0.06 * night * smoothstep(0.02, 0.3, d.y);
+            // The moon: a crisp disc with darker maria, limb-shaded, and a small halo.
+            vec3 M = normalize(moonDir);
+            float mc = dot(d, M);
+            vec3 t1 = normalize(cross(M, vec3(0.0, 1.0, 0.0))), t2 = cross(t1, M);
+            vec2 q = vec2(dot(d, t1), dot(d, t2)) / 0.024;
+            float r = length(q);
+            if (mc > 0.0 && r < 1.0) {
+              float maria = fbm(q * 1.8 + 7.0);
+              vec3 mcol = vec3(0.96, 0.94, 0.88) * (1.45 - 0.55 * smoothstep(0.42, 0.66, maria)) * (0.78 + 0.22 * sqrt(1.0 - r * r));
+              col = mix(col, mcol, smoothstep(1.0, 0.94, r) * night);
+            }
+            col += vec3(0.55, 0.65, 0.9) * (pow(max(mc, 0.0), 900.0) * 0.18 + pow(max(mc, 0.0), 60.0) * 0.035) * night;
           }
-          if (d.y > 0.02) {
-            vec2 uv = d.xz / (max(d.y, 0.06) + 0.14);
-            float t = uTime * 0.016;
-            float warp = sin(uv.x * 0.6 + uv.y * 0.5 + t) * 0.35;
-            float c1 = sin((uv.x + warp) * 1.15 + t) * cos((uv.y - warp) * 0.95 - t * 0.7);
-            float c2 = sin(uv.x * 2.5 - uv.y * 1.9 + t * 1.4) * 0.52;
-            float c3 = cos(uv.x * 4.8 + uv.y * 4.1 - t * 2.1) * 0.24;
-            float cl = smoothstep(0.18, 0.92, (c1 + c2 + c3) * 0.48 + 0.32) * smoothstep(0.02, 0.24, d.y);
-            vec3 litCloud = mix(cloudCol, sunCol, sunGlow * 0.16);
-            col = mix(col, litCloud, cl * cloudAmt);
+          // The sun's disc, limb-darkened; bright enough for the bloom to carry its glare.
+          float sr = acos(clamp(dot(d, S), -1.0, 1.0)) / 0.018;
+          if (sr < 1.0 && sunGlow > 0.3 && night < 0.5) col = mix(col, sunCol * (3.2 + 1.6 * sqrt(1.0 - sr * sr)), smoothstep(1.0, 0.9, sr) * smoothstep(0.3, 0.7, sunGlow));
+          float dens = 0.0;
+          if (d.y > 0.0) {
+            vec2 uv = d.xz / (d.y + 0.1);
+            vec2 wind = vec2(uTime * 0.008, uTime * 0.003);
+            vec2 p = uv * 1.25 + wind;
+            float n = fbm(p);
+            float thr = mix(0.74, 0.26, cloudAmt);
+            float fade = smoothstep(0.0, 0.1, d.y);
+            dens = smoothstep(thr, thr + 0.2, n) * fade;
+            float n2 = fbmN(p + normalize(lightXZ) * 0.16, 3);
+            float lit = clamp(0.6 + (n - n2) * 5.0, 0.0, 1.0);
+            vec3 cc = mix(cloudShade, cloudCol, lit);
+            // Silver lining on the thin edges against the sun.
+            cc += sunCol * pow(sc, 5.0) * (1.0 - smoothstep(thr, thr + 0.35, n)) * 1.4 * sunGlow;
+            // Far clouds sink into the horizon haze.
+            cc = mix(cc, hz, (1.0 - smoothstep(0.02, 0.4, d.y)) * 0.5);
+            col = mix(col, cc, dens);
+            // Thin, streaky cirrus high above.
+            vec2 pc = vec2(uv.x * 0.32 + uv.y * 0.22, uv.y * 1.7 - uv.x * 0.45) + wind * 1.6;
+            float ci = smoothstep(0.52, 0.82, fbmN(pc * 1.3, 4)) * cirrus * fade * (1.0 - dens);
+            col = mix(col, cloudCol + sunCol * 0.25 * sunGlow, ci * 0.55);
           }
+          if (bow > 0.0 && d.y > -0.02) {
+            // The primary bow at 42 degrees (red outside), a fainter, reversed secondary at 51,
+            // the sky a touch brighter inside the first and darker between the two.
+            float ang = degrees(acos(clamp(dot(d, bowDir), -1.0, 1.0)));
+            float uneven = 0.75 + 0.5 * vnoise(d.xz * 5.0 + 3.0);
+            vec3 rb = spectrum((ang - 39.8) / 3.0) + spectrum((54.4 - ang) / 4.2) * 0.16;
+            // Only the colors in the sunlight can come back: a low sun's bow is redder.
+            rb *= mix(vec3(1.0), sunCol, 0.75);
+            float inside = (1.0 - smoothstep(37.0, 40.5, ang)) * smoothstep(10.0, 38.0, ang);
+            float gap = smoothstep(42.6, 43.6, ang) * (1.0 - smoothstep(49.0, 50.4, ang));
+            col = col * (1.0 - 0.09 * gap * bow) + (rb * 0.25 * uneven + inside * 0.035) * bow * smoothstep(-0.02, 0.03, d.y);
+          }
+          // Lightning lights the cloud deck from inside.
+          col += flash * vec3(0.72, 0.78, 1.0) * (0.25 + dens * 0.9);
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -80,37 +194,88 @@ export function createSkySystem(
   sky.renderOrder = -1;
   scene.add(sky);
 
+  // Stars: per-star size, brightness and a slow twinkle, fading toward the horizon haze.
   const starGeo = new THREE.BufferGeometry();
-  const starPos: number[] = [];
-  for (let i = 0; i < 500; i++) {
+  const starPos: number[] = [], starSize: number[] = [], starPhase: number[] = [];
+  for (let i = 0; i < 900; i++) {
     const a = Math.random() * Math.PI * 2;
-    const e = Math.random() * 0.9 + 0.08;
-    starPos.push(
-      Math.cos(a) * Math.cos(e) * 500,
-      Math.sin(e) * 500,
-      Math.sin(a) * Math.cos(e) * 500,
-    );
+    const e = Math.asin(Math.random() * 0.96 + 0.03);
+    starPos.push(Math.cos(a) * Math.cos(e) * 500, Math.sin(e) * 500, Math.sin(a) * Math.cos(e) * 500);
+    const big = Math.random();
+    starSize.push(big > 0.97 ? 3.2 : big > 0.85 ? 2.2 : 1.4);
+    starPhase.push(Math.random() * 6.28);
   }
   starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+  starGeo.setAttribute('aSize', new THREE.Float32BufferAttribute(starSize, 1));
+  starGeo.setAttribute('aPhase', new THREE.Float32BufferAttribute(starPhase, 1));
+  const starUniforms = { uTime: { value: 0 }, uPx: { value: 1 }, uOn: { value: 0 } };
   const stars = new THREE.Points(
     starGeo,
-    new THREE.PointsMaterial({
-      color: 0xffffff,
-      size: 1.6,
-      sizeAttenuation: false,
-      fog: false,
+    new THREE.ShaderMaterial({
       transparent: true,
-      opacity: 0.85,
+      depthWrite: false,
+      fog: false,
+      uniforms: starUniforms,
+      vertexShader: `
+        attribute float aSize; attribute float aPhase; uniform float uTime; uniform float uPx; uniform float uOn;
+        varying float vA;
+        void main(){
+          vec3 d = normalize(position);
+          float tw = 0.75 + 0.25 * sin(uTime * (1.3 + aPhase * 0.4) + aPhase * 7.0);
+          vA = tw * smoothstep(0.02, 0.22, d.y) * (0.45 + aSize * 0.22) * uOn;
+          gl_PointSize = aSize * uPx;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        varying float vA;
+        void main(){
+          float r = length(gl_PointCoord - 0.5) * 2.0;
+          float a = smoothstep(1.0, 0.2, r) * vA;
+          if (a < 0.01) discard;
+          gl_FragColor = vec4(vec3(0.92, 0.95, 1.0) * a, a);
+        }`,
     }),
   );
+  stars.frustumCulled = false;
   scene.add(stars);
 
-  const moon = new THREE.Mesh(
-    new THREE.SphereGeometry(9, 16, 12),
-    new THREE.MeshBasicMaterial({ color: 0xf4efe0, fog: false }),
-  );
-  moon.position.set(-120, 140, -420);
-  scene.add(moon);
+  // Lightning: a forked bolt far out over the sea, rebuilt for every strike.
+  const boltMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5.4, 6.5), fog: false, side: THREE.DoubleSide });
+  const bolt = new THREE.Mesh(new THREE.BufferGeometry(), boltMat);
+  bolt.visible = false;
+  bolt.frustumCulled = false;
+  scene.add(bolt);
+  const buildBolt = () => {
+    const x0 = (Math.random() - 0.5) * 900, z0 = -420 - Math.random() * 200;
+    // The ribbon faces the town (origin).
+    const len = Math.hypot(x0, z0);
+    const ax = -z0 / len, az = x0 / len;
+    const pos: number[] = [];
+    const strand = (sx: number, sy: number, ey: number, w: number, depth: number) => {
+      let x = sx, y = sy;
+      const steps = Math.max(5, Math.round((sy - ey) / 6));
+      let lean = (Math.random() - 0.5) * 4;
+      for (let i = 0; i < steps; i++) {
+        // Short jagged steps with the odd sharp kink, thinning as it goes down.
+        if (Math.random() < 0.2) lean = (Math.random() - 0.5) * 8;
+        const ny = y - ((sy - ey) / steps) * (0.6 + Math.random() * 0.8);
+        const nx = x + lean + (Math.random() - 0.5) * (Math.random() < 0.15 ? 26 : 9);
+        const wa = w * (1 - (i / steps) * 0.5), wb = w * (1 - ((i + 1) / steps) * 0.5);
+        const pts = [[x - wa, y], [x + wa, y], [nx + wb, ny], [x - wa, y], [nx + wb, ny], [nx - wb, ny]];
+        for (const [u, v] of pts) pos.push(x0 + ax * u, v, z0 + az * u);
+        if (depth < 2 && Math.random() < 0.22) strand(nx, ny, ny - (ny - ey) * (0.25 + Math.random() * 0.35), wa * 0.5, depth + 1);
+        x = nx; y = ny;
+        if (y <= ey) break;
+      }
+    };
+    strand(0, 170, -2, 1.1, 0);
+    bolt.geometry.dispose();
+    bolt.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    return Math.hypot(x0, z0);
+  };
+  let nextStrike = 5 + Math.random() * 6;
+  let strikeT = -1;
+  let onThunder: ((distance: number) => void) | null = null;
 
   // Shimmering Mediterranean sun/moon-path reflection across the open sea (1 draw call).
   const glintUniforms = {
@@ -188,10 +353,13 @@ export function createSkySystem(
       uniforms: {
         top: { value: new THREE.Color(s.skyTop) },
         horizon: { value: new THREE.Color(s.skyHorizon) },
+        away: { value: new THREE.Color(awayHex(mode)) },
+        sunXZ: { value: new THREE.Vector2(46, 20).normalize() },
         ground: { value: new THREE.Color(s.hemiGround) },
       },
       vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: 'uniform vec3 top; uniform vec3 horizon; uniform vec3 ground; varying vec3 vP; void main(){ vec3 c = vP.y >= 0.0 ? mix(horizon, top, pow(vP.y, 0.65)) : mix(horizon, ground, pow(-vP.y, 0.7)); gl_FragColor = vec4(c, 1.0); }',
+      // The same sun-side / far-side horizon as the sky, so the sea reflects violet, not orange, at sunset.
+      fragmentShader: 'uniform vec3 top; uniform vec3 horizon; uniform vec3 away; uniform vec2 sunXZ; uniform vec3 ground; varying vec3 vP; void main(){ float k = smoothstep(0.15, 0.85, dot(normalize(vP.xz + 1e-4), sunXZ) * 0.5 + 0.5); vec3 hz = mix(away, horizon, k); vec3 c = vP.y >= 0.0 ? mix(hz, top, pow(vP.y, 0.65)) : mix(hz, ground, pow(-vP.y, 0.7)); gl_FragColor = vec4(c, 1.0); }',
     });
     es.add(new THREE.Mesh(eGeo, eMat));
     const discGeo = new THREE.SphereGeometry(2.6, 10, 8);
@@ -217,6 +385,74 @@ export function createSkySystem(
     return rt;
   };
 
+  /*
+    The scene always reads one environment texture, `envOut`; the per-hour maps are copied
+    into it. A transition mixes the old map with the new one there, so no material ever sees
+    its environment swapped (which would make three re-check them all). three keeps these maps
+    as cubes with a mip per roughness, so the mix is one small square per face and mip.
+  */
+  let envOut: THREE.WebGLRenderTarget | null = null;
+  let envFrom: THREE.WebGLRenderTarget | null = null;
+  const mixUniforms = {
+    a: { value: null as THREE.Texture | null }, b: { value: null as THREE.Texture | null },
+    k: { value: 1 }, face: { value: 0 }, lod: { value: 0 },
+  };
+  const mixScene = new THREE.Scene();
+  const mixQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+    uniforms: mixUniforms,
+    vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    // The direction of each texel on its own cube face, so every texel reads its counterpart.
+    fragmentShader: `
+      uniform samplerCube a; uniform samplerCube b; uniform float k; uniform int face; uniform float lod;
+      varying vec2 vP;
+      void main(){
+        vec3 d = face == 0 ? vec3(1.0, -vP.y, -vP.x) : face == 1 ? vec3(-1.0, -vP.y, vP.x)
+          : face == 2 ? vec3(vP.x, 1.0, vP.y) : face == 3 ? vec3(vP.x, -1.0, -vP.y)
+          : face == 4 ? vec3(vP.x, -vP.y, 1.0) : vec3(-vP.x, -vP.y, -1.0);
+        gl_FragColor = mix(textureLod(a, d, lod), textureLod(b, d, lod), k);
+      }`,
+  }));
+  mixQuad.frustumCulled = false;
+  mixScene.add(mixQuad);
+  const mixCam = new THREE.Camera();
+  /** An empty environment map, laid out like the generator's own. */
+  const envTarget = () => pmrem.fromScene(new THREE.Scene());
+  const mixEnv = (a: THREE.Texture, b: THREE.Texture, k: number, out: THREE.WebGLRenderTarget) => {
+    mixUniforms.a.value = a; mixUniforms.b.value = b; mixUniforms.k.value = k;
+    const prev = renderer.getRenderTarget();
+    const mips = Math.max(1, out.texture.mipmaps?.length ?? 1);
+    for (let lod = 0; lod < mips; lod++) {
+      const size = out.width >> lod;
+      out.viewport.set(0, 0, size, size);
+      mixUniforms.lod.value = lod;
+      for (let face = 0; face < 6; face++) {
+        mixUniforms.face.value = face;
+        renderer.setRenderTarget(out, face, lod);
+        renderer.render(mixScene, mixCam);
+      }
+    }
+    out.viewport.set(0, 0, out.width, out.height);
+    renderer.setRenderTarget(prev);
+  };
+  /** Keep the environment as it looks now, to fade away from. */
+  const holdEnv = () => {
+    if (!envOut) return;
+    envFrom ??= envTarget();
+    mixEnv(envOut.texture, envOut.texture, 0, envFrom);
+  };
+  let envSkip = 0;
+  const setEnv = (mode: SkyMode, k: number) => {
+    // Every third frame of a transition is plenty for something this soft.
+    if (k > 0 && k < 1 && ++envSkip % 3) return;
+    const to = getEnv(mode);
+    envOut ??= envTarget();
+    mixEnv(k < 1 && envFrom ? envFrom.texture : to.texture, to.texture, k, envOut);
+    scene.environment = envOut.texture;
+  };
+
   const rim = new THREE.DirectionalLight(0xffe1b8, 0.72);
   scene.add(rim, rim.target);
 
@@ -226,45 +462,158 @@ export function createSkySystem(
     const x = -25 + Math.random() * 50;
     const y = Math.random() * 18;
     const z = -25 + Math.random() * 50;
-    rainArr.set([x, y, z, x + 0.05, y - 0.7, z], i * 6);
+    const len = 0.5 + Math.random() * 0.5;
+    rainArr.set([x, y, z, x + RAIN_SLANT * len, y - len, z], i * 6);
   }
   rainGeo.setAttribute('position', new THREE.BufferAttribute(rainArr, 3));
   const rain = new THREE.LineSegments(
     rainGeo,
-    new THREE.LineBasicMaterial({ color: 0xb8c6d6, transparent: true, opacity: 0.55 }),
+    new THREE.LineBasicMaterial({ color: 0xb8c6d6, transparent: true, opacity: RAIN_OPACITY }),
   );
   rain.visible = false;
   scene.add(rain);
 
+  /** The mode asked for, and the one the town goes by (lamps, people): it flips mid-transition. */
   let skyMode: SkyMode = isNightTheme() ? 'night' : 'day';
+  let shownMode: SkyMode = skyMode;
   let bound: SkyTargets | null = null;
+  /** Plain numbers that ease with the rest: hemisphere light, how low the sun is, the rain. */
+  const eased = { hemi: 1, low: 0, rain: 0 };
+  let wet = 0, wetShown = -1;
+  let bowT = -1;
+  const fog = new THREE.Fog(0xffffff, 80, 290);
+  scene.fog = fog;
 
+  // ---- Transitions ----
+  interface Channel { get(): number[]; set(v: number[]): void }
+  const num = <K extends string>(o: { [P in K]: number }, k: K): Channel => ({ get: () => [o[k]], set: (v) => { (o as Record<K, number>)[k] = v[0]; } });
+  const vec = (c: THREE.Color | THREE.Vector2 | THREE.Vector3): Channel => ({ get: () => c.toArray() as number[], set: (v) => { c.fromArray(v); } });
+  /** Everything `applySky` writes that should ease rather than jump. */
+  const makeChannels = (): Channel[] => {
+    const u = skyUniforms, w = waterUniforms;
+    const list: Channel[] = [
+      ...[u.top, u.horizon, u.horizonAway, u.sunCol, u.cloudCol, u.cloudShade, u.cityCol, u.glowXZ, u.lightXZ, glintUniforms.glintCol, w.uDeep, w.uShallow].map((x) => vec(x.value)),
+      ...[u.cloudAmt, u.cirrus, u.night, u.cityAmt, w.uClarity, w.uChop, w.uCaustic, foliageUniforms.uWind, facadeUniforms.uInteriorLight, facadeUniforms.uShopLight, starUniforms.uOn].map((x) => num(x, 'value')),
+      vec(fog.color), num(fog, 'near'), num(fog, 'far'),
+      vec(sun.color), num(sun, 'intensity'), vec(rim.color), num(rim, 'intensity'), vec(hemi.color), vec(hemi.groundColor),
+      num(eased, 'hemi'), num(eased, 'low'), num(eased, 'rain'), num(scene, 'environmentIntensity'),
+    ];
+    if (bound) {
+      list.push(vec(bound.waterMat.color), num(bound.waterMat, 'envMapIntensity'), num(bound.litWindowMat, 'emissiveIntensity'), num(bound.underpassLight, 'intensity'));
+      for (const m of [...bound.lampGlass, ...bound.riderLights]) list.push(num(m, 'emissiveIntensity'));
+    }
+    return list;
+  };
+  /*
+    The sun's (or moon's) direction and glare. By day the sun slides from one place to the
+    next; to and from the night its glare fades out first, then the light changes places.
+  */
+  interface Glare { sun: THREE.Vector3; glint: THREE.Vector3; glow: number; amt: number }
+  const glare = (): Glare => ({
+    sun: skyUniforms.sunDir.value.clone(), glint: glintUniforms.glintDir.value.clone(),
+    glow: skyUniforms.sunGlow.value, amt: glintUniforms.glintAmt.value,
+  });
+  interface Fade { t: number; channels: Channel[]; from: number[][]; to: number[][]; g0: Glare; g1: Glare; swap: boolean; before: SkyMode }
+  let fade: Fade | null = null;
+  const stepFade = (dt: number) => {
+    if (!fade) return;
+    fade.t = Math.min(FADE, fade.t + dt);
+    const x = fade.t / FADE, k = x * x * (3 - 2 * x);
+    fade.channels.forEach((c, i) => {
+      const a = fade!.from[i], b = fade!.to[i];
+      c.set(a.map((v, j) => v + (b[j] - v) * k));
+    });
+    const { g0, g1, swap } = fade;
+    const mix = (a: number, b: number) => (swap ? (k < 0.5 ? a * (1 - 2 * k) : b * (2 * k - 1)) : a + (b - a) * k);
+    skyUniforms.sunGlow.value = mix(g0.glow, g1.glow);
+    glintUniforms.glintAmt.value = mix(g0.amt, g1.amt);
+    if (swap) {
+      skyUniforms.sunDir.value.copy(k < 0.5 ? g0.sun : g1.sun);
+      glintUniforms.glintDir.value.copy(k < 0.5 ? g0.glint : g1.glint);
+    } else {
+      skyUniforms.sunDir.value.lerpVectors(g0.sun, g1.sun, k).normalize();
+      glintUniforms.glintDir.value.lerpVectors(g0.glint, g1.glint, k).normalize();
+    }
+    shownMode = k < 0.5 ? fade.before : skyMode;
+    setEnv(skyMode, k);
+    onApply?.(skyMode, k);
+    if (x >= 1) fade = null;
+  };
+  /** Change the sky over a few seconds. Falls back to a cut while the game isn't being drawn. */
+  let lastFrame = -1e9;
+  const go = (mode: SkyMode, force = false) => {
+    if (mode === skyMode && !fade) return;
+    if (!force && (reduced.matches || performance.now() - lastFrame > 400)) { applySky(mode); return; }
+    const before = shownMode, was = skyMode;
+    const channels = makeChannels();
+    const from = channels.map((c) => c.get()), g0 = glare();
+    holdEnv();
+    onApply?.(mode, 0);
+    const keepWet = wet, bowOn = was === 'rain' && (mode === 'day' || mode === 'sunset');
+    applySky(mode);
+    wet = keepWet;
+    if (bowOn) bowT = 0;
+    fade = { t: 0, channels, from, to: channels.map((c) => c.get()), g0, g1: glare(), swap: (before === 'night') !== (mode === 'night'), before };
+    stepFade(0);
+  };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /** What follows from the eased numbers: the rain, the sea glint, the stars, the wet ground. */
+  const showWeather = () => {
+    hemi.intensity = eased.hemi + skyUniforms.flash.value * 0.9;
+    rain.visible = eased.rain > 0.01;
+    rain.material.opacity = RAIN_OPACITY * eased.rain;
+    stars.visible = starUniforms.uOn.value > 0.01;
+    seaGlint.visible = glintUniforms.glintAmt.value > 0.01;
+    // In over a few seconds as the shower clears, there for about a minute.
+    const sm = (a: number, b: number) => { const t = Math.min(1, Math.max(0, (bowT - a) / (b - a))); return t * t * (3 - 2 * t); };
+    skyUniforms.bow.value = bowT < 0 ? 0 : sm(2.5, 8) * (1 - sm(50, 70)) * Math.min(1, Math.max(0, (skyUniforms.sunGlow.value - 0.25) / 0.6));
+    if (Math.abs(wet - wetShown) > 0.004 || (wet !== wetShown && (wet === 0 || wet === 1))) {
+      wetShown = wet;
+      groundUniforms.uWet.value = wet;
+      bound?.wetMats.forEach((m) => { m.roughness = 0.92 + (0.35 - 0.92) * wet; });
+    }
+  };
+
+  /** Set the sky at once, everything at its final value. */
   const applySky = (mode: SkyMode) => {
-    skyMode = mode;
+    skyMode = shownMode = mode;
+    fade = null;
+    wet = mode === 'rain' ? 1 : 0;
     const s = SKY[mode];
     skyUniforms.top.value.setHex(s.skyTop);
     skyUniforms.horizon.value.setHex(s.skyHorizon);
+    skyUniforms.horizonAway.value.setHex(awayHex(mode));
     skyUniforms.sunCol.value.setHex(mode === 'day' ? 0xfff0c4 : mode === 'sunset' ? 0xffc07a : mode === 'night' ? 0xdbe6ff : 0xc9d4e0);
-    skyUniforms.sunGlow.value = mode === 'day' ? 1.0 : mode === 'sunset' ? 1.25 : mode === 'night' ? 0.2 : 0.0;
+    skyUniforms.sunGlow.value = mode === 'day' ? 1.0 : mode === 'sunset' ? 1.2 : mode === 'night' ? 0.2 : 0.0;
     skyUniforms.sunDir.value.set(
       mode === 'night' ? -120 : mode === 'sunset' ? 46 : 30,
-      mode === 'night' ? 140 : mode === 'sunset' ? 15 : 48,
+      mode === 'night' ? 140 : mode === 'sunset' ? SUNSET_Y : 48,
       mode === 'night' ? -420 : mode === 'sunset' ? 20 : 22,
     ).normalize();
-    skyUniforms.cloudCol.value.setHex(mode === 'day' ? 0xf8fbff : mode === 'sunset' ? 0xffcfb0 : mode === 'rain' ? 0x7f8a96 : 0x2c3c68);
-    skyUniforms.cloudAmt.value = mode === 'day' ? 0.36 : mode === 'sunset' ? 0.42 : mode === 'rain' ? 0.55 : 0.16;
+    if (mode !== 'night') skyUniforms.glowXZ.value.set(mode === 'sunset' ? 46 : 30, mode === 'sunset' ? 20 : 22).normalize();
+    skyUniforms.lightXZ.value.set(skyUniforms.sunDir.value.x, skyUniforms.sunDir.value.z).normalize();
+    // Clouds: lit tops and shaded bases per time of day; the rain is a full, low deck.
+    skyUniforms.cloudCol.value.setHex(mode === 'day' ? 0xffffff : mode === 'sunset' ? 0xffc39a : mode === 'rain' ? 0x8e98a4 : 0x3a4a76);
+    skyUniforms.cloudShade.value.setHex(mode === 'day' ? 0xa6b4c8 : mode === 'sunset' ? 0x6c5878 : mode === 'rain' ? 0x4c5664 : 0x131b34);
+    skyUniforms.cloudAmt.value = mode === 'day' ? 0.4 : mode === 'sunset' ? 0.46 : mode === 'rain' ? 0.97 : 0.26;
+    skyUniforms.cirrus.value = mode === 'day' ? 0.35 : mode === 'sunset' ? 0.75 : mode === 'rain' ? 0 : 0.2;
+    skyUniforms.night.value = mode === 'night' ? 1 : 0;
+    skyUniforms.cityCol.value.setHex(mode === 'rain' ? 0x9a8a78 : 0xd08a4a);
+    skyUniforms.cityAmt.value = mode === 'night' ? 0.32 : mode === 'rain' ? 0.12 : mode === 'sunset' ? 0.06 : 0;
     glintUniforms.glintCol.value.setHex(mode === 'sunset' ? 0xffbe76 : mode === 'night' ? 0xd2e0ff : 0xfff5dc);
     glintUniforms.glintAmt.value = mode === 'sunset' ? 0.85 : mode === 'day' ? 0.45 : mode === 'night' ? 0.36 : 0.0;
     glintUniforms.glintDir.value.set(
       mode === 'night' ? -120 : mode === 'sunset' ? 46 : 30,
-      mode === 'night' ? 140 : mode === 'sunset' ? 13 : 32,
+      mode === 'night' ? 140 : mode === 'sunset' ? SUNSET_Y - 2 : 32,
       mode === 'night' ? -420 : mode === 'sunset' ? -24 : -28,
     ).normalize();
-    seaGlint.visible = mode !== 'rain';
-    scene.environment = getEnv(mode).texture;
+    setEnv(mode, 1);
     // The sky-colored environment is the main fill; the hemisphere light only lifts the ground bounce.
     scene.environmentIntensity = mode === 'day' ? 0.95 : mode === 'sunset' ? 0.8 : mode === 'rain' ? 0.78 : 0.55;
-    scene.fog = new THREE.Fog(s.fog, s.fogNear, s.fogFar);
+    fog.color.setHex(s.fog);
+    fog.near = s.fogNear;
+    fog.far = s.fogFar;
     sun.color.setHex(s.sunColor);
     sun.intensity = s.sunIntensity;
     rim.color.setHex(mode === 'night' ? 0x8bb6ff : mode === 'sunset' ? 0xffb47a : mode === 'rain' ? 0xc2d0de : 0xffe7c2);
@@ -272,14 +621,16 @@ export function createSkySystem(
     rim.intensity = mode === 'day' ? 0.32 : mode === 'sunset' ? 0.5 : mode === 'rain' ? 0.45 : 0.4;
     hemi.color.setHex(s.hemiSky);
     hemi.groundColor.setHex(s.hemiGround);
-    hemi.intensity = s.hemiIntensity;
-    onApply?.(mode);
+    eased.hemi = s.hemiIntensity;
+    eased.low = mode === 'sunset' ? 1 : 0;
+    eased.rain = mode === 'rain' ? 1 : 0;
+    onApply?.(mode, 1);
     // Unlit rooms behind the glass: dim by day, near black at night (lit rooms use the emissive).
     facadeUniforms.uInteriorLight.value = mode === 'day' ? 0.34 : mode === 'sunset' ? 0.24 : mode === 'rain' ? 0.2 : 0.015;
     facadeUniforms.uShopLight.value = mode === 'day' ? 0.3 : mode === 'sunset' ? 0.42 : mode === 'rain' ? 0.4 : 0.55;
-    stars.visible = mode === 'night';
-    moon.visible = mode === 'night';
-    rain.visible = mode === 'rain';
+    starUniforms.uOn.value = mode === 'night' ? 1 : 0;
+    if (mode !== 'rain') { strikeT = -1; bolt.visible = false; skyUniforms.flash.value = 0; }
+    showWeather();
 
     if (bound) {
       bound.waterMat.color.setHex(s.sea);
@@ -300,10 +651,6 @@ export function createSkySystem(
       bound.riderLights.forEach((l) => {
         l.emissiveIntensity = s.lampsOn ? 2 : 0.2;
       });
-      bound.wetMats.forEach((m) => {
-        m.roughness = mode === 'rain' ? 0.35 : 0.92;
-      });
-      groundUniforms.uWet.value = mode === 'rain' ? 1 : 0;
     }
 
     root.querySelectorAll<HTMLButtonElement>('[data-sky]').forEach((b) => {
@@ -313,34 +660,61 @@ export function createSkySystem(
 
   const bindTargets = (targets: SkyTargets) => {
     bound = targets;
+    wetShown = -1;
     applySky(skyMode);
     onThemeChange((night) => {
-      applySky(night ? 'night' : skyMode === 'rain' || skyMode === 'sunset' ? skyMode : 'day');
+      go(night ? 'night' : skyMode === 'rain' || skyMode === 'sunset' ? skyMode : 'day');
     });
     root.querySelectorAll<HTMLButtonElement>('[data-sky]').forEach((b) => {
-      b.addEventListener('click', () => applySky(b.dataset.sky as SkyMode));
+      b.addEventListener('click', () => go(b.dataset.sky as SkyMode));
     });
   };
 
   const updateRain = (dt: number, camLook: THREE.Vector3) => {
     skyUniforms.uTime.value += dt;
     glintUniforms.uTime.value = skyUniforms.uTime.value;
+    starUniforms.uTime.value = skyUniforms.uTime.value;
+    starUniforms.uPx.value = renderer.getPixelRatio();
+    lastFrame = performance.now();
+    stepFade(dt);
+    if (shownMode === 'rain') wet = Math.min(1, wet + dt / SOAK);
+    else if (wet > 0) wet = Math.max(0, wet - dt / DRY);
+    if (bowT >= 0) { bowT += dt; if (bowT > 72) bowT = -1; }
+    showWeather();
     if (!rain.visible) return;
+    // Thunderstorm: every 9-23 s a strike out at sea, a double flicker, then thunder.
+    if (skyMode === 'rain') nextStrike -= dt;
+    if (nextStrike <= 0) {
+      nextStrike = 9 + Math.random() * 14;
+      strikeT = 0;
+      const dist = buildBolt();
+      onThunder?.(dist);
+    }
+    if (strikeT >= 0) {
+      strikeT += dt;
+      const t = strikeT;
+      const f = t < 0.07 ? 1 : t < 0.13 ? 0.15 : t < 0.22 ? 0.85 : Math.max(0, 0.85 - (t - 0.22) * 3);
+      skyUniforms.flash.value = f;
+      bolt.visible = t < 0.3 && f > 0.3;
+      if (t > 0.6) { strikeT = -1; skyUniforms.flash.value = 0; bolt.visible = false; }
+    }
     rain.position.set(camLook.x, Math.max(0, camLook.y - 2), camLook.z);
+    const fall = 17 * dt, drift = fall * RAIN_SLANT;
     for (let i = 0; i < RAIN_COUNT; i++) {
-      rainArr[i * 6 + 1] -= 16 * dt;
-      rainArr[i * 6 + 4] -= 16 * dt;
-      if (rainArr[i * 6 + 1] < -1) {
-        rainArr[i * 6 + 1] += 18;
-        rainArr[i * 6 + 4] += 18;
+      const o = i * 6;
+      rainArr[o + 1] -= fall; rainArr[o + 4] -= fall;
+      rainArr[o] += drift; rainArr[o + 3] += drift;
+      if (rainArr[o + 1] < -1) {
+        rainArr[o + 1] += 18; rainArr[o + 4] += 18;
+        rainArr[o] -= 18 * RAIN_SLANT; rainArr[o + 3] -= 18 * RAIN_SLANT;
       }
     }
     rainGeo.attributes.position.needsUpdate = true;
   };
 
   const followTarget = (camLook: THREE.Vector3) => {
-    const low = skyMode === 'sunset';
-    sun.position.set(camLook.x + (low ? 46 : 30), camLook.y + (low ? 15 : 48), camLook.z + (low ? 20 : 22));
+    const low = eased.low;
+    sun.position.set(camLook.x + 30 + 16 * low, camLook.y + 48 + (SUNSET_Y - 48) * low, camLook.z + 22 - 2 * low);
     sun.target.position.copy(camLook);
     sun.target.updateMatrixWorld();
     rim.position.set(camLook.x - 24, camLook.y + 18, camLook.z - 28);
@@ -351,6 +725,9 @@ export function createSkySystem(
   const dispose = () => {
     envCache.forEach((rt) => rt.dispose());
     envCache.clear();
+    envOut?.dispose();
+    envFrom?.dispose();
+    envOut = envFrom = null;
     pmrem.dispose();
   };
 
@@ -360,7 +737,18 @@ export function createSkySystem(
     rim,
     hemi,
     rain,
-    getMode: () => skyMode,
+    /** The mode the town goes by; during a transition it flips halfway. */
+    getMode: () => shownMode,
+    /** How hard it is raining, 0 to 1. */
+    raining: () => eased.rain,
+    /** Change the sky over a few seconds (the buttons and the theme do this too). */
+    go,
+    /** After a lost graphics context: the reflection maps lived on the GPU, so draw them again. */
+    restore: () => { envCache.forEach((rt) => rt.dispose()); envCache.clear(); applySky(skyMode); },
+    /** Walktest: strike on the next rain frame. */
+    strikeSoon: () => { nextStrike = 0; },
+    /** Called at each lightning strike with its distance (m), for the thunder. */
+    set onThunder(fn: ((distance: number) => void) | null) { onThunder = fn; },
     applySky,
     bindTargets,
     updateRain,

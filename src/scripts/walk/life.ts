@@ -63,6 +63,8 @@ export interface LifeLayout {
   strollPaths?: Path[];
   /** A skater cruising the promenade, back and forth. */
   skaterPath?: Path;
+  /** The lifeguard tower that has a lifeguard on duty (seat facing the sea). */
+  lifeguard?: P;
 }
 
 export const V1_LIFE_LAYOUT: LifeLayout = {
@@ -97,6 +99,7 @@ export const V1_LIFE_LAYOUT: LifeLayout = {
   ],
   // Between the second couple and the cycle lane; the light masts stand on z -1.5.
   skaterPath: [[8, -3.4], [86, -3.4]],
+  lifeguard: { x: 8, z: -46 },
 };
 
 export interface LifeCollider {
@@ -117,6 +120,8 @@ export interface LifeCtx {
   collide: (p: P, r: number, feetY: number) => void;
   /** The beach showers (level.ts), for the bathers rinsing off. */
   showers?: P[];
+  /** Whether Millie is in the sea (the lifeguard whistles her out). */
+  dogInSea?: () => boolean;
   /** Millie made a new friend (first sniff with each dog). */
   onFriend: (name: string) => void;
 }
@@ -363,6 +368,19 @@ export function createLife(ctx: LifeCtx) {
     const home = { x: sh.x + rand(-3, 3), z: sh.z - rand(6, 9) };
     return { p, sh, home, stream, id: `bt${k}`, state: 'away' as 'away' | 'going' | 'rinse' | 'back', t: rand(2, 10) + k * 6, x: home.x, z: home.z, h: Math.PI / 2, saidT: 0, soaked: 0 };
   });
+
+  // ---- The lifeguard on the tower --------------------------------------------------------
+  // Sits up in the chair scanning the water, and whistles Millie out of the sea: dogs are
+  // not allowed to swim off the main beach.
+  const lifeguard = (() => {
+    const at = layout.lifeguard;
+    if (!at) return null;
+    const p = anyone({ top: 0xd62429, trousers: 0xffb020, shorts: true, hairStyle: pickOne(['short', 'ponytail']), height: rand(0.97, 1.04) });
+    // The chair's seat top is 2.65 m above the sand; the seated pose sits 0.48 m up.
+    p.group.position.set(at.x, floorAt(at.x, at.z, 0.4) + 2.17, at.z + 0.02);
+    p.group.rotation.y = Math.PI / 2; // facing the sea (-z)
+    return { p, at, id: 'lg0', saidT: 0, raise: 0, look: 0 };
+  })();
 
   // ---- Kids playing tag on the Rambla -----------------------------------------------------
   const tag = (() => {
@@ -672,6 +690,32 @@ export function createLife(ctx: LifeCtx) {
         sk.p.torso.rotation.y = 0.25;
         sk.p.group.position.y = 0.11 - kick * 0.03;
         bubbles.push({ id: sk.id, x: sk.w.x, y: fy + 2.1, z: sk.w.z });
+      }
+    }
+
+    // The lifeguard.
+    if (lifeguard) {
+      const lg = lifeguard;
+      const vis = beachOut && near(lg.at.x, lg.at.z);
+      lg.p.group.visible = vis;
+      if (lg.saidT > 0) lg.saidT -= dt;
+      if (lg.raise > 0) lg.raise -= dt;
+      const md = Math.hypot(dog.x - lg.at.x, dog.z - lg.at.z);
+      if (beachOut && md < 70 && ctx.dogInSea?.() && lg.saidT <= 0) {
+        audio.whistle();
+        say(lg.id, pickOne(["Ei! El gos, fora de l'aigua!", 'Els gossos no es poden banyar aquí!', 'Fora, fora! Aquí no!']), 2.2, 'loud');
+        lg.saidT = 9; lg.raise = 1.6;
+      }
+      if (vis) {
+        lg.p.animate(0, { speed: 0, pose: 'sit' });
+        // Scans the water slowly; turns to Millie when she is close or in trouble.
+        const scan = Math.sin(time * 0.35) * 0.7;
+        const want = lg.raise > 0 || md < 12 ? clamp(angLerp(0, Math.atan2(dog.z - lg.at.z, dog.x - lg.at.x) + Math.PI / 2, 1), -1.2, 1.2) : scan;
+        lg.look = angLerp(lg.look, -want, Math.min(1, dt * 2.5));
+        lg.p.head.rotation.y = lg.look;
+        // Whistle hand up to the mouth, the other arm pointing her back to the sand.
+        if (lg.raise > 0) { lg.p.arms[1].rotation.set(0, 0, 2.3); lg.p.arms[0].rotation.set(0, 0, 1.3); }
+        bubbles.push({ id: lg.id, x: lg.at.x, y: lg.p.group.position.y + 1.7, z: lg.at.z });
       }
     }
 
