@@ -15,6 +15,7 @@ import { updateDetailCull } from './detailCull';
 import { createPersonBlobs } from './personBlobs';
 import { createParticles } from './particles';
 import { createSkySystem } from './sky';
+import { createPostFx } from './postfx';
 import { createGoalSystem } from './goals';
 import { createBoothPanels } from './boothPanels';
 import { TelegraphPool, FeelState, inRing } from './telegraph';
@@ -124,12 +125,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     host.replaceChildren(msg);
     return;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1;
+  // Pixel ratio, tone mapping and exposure belong to the post-processing tier (postfx.ts).
   renderer.domElement.setAttribute('aria-hidden', 'true');
   renderer.domElement.className = 'gl';
   host.prepend(renderer.domElement);
@@ -139,7 +138,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   // Far enough for the hills and the skyline (horizon.ts, up to ~1.5 km out).
   const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.15, 1800);
 
-  const skySys = createSkySystem(scene, renderer, root);
+  // AO, bloom and grading; the tier follows the device and steps down if frames run long.
+  const fx = createPostFx(renderer, scene, camera);
+  const skySys = createSkySystem(scene, renderer, root, (mode) => fx.setLook(mode));
 
   // ---- Coriolis & boardwalk booth screens ---------------------------------------------
   const cCanvas = document.createElement('canvas');
@@ -3123,7 +3124,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const resize = () => {
     const r = host.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    renderer.setSize(r.width, r.height, false);
+    fx.setSize(r.width, r.height);
     camera.aspect = r.width / r.height;
     camera.fov = r.width < 600 ? 55 : 45;
     camera.updateProjectionMatrix();
@@ -3152,14 +3153,15 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     perf.worst = perf.worstWindow;
     perf.frames = 0; perf.worstWindow = 0; perf.t = now;
     const i = renderer.info;
-    perfEl.textContent = `${fps.toFixed(0)} fps · worst ${perf.worst.toFixed(0)} ms · ${i.render.calls} calls · ${(i.render.triangles / 1000).toFixed(0)}k tris · ${i.memory.geometries} geos · build ${buildMs.toFixed(0)} ms · ${level.districtAt(dog.x, dog.z).label} · stream ${streamer.stats.maxSliceMs.toFixed(1)} ms${streamer.busy ? ' …' : ''}`;
+    perfEl.textContent = `${fps.toFixed(0)} fps · worst ${perf.worst.toFixed(0)} ms · ${i.render.calls} calls · ${(i.render.triangles / 1000).toFixed(0)}k tris · ${i.memory.geometries} geos · fx ${fx.tier} · build ${buildMs.toFixed(0)} ms · ${level.districtAt(dog.x, dog.z).label} · stream ${streamer.stats.maxSliceMs.toFixed(1)} ms${streamer.busy ? ' …' : ''}`;
   };
   const loop = (now: number) => {
     const frameMs = now - prev;
     const dt = Math.min(0.05, Math.max(0.001, frameMs / 1000));
     prev = now;
     update(dt);
-    renderer.render(scene, camera);
+    fx.render();
+    fx.frame(frameMs);
     perfTick(frameMs, now);
     rafId = requestAnimationFrame(loop);
   };
@@ -3194,7 +3196,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     contextLost = false;
     lostOverlay?.remove();
     lostOverlay = null;
-    renderer.render(scene, camera);
+    fx.restore();
+    fx.render();
     setRunning();
   });
   new IntersectionObserver(([e]) => { onScreen = e.isIntersecting || fs.full; setRunning(); }).observe(host);
@@ -3216,7 +3219,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   if (searchParams.get('sound') === '1' && !audio.on) setSound(true);
   applyNearFade(scene);
   update(1 / 60);
-  renderer.render(scene, camera);
+  fx.render();
   await transit.finish();
   if (viaTrain || viaMetro) {
     const fsWanted = searchParams.get('fs');
@@ -3324,14 +3327,16 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       beachDevils, life, riders,
       get info() { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }; },
       key: (code: string, down: boolean) => (down ? onKey(code) : onKeyUp(code)),
-      tick: (frames = 1) => { for (let i = 0; i < frames; i++) update(1 / 60); renderer.render(scene, camera); },
+      tick: (frames = 1) => { for (let i = 0; i < frames; i++) update(1 / 60); fx.render(); },
       teleport: (x: number, z: number) => {
         dog.x = x; dog.z = z; dog.y = dogFloor(x, z, 5); dog.vx = dog.vz = dog.vy = 0; dog.onGround = true;
         human.x = x - 1.2; human.z = z + 0.5; human.y = humanFloor(human.x, human.z, 5); human.vx = human.vz = 0;
         leash.reset(dog, handXZ());
         camSnap = true;
       },
-      render: () => renderer.render(scene, camera),
+      render: () => fx.render(),
+      /** Post-processing: `tier`, `setTier('high' | 'medium' | 'low' | 'off')`. */
+      fx,
       camera,
     };
   }

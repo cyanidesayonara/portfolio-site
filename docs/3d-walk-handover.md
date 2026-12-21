@@ -33,6 +33,7 @@ In short: `/walk` (v1) is the game and is being polished to finished. The `/walk
 - **Passability:** for "can Millie get through here", call `__walk.collide({x, z}, 0.3, y)` at sample points; if the point moves, something blocks it. It's faster and more reliable than driving her.
 - **Busy spots:** La Neteja's event on Carrer del Mar holds the human still, so don't use it for movement tests. Benches and café tables on the boardwalk can snag scripted routes.
 - **Draw calls:** measure against `main` at the same fixed spots (stash your change, build, measure, then restore it). A single smoke run is too noisy to compare.
+- **Post-processing:** `?fx=high|medium|low|off` pins a tier and turns off the automatic step-down; `__walk.fx` has `tier`, `setTier()` and `aoView(true)` (the AO buffer alone, for tuning). The post passes add about 8-24 draw calls on top of the scene (`renderer.info` now counts the whole frame), so compare draw calls against `main` with `?fx=off`, or allow for them. The perf readout shows the active tier.
 - **Manual camera shots:** after moving `camera` by hand, the see-through dither (`fade.ts`) still uses the last game-camera position, so walls can show a speckled hole. Use the game camera (`teleport` + `tick`, `[`/`]` to orbit) for visual checks.
 - **Browser pane:** when hidden, rAF is throttled. Timings look worse (the load's `build` readout can show ~7 s instead of ~1.5 s) and screenshots can lag a frame. If Santtu is playing in the preview tab, test in a separate tab instead of reloading theirs.
 
@@ -85,6 +86,7 @@ In short: `/walk` (v1) is the game and is being polished to finished. The `/walk
 | `schoolTripLogic.ts`, `schoolTrip.ts`, `legionaryStatue.ts` | The school trip outside the Museu on Dalt de la Vila (it replaced the Roman Mosaic Guardian boss and keeps its `hill_mosaic` goal id and `hill:mosaic` done key): the guide talks for 45 s beside the marble legionary (now a static exhibit on its mosaic medallion) while three kids drift toward the steps, the east stairs, the ramp and the pipicà; Millie gets close and barks to send them back, and three kids reaching an edge calls the trip off. The kids cast no shadows to keep the terrace inside the draw-call budget. |
 | `senglarsLogic.ts`, `senglars.ts` | The senglars: on the lower climb of Dalt de la Vila, a sow and her three young come down from the Serralada de Marina in single file, keeping to the side of the climb away from Millie. Give them a wide berth (3.4 m from the sow, 2.2 m from the young, shown as rings) and do not bark: then they pass and the `hill_senglars` goal is done. Too close, or a bark, and the sow bluff-charges. |
 | `booths.ts` | Boardwalk pavilion live screens (Coriolis, Eat Prey Nap, dopepod, stemma) plus Leash booth 2D/3D mirror and booth Tofu. |
+| `postfx.ts`, `frameBudget.ts` | Post-processing (visual roadmap step 1): pmndrs `postprocessing` with N8AO ambient occlusion (`N8AOPostPass`, reading the composer's depth, so the scene is still drawn once), mipmap bloom, and one `GradeEffect` that does exposure, AgX tone mapping with a punchy look, white balance, split toning, saturation, contrast and a vignette. `FX_LOOK` holds the look per sky mode; `sky.ts` calls `fx.setLook()` on every change, and exposure lives there now, not in `theme.ts`. Tiers: `high` (desktops: MSAA 4, full-res AO), `medium` (phones and tablets: half-res AO), `low` (no bloom, FXAA), `off` (direct render with three's AgX). `FrameBudget` steps the tier down when 150 frames average over 24 ms. All rendering goes through `fx.render()`, which also resets `renderer.info` once per frame. |
 
 `src/scripts/viewport.ts` sizes both games' window-filling fullscreen mode from `visualViewport`. `src/scripts/walk/fullscreen.ts` holds the 3D walk's two fullscreen modes and the `?fs=` restore. `src/components/Walk3D.astro` holds the markup, toolbar, panels and all HUD CSS, and lazy-loads `game3d`. `src/pages/walk.astro` is the page. The home page (`src/pages/index.astro`) uses the 2D `StreetMap.astro`.
 
@@ -133,6 +135,17 @@ Work through these in small PRs, verified in the preview in both cameras, merged
 8. **The home page (decided, Santtu, 2026-12-03): it keeps the 2D street.** The simple, light 2D game stays on the home page as the way in: a funnel, a rabbit hole into the 3D world, which you reach through the train at Estació and the metro. Do not put the 3D walk on the home page. Work that makes the jump from 2D to 3D more inviting fits this plan.
 
 Scenery only, on purpose: the streets between the inland blocks (Pep Ventura, Rambla del Gorg), the C-31 and Màgica are not walkable.
+
+## Visual roadmap (Santtu, 2026-12-20)
+
+Goal: someone who enters the walk should be impressed, not think "another AI-made game". The target is grounded, cinematic, slightly stylized realism that stays smooth on phones, not literal photorealism (photogrammetry or splats would be huge, hard to collide with, and would capture real brands and could identify the hilltop home). One PR per step, each checked in both cameras and in day, sunset, rain and night, with draw calls compared at fixed spots.
+
+1. **Lighting and post-processing** (done): `postfx.ts`; the sun now dominates and the sky-colored environment does the fill (hemisphere light down from 1.44 to 0.62 by day, the unshadowed rim light from 0.85 to 0.32), soft PCF penumbrae (`sun.shadow.radius`), and the sky dome and sea glint run through three's tone mapping and color-space chunks so they look the same with and without the composer.
+2. **Facades and materials:** weathering and grime at street level, recessed windows with reflective glass, balconies and shutters with depth, awnings.
+3. **Water and coast:** a sea shader with reflections, shore foam and a wet-sand band.
+4. **Vegetation:** instanced plane trees, palms and cypresses with foliage cards; swaying grass.
+5. **People and Millie:** proportions and materials to match the world.
+6. **New content:** finish one district to full quality first, starting with the seafront and spawn.
 
 ## Lessons for the next levels
 
