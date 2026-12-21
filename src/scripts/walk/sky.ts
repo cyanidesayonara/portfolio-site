@@ -4,6 +4,7 @@
 */
 import * as THREE from 'three';
 import { isNightTheme, onThemeChange, SKY, type SkyMode } from './theme';
+import { facadeUniforms } from './facadeShaders';
 
 export interface SkyTargets {
   waterMat: THREE.MeshStandardMaterial;
@@ -271,6 +272,9 @@ export function createSkySystem(
     hemi.groundColor.setHex(s.hemiGround);
     hemi.intensity = s.hemiIntensity;
     onApply?.(mode);
+    // Unlit rooms behind the glass: dim by day, near black at night (lit rooms use the emissive).
+    facadeUniforms.uInteriorLight.value = mode === 'day' ? 0.34 : mode === 'sunset' ? 0.24 : mode === 'rain' ? 0.2 : 0.015;
+    facadeUniforms.uShopLight.value = mode === 'day' ? 0.3 : mode === 'sunset' ? 0.42 : mode === 'rain' ? 0.4 : 0.55;
     stars.visible = mode === 'night';
     moon.visible = mode === 'night';
     rain.visible = mode === 'rain';

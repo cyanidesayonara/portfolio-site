@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CORNICE_OVERHANG, corniceSpan } from '../src/scripts/walk/facadeTrim.ts';
+import { CORNICE_OVERHANG, corniceSpan, REVEAL_DEPTH, revealQuads } from '../src/scripts/walk/facadeTrim.ts';
 
 /*
   Guards against facade z-fighting in the shared block builder (layout.ts emitFacade):
@@ -47,5 +47,34 @@ describe('facade cornice span', () => {
         assert.ok(overlap <= 1e-6, `${a.id} and ${b.id} cornices overlap by ${overlap.toFixed(2)} m on ${a.key}`);
       }
     }
+  });
+});
+
+describe('Window reveal geometry', () => {
+  const quads = revealQuads();
+  const sub = (a: number[], b: number[]) => a.map((v, i) => v - b[i]);
+  const cross = (u: number[], v: number[]) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const dot = (u: number[], v: number[]) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+
+  it('winds every triangle toward its normal, so no face is culled from outside', () => {
+    for (const { verts: [a, b, c, e], normal } of quads) {
+      for (const [p, q, r] of [[a, b, c], [a, c, e]]) {
+        assert.ok(dot(cross(sub(q, p), sub(r, p)), normal) > 0, `inverted: ${JSON.stringify([p, q, r])}`);
+      }
+    }
+  });
+
+  it('stays between the wall and its front, and leaves the 1.1 x 2.0 m opening clear', () => {
+    for (const { verts } of quads) {
+      for (const [x, y, z] of verts) {
+        assert.ok(z >= 0 && z <= REVEAL_DEPTH + 1e-9);
+        assert.ok(Math.abs(x) >= 0.55 - 1e-9 || Math.abs(y) >= 1.0 - 1e-9, `blocks the opening at ${x}, ${y}`);
+      }
+    }
+  });
+
+  it('has no face against the wall (z = 0, facing in)', () => {
+    assert.equal(quads.filter((q) => q.normal[2] < 0).length, 0);
+    assert.equal(quads.length, 12);
   });
 });

@@ -10,7 +10,8 @@ import { M } from './models';
 import { vcMaterial } from './bake';
 import { DirectBuilder } from './meshbuilder';
 import type { BoxCollider } from './level';
-import { corniceSpan } from './facadeTrim';
+import { corniceSpan, REVEAL_DEPTH, revealQuads } from './facadeTrim';
+import { patchSlats, patchWindowGlass, terratMaterial } from './facadeShaders';
 
 export type Face = '+x' | '-x' | '+z' | '-z';
 export type FacadeStyle = 'catalan' | 'rambla' | 'industrial';
@@ -179,7 +180,6 @@ const mtx = (x: number, y: number, z: number, ry = 0, sx = 1, sy = 1, sz = 1, rx
 const faceRot = (f: Face) => (f === '+z' ? 0 : f === '+x' ? Math.PI / 2 : f === '-x' ? -Math.PI / 2 : Math.PI);
 
 const winGeo = new THREE.BoxGeometry(1.1, 2.0, 0.1);
-const frameGeo = new THREE.BoxGeometry(1.36, 2.26, 0.08);
 const shutterGeo = new THREE.BoxGeometry(0.56, 2.0, 0.06);
 const slabGeo = new THREE.BoxGeometry(1.6, 0.12, 0.6);
 const corniceGeo = new THREE.BoxGeometry(1, 0.35, 0.45);
@@ -218,6 +218,20 @@ function mergeSimple(parts: THREE.BufferGeometry[]) {
   return g;
 }
 
+/** Window reveal (facadeTrim.ts `revealQuads`): the glass at 0.05 sits back from its front. */
+const revealGeo = (() => {
+  const pos: number[] = [], nor: number[] = [], uv: number[] = [];
+  for (const { verts, normal } of revealQuads()) {
+    const [a, b, c, e] = verts;
+    for (const v of [a, b, c, a, c, e]) { pos.push(...v); nor.push(...normal); uv.push(0, 0); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return g;
+})();
+
 const railGeo = (() => {
   const parts: THREE.BufferGeometry[] = [];
   const top = new THREE.BoxGeometry(1.6, 0.05, 0.05); top.translate(0, 0.95, 0.27); parts.push(top);
@@ -243,22 +257,37 @@ const aerialGeo = (() => {
   return mergeSimple(parts);
 })();
 
-const rollerMat = M(0x9aa0a8, 0.5, 0.6);
-const shopGlassMat = new THREE.MeshStandardMaterial({ color: 0x354d66, roughness: 0.10, metalness: 0.35, envMapIntensity: 1.45 });
+// Named so M()'s cache keeps them apart from same-colored props that must not get slats.
+const rollerMat = M(0x9aa0a8, 0.5, 0.6, { name: 'fac-roller' });
+patchSlats(rollerMat, 12, 0.4);
+const slatted = new WeakSet<THREE.Material>();
+/** Louvered shutter material for a block's shutter color. */
+const shutterMat = (hex: number) => {
+  const m = M(hex, 0.7, 0, { name: 'fac-shutter' });
+  if (!slatted.has(m)) { slatted.add(m); patchSlats(m, 11, 0.42); }
+  return m;
+};
+// Shop windows look into a lit shop (facadeShaders.ts); `shopGlassGeo` is 1 x 2.6 m, 1.5 m up.
+const shopGlassMat = new THREE.MeshStandardMaterial({ color: 0x354d66, roughness: 0.06, metalness: 0.1, envMapIntensity: 1.5 });
+patchWindowGlass(shopGlassMat, { width: 1, height: 2.6, centerY: 1.5, shop: true });
 const sillMat = M(0xc8c0b2, 0.85);
 const terracottaMat = M(0xb65a3c, 0.86);
 const foliageMat = M(0x3f6e36, 0.9, 0, { flatShading: true });
 const bloomMat = M(0xd9384a, 0.75);
 const acMat = M(0xe6e4de, 0.65, 0.15);
 const acGrilleMat = M(0x30343a, 0.7, 0.3);
-const persianaMats = [M(0x4a6b48, 0.85), M(0x9e5b3b, 0.85), M(0xc8a97e, 0.85)];
+const persianaMats = [0x4a6b48, 0x9e5b3b, 0xc8a97e].map((c) => {
+  const m = M(c, 0.85, 0, { name: 'fac-persiana' });
+  patchSlats(m, 20, 0.3);
+  return m;
+});
 const roofChimneyMat = M(0xb8967c, 0.9);
 
 function emitFacade(b: BlockDef, h: number, ctx: BlockBuildCtx) {
   const { groundY, inst, litWindowMat, darkWindowMat, ironMat, r } = ctx;
   const y0 = groundY + (b.baseY ?? 0);
   const color = parseHex(b.color);
-  const shutter = M(parseHex(b.shutterColor), 0.7);
+  const shutter = shutterMat(parseHex(b.shutterColor));
   const trim = M(new THREE.Color(color).multiplyScalar(0.84).getHex(), 0.9);
   const industrial = b.facadeStyle === 'industrial';
   const rambla = b.facadeStyle === 'rambla';
@@ -281,12 +310,13 @@ function emitFacade(b: BlockDef, h: number, ctx: BlockBuildCtx) {
       for (let c = 0; c < cols; c++) {
         const s = a0 + pitch * (c + 0.5);
         const lit = r() < 0.5;
-        inst.add('frame', frameGeo, trim, mtx(...P(s, y, 0.02), ry), false);
+        // Cast: the reveal's shadow across the glass is most of what makes the window read as deep.
+        inst.add('reveal', revealGeo, trim, mtx(...P(s, y, 0), ry));
         inst.add(lit ? 'winL' : 'winD', winGeo, lit ? litWindowMat : darkWindowMat, mtx(...P(s, y, 0.05), ry), false);
         if (!industrial) {
           const off = r() < 0.6 ? 0.92 : 0.3;
           for (const side of [-1, 1]) {
-            inst.add(`sh${shutter.id}`, shutterGeo, shutter, mtx(...P(s + side * off, y, 0.09), ry), false);
+            inst.add(`sh${shutter.id}`, shutterGeo, shutter, mtx(...P(s + side * (off < 0.5 ? off : 0.98), y, REVEAL_DEPTH + 0.04), ry), false);
           }
           const hasBalcony = rambla ? r() < 0.75 : fl < b.floors - 1 || r() < 0.5;
           if (hasBalcony) {
@@ -307,10 +337,10 @@ function emitFacade(b: BlockDef, h: number, ctx: BlockBuildCtx) {
             }
             if (r() < 0.24) {
               const pi = Math.floor(r() * persianaMats.length);
-              inst.add(`pers${pi}`, persianaGeo, persianaMats[pi], mtx(...P(s, y + 0.52, 0.14), ry), false);
+              inst.add(`pers${pi}`, persianaGeo, persianaMats[pi], mtx(...P(s, y + 0.52, REVEAL_DEPTH + 0.03), ry), false);
             }
           } else {
-            inst.add('sill', sillGeo, sillMat, mtx(...P(s, y - 1.06, 0.10), ry), false);
+            inst.add('sill', sillGeo, sillMat, mtx(...P(s, y - 1.2, 0.2), ry), false);
           }
           if (pitch >= 2.8 && r() < 0.22) {
             const acOff = r() < 0.5 ? -1.05 : 1.05;
@@ -359,7 +389,10 @@ export function* buildDistrictBlocksSteps(district: DistrictData, ctx: BlockBuil
     const b = district.blocks[i];
     const y0 = groundY + (b.baseY ?? 0);
     const h = 4.2 + b.floors * 3.05 + 0.6;
-    builder.addBuilding(b.x0, y0, b.z0, b.x1, y0 + h, b.z1, parseHex(b.color), parseHex(b.roofColor), wallMat);
+    builder.addBuilding(b.x0, y0, b.z0, b.x1, y0 + h, b.z1, parseHex(b.color), parseHex(b.roofColor), wallMat, {
+      roofMat: terratMaterial(),
+      parapet: b.facadeStyle === 'industrial' ? 0.5 : 0.95,
+    });
     boxes.push({ x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, top: y0 + h, kind: 'building', district: district.id });
     emitFacade(b, h, ctx);
     const bw = b.x1 - b.x0, bd = b.z1 - b.z0;

@@ -19,6 +19,7 @@
   deep water.
 */
 import * as THREE from 'three';
+import { patchPlaster, patchWindowGlass } from './facadeShaders';
 import type { Obstacle } from './leash';
 import { bakeStatic, bakeSteps, collapseRig, drain } from './bake';
 import { DirectBuilder } from './meshbuilder';
@@ -223,8 +224,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const lampSpots: THREE.Vector3[] = [];
   const lampGlass: THREE.MeshStandardMaterial[] = [];
   const wetMats: THREE.MeshStandardMaterial[] = [];
-  const litWindowMat = new THREE.MeshStandardMaterial({ color: 0x2c3850, roughness: 0.14, metalness: 0.38, envMapIntensity: 1.25, emissive: 0xffd27a, emissiveIntensity: 0 });
-  const darkWindowMat = new THREE.MeshStandardMaterial({ color: 0x2c3850, roughness: 0.14, metalness: 0.38, envMapIntensity: 1.25 });
+  // Glass over an interior-mapped room (facadeShaders.ts): dielectric, so the sky reflects
+  // strongly at grazing angles and the room shows through when seen head-on.
+  const litWindowMat = new THREE.MeshStandardMaterial({ color: 0x2c3850, roughness: 0.06, metalness: 0.1, envMapIntensity: 1.6, emissive: 0xffd27a, emissiveIntensity: 0 });
+  const darkWindowMat = new THREE.MeshStandardMaterial({ color: 0x2c3850, roughness: 0.06, metalness: 0.1, envMapIntensity: 1.6 });
+  patchWindowGlass(litWindowMat);
+  patchWindowGlass(darkWindowMat);
   const r = rng(42);
   const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)];
   const ironM = M(0x2a2f3d, 0.5, 0.5);
@@ -512,6 +517,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     map: plaster.map, normalMap: plaster.normalMap, normalScale: new THREE.Vector2(0.45, 0.45),
     roughnessMap: plaster.roughnessMap, vertexColors: true, roughness: 0.94,
   });
+  patchPlaster(wallPlasterMat);
   const townBuilder = new DirectBuilder(TOWN_Z0);
   const townLayout = SEAFRONT_LAYOUT.districts.find((d) => d.id === 'town')!;
   yield* buildDistrictBlocksSteps(townLayout, {

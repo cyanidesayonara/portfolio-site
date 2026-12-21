@@ -74,8 +74,9 @@ export class DirectBuilder {
     x1: number, y1: number, z1: number,
     tile: number,
     r: number, g: number, bl: number,
+    vBase = 0,
   ) {
-    const v0 = y0 / tile, v1 = y1 / tile;
+    const v0 = (y0 - vBase) / tile, v1 = (y1 - vBase) / tile;
     // +Z
     pushQuad(b, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], 0, 0, 1, x0 / tile, v0, x1 / tile, v1, r, g, bl);
     // -Z
@@ -110,7 +111,13 @@ export class DirectBuilder {
     x1: number, y1: number, z1: number,
     wallColorHex: number, roofColorHex: number,
     wallMat: THREE.MeshStandardMaterial,
-    opts: { cast?: boolean; receive?: boolean; uvTile?: number } = {},
+    opts: {
+      cast?: boolean; receive?: boolean; uvTile?: number;
+      /** Roof material (defaults to the shared vertex-colored one). */
+      roofMat?: THREE.MeshStandardMaterial;
+      /** Height of a parapet wall around the roof edge, in wall plaster (0 for none). */
+      parapet?: number;
+    } = {},
   ) {
     const cx = (x0 + x1) * 0.5, cz = (z0 + z1) * 0.5;
     const cast = opts.cast ?? true;
@@ -119,10 +126,22 @@ export class DirectBuilder {
 
     const wb = this.bucket(cx, cz, wallMat, wallMat.uuid, cast, receive);
     tmpCol.setHex(wallColorHex);
-    this.pushWalls(wb, x0, y0, z0, x1, y1, z1, tile, tmpCol.r, tmpCol.g, tmpCol.b);
+    // Wall v starts at 0 at the base, so shaders can tell the height above the street.
+    this.pushWalls(wb, x0, y0, z0, x1, y1, z1, tile, tmpCol.r, tmpCol.g, tmpCol.b, y0);
+    const pp = opts.parapet ?? 0;
+    if (pp > 0) {
+      const t = 0.22, py = y1 + pp, cr = tmpCol.r, cg = tmpCol.g, cb = tmpCol.b;
+      const runs: [number, number, number, number][] = [
+        [x0, z0, x1, z0 + t], [x0, z1 - t, x1, z1], [x0, z0 + t, x0 + t, z1 - t], [x1 - t, z0 + t, x1, z1 - t],
+      ];
+      for (const [a0, b0, a1, b1] of runs) {
+        this.pushWalls(wb, a0, y1, b0, a1, py, b1, tile, cr, cg, cb, y0);
+        pushQuad(wb, [a0, py, b1], [a1, py, b1], [a1, py, b0], [a0, py, b0], 0, 1, 0, a0 / tile, -b1 / tile, a1 / tile, -b0 / tile, cr * 0.92, cg * 0.92, cb * 0.92);
+      }
+    }
 
-    const roofMat = vcMaterial(THREE.FrontSide, false);
-    const rb = this.bucket(cx, cz, roofMat, 'vcFront', cast, receive);
+    const roofMat = opts.roofMat ?? vcMaterial(THREE.FrontSide, false);
+    const rb = this.bucket(cx, cz, roofMat, opts.roofMat ? roofMat.uuid : 'vcFront', cast, receive);
     tmpCol.setHex(roofColorHex);
     pushQuad(rb, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], 0, 1, 0, x0 / tile, -z1 / tile, x1 / tile, -z0 / tile, tmpCol.r, tmpCol.g, tmpCol.b);
   }
