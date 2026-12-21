@@ -14,7 +14,8 @@ import { makeLanternPost, makeFingerpost } from './props';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
-import { signTexture, grassTextures } from './textures';
+import { signTexture, grassTextures, rng } from './textures';
+import { cypressGeometry, foliageMaterial } from './foliage';
 import { HeightGrid, stairFloor, addStairsToBuilder, type StairDef } from './terrain';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider, Surface } from './level';
@@ -236,20 +237,18 @@ function hillTerrainMat() {
   return cachedHillMat;
 }
 
-/** Lightweight cypress tree (cached materials) for Mediterranean hillside slopes. */
+let cypressSeed = 1;
+/** Mediterranean cypress: a dark spindle bristling with upright foliage sprays (foliage.ts). */
 function makeCypress(height = 6.2) {
   const g = new THREE.Group();
   const trunk = cyl(0.11, 0.16, 1.4, M(0x5e4a3a, 0.95), 7);
   trunk.position.y = 0.7;
   g.add(trunk);
-  const tierCols = [0x2c4729, 0x365531, 0x42663a];
-  for (let i = 0; i < 3; i++) {
-    const rBot = 0.65 - i * 0.16;
-    const rTop = i === 2 ? 0.04 : 0.48 - i * 0.14;
-    const seg = cyl(rTop, rBot, height * 0.34, M(tierCols[i], 0.9, 0, { flatShading: true }), 8);
-    seg.position.y = 1.6 + i * (height * 0.25);
-    g.add(seg);
-  }
+  // A dark core keeps the column solid where the cards leave gaps.
+  const core = cyl(0.05, 0.42, height * 0.82, M(0x1f3320, 0.95), 8);
+  core.position.y = 1.0 + height * 0.41 - 0.2;
+  g.add(core);
+  g.add(new THREE.Mesh(cypressGeometry(rng(cypressSeed++ * 31), height, 0.75), foliageMaterial('cypress')));
   shadowed(g);
   return g;
 }

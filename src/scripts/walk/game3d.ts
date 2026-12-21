@@ -7,6 +7,7 @@
 import { gameTextMisses, setGameLocale, t } from '../../i18n/game';
 import * as THREE from 'three';
 import { waterUniforms } from './waterShaders';
+import { foliageUniforms } from './foliage';
 import { CoriolisSimulator, type SimKey, type SimCommand } from '../coriolis/sim';
 import { WalkAudio, STEM_GROUPS } from './audio';
 import { Hud } from './hud';
@@ -2942,9 +2943,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
 
     // Rain follows the camera.
     skySys.updateRain(dt, camLook);
-    // The sea and surf clock (waterShaders.ts), distant sailboats, and lamp halos.
+    // The sea and surf clock (waterShaders.ts), the wind in the trees (foliage.ts), distant sailboats, and lamp halos.
     const skyModeNow = skySys.getMode();
     waterUniforms.uSeaTime.value = time;
+    foliageUniforms.uFolTime.value = time;
     level.updateSailboats(time);
     level.lampHalos.visible = SKY[skyModeNow].lampsOn;
     (level.lampHalos.material as THREE.PointsMaterial).opacity = skyModeNow === 'night' ? 0.62 : skyModeNow === 'sunset' ? 0.42 : 0.34;

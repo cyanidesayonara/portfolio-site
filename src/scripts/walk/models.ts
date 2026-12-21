@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { barkTextures, palmTrunkTexture, herasMeshTexture, rng } from './textures';
 import { sampleGaitSpeed, gaitSpeed } from './gaitLogic';
 import { collapseRig } from './bake';
+import { canopyGeometry, foliageMaterial, frondGeometry } from './foliage';
 import { trackPersonShadows } from './personShadows';
 
 // ---- Shared materials & primitives -------------------------------------------------
@@ -1056,38 +1057,22 @@ export function makePalm(seed: number, height = 9) {
   const crown = new THREE.Group();
   crown.position.copy(prev);
   g.add(crown);
-  const frondGeo = G('frond', () => {
-    const geo = new THREE.PlaneGeometry(3.2, 0.7, 8, 1);
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i) + 1.6;
-      const y = pos.getY(i);
-      const taper = 1 - x / 3.4;
-      pos.setY(i, y * taper);
-      pos.setZ(i, -Math.pow(x / 3.2, 2) * 1.3);
-      pos.setX(i, x);
-    }
-    geo.computeVertexNormals();
-    return geo;
-  });
-  const frondMat = M(0x4f7d3a, 0.8, 0, { side: THREE.DoubleSide });
-  const frondDark = M(0x3d6630, 0.8, 0, { side: THREE.DoubleSide });
-  const n = 12;
-  for (let i = 0; i < n; i++) {
-    const f = new THREE.Mesh(frondGeo, i % 2 ? frondMat : frondDark);
-    f.rotation.order = 'YXZ';
-    f.rotation.y = (i / n) * Math.PI * 2 + r() * 0.3;
-    f.rotation.x = -Math.PI / 2 + 0.25 + r() * 0.3;
-    crown.add(f);
-  }
-  const dates = sphere(0.3, M(0xb5700a, 0.8));
-  dates.position.y = -0.3;
-  crown.add(dates);
+  // A Washingtonia-like head: long fronds plus a skirt of a few drooping old ones.
+  crown.add(new THREE.Mesh(frondGeometry(rng(seed * 7 + 3), 16, 3.4, 1.5, 1.2), foliageMaterial('frond')));
+  const boss = sphere(0.32, M(0x6b5a3a, 0.95), 10, 8);
+  boss.scale.y = 0.8;
+  boss.position.y = -0.15;
+  crown.add(boss);
   shadowed(g);
   return { group: g, crown, radius: 0.26 };
 }
 
 let planeBark: THREE.MeshStandardMaterial | null = null;
+/**
+  London plane (Platanus x hispanica), the street tree of Catalan towns: a
+  mottled trunk forking at about three meters into limbs that splay up and out,
+  under a broad canopy of leaf-cluster cards (foliage.ts).
+*/
 export function makePlaneTree(seed: number) {
   const r = rng(seed);
   const g = new THREE.Group();
@@ -1098,28 +1083,40 @@ export function makePlaneTree(seed: number) {
       map: b.map, normalMap: b.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.92,
     });
   })();
-  const trunk = cyl(0.17, 0.24, 3.4, bark, 10);
-  trunk.position.y = 1.7;
-  g.add(trunk);
-  for (let k = 0; k < 3; k++) {
+  const forkY = 2.7 + r() * 0.7;
+  const lean = V((r() - 0.5) * 0.25, 0, (r() - 0.5) * 0.25);
+  const fork = V(lean.x, forkY, lean.z);
+  g.add(rod(V(0, -0.05, 0), V(lean.x * 0.4, forkY * 0.5, lean.z * 0.4), 0.25, bark, 10));
+  g.add(rod(V(lean.x * 0.4, forkY * 0.5, lean.z * 0.4), fork, 0.21, bark, 10));
+  const crownC = V(lean.x * 1.5, forkY + 3.1 + r() * 0.5, lean.z * 1.5);
+  const radii = V(3.1 + r() * 0.6, 2.3 + r() * 0.4, 3.1 + r() * 0.6);
+  const twigEnds: THREE.Vector3[] = [];
+  const limbs = 3 + Math.floor(r() * 2);
+  const a0 = r() * Math.PI * 2;
+  for (let k = 0; k < limbs; k++) {
+    const a = a0 + (k / limbs) * Math.PI * 2 + (r() - 0.5) * 0.5;
+    const up = 0.62 + r() * 0.3;
+    const len = 2.2 + r() * 0.7;
+    const end = V(fork.x + Math.cos(a) * Math.sin(up) * len, fork.y + Math.cos(up) * len, fork.z + Math.sin(a) * Math.sin(up) * len);
+    g.add(rod(fork, end, 0.13 - k * 0.006, bark, 8));
+    // Each limb splits into twigs that reach the canopy's shell.
+    const twigs = 3 + Math.floor(r() * 2);
+    for (let j = 0; j < twigs; j++) {
+      const ta = a + (r() - 0.5) * 1.6;
+      const ty = 0.15 + r() * 0.75;
+      const dir = V(Math.cos(ta) * Math.sqrt(1 - ty * ty), ty, Math.sin(ta) * Math.sqrt(1 - ty * ty));
+      const tip = crownC.clone().add(dir.multiply(radii).multiplyScalar(0.72 + r() * 0.12));
+      g.add(rod(end, tip, 0.06, bark, 6));
+      twigEnds.push(tip);
+    }
+  }
+  // Fill the top and the middle so the crown reads as one mass.
+  twigEnds.push(crownC.clone().add(V(0, radii.y * 0.55, 0)), crownC.clone());
+  for (let k = 0; k < 6; k++) {
     const a = r() * Math.PI * 2;
-    g.add(rod(V(0, 3.0, 0), V(Math.cos(a) * 1.0, 4.4, Math.sin(a) * 1.0), 0.1, bark, 7));
+    twigEnds.push(crownC.clone().add(V(Math.cos(a) * radii.x * 0.45, radii.y * (r() * 0.5 - 0.1), Math.sin(a) * radii.z * 0.45)));
   }
-  const greens = [0x4b873b, 0x3e7532, 0x5d9a44, 0x457d36];
-  const crownGeo = G('crown', () => new THREE.IcosahedronGeometry(1, 1));
-  for (let i = 0; i < 6; i++) {
-    const c = new THREE.Mesh(crownGeo, M(greens[i % greens.length], 0.85, 0, { flatShading: true }));
-    const a = (i / 6) * Math.PI * 2;
-    const s = 1.4 + r() * 0.8;
-    c.scale.set(s, s * 0.8, s);
-    c.rotation.set(0, r() * Math.PI, (r() - 0.5) * 0.25);
-    c.position.set(Math.cos(a) * 1.2, 5.0 + r() * 0.8, Math.sin(a) * 1.2);
-    g.add(c);
-  }
-  const top = new THREE.Mesh(crownGeo, M(0x5d9a44, 0.85, 0, { flatShading: true }));
-  top.scale.set(1.8, 1.4, 1.8);
-  top.position.y = 6.0;
-  g.add(top);
+  g.add(new THREE.Mesh(canopyGeometry(rng(seed * 13 + 1), twigEnds, crownC, radii, 10, 2.2), foliageMaterial('leaves')));
   // Square tree pit (escocell) with light-stone kerb rim.
   const kerb = box(1.42, 0.035, 1.42, M(0xc4bcb0, 0.9));
   kerb.position.y = 0.002;
