@@ -337,3 +337,46 @@ export function terratMaterial(): THREE.MeshStandardMaterial {
   terrat = m;
   return m;
 }
+
+/** Shared by the patched paving: 1 in the rain (puddles), 0 otherwise (sky.ts). */
+export const groundUniforms = { uWet: { value: 0 } };
+
+/**
+  Paved ground (slabs, pavers, flagstones, concrete): the tiled texture repeats
+  every meter or two, which reads as a clean sheet from a distance. Large soft
+  patches of older and newer paving, scattered stains, and in the rain shallow
+  puddles in the low spots break it up. Everything is keyed off world position,
+  so neighboring meshes of the same paving line up.
+*/
+export function patchPavement(mat: THREE.MeshStandardMaterial, key: string) {
+  patch(mat, `pave1-${key}`, (s) => {
+    s.uniforms.uWet = groundUniforms.uWet;
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPavW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvPavW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vPavW;\nuniform float uWet;\n${NOISE}`)
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        vec2 pw = vPavW.xz;
+        // Old and new paving, sun-bleached and trodden-in patches.
+        float pMacro = facFbm(pw * 0.045);
+        float pMid = facFbm(pw * 0.21 + 13.0);
+        float pM = smoothstep(0.32, 0.68, pMacro);
+        diffuseColor.rgb *= 0.8 + 0.2 * pM + 0.12 * (smoothstep(0.3, 0.7, pMid) - 0.5);
+        // A faint warm-grey grime in the broad dips.
+        float pLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(pLum) * vec3(0.92, 0.88, 0.82), 0.3 * (1.0 - pM));
+        // Scattered stains: drips, old gum, the odd spill.
+        float pSpot = facNoise(pw * 2.3 + 41.0);
+        float pSpot2 = facNoise(pw * 0.7 + 7.0);
+        diffuseColor.rgb *= 1.0 - 0.14 * smoothstep(0.78, 0.9, pSpot) * step(0.5, pSpot2);
+        // Rain: shallow puddles in the low spots.
+        float pPuddle = uWet * smoothstep(0.58, 0.66, facFbm(pw * 0.17 + 3.0));
+        diffuseColor.rgb *= 1.0 - 0.38 * pPuddle;`,
+      )
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.04, pPuddle);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize(vNormal), pPuddle));');
+  });
+}
