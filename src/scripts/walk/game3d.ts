@@ -457,7 +457,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   });
   // Ambient life: dog walkers, joggers, the beach, neighbors, kids (life.ts).
   const life = createLife({
-    scene, layout: V1_LIFE_LAYOUT, floor: level.floor, addCircle: level.addRuntimeCircle, hud, audio, dog, human,
+    scene, layout: V1_LIFE_LAYOUT, floor: level.floor, addCircle: level.addRuntimeCircle, showers: level.showers, hud, audio, dog, human,
     collide: (p, r, y) => collide(p, r, y),
     onFriend: (name) => { addBones(1); hud.shout('NEW FRIEND', 'good'); humanSay(`Aww, hi ${name}!`, 1.6); },
   });

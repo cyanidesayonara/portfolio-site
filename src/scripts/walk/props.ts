@@ -737,3 +737,21 @@ export function makeBeachBar(title: string, accent: number) {
   shadowed(g);
   return g;
 }
+
+/** A skateboard, deck along x, wheels on the ground (the Ronda skater's, the promenade skater's). */
+export function makeSkateboard() {
+  const g = new THREE.Group();
+  const deck = box(0.72, 0.05, 0.2, M(0xc88438, 0.7));
+  deck.position.y = 0.08;
+  const grip = box(0.68, 0.02, 0.18, M(0x2a2f3d, 0.8));
+  grip.position.y = 0.11;
+  g.add(deck, grip);
+  for (const [wx, wz] of [[-0.22, -0.08], [0.22, -0.08], [-0.22, 0.08], [0.22, 0.08]] as const) {
+    const wh = cyl(0.035, 0.035, 0.04, M(0xff6a1a, 0.5), 8);
+    wh.rotation.z = Math.PI / 2;
+    wh.position.set(wx, 0.04, wz);
+    g.add(wh);
+  }
+  shadowed(g);
+  return g;
+}

@@ -110,6 +110,8 @@ const EDGE = {
 /** Harbor basin water inside the port's breakwater (marina.ts), kept apart from the open sea. */
 const HARBOR_WATER = { x0: 266, x1: 372, z0: -40.02, z1: -17.5 } as const;
 const RAMPS = SEAFRONT_LAYOUT.ramps;
+/** Beach showers at the foot of the main promenade's ramps (life.ts sends rinsers to them). */
+const SHOWERS = RAMPS.filter((x) => x > -96 && x < 80).map((rx) => ({ x: rx - 3.4, z: -22.2 }));
 /** Sant Pau i Prim, the old streets on the Montgat side (blocksDistrict.ts), and where its streets end inland. */
 const SANTPAU_BOUNDS = SEAFRONT_LAYOUT.districts.find((d) => d.id === 'santpau')!.bounds;
 const SANTPAU_STREET_END = 125.6;
@@ -1589,8 +1591,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       place(makeBin(), bx, GROUND_Y, bz, Math.PI);
       addCircle(bx, bz, 0.25, GROUND_Y + 0.9, 'bin', true, false);
     }
-    for (const rx of RAMPS.filter((x) => x > -96 && x < 80)) {
-      const sx = rx - 3.4, sz = -22.2;
+    for (const { x: sx, z: sz } of SHOWERS) {
       const sy = sandFloor(sz);
       const duck = box(2.0, 0.08, 1.8, timberM);
       duck.position.set(sx, sy + 0.04, sz);
@@ -2975,7 +2976,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
 
   return {
     root, layout: SEAFRONT_LAYOUT, boxes, circles, poles, stops, mounds, lampSpots, lampGlass: [...new Set(lampGlass)], lampHalos, litWindowMat, wetMats,
-    floor, surface, inPipica, pipicaAt, pipicaBenches, clampBounds, patiWaypoint, ramps: RAMPS, grid, districts, districtAt, addRuntimeCircle,
+    floor, surface, inPipica, pipicaAt, pipicaBenches, clampBounds, patiWaypoint, ramps: RAMPS, showers: SHOWERS, grid, districts, districtAt, addRuntimeCircle,
     churchLandmark,
     /** Where the build time goes (ms): building props, splitting into districts, instancing + baking. */
     timings: { build: tBuilt - T0, split: tSplit - tBuilt, bake: tBaked - tSplit },

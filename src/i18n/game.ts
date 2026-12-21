@@ -351,6 +351,7 @@ export const GAME_TEXT: Record<string, Entry> = {
   'FLING!': ['¡LANZAMIENTO!', 'LLANÇAMENT!'],
   'OFF LEASH!': ['¡SIN CORREA!', 'SENSE CORRETJA!'],
   'SLURP': ['SLURP', 'SLURP'],
+  'SHOWER': ['DUCHA', 'DUTXA'],
   'HUP!': ['¡HOP!', 'HOP!'],
   'THE END OF THE PIER': ['EL FINAL DEL PANTALÁN', 'EL FINAL DEL PONT'],
   'TOFU\'S HOME': ['TOFU YA ESTÁ EN CASA', 'LA TOFU JA ÉS A CASA'],

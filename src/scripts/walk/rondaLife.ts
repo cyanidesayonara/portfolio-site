@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { makePerson, makeDog, M, box, cyl, sphere, shadowed, type PersonModel } from './models';
 import { collapseRig } from './bake';
+import { makeSkateboard } from './props';
 // Runs in Ronda's local frame (game3d.ts passes localFrame views): local anchors and predicates.
 import { RONDA_LOCAL as RONDA } from './ronda';
 import { RONDA_BRIDGE, RONDA_GROUND_Y, RONDA_TRENCH, RONDA_TRENCH_Y } from './rondaGeom';
@@ -146,24 +147,6 @@ function makeScooter() {
   return g;
 }
 
-function makeSkateboard() {
-  const g = new THREE.Group();
-  const deck = box(0.72, 0.05, 0.2, M(0xc88438, 0.7));
-  deck.position.y = 0.08;
-  const grip = box(0.68, 0.02, 0.18, M(0x2a2f3d, 0.8));
-  grip.position.y = 0.11;
-  g.add(deck, grip);
-  for (const [wx, wz] of [[-0.22, -0.08], [0.22, -0.08], [-0.22, 0.08], [0.22, 0.08]] as const) {
-    const wh = cyl(0.035, 0.035, 0.04, M(0xff6a1a, 0.5), 8);
-    wh.rotation.z = Math.PI / 2;
-    wh.position.set(wx, 0.04, wz);
-    g.add(wh);
-  }
-  shadowed(g);
-  collapseRig(g);
-  return g;
-}
-
 function makeFetchBall() {
   const g = new THREE.Group();
   const ball = sphere(0.12, M(0xffb020, 0.55), 10, 8);
@@ -259,7 +242,7 @@ export function createRondaLife(ctx: RondaCtx) {
     return m;
   });
 
-  const deckM = add(makeSkateboard());
+  const deckM = add(collapseRig(makeSkateboard()));
   const deck = { x: L.deckPos.x, z: L.deckPos.z, held: false };
 
   const ballM = add(makeFetchBall());
