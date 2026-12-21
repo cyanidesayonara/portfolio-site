@@ -176,5 +176,5 @@ From two builds of the same town: v1, dense and hand-built, and v2, a larger, da
 
 ## Housekeeping
 
-- The weekly sync PR (`chore/sync-projects`) is opened by the Actions token, so CI never runs on it until it lands on main. Its "coriolis: missing asset" note is a known false alarm: the coriolis repo has no `web/build/`, and the site keeps its own copies in `public/coriolis/`.
+- The weekly sync PR (`chore/sync-projects`) is opened by the Actions token, so CI never runs on it until it lands on main. Merging it through the API with the default squash message makes GitHub add a `Co-authored-by:` trailer (the bot authored the PR), which the `attribution` job rejects, and that blocks every deploy after it: `723ab5b` (#164) did this, and the job's commit range now starts after it. Merge sync PRs with an explicit `commit_message`, or from the GitHub UI after removing the trailer. Its "coriolis: missing asset" note is a known false alarm: the coriolis repo has no `web/build/`, and the site keeps its own copies in `public/coriolis/`.
 - Share the audio findings with the real Path of Leash Resistance game: sources and processing are in `public/audio/sfx/CREDITS.md`.
