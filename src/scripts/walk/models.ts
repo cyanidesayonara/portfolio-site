@@ -474,7 +474,8 @@ export function makePerson(look: PersonLook): PersonModel {
     thigh.position.y = -0.22;
     pivot.add(thigh);
     if (look.shorts) {
-      const short = capsule(0.075, 0.18, legM);
+      // A little wider than the thigh all round, so the hem never cuts through the skin.
+      const short = capsule(0.086, 0.16, legM, 14);
       short.position.y = -0.1;
       pivot.add(short);
     }

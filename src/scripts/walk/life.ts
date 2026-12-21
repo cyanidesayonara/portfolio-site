@@ -6,6 +6,9 @@
     playing palas, swimmers and a paddle boarder.
   - Neighbors sitting out on chairs in the side streets, kids playing tag on
     the Rambla.
+  - On the promenade: people on the benches, couples out for their evening
+    stroll, a skater, and bathers rinsing off at the beach showers (Millie can
+    stand under the water too).
 
   Everyone beyond VIEW meters of Millie is hidden and skipped, so the crowd
   only costs draw calls where you can actually see it.
@@ -15,6 +18,7 @@ import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
 import { makeDog, makePerson, NPC_HAIRS, NPC_SKINS, NPC_TOPS, M, type DogLook } from './models';
 import { bakeRigSnapshot, collapseRig } from './bake';
+import { makeSkateboard } from './props';
 
 const VIEW = 48;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -55,6 +59,10 @@ export interface LifeLayout {
   tag: P;
   /** People sitting on the promenade's benches, looking out to sea (-z). */
   benchSitters?: P[];
+  /** Couples strolling side by side, walked back and forth. */
+  strollPaths?: Path[];
+  /** A skater cruising the promenade, back and forth. */
+  skaterPath?: Path;
 }
 
 export const V1_LIFE_LAYOUT: LifeLayout = {
@@ -81,6 +89,14 @@ export const V1_LIFE_LAYOUT: LifeLayout = {
   tag: { x: -44, z: 26.5 },
   // On the concrete benches at x -48, -12, 12 and 72 (level.ts), seat top 0.48 m.
   benchSitters: [{ x: -48.4, z: -8.55 }, { x: -11.2, z: -8.55 }, { x: -12.2, z: -8.55 }, { x: 12.3, z: -8.55 }, { x: 71.6, z: -8.55 }],
+  // Between the cycle lane (z -4.5) and the joggers' lines, clear of the underpass at x 0.
+  strollPaths: [
+    [[-84, -2.3], [-46, -2.1], [-8, -2.3]],
+    [[8, -2.4], [48, -2.6], [84, -2.4]],
+    [[-70, -3.3], [-30, -3.4]],
+  ],
+  // Between the second couple and the cycle lane; the light masts stand on z -1.5.
+  skaterPath: [[8, -3.4], [86, -3.4]],
 };
 
 export interface LifeCollider {
@@ -96,9 +112,11 @@ export interface LifeCtx {
   addCircle: (c: LifeCollider) => void;
   hud: Hud;
   audio: WalkAudio;
-  dog: { x: number; y: number; z: number };
+  dog: { x: number; y: number; z: number; wet: number };
   human: { x: number; z: number };
   collide: (p: P, r: number, feetY: number) => void;
+  /** The beach showers (level.ts), for the bathers rinsing off. */
+  showers?: P[];
   /** Millie made a new friend (first sniff with each dog). */
   onFriend: (name: string) => void;
 }
@@ -296,6 +314,54 @@ export function createLife(ctx: LifeCtx) {
     body.children.forEach((m) => { m.castShadow = true; });
     p.group.add(body);
     return { p, b, id: `bs${k}`, saidT: rand(0, 6), look: 0 };
+  });
+
+  // ---- Couples on their passeig ------------------------------------------------------------
+  // Two people side by side at an unhurried pace, chatting; they stop to admire Millie.
+  const CHAT = [
+    ['I llavors li vaig dir…', 'No me digas!'], ['Quina calor, eh?', 'I encara és aviat.'],
+    ['Has vist què val un pis ara?', 'Una bogeria.'], ['Dissabte anem a Montgat?', 'Si no plou…'],
+    ['¿Y tu madre qué tal?', 'Bien, bien, ahí va.'], ['Mira el mar avui.', 'Preciós.'],
+  ];
+  const strollers = (layout.strollPaths ?? []).map((path, k) => {
+    const old = k !== 1;
+    const look = () => ({ hairStyle: pickOne(old ? ['bald', 'bun', 'short'] as const : ['short', 'long', 'ponytail'] as const), height: rand(old ? 0.92 : 0.96, old ? 1.0 : 1.05), prop: 'none' as const });
+    const pair = [anyone(look()), anyone(look())];
+    const i = 1 + (k % Math.max(1, path.length - 1));
+    const [x, z] = path[i - 1];
+    return { pair, id: `st${k}`, saidT: rand(3, 9), turn: 0, stopT: 0, metT: 0, w: { x, z, heading: 0, path, i, dir: 1, speed: old ? 0.72 : 0.9, pause: 0 } as Pather };
+  });
+
+  // ---- A skater on the promenade ---------------------------------------------------------
+  const skater = (() => {
+    const path = layout.skaterPath;
+    if (!path) return null;
+    const root = new THREE.Group();
+    const board = makeSkateboard();
+    root.add(board);
+    const p = makePerson({ top: pickOne([0x2a2f3d, 0xe5487a, 0x3d73c7, 0xf4f1ea]), trousers: 0x6b5a48, hair: pickOne(NPC_HAIRS), skin: pickOne(NPC_SKINS), hairStyle: 'short', prop: 'none', shoes: 0x1b1b1f });
+    // Side-on to the board, as a skater rides.
+    p.group.position.y = 0.11;
+    p.group.rotation.y = Math.PI / 2;
+    root.add(p.group);
+    scene.add(collapseRig(root));
+    return { root, board, p, id: 'sk0', saidT: 0, pushT: rand(1, 3), push: 0, speed: 0, w: { x: path[0][0], z: path[0][1], heading: 0, path, i: 1, dir: 1, speed: 4.2, pause: 0 } as Pather };
+  })();
+
+  // ---- Bathers rinsing off at the beach showers -----------------------------------------
+  // Two showers near the start each get a bather who comes up from the sand, rinses, and
+  // goes back. The water only runs while someone stands under it, and Millie gets soaked if
+  // she joins in.
+  const waterMat = new THREE.MeshBasicMaterial({ color: 0xcfeaff, transparent: true, opacity: 0.55, depthWrite: false });
+  const streamGeo = new THREE.CylinderGeometry(0.04, 0.2, 2.1, 10, 1, true);
+  const showerSpots = [...(ctx.showers ?? [])].sort((a, b) => Math.abs(a.x + 22) - Math.abs(b.x + 22)).slice(0, 2);
+  const bathers = showerSpots.map((sh, k) => {
+    const p = anyone({ shorts: true, top: pickOne([0xe5487a, 0x1fc9b7, 0xffb020, 0x3d73c7]), hairStyle: pickOne(['short', 'long', 'bald']), shoes: pickOne(NPC_SKINS) });
+    const stream = new THREE.Mesh(streamGeo, waterMat);
+    stream.visible = false;
+    scene.add(stream);
+    const home = { x: sh.x + rand(-3, 3), z: sh.z - rand(6, 9) };
+    return { p, sh, home, stream, id: `bt${k}`, state: 'away' as 'away' | 'going' | 'rinse' | 'back', t: rand(2, 10) + k * 6, x: home.x, z: home.z, h: Math.PI / 2, saidT: 0, soaked: 0 };
   });
 
   // ---- Kids playing tag on the Rambla -----------------------------------------------------
@@ -536,6 +602,127 @@ export function createLife(ctx: LifeCtx) {
       bubbles.push({ id: bs.id, x: bs.b.x, y: floorAt(bs.b.x, bs.b.z) + 1.6, z: bs.b.z });
     }
 
+    // Couples.
+    for (const st of strollers) {
+      const vis = streetOut && near(st.w.x, st.w.z);
+      st.pair.forEach((p) => { p.group.visible = vis; });
+      if (st.saidT > 0) st.saidT -= dt;
+      if (st.metT > 0) st.metT -= dt;
+      const md = Math.hypot(dog.x - st.w.x, dog.z - st.w.z);
+      // Millie close: they stop, turn to her and say so (then carry on, however long she stays).
+      if (vis && md < 3 && st.metT <= 0 && st.stopT <= 0) {
+        st.stopT = 3.5; st.metT = 25;
+        say(`${st.id}a`, pickOne(['Mira quina gossa!', 'Ai, que bonica!', '¡Qué mona!', 'Hola, preciosa!']), 1.8);
+      }
+      if (st.stopT > 0) st.stopT -= dt;
+      const sp = walkPath(st.w, dt, st.stopT > 0 ? 0 : st.w.speed);
+      giveWay(st.w, ctx, dt, 1.3);
+      ctx.collide(st.w, 0.5, floorAt(st.w.x, st.w.z));
+      if (vis && st.stopT <= 0 && st.saidT <= 0 && md < 14) {
+        const line = pickOne(CHAT);
+        say(`${st.id}a`, line[0], 2.2);
+        setTimeout(() => say(`${st.id}b`, line[1], 1.8), 1400);
+        st.saidT = rand(9, 15);
+      }
+      if (!vis) continue;
+      const h = st.w.heading;
+      const face = st.stopT > 0 ? Math.atan2(dog.z - st.w.z, dog.x - st.w.x) : h;
+      st.turn = angLerp(st.turn, face, Math.min(1, dt * 4));
+      // Side by side, 0.62 m apart, across the direction of travel.
+      st.pair.forEach((p, k) => {
+        const off = (k ? -0.31 : 0.31);
+        const x = st.w.x - Math.sin(h) * off, z = st.w.z + Math.cos(h) * off;
+        const fy = floorAt(x, z);
+        p.group.position.set(x, fy, z);
+        p.group.rotation.y = -st.turn;
+        p.animate(time * 0.9 + k * 0.4, { speed: sp, pose: 'walk' });
+        bubbles.push({ id: `${st.id}${k ? 'b' : 'a'}`, x, y: fy + 2.0, z });
+      });
+    }
+
+    // The skater: cruises, kicks every few seconds, swerves round Millie, turns at the ends.
+    if (skater) {
+      const sk = skater;
+      const vis = streetOut && near(sk.w.x, sk.w.z);
+      sk.root.visible = vis;
+      if (sk.saidT > 0) sk.saidT -= dt;
+      const md = Math.hypot(dog.x - sk.w.x, dog.z - sk.w.z);
+      const want = md < 3.5 ? 1.6 : sk.w.speed;
+      sk.speed += clamp(want - sk.speed, -6 * dt, 1.5 * dt);
+      walkPath(sk.w, dt, sk.speed);
+      giveWay(sk.w, ctx, dt * 2.2, 1.8);
+      ctx.collide(sk.w, 0.4, floorAt(sk.w.x, sk.w.z));
+      if (vis && md < 3 && sk.saidT <= 0) { say(sk.id, pickOne(['Ep, ep!', 'Perdona, guapa!', 'Uaaa, quin gos!']), 1.2); sk.saidT = 8; }
+      sk.pushT -= dt;
+      if (sk.pushT <= 0) { sk.push = 0.6; sk.pushT = rand(2.5, 4.5); }
+      if (sk.push > 0) sk.push -= dt;
+      if (vis) {
+        const fy = floorAt(sk.w.x, sk.w.z);
+        sk.root.position.set(sk.w.x, fy, sk.w.z);
+        sk.root.rotation.y = -sk.w.heading;
+        // Carve a little: the board rolls with the turns and a lazy weave.
+        sk.root.rotation.x = Math.sin(time * 1.3) * 0.05;
+        sk.p.animate(time, { speed: 0, pose: 'stand' });
+        // Feet apart along the board, knees soft; the back foot kicks while pushing.
+        const kick = sk.push > 0 ? Math.sin((0.6 - sk.push) / 0.6 * Math.PI) : 0;
+        sk.p.legs[0].rotation.x = 0.16;
+        sk.p.legs[1].rotation.x = -0.16 - kick * 0.35;
+        sk.p.legs[1].rotation.z = kick * 0.5;
+        sk.p.arms[0].rotation.x = 0.7; sk.p.arms[1].rotation.x = -0.7;
+        sk.p.torso.rotation.y = 0.25;
+        sk.p.group.position.y = 0.11 - kick * 0.03;
+        bubbles.push({ id: sk.id, x: sk.w.x, y: fy + 2.1, z: sk.w.z });
+      }
+    }
+
+    // Bathers at the showers.
+    for (const bt of bathers) {
+      const vis = beachOut && near(bt.sh.x, bt.sh.z);
+      bt.p.group.visible = vis;
+      if (bt.saidT > 0) bt.saidT -= dt;
+      bt.t -= dt;
+      const goTo = (tx: number, tz: number) => {
+        const dx = tx - bt.x, dz = tz - bt.z, d = Math.hypot(dx, dz);
+        if (d < 0.08) return true;
+        const step = Math.min(d, 0.9 * dt);
+        bt.x += (dx / d) * step; bt.z += (dz / d) * step;
+        bt.h = angLerp(bt.h, Math.atan2(dz, dx), Math.min(1, dt * 6));
+        return false;
+      };
+      let moving = false;
+      if (!beachOut) { bt.state = 'away'; bt.x = bt.home.x; bt.z = bt.home.z; bt.t = 4; }
+      else if (bt.state === 'away' && bt.t <= 0) bt.state = 'going';
+      else if (bt.state === 'going') { moving = !goTo(bt.sh.x, bt.sh.z - 0.52); if (!moving) { bt.state = 'rinse'; bt.t = rand(7, 11); } }
+      else if (bt.state === 'rinse') {
+        bt.h = angLerp(bt.h, Math.PI / 2, Math.min(1, dt * 4));
+        if (bt.t <= 0) bt.state = 'back';
+      } else if (bt.state === 'back') { moving = !goTo(bt.home.x, bt.home.z); if (!moving) { bt.state = 'away'; bt.t = rand(14, 24); } }
+      const on = bt.state === 'rinse';
+      bt.stream.visible = on && vis;
+      // Millie under the running water: soaked, and the bather finds it funny.
+      const md = Math.hypot(dog.x - bt.sh.x, dog.z - (bt.sh.z - 0.5));
+      if (on && md < 0.75) {
+        dog.wet = 1;
+        if (bt.saidT <= 0) { say(bt.id, pickOne(['Ha, tu també vols dutxa?', 'Ei, que és la meva!', 'Mira, una gossa remullada!']), 1.8); bt.saidT = 10; }
+        if (bt.soaked <= 0) { hud.shout('SHOWER', 'plain'); bt.soaked = 6; }
+      }
+      if (bt.soaked > 0) bt.soaked -= dt;
+      if (!vis) continue;
+      const fy = floorAt(bt.x, bt.z);
+      bt.p.group.position.set(bt.x, fy, bt.z);
+      bt.p.group.rotation.y = -bt.h;
+      bt.p.animate(time, { speed: moving ? 0.9 : 0, pose: on || moving ? 'walk' : 'stand' });
+      if (on) {
+        // Hands up rubbing the hair, a little sway under the spray.
+        bt.p.arms.forEach((a, k) => a.rotation.set(0, 0, 2.6 + Math.sin(time * 6 + k * 2) * 0.25));
+        bt.p.group.rotation.z = Math.sin(time * 1.7) * 0.03;
+        const sy = floorAt(bt.sh.x, bt.sh.z);
+        bt.stream.position.set(bt.sh.x, sy + 1.2, bt.sh.z - 0.44);
+        bt.stream.scale.set(1 + Math.sin(time * 23) * 0.06, 1, 1 + Math.cos(time * 19) * 0.06);
+      } else bt.p.group.rotation.z = 0;
+      bubbles.push({ id: bt.id, x: bt.x, y: fy + 2.0, z: bt.z });
+    }
+
     // Tag.
     {
       const tg = tag;
@@ -579,5 +766,11 @@ export function createLife(ctx: LifeCtx) {
     bark: () => { barkPending = true; },
     /** Dogs on the map, for the minimap. */
     dogs: () => walkers.map((w) => ({ x: w.dx, z: w.dz, name: w.name, met: w.met })),
+    /** Where the promenade people are (walktest). */
+    debug: () => ({
+      strollers: strollers.map((st) => ({ x: st.w.x, z: st.w.z })),
+      skater: skater && { x: skater.w.x, z: skater.w.z, h: skater.w.heading },
+      bathers: bathers.map((b) => ({ x: b.x, z: b.z, state: b.state, sh: b.sh })),
+    }),
   };
 }
