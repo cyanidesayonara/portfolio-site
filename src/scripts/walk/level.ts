@@ -25,7 +25,7 @@ import { grassTufts, makeShrub } from './foliage';
 import type { Obstacle } from './leash';
 import { bakeStatic, bakeSteps, collapseRig, drain } from './bake';
 import { DirectBuilder } from './meshbuilder';
-import { makeCitySkyline, makeInlandHills, makeSantRocHorizon } from './horizon';
+import { beaconPoints, makeCitySkyline, makeInlandHills, makeSantRocHorizon } from './horizon';
 import { PLAZA, inPlazaPipica, makePlazaDistrict } from './plaza';
 import { HILL, hillFloor, inHillPipica, makeChurchLandmark, makeHillDistrict } from './hill';
 import { MARINA, inMarinaPipica, makeMarinaDistrict, BREAKWATER_Y } from './marina';
@@ -2510,6 +2510,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   xem.scale.setScalar(0.9);
   xem.userData.always = true;
   root.add(xem);
+  // Red aviation lights at the top and two-thirds up each chimney.
+  root.add(beaconPoints([-28, 0, 28].flatMap((x) => [760 + x * 0.9, WATER_Y + 201 * 0.9, -120 - 3.4, 760 + x * 0.9, WATER_Y + 134 * 0.9, -120 - 5])));
   // Hills inland (+Z) running down to a headland toward Montgat (-X), and the city's skyline
   // far down the coast behind the chimneys (+X, southwest).
   root.add(makeInlandHills(WATER_Y - 12));

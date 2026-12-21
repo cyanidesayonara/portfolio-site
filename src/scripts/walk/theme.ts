@@ -54,9 +54,10 @@ export const SKY: Record<SkyMode, SkyLook> = {
   sunset: {
     skyTop: 0x2c487c,
     skyHorizon: 0xf49d6e,
-    fog: 0xe6a882,
-    fogNear: 70,
-    fogFar: 260,
+    // Rosier and farther than the horizon glow, so the sea still reads under the low sun.
+    fog: 0xd89c88,
+    fogNear: 110,
+    fogFar: 420,
     sunColor: 0xffb366,
     sunIntensity: 3.2,
     hemiSky: 0x9ab0e0,

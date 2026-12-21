@@ -862,6 +862,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   // Fireworks for the Dimoni.
   const fireworks: { x: number; y: number; z: number; t: number; color: number }[] = [];
 
+  // Thunder rolls in after each lightning strike, later the farther out it struck (sound at 343 m/s).
+  skySys.onThunder = (d) => { window.setTimeout(() => audio.rumble(2.6 + Math.random() * 1.4), Math.min(3000, (d / 343) * 1000)); };
   skySys.bindTargets({
     waterMat: level.waterMat,
     lampGlass: level.lampGlass,
@@ -3265,6 +3267,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       gullThreat,
       telegraphs,
       setSky: (mode: 'day' | 'sunset' | 'rain' | 'night') => skySys.applySky(mode),
+      strike: () => skySys.strikeSoon(),
       debug,
       podcast,
       booths: {
