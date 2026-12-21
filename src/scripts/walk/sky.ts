@@ -22,6 +22,8 @@ export function createSkySystem(
   scene: THREE.Scene,
   renderer: THREE.WebGLRenderer,
   root: HTMLElement,
+  /** Told the sky mode on every change, for the post-processing look (exposure lives there). */
+  onApply?: (mode: SkyMode) => void,
 ) {
   const skyUniforms = {
     top: { value: new THREE.Color() },
@@ -67,6 +69,8 @@ export function createSkySystem(
             col = mix(col, litCloud, cl * cloudAmt);
           }
           gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }`,
     }),
   );
@@ -141,6 +145,8 @@ export function createSkySystem(
           float alpha = spec * glintAmt * shoreFade * distFade;
           if (alpha <= 0.004) discard;
           gl_FragColor = vec4(glintCol * alpha, alpha);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }`,
     }),
   );
@@ -162,6 +168,8 @@ export function createSkySystem(
   sun.shadow.camera.bottom = -34;
   sun.shadow.bias = -0.0003;
   sun.shadow.normalBias = 0.025;
+  // Soft penumbrae: three's PCF samples a rotated Vogel disk this many texels wide.
+  sun.shadow.radius = 2.5;
   scene.add(sun, sun.target);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -251,16 +259,18 @@ export function createSkySystem(
     ).normalize();
     seaGlint.visible = mode !== 'rain';
     scene.environment = getEnv(mode).texture;
-    scene.environmentIntensity = mode === 'day' ? 0.72 : mode === 'sunset' ? 0.68 : mode === 'rain' ? 0.52 : 0.46;
+    // The sky-colored environment is the main fill; the hemisphere light only lifts the ground bounce.
+    scene.environmentIntensity = mode === 'day' ? 0.95 : mode === 'sunset' ? 0.8 : mode === 'rain' ? 0.78 : 0.55;
     scene.fog = new THREE.Fog(s.fog, s.fogNear, s.fogFar);
     sun.color.setHex(s.sunColor);
     sun.intensity = s.sunIntensity;
     rim.color.setHex(mode === 'night' ? 0x8bb6ff : mode === 'sunset' ? 0xffb47a : mode === 'rain' ? 0xc2d0de : 0xffe7c2);
-    rim.intensity = mode === 'day' ? 0.85 : mode === 'sunset' ? 0.95 : mode === 'rain' ? 0.42 : 0.55;
+    // An unshadowed rim light fills shadows flatly, so keep it a subtle edge light.
+    rim.intensity = mode === 'day' ? 0.32 : mode === 'sunset' ? 0.5 : mode === 'rain' ? 0.45 : 0.4;
     hemi.color.setHex(s.hemiSky);
     hemi.groundColor.setHex(s.hemiGround);
     hemi.intensity = s.hemiIntensity;
-    renderer.toneMappingExposure = s.exposure;
+    onApply?.(mode);
     stars.visible = mode === 'night';
     moon.visible = mode === 'night';
     rain.visible = mode === 'rain';
