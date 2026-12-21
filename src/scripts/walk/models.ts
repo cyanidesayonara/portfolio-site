@@ -9,6 +9,8 @@ import { sampleGaitSpeed, gaitSpeed } from './gaitLogic';
 import { collapseRig } from './bake';
 import { canopyGeometry, foliageMaterial, frondGeometry } from './foliage';
 import { trackPersonShadows } from './personShadows';
+import { densify, loftGeometry, shellGeometry, spineRings, stackRings } from './loft';
+import { surface } from './characterShaders';
 
 // ---- Shared materials & primitives -------------------------------------------------
 const matCache = new Map<string, THREE.MeshStandardMaterial>();
@@ -114,63 +116,78 @@ export interface DogModel {
 }
 
 export function makeDog(look: DogLook = MILLIE): DogModel {
-  const fur = M(look.fur, 0.75), dark = M(look.dark, 0.8), muzzle = M(look.muzzle, 0.8), paws = M(look.paws, 0.85);
+  // Coat, muzzle and paws shade as fur; nose and collar as leather (characterShaders.ts).
+  const fur = M(look.fur, 0.75, 0, surface('fur')), dark = M(look.dark, 0.8, 0, surface('fur'));
+  const muzzle = M(look.muzzle, 0.8, 0, surface('fur')), paws = M(look.paws, 0.85, 0, surface('fur'));
   const group = new THREE.Group();
   const body = new THREE.Group();
   group.add(body);
 
-  const torso = capsule(0.16, 0.36, fur);
-  torso.rotation.z = Math.PI / 2;
-  torso.position.set(-0.02, 0.44, 0);
-  torso.scale.set(1, 1, 0.9);
+  // One lofted body from rump to the back of the skull: a rounded rump, a tucked waist,
+  // a deep chest and a neck that rises into the head. [x, y, half-height, half-width].
+  const torso = new THREE.Mesh(G('dogBody', () => loftGeometry(spineRings([
+    [-0.377, 0.472, 0.021, 0.024],
+    [-0.349, 0.483, 0.080, 0.080],
+    [-0.288, 0.477, 0.122, 0.117],
+    [-0.205, 0.473, 0.134, 0.127],
+    [-0.093, 0.470, 0.109, 0.108],
+    [0.020, 0.462, 0.130, 0.122],
+    [0.130, 0.455, 0.155, 0.132],
+    [0.220, 0.483, 0.139, 0.113],
+    [0.280, 0.549, 0.092, 0.085],
+    [0.320, 0.617, 0.074, 0.073],
+    [0.355, 0.671, 0.059, 0.061],
+  ]), 18)), fur);
   body.add(torso);
-  const chest = sphere(0.185, look.chest !== undefined ? M(look.chest, 0.8) : fur);
-  chest.position.set(0.17, 0.46, 0);
-  chest.scale.set(1, 1.05, 0.88);
-  body.add(chest);
-  const hip = sphere(0.165, fur);
-  hip.position.set(-0.22, 0.45, 0);
-  hip.scale.set(1, 1, 0.9);
-  body.add(hip);
-
-  const neck = capsule(0.085, 0.12, fur);
-  neck.position.set(0.28, 0.58, 0);
-  neck.rotation.z = -0.9;
-  body.add(neck);
+  if (look.chest !== undefined) {
+    // A lighter breast patch, just proud of the chest.
+    const bib = sphere(0.1, M(look.chest, 0.8, 0, surface('fur')), 12, 8);
+    bib.scale.set(0.55, 1.1, 0.95);
+    bib.position.set(0.245, 0.45, 0);
+    body.add(bib);
+  }
 
   const head = new THREE.Group();
   head.position.set(0.36, 0.68, 0);
   body.add(head);
-  const skull = sphere(0.125, fur);
-  skull.scale.set(1.1, 0.95, 0.92);
+  // A lofted skull with a stop, and a muzzle that narrows toward the nose.
+  const skull = new THREE.Mesh(G('dogSkull', () => loftGeometry(spineRings([
+    [-0.14, 0.012, 0.03, 0.03],
+    [-0.115, 0.016, 0.09, 0.088],
+    [-0.055, 0.02, 0.118, 0.112],
+    [0.015, 0.012, 0.108, 0.102],
+    [0.07, -0.01, 0.082, 0.082],
+    [0.1, -0.025, 0.055, 0.06],
+  ]), 16)), fur);
   head.add(skull);
-  // A snout that narrows toward the nose.
-  const snout = new THREE.Mesh(G('dogSnout', () => new THREE.CylinderGeometry(0.048, 0.066, 0.13, 10)), muzzle);
-  snout.rotation.z = -Math.PI / 2;
-  snout.position.set(0.12, -0.035, 0);
+  const snout = new THREE.Mesh(G('dogMuzzle', () => loftGeometry(spineRings([
+    [0.045, -0.03, 0.066, 0.07],
+    [0.1, -0.036, 0.058, 0.058],
+    [0.15, -0.036, 0.049, 0.045],
+    [0.185, -0.037, 0.041, 0.037],
+    [0.21, -0.04, 0.025, 0.023],
+  ]), 14)), muzzle);
   head.add(snout);
-  const snoutTip = sphere(0.048, muzzle, 8, 6);
-  snoutTip.position.set(0.18, -0.035, 0);
-  head.add(snoutTip);
-  const nose = sphere(0.03, M(0x0c0c0e, 0.4));
-  nose.position.set(0.225, -0.02, 0);
+  const nose = sphere(0.028, M(0x0c0c0e, 0.4, 0, surface('leather')));
+  nose.scale.set(0.9, 0.8, 1.1);
+  nose.position.set(0.214, -0.022, 0);
   head.add(nose);
   for (const s of [-1, 1]) {
-    const eye = sphere(0.018, M(0x0a0a0a, 0.2));
-    eye.position.set(0.085, 0.035, s * 0.06);
+    const eye = sphere(0.018, M(0x0a0a0a, 0.2, 0, surface('eye')));
+    eye.position.set(0.078, 0.034, s * 0.064);
     head.add(eye);
-    const glint = sphere(0.006, M(0xffffff, 0.2));
-    glint.position.set(0.1, 0.045, s * 0.062);
+    const glint = sphere(0.0055, M(0xffffff, 0.2));
+    glint.position.set(0.091, 0.044, s * 0.074);
     head.add(glint);
   }
   const ears: THREE.Object3D[] = [];
   for (const s of [-1, 1]) {
     const pivot = new THREE.Group();
-    pivot.position.set(-0.01, 0.08, s * 0.085);
+    pivot.position.set(-0.02, 0.08, s * 0.085);
     const ear = sphere(0.07, dark);
     if (look.ears === 'drop') {
-      ear.scale.set(0.75, 1.3, 0.35);
-      ear.position.set(0, -0.07, s * 0.02);
+      ear.scale.set(0.75, 1.3, 0.3);
+      ear.position.set(0, -0.07, s * 0.022);
       pivot.rotation.x = s * 0.35;
     } else {
       ear.scale.set(0.6, 1.2, 0.3);
@@ -183,41 +200,53 @@ export function makeDog(look: DogLook = MILLIE): DogModel {
   }
 
   // Collar with a tag.
-  const collar = new THREE.Mesh(G('collar', () => new THREE.TorusGeometry(0.095, 0.022, 6, 16)), M(look.collar, 0.5));
-  collar.position.set(0.27, 0.56, 0);
+  const collar = new THREE.Mesh(G('collar', () => new THREE.TorusGeometry(0.092, 0.02, 6, 18)), M(look.collar, 0.5, 0, surface('leather')));
+  collar.position.set(0.3, 0.575, 0);
   collar.rotation.y = Math.PI / 2;
   collar.rotation.x = 0.7;
   body.add(collar);
   const tag = sphere(0.025, M(0xd8b04a, 0.3, 0.7));
-  tag.position.set(0.33, 0.47, 0);
+  tag.position.set(0.355, 0.49, 0);
   body.add(tag);
   const collarAnchor = new THREE.Object3D();
   collarAnchor.position.set(0.3, 0.55, 0);
   body.add(collarAnchor);
 
+  // Legs: lofted and tapered, with a muscled upper leg (a broad thigh behind), a slim
+  // forearm or hock, and a paw. Front legs bend at an elbow, hind legs at a hock.
+  const frontLeg = G('dogLegF', () => loftGeometry(spineRings([
+    [0.005, 0.07, 0.045, 0.04],
+    [0.0, 0.02, 0.066, 0.056],
+    [-0.008, -0.08, 0.052, 0.046],
+    [-0.015, -0.17, 0.04, 0.037],
+    [-0.004, -0.25, 0.033, 0.031],
+    [0.012, -0.3, 0.031, 0.029],
+    [0.02, -0.325, 0.02, 0.02],
+  ]), 12));
+  const hindLeg = G('dogLegH', () => loftGeometry(spineRings([
+    [0.0, 0.09, 0.06, 0.05],
+    [0.015, 0.03, 0.095, 0.064],
+    [-0.005, -0.07, 0.074, 0.052],
+    [-0.045, -0.19, 0.04, 0.036],
+    [-0.02, -0.26, 0.032, 0.031],
+    [0.01, -0.3, 0.031, 0.029],
+    [0.018, -0.325, 0.02, 0.02],
+  ]), 12));
   const legs: THREE.Group[] = [];
   for (const [lx, lz] of [[0.18, -0.09], [0.18, 0.09], [-0.22, -0.09], [-0.22, 0.09]]) {
     const pivot = new THREE.Group();
     pivot.position.set(lx, 0.38, lz);
-    // Front legs bend at an elbow behind the leg, hind legs at a hock: two tapered segments
-    // with a joint between them, on the same pivot (the gait swings the whole leg).
-    const front = lx > 0;
-    const joint = front ? V(-0.015, -0.17, 0) : V(-0.045, -0.19, 0);
-    pivot.add(rod(V(0, 0.02, 0), joint, front ? 0.055 : 0.062, fur, 8));
-    const jointBall = sphere(front ? 0.045 : 0.05, fur, 8, 6);
-    jointBall.position.copy(joint);
-    pivot.add(jointBall);
-    pivot.add(rod(joint, V(0.015, -0.31, 0), 0.04, fur, 8));
-    const paw = sphere(0.052, paws, 10, 6);
-    paw.scale.set(1.45, 0.62, 1.05);
-    paw.position.set(0.03, -0.345, 0);
+    pivot.add(new THREE.Mesh(lx > 0 ? frontLeg : hindLeg, fur));
+    const paw = sphere(0.05, paws, 12, 8);
+    paw.scale.set(1.5, 0.62, 1.05);
+    paw.position.set(0.032, -0.345, 0);
     pivot.add(paw);
     body.add(pivot);
     legs.push(pivot);
   }
 
   const tail = new THREE.Group();
-  tail.position.set(-0.36, 0.52, 0);
+  tail.position.set(-0.34, 0.52, 0);
   const tailSegs: THREE.Group[] = [];
   let parent: THREE.Object3D = tail;
   for (let i = 0; i < 3; i++) {
@@ -384,20 +413,49 @@ const CHEER_TIME = 1.6;
 
 /** A tapered limb segment (wider at the top), centered on its origin along y. */
 const limb = (rTop: number, rBottom: number, len: number, m: THREE.Material) =>
-  new THREE.Mesh(G(`limb${rTop},${rBottom},${len}`, () => new THREE.CylinderGeometry(rTop, rBottom, len, 9)), m);
+  new THREE.Mesh(G(`limb${rTop},${rBottom},${len}`, () => new THREE.CylinderGeometry(rTop, rBottom, len, 14)), m);
 /** The person's torso: hips, a waist, the chest and shoulders, round to the neck (flattened front to back). */
 const torsoGeo = () => G('torsoLathe', () => new THREE.LatheGeometry([
-  new THREE.Vector2(0, -0.06), new THREE.Vector2(0.16, -0.06), new THREE.Vector2(0.15, 0.08), new THREE.Vector2(0.175, 0.28),
+  // The hem hangs a little proud of the hips, so the shirt and trousers never cross.
+  new THREE.Vector2(0, -0.085), new THREE.Vector2(0.178, -0.085), new THREE.Vector2(0.172, -0.055), new THREE.Vector2(0.15, 0.08), new THREE.Vector2(0.175, 0.28),
   new THREE.Vector2(0.2, 0.44), new THREE.Vector2(0.18, 0.55), new THREE.Vector2(0.07, 0.62), new THREE.Vector2(0, 0.62),
-], 12));
+], 20));
+
+/** A person's head, [y, forward shift, half-depth, half-width] from the chin up. */
+const HEAD_RINGS = () => stackRings([
+  [-0.064, 0.045, 0.022, 0.026],
+  [-0.052, 0.038, 0.05, 0.048],
+  [-0.03, 0.026, 0.078, 0.072],
+  [0.0, 0.014, 0.1, 0.086],
+  [0.04, 0.003, 0.114, 0.095],
+  [0.09, -0.008, 0.12, 0.1],
+  [0.14, -0.018, 0.11, 0.092],
+  [0.18, -0.024, 0.08, 0.068],
+  [0.205, -0.026, 0.04, 0.034],
+  [0.213, -0.026, 0.01, 0.01],
+]);
+const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** Hair over HEAD_RINGS, from a hairline that runs from the forehead over the ears to the nape. */
+function hairGeometry(long: boolean) {
+  const rings = densify(HEAD_RINGS(), 2);
+  return shellGeometry(rings, 40, (x, y, z) => {
+    const around = Math.abs(Math.atan2(z, x + 0.01));
+    // Over the brow, down past the temples to the tops of the ears, then straight down to the nape.
+    const line = 0.13 - 0.045 * smooth(0.55, 1.35, around) - (long ? 0.22 : 0.15) * smooth(1.5, 2.15, around);
+    return smooth(line - 0.02, line + 0.02, y);
+  }, 1.075, 0.93);
+}
 
 export function makePerson(look: PersonLook): PersonModel {
-  const skin = M(look.skin ?? 0xf2c49e, 0.7);
+  // Each part names its surface, so the merged rig still shades skin, cloth, hair and
+  // shoes differently (characterShaders.ts).
+  const skinHex = look.skin ?? 0xf2c49e;
+  const skin = M(skinHex, 0.7, 0, surface('skin'));
   const soleM = M(0x2a2a2e, 0.8);
-  const topM = M(look.top, 0.85);
-  const legM = M(look.trousers ?? 0x40455c, 0.85);
-  const hairM = M(look.hair ?? 0x6b4026, 0.9);
-  const shoeM = M(look.shoes ?? 0xf2ede0, 0.7);
+  const topM = M(look.top, 0.85, 0, surface('cloth'));
+  const legM = M(look.trousers ?? 0x40455c, 0.85, 0, surface('cloth'));
+  const hairM = M(look.hair ?? 0x6b4026, 0.9, 0, surface('hair'));
+  const shoeM = M(look.shoes ?? 0xf2ede0, 0.7, 0, surface('leather'));
   const group = new THREE.Group();
   const hips = new THREE.Group();
   hips.position.y = 0.92;
@@ -422,7 +480,7 @@ export function makePerson(look: PersonLook): PersonModel {
     }
     const knee = new THREE.Group();
     knee.position.y = -0.44;
-    const kneeCap = sphere(0.058, look.shorts ? skin : legM, 8, 6);
+    const kneeCap = sphere(0.058, look.shorts ? skin : legM, 12, 8);
     knee.add(kneeCap);
     const shin = limb(0.058, 0.044, 0.4, look.shorts ? skin : legM);
     shin.position.y = -0.2;
@@ -447,7 +505,7 @@ export function makePerson(look: PersonLook): PersonModel {
   chest.scale.set(0.68, 1, 1);
   torso.add(chest);
   for (const s of [-1, 1]) {
-    const shoulder = sphere(0.062, topM, 8, 6);
+    const shoulder = sphere(0.062, topM, 14, 10);
     shoulder.position.set(0, 0.49, s * 0.19);
     torso.add(shoulder);
   }
@@ -461,7 +519,7 @@ export function makePerson(look: PersonLook): PersonModel {
     pivot.add(upper);
     const fore = new THREE.Group();
     fore.position.y = -0.33;
-    const elbow = sphere(0.046, topM, 8, 6);
+    const elbow = sphere(0.046, topM, 12, 8);
     fore.add(elbow);
     const lower = limb(0.044, 0.035, 0.24, skin);
     lower.position.y = -0.13;
@@ -491,17 +549,16 @@ export function makePerson(look: PersonLook): PersonModel {
   const neck = cyl(0.05, 0.055, 0.12, skin);
   neck.position.y = -0.1;
   head.add(neck);
-  const skull = sphere(0.12, skin);
-  skull.scale.set(1, 1.08, 0.95);
-  skull.position.y = 0.06;
+  // A lofted head: chin, jaw, cheeks and a skull deeper than it is wide, so the face has a
+  // profile instead of a ball.
+  const skull = new THREE.Mesh(G('personHead', () => loftGeometry(HEAD_RINGS(), 18)), skin);
   head.add(skull);
   let ponytail: THREE.Object3D | null = null;
   const style = look.hairStyle ?? 'short';
   if (style !== 'bald') {
-    const cap = sphere(0.128, hairM);
-    cap.scale.set(1.04, style === 'long' ? 1.0 : 0.86, 1.02);
-    cap.position.set(-0.03, 0.1, 0);
-    cap.rotation.z = 0.12; // tipped back a little to show the forehead
+    // Hair is a shell over the head that ends at a hairline: high on the forehead, above
+    // the ears, and at the nape (or past the shoulders for long hair).
+    const cap = new THREE.Mesh(G(`hair-${style === 'long' ? 'long' : 'short'}`, () => hairGeometry(style === 'long')), hairM);
     head.add(cap);
     if (style === 'long') {
       const back = capsule(0.11, 0.18, hairM);
@@ -520,21 +577,30 @@ export function makePerson(look: PersonLook): PersonModel {
     }
   }
   for (const s of [-1, 1]) {
-    const eye = sphere(0.014, M(0x1b1b1f, 0.3));
-    eye.position.set(0.11, 0.08, s * 0.042);
+    // An almond of white with a dark iris in it, set into the face.
+    const white = sphere(0.016, M(0xe8e2d8, 0.4, 0, surface('eye')), 10, 8);
+    white.scale.set(0.45, 0.62, 1);
+    white.position.set(0.1, 0.08, s * 0.042);
+    head.add(white);
+    const eye = sphere(0.0095, M(0x1b1b1f, 0.3, 0, surface('eye')), 10, 8);
+    eye.position.set(0.1045, 0.08, s * 0.042);
     head.add(eye);
     const browM = box(0.012, 0.012, 0.042, hairM);
-    browM.position.set(0.112, 0.108, s * 0.044);
+    browM.position.set(0.104, 0.108, s * 0.044);
     head.add(browM);
-    const ear = sphere(0.03, skin, 6, 4);
+    const ear = sphere(0.03, skin, 10, 8);
     ear.scale.set(0.55, 1, 0.6);
-    ear.position.set(-0.005, 0.06, s * 0.118);
+    ear.position.set(-0.01, 0.06, s * 0.1);
     head.add(ear);
   }
   const nose = sphere(0.022, skin, 6, 4);
   nose.scale.set(1, 1.2, 0.9);
-  nose.position.set(0.122, 0.05, 0);
+  nose.position.set(0.118, 0.05, 0);
   head.add(nose);
+  // A closed mouth: a short line a shade darker than the skin.
+  const lips = box(0.008, 0.009, 0.042, M(new THREE.Color(skinHex).multiplyScalar(0.62).getHex(), 0.6, 0, surface('skin')));
+  lips.position.set(0.112, 0.006, 0);
+  head.add(lips);
 
   let phone: THREE.Mesh | null = null;
   let phoneScreen: THREE.MeshStandardMaterial | null = null;
