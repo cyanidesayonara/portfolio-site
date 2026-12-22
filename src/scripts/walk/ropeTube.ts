@@ -82,3 +82,36 @@ export function writeTube(center: ArrayLike<number>, rings: number, radius: numb
     }
   }
 }
+
+/** Widest loop slack rope lies in (m). */
+export const LOOP_MAX = 0.36;
+
+/** The loop's radius for so much rope to spare: one round takes up its circumference. */
+export const loopRadius = (spare: number) => Math.min(LOOP_MAX, Math.max(0, spare - 0.25) / (Math.PI * 2));
+
+export interface LoopPoint {
+  /** How far to move along the rope's line, toward the far end, and to its side (m). */
+  along: number;
+  side: number;
+  /** How near the ground: 0 at the ends, 1 in the loop. */
+  low: number;
+  /** How far round the loop, 0 to 1. */
+  turn: number;
+}
+
+/**
+  Slack lies in one round loop on the ground, as in PoLR 1: down from one end, once round a circle
+  of radius `r` halfway, and up to the other. For a point `t` (0 to 1) of a rope whose ends are
+  `chord` apart, spread evenly along its whole length. The ends stay where they are.
+*/
+export function slackLoop(t: number, r: number, chord: number, out: LoopPoint): LoopPoint {
+  const round = Math.PI * 2 * r, share = round / (chord + round), from = (1 - share) / 2;
+  const turn = share > 1e-6 ? Math.min(1, Math.max(0, (t - from) / share)) : t < 0.5 ? 0 : 1;
+  const base = t < from ? t / (1 - share) : t > 1 - from ? 1 - (1 - t) / (1 - share) : 0.5;
+  const s = Math.min(1, Math.min(t, 1 - t) / from), a = turn * Math.PI * 2;
+  out.along = (base - t) * chord + Math.sin(a) * r;
+  out.side = (1 - Math.cos(a)) * r;
+  out.low = s * s * (3 - 2 * s);
+  out.turn = turn;
+  return out;
+}

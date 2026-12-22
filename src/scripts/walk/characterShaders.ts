@@ -186,11 +186,15 @@ void chFace(vec3 p, float foot, inout vec3 skin, inout float rough, inout float 
     float grain = mix(0.55, chNoise(vec3(p.z * 520.0, y * 110.0, p.x * 520.0)), close), ragged = (grain - 0.5) * 0.006;
     float line = 0.002 + 0.55 * max(0.0, az - 0.03);
     float side = smoothstep(line + 0.008, line, y + ragged) * smoothstep(-0.08, -0.06, y + 0.5 * min(0.0, p.x));
-    side = max(side, smoothstep(0.022, 0.014, p.x + ragged) * smoothstep(0.11, 0.09, y)) * smoothstep(-0.006, 0.002, p.x + ragged) * smoothstep(-0.08, -0.06, y);
-    side *= (1.0 - smoothstep(0.044, 0.05, p.x)) * mix(smoothstep(-0.056, -0.044, y), 1.0, front);
-    skin = mix(skin, hair * (0.55 + 0.6 * grain), side * 0.93);
+    // In front of the ear: narrow under the hair, widening down to the jaw.
+    float burn = 0.025 + 0.03 * smoothstep(0.075, -0.005, y);
+    side = max(side, smoothstep(burn + 0.006, burn - 0.006, p.x + ragged * 1.6) * smoothstep(0.125, 0.09, y)) * smoothstep(-0.02, -0.01, p.x + ragged) * smoothstep(-0.08, -0.06, y);
+    side *= mix(smoothstep(-0.056, -0.044, y), 1.0, front);
+    skin = mix(skin, hair * (0.55 + 0.6 * grain), side * (1.0 - 0.07 / (1.0 - 0.93 * front))); // only what the front has not covered: two coats would be darker
     rough = mix(rough, 0.75, side);
     scatter *= 1.0 - side;
+    // As thick as the front of it, so no step shows where they meet.
+    chH += side * (1.0 - front) * (0.0012 + 0.0012 * grain);
   }
 
   // ---- Hairline: strands growing out of the skin, just past the edge of the hair itself ----
@@ -234,6 +238,11 @@ vec3 chWarp(vec3 p) {
   d.x += 0.0032 * vChA1.y * exp(-ny * ny - nz * nz) * smoothstep(0.05, 0.08, p.x);
   ny = (p.y - 0.101) / 0.011; nz = (az - 0.028) / 0.024;
   d.x += (0.0026 * vChA2.y + 0.0008) * exp(-ny * ny - nz * nz) * smoothstep(0.03, 0.06, p.x);
+  // A full beard (trim 4, as in chFace) fills the hollow between the jaw and the chin.
+  if (abs((vChB2.y + 1.0) * 31.5 - 4.0) < 0.5) {
+    nz = (p.x - 0.038) / 0.017;
+    d.z += s * 0.0065 * exp(-nz * nz) * smoothstep(0.022, -0.006, p.y) * smoothstep(-0.062, -0.04, p.y) * smoothstep(0.012, 0.03, az);
+  }
   // Eyes sit back a little under the brow.
   ny = (p.y - 0.077) / 0.011; nz = (az - 0.031) / 0.015;
   d.x -= 0.0022 * exp(-ny * ny - nz * nz) * smoothstep(0.03, 0.06, p.x);
@@ -277,15 +286,27 @@ if (vChS < 1.5 && vChF > 0.5) {
 }
 `;
 
+/** From where the hair grows out (the crown, or the tie) to a point, as GLSL. */
+const HAIR_FROM = (p: string, face: string) => `${p} - vec3(0.0, ${HEAD_Y}, 0.0) - (${face} > 1.5 ? vec3(-0.115, 0.125, 0.0) : vec3(-0.02, 0.2, -0.004))`;
+
 /** Patch the shared character material (vertex-colored) to shade by surface. */
 export function patchCharacter(mat: THREE.MeshStandardMaterial) {
   mat.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying float vChS;\nflat varying float vChF;\nvarying vec3 vChP;\n${FACE_VARYINGS}\n${WARP}`)
+      .replace('#include <common>', `#include <common>\nvarying float vChS;\nflat varying float vChF;\nvarying vec3 vChP;\nvarying vec3 vChRun;\n${FACE_VARYINGS}\n${WARP}`)
       .replace('#include <skinbase_vertex>', `#include <skinbase_vertex>\n${WARP_USE}`)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += chMoved;\nvChS = uv.x;\nvChF = uv.y;\nvChP = position;');
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += chMoved;\nvChS = uv.x;\nvChF = uv.y;\nvChP = position;
+      // The way hair runs here, on screen: worked out per vertex, since per pixel it shows every triangle.
+      vChRun = ${HAIR_FROM('position', 'uv.y')};
+      #ifdef USE_SKINNING
+      vChRun = mat3(skinMatrix) * vChRun;
+      #endif
+      #ifdef USE_INSTANCING
+      vChRun = mat3(instanceMatrix) * vChRun;
+      #endif
+      vChRun = normalMatrix * vChRun;`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying float vChS;\nflat varying float vChF;\nvarying vec3 vChP;\n${FACE_VARYINGS}\n${NOISE}${FACE}`)
+      .replace('#include <common>', `#include <common>\nvarying float vChS;\nflat varying float vChF;\nvarying vec3 vChP;\nvarying vec3 vChRun;\n${FACE_VARYINGS}\n${NOISE}${FACE}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${RELIEF}`)
       .replace(
         '#include <color_fragment>',
@@ -294,10 +315,9 @@ export function patchCharacter(mat: THREE.MeshStandardMaterial) {
         float chRough = roughness;
         float chSheen = 0.0;
         vec3 chSheenCol = vec3(0.0);
-        // Hair runs out from the crown, or back to the tie: how far along it this is, and how that changes on screen.
-        vec3 chHp = vChP - vec3(0.0, ${HEAD_Y}, 0.0) - (vChF > 1.5 ? vec3(-0.115, 0.125, 0.0) : vec3(-0.02, 0.2, -0.004));
+        // Hair runs out from the crown, or back to the tie: how far along it this is.
+        vec3 chHp = ${HAIR_FROM('vChP', 'vChF')};
         float chAlong = length(chHp), chShift = 0.0;
-        vec2 chAlongD = vec2(dFdx(chAlong), dFdy(chAlong));
         float chScatter = 0.0;
         {
           vec3 p = vChP;
@@ -363,9 +383,7 @@ export function patchCharacter(mat: THREE.MeshStandardMaterial) {
             reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.36, 0.25) * directionalLights[0].color * wrap * chScatter * 0.45;
             if (chS == 3) {
               // Hair shines in bands across the strands: a pale one, and a wider one in its own color.
-              vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition);
-              vec3 r0 = cross(q1, normal), r1 = cross(normal, q0);
-              vec3 along = (r0 * chAlongD.x + r1 * chAlongD.y) * sign(dot(q0, r0));
+              vec3 along = vChRun - normal * dot(vChRun, normal);
               along /= max(length(along), 1e-9);
               vec3 lit = directionalLights[0].color, half3 = normalize(directionalLights[0].direction + geometryViewDir);
               float a = dot(normalize(along + normal * (chShift - 0.08)), half3), b = dot(normalize(along + normal * (chShift + 0.14)), half3);
@@ -378,5 +396,5 @@ export function patchCharacter(mat: THREE.MeshStandardMaterial) {
         }`,
       );
   };
-  mat.customProgramCacheKey = () => 'character4';
+  mat.customProgramCacheKey = () => 'character5';
 }

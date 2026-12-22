@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube } from '../src/scripts/walk/ropeTube.ts';
+import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube, LOOP_MAX, loopRadius, slackLoop } from '../src/scripts/walk/ropeTube.ts';
 
 const N = 24;
 const RADIUS = 0.018;
@@ -86,5 +86,28 @@ describe('Leash rope tube (single preallocated mesh)', () => {
     const { pos, nor } = buildTube(ctl);
     for (const v of pos) assert.ok(Number.isFinite(v));
     for (const v of nor) assert.ok(Number.isFinite(v));
+  });
+});
+
+describe('the slack loop', () => {
+  const at = { along: 0, side: 0, low: 0, turn: 0 };
+  const length = (r: number, chord: number) => {
+    let len = 0, px = 0, pz = 0;
+    for (let i = 1; i <= 400; i++) {
+      const o = slackLoop(i / 400, r, chord, at), x = (i / 400) * chord + o.along;
+      len += Math.hypot(x - px, o.side - pz); px = x; pz = o.side;
+    }
+    return len;
+  };
+  it('leaves the ends alone and never uses more rope than there is', () => {
+    for (const t of [0, 1]) {
+      slackLoop(t, 0.3, 1.5, at);
+      assert.ok(Math.abs(at.along) < 1e-9 && Math.abs(at.side) < 1e-9 && at.low === 0);
+    }
+    slackLoop(0.5, 0.3, 1.5, at);
+    assert.ok(Math.abs(at.side - 0.6) < 1e-9 && at.low === 1, 'the far side of the circle, on the ground');
+    for (const chord of [0.8, 1.5, 3]) for (const spare of [0.3, 1, 2, 4]) assert.ok(length(loopRadius(spare), chord) <= chord + spare + 1e-6);
+    assert.equal(loopRadius(0.2), 0);
+    assert.equal(loopRadius(9), LOOP_MAX);
   });
 });
