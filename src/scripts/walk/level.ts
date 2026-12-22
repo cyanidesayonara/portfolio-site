@@ -19,6 +19,7 @@
   deep water.
 */
 import * as THREE from 'three';
+import { makePosterColumn } from './posterColumn';
 import { patchSea, patchSwash, patchBeachSand, setBeachShape } from './waterShaders';
 import { patchPavement, patchPlaster, patchSlats, patchWindowGlass } from './facadeShaders';
 import { grassTufts, makeShrub } from './foliage';
@@ -1961,6 +1962,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     place(shadowed(aboard), 24.4, GROUND_Y, PZ1 + 1.0, 0.25);
   }
   const leashPav = pavilions.find((p) => p.id === 'leash')!;
+  // An advertising column between the first two pavilions: Leash Party, the Roblox spinoff.
+  const column = { x: -20.6, z: -8.6 };
+  place(makePosterColumn(), column.x, GROUND_Y, column.z, -0.45);
+  addCircle(column.x, column.z, 0.62, GROUND_Y + 3.4, 'pole', true, false);
+  stops0.push({ id: 'leash-party', label: 'Leash Party', kind: 'A Path of Leash Resistance game', href: '/blog/polr-roblox-porting-the-3d-rope-to-luau', color: '#bd4733', x: column.x, z: column.z + 1.3, r: 1.5 });
   // Blog: racks of magazines out front.
   place(makeKiosk(0xe5487a), 40, GROUND_Y, -10.6, 0);
   boxes.push({ x0: 38.7, x1: 41.3, z0: -11.5, z1: -9.7, top: GROUND_Y + 2.8, kind: 'kiosk' });

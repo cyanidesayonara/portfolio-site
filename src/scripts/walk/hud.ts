@@ -49,6 +49,9 @@ export class Hud {
   goalsOpen = false;
   onPrompt?: (key: string) => void;
   onResetProgress?: () => void;
+  /** Renames the keys in prompts and banners while a gamepad is in use (gamepad.ts). */
+  private keyName = (k: string) => k;
+  setKeyNames(name: ((k: string) => string) | null) { this.keyName = name ?? ((k) => k); this.lastPrompt = this.lastBanner = '\0'; }
   private lastBanner = '';
   private lastPrompt = '';
   private lastBoss = '';
@@ -187,7 +190,7 @@ export class Hud {
     this.lastBanner = key;
     const b = this.els.banner;
     if (!text) { b.classList.remove('show'); return; }
-    this.els.btext.innerHTML = esc(t(text)).replace(/\[([^\]]+)\]/g, (_m, k) => keycap(k));
+    this.els.btext.innerHTML = esc(t(text)).replace(/\[([^\]]+)\]/g, (_m, k) => keycap(this.keyName(k)));
     b.dataset.tone = tone;
     b.classList.add('show');
   }
@@ -222,7 +225,7 @@ export class Hud {
 
   /** Bottom keycap prompts, e.g. [{key:'X', label:'Play the wall'}]. */
   prompts(items: { key: string; label: string }[]) {
-    const html = items.map((i) => `<button type="button" class="pi" data-prompt-key="${esc(i.key)}">${keycap(i.key)}<span>${esc(t(i.label))}</span></button>`).join('');
+    const html = items.map((i) => `<button type="button" class="pi" data-prompt-key="${esc(i.key)}">${keycap(this.keyName(i.key))}<span>${esc(t(i.label))}</span></button>`).join('');
     if (html === this.lastPrompt) return;
     this.lastPrompt = html;
     this.els.prompts.innerHTML = html;
