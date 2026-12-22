@@ -494,7 +494,7 @@ export function createSkySystem(
     const u = skyUniforms, w = waterUniforms;
     const list: Channel[] = [
       ...[u.top, u.horizon, u.horizonAway, u.sunCol, u.cloudCol, u.cloudShade, u.cityCol, u.glowXZ, u.lightXZ, glintUniforms.glintCol, w.uDeep, w.uShallow].map((x) => vec(x.value)),
-      ...[u.cloudAmt, u.cirrus, u.night, u.cityAmt, w.uClarity, w.uChop, w.uCaustic, foliageUniforms.uWind, facadeUniforms.uInteriorLight, facadeUniforms.uShopLight, starUniforms.uOn].map((x) => num(x, 'value')),
+      ...[u.cloudAmt, u.cirrus, u.night, u.cityAmt, w.uClarity, w.uChop, w.uCaustic, foliageUniforms.uWind, facadeUniforms.uInteriorLight, facadeUniforms.uShopLight, facadeUniforms.uFarLit, starUniforms.uOn].map((x) => num(x, 'value')),
       vec(fog.color), num(fog, 'near'), num(fog, 'far'),
       vec(sun.color), num(sun, 'intensity'), vec(rim.color), num(rim, 'intensity'), vec(hemi.color), vec(hemi.groundColor),
       num(eased, 'hemi'), num(eased, 'low'), num(eased, 'rain'), num(scene, 'environmentIntensity'),
@@ -628,6 +628,7 @@ export function createSkySystem(
     onApply?.(mode, 1);
     // Unlit rooms behind the glass: dim by day, near black at night (lit rooms use the emissive).
     facadeUniforms.uInteriorLight.value = mode === 'day' ? 0.34 : mode === 'sunset' ? 0.24 : mode === 'rain' ? 0.2 : 0.015;
+    facadeUniforms.uFarLit.value = mode === 'day' ? 0 : mode === 'sunset' ? 0.35 : mode === 'rain' ? 0.2 : 0.9;
     facadeUniforms.uShopLight.value = mode === 'day' ? 0.3 : mode === 'sunset' ? 0.42 : mode === 'rain' ? 0.4 : 0.55;
     starUniforms.uOn.value = mode === 'night' ? 1 : 0;
     if (mode !== 'rain') { strikeT = -1; bolt.visible = false; skyUniforms.flash.value = 0; }

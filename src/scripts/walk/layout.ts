@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import seafrontRaw from './data/seafront.json';
 import { M } from './models';
 import { vcMaterial } from './bake';
+import { makeFarBlocks } from './farBlocks';
 import { DirectBuilder } from './meshbuilder';
 import type { BoxCollider } from './level';
 import { corniceSpan, REVEAL_DEPTH, revealQuads } from './facadeTrim';
@@ -480,11 +481,6 @@ export function buildDistrictStandin(d: DistrictData, groundY: number): THREE.Gr
   const builder = new DirectBuilder(0, 512);
   const vcMat = vcMaterial(THREE.FrontSide, false);
 
-  for (const b of d.blocks) {
-    const y0 = groundY + (b.baseY ?? 0);
-    const h = 4.2 + b.floors * 3.05 + 0.6;
-    builder.addBuilding(b.x0, y0, b.z0, b.x1, y0 + h, b.z1, parseHex(b.color), parseHex(b.roofColor), vcMat);
-  }
   for (const p of d.pavilions) {
     const h = 3.9;
     const bodyCol = p.dark ? 0x101933 : 0xf4f1ea;
@@ -499,7 +495,13 @@ export function buildDistrictStandin(d: DistrictData, groundY: number): THREE.Gr
 
   const g = new THREE.Group();
   const count = builder.flush(g);
-  if (!count) return undefined;
+  if (d.blocks.length) {
+    g.add(makeFarBlocks(d.blocks.map((b) => ({
+      x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y0: groundY + (b.baseY ?? 0), h: 4.2 + b.floors * 3.05 + 0.6,
+      color: parseHex(b.color), roof: parseHex(b.roofColor), faces: b.faces,
+    }))));
+  }
+  if (!count && !d.blocks.length) return undefined;
   g.visible = false;
   return g;
 }

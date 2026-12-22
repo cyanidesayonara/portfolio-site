@@ -26,6 +26,8 @@ export const facadeUniforms = {
   uInteriorLight: { value: 0.32 },
   /** Shop lighting behind ground-floor glass; shops are lit by day too. */
   uShopLight: { value: 0.6 },
+  /** Lit windows of the blocks far off (farBlocks.ts). */
+  uFarLit: { value: 0 },
 };
 
 export interface GlassOpts {

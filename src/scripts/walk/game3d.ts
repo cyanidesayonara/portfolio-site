@@ -30,6 +30,7 @@ import {
 import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube, loopRadius, slackLoop, slideTo, layRound, easeKinks } from './ropeTube';
 import { followRecenterRate, easeYawToward, easeBoom } from './camera';
 import { makeTrain, VEHICLE_GLASS } from './vehicles';
+import { CHURCH_GLASS } from './church';
 import { buildLevelSteps, runSliced, LEVEL_STEPS, PIPICA, WATER_Y, RAMBLA_Y, GROUND_Y, TRAIN_Y, TRAIN_Z, type Level, type PedPoint } from './level';
 import { Streamer, type District } from './world';
 import {
@@ -3119,6 +3120,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     waterUniforms.uSeaTime.value = time;
     foliageUniforms.uFolTime.value = time;
     // The lifeguards' flags: green, or red when the storm is in.
+    CHURCH_GLASS.emissiveIntensity = skyModeNow === 'night' ? 1.4 : skyModeNow === 'day' ? 0 : 0.5;
     VEHICLE_GLASS.emissiveIntensity = skyModeNow === 'night' ? 0.85 : skyModeNow === 'rain' ? 0.35 : skyModeNow === 'sunset' ? 0.3 : 0;
     SAFETY_FLAG_MAT.color.setHex(skyModeNow === 'rain' ? 0xd62429 : 0x38b85a);
     prints.update(time, skyModeNow === 'rain');
