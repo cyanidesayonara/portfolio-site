@@ -7,6 +7,7 @@
 */
 import * as THREE from 'three';
 import { M, box, cyl, makeBench, makeFountain, makePalm, makePlaneTree } from './models';
+import { makeFlowerBed, makePlayTower, makeSpringRider, makeSwings } from './yardProps';
 import { makeLanternPost } from './props';
 import { signTexture, asphaltTextures, grassTextures, concreteTexture } from './textures';
 import { grassTufts } from './foliage';
@@ -129,6 +130,7 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
       // Tufts of longer grass over the lawns, kept off the paths and back from the pond's edge.
       root.add(grassTufts(41, lawnRects, () => Y, 1.7, (x, z) =>
         pathRects.some(([a, b, c, d]) => x > a - 0.6 && x < b + 0.6 && z > c - 0.6 && z < d + 0.6)
+        || (x > -142.5 && x < -131.5 && z > 189.5 && z < 200.5)
         || (x > W0.x0 - 1 && x < W0.x1 + 1 && z > W0.z0 - 1 && z < W0.z1 + 1)));
       for (const [x0, x1, z0, z1] of pathRects) {
         const m = env.ground(x0, x1, z0, z1, Y + 0.003, path, 3);
@@ -251,7 +253,7 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
         addCircle(x, P.z0 + 2.5, t.radius, Y + 4, 'tree', true, false);
         if (ti % 4 === 3) yield;
       }
-      for (const [ti, [x, z]] of ([[-140, 196], [-150, 204], [-184, 224], [-212, 196], [-140, 238], [-176, 250], [-118, 232], [-212, 222]] as [number, number][]).entries()) {
+      for (const [ti, [x, z]] of ([[-146.5, 194], [-150, 204], [-184, 224], [-212, 196], [-140, 238], [-176, 250], [-118, 232], [-212, 222]] as [number, number][]).entries()) {
         const t = makePlaneTree(seed++);
         place(t.group, x, Y, z);
         addCircle(x, z, t.radius, Y + 4, 'tree', true, false);
@@ -272,14 +274,13 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
       const csPlay = env.ground(-142, -132, 190, 200, Y + 0.006, getPlayMat(), 3);
       csPlay.userData.baked = true;
       root.add(csPlay);
-      const climb = box(1.8, 1.5, 1.8, M(0xffb020, 0.6));
-      climb.position.set(-137, Y + 0.75, 195);
-      root.add(climb);
-      const slide = box(0.7, 0.06, 2.6, M(0x1fc9b7, 0.5));
-      slide.position.set(-137, Y + 0.78, 197.4);
-      slide.rotation.x = 0.5;
-      root.add(slide);
-      addBox({ x0: -138, x1: -136, z0: 194, z1: 196, top: Y + 1.6, kind: 'play' });
+      place(makePlayTower(0x2f6f9e, 0x8bcb3c, 0xffb020), -138.5, Y, 193.5);
+      addBox({ x0: -139.35, x1: -137.65, z0: 192.65, z1: 194.35, top: Y + 2.6, kind: 'play' });
+      addBox({ x0: -137.65, x1: -135.2, z0: 193.15, z1: 193.85, top: Y + 0.7, kind: 'play' });
+      place(makeSwings(), -137, Y, 198);
+      for (const x of [-139.6, -134.4]) addBox({ x0: x - 0.12, x1: x + 0.12, z0: 197.1, z1: 198.9, top: Y + 2.4, kind: 'frame' });
+      place(makeSpringRider(0xe5487a), -134, Y, 196);
+      addCircle(-134, 196, 0.42, Y + 1, 'rider', false, false);
       // Park picnic tables, stone-bordered wildflower beds, and a drinking fountain near the playground.
       const timberM = M(0x98724e, 0.85);
       const legM = M(0x4b4640, 0.7, 0.3);
@@ -301,27 +302,8 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
         }
         addBox({ x0: tx - 1.05, x1: tx + 1.05, z0: tz - 0.85, z1: tz + 0.85, top: Y + 0.8, kind: 'table' });
       }
-      const kerbM = M(0xc8bfa8, 0.9);
-      const soilM = M(0x6e533c, 0.96);
-      const leafM = M(0x4f8440, 0.88);
-      const bloomCols = [M(0xe5487a, 0.7), M(0xffc93c, 0.7), M(0xf4f1ea, 0.75)];
-      for (const [fx, fz] of [[-134, 214], [-168, 224], [-196, 238]] as const) {
-        const kerb = box(3.6, 0.22, 1.8, kerbM);
-        kerb.position.set(fx, Y + 0.11, fz);
-        root.add(kerb);
-        const soil = box(3.3, 0.24, 1.5, soilM);
-        soil.position.set(fx, Y + 0.12, fz);
-        root.add(soil);
-        for (let k = 0; k < 6; k++) {
-          const bx = fx - 1.25 + k * 0.5;
-          const bz = fz + (k % 2 === 0 ? -0.28 : 0.28);
-          const bush = box(0.42, 0.26, 0.42, leafM);
-          bush.position.set(bx, Y + 0.34, bz);
-          root.add(bush);
-          const fl = box(0.16, 0.12, 0.16, bloomCols[k % bloomCols.length]);
-          fl.position.set(bx, Y + 0.5, bz);
-          root.add(fl);
-        }
+      for (const [i, [fx, fz]] of ([[-134, 208.5], [-168, 224], [-192, 238]] as const).entries()) {
+        place(makeFlowerBed(3.6, 1.8, i + 1), fx, Y, fz);
         addBox({ x0: fx - 1.85, x1: fx + 1.85, z0: fz - 0.95, z1: fz + 0.95, top: Y + 0.55, kind: 'planter' });
       }
       place(makeFountain(), -132, Y, 201, Math.PI / 2);

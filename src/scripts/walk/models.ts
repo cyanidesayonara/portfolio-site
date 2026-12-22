@@ -1538,52 +1538,6 @@ export function makeBarrier() {
   return g;
 }
 
-export function makeSkip(color = 0xeba81f) {
-  const g = new THREE.Group();
-  const shape = new THREE.Shape();
-  shape.moveTo(-1.6, 0); shape.lineTo(1.6, 0); shape.lineTo(2.0, 1.2); shape.lineTo(-2.0, 1.2); shape.closePath();
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: 1.7, bevelEnabled: false });
-  geo.translate(0, 0, -0.85);
-  const m = new THREE.Mesh(geo, M(color, 0.7, 0.2));
-  g.add(m);
-  const rubble = sphere(0.9, M(0x8a7e6a, 0.95), 8, 6);
-  rubble.scale.set(1.9, 0.5, 0.85);
-  rubble.position.y = 1.15;
-  g.add(rubble);
-  shadowed(g);
-  return g;
-}
-
-export function makeExcavator() {
-  const g = new THREE.Group();
-  const yel = M(0xf2b51d, 0.55, 0.2), dark = M(0x2a2f3d, 0.7);
-  const tracks = box(3.4, 0.7, 2.6, dark);
-  tracks.position.y = 0.35;
-  g.add(tracks);
-  const house = new THREE.Group();
-  house.position.y = 0.8;
-  g.add(house);
-  const cabBody = box(2.6, 1.2, 2.2, yel);
-  cabBody.position.set(-0.3, 0.6, 0);
-  house.add(cabBody);
-  const cab = box(1.1, 1.3, 1.0, yel);
-  cab.position.set(0.4, 1.8, 0.55);
-  house.add(cab);
-  const glass = box(1.0, 0.9, 0.9, M(0x38475a, 0.15, 0.4));
-  glass.position.set(0.45, 1.9, 0.55);
-  house.add(glass);
-  const boom = rod(V(0.9, 1.0, -0.4), V(3.0, 3.2, -0.4), 0.18, yel);
-  house.add(boom);
-  const stick = rod(V(3.0, 3.2, -0.4), V(4.0, 1.0, -0.4), 0.14, yel);
-  house.add(stick);
-  const bucket = box(0.7, 0.6, 0.9, dark);
-  bucket.position.set(4.1, 0.75, -0.4);
-  house.add(bucket);
-  house.rotation.y = 0.5;
-  shadowed(g);
-  return g;
-}
-
 /** Drinking fountain (font) with a cast-iron column, brass spout, and basin. */
 export function makeFountain() {
   const g = new THREE.Group();

@@ -430,7 +430,7 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
       root.add(g);
     };
     const windowAt = (x: number, z: number, ry: number) => {
-      const nx = Math.sin(ry), nz = Math.cos(ry), t = Math.abs(nx) > 0.5;
+      const nx = Math.sin(ry), t = Math.abs(nx) > 0.5;
       const slab = (hw: number, y0: number, y1: number, d: number, m: THREE.Material) => {
         const b = box(t ? d * 2 : hw * 2, y1 - y0, t ? hw * 2 : d * 2, m);
         b.position.set(x, (y0 + y1) / 2, z); root.add(b);
