@@ -81,8 +81,9 @@ export function createDimoniBoss(ctx: DimoniBossCtx) {
   };
 
   const spawnDevils = () => {
+    // From behind the bonfire: on Millie's side they would come out on top of her.
     ctx.devils.forEach((bd, i) => {
-      const a = Math.atan2(ctx.dog.z - pos.z, ctx.dog.x - pos.x) + (i - 1) * 0.9;
+      const a = Math.atan2(pos.z - ctx.dog.z, pos.x - ctx.dog.x) + (i - 1) * 0.9;
       bd.x = pos.x + Math.cos(a) * 6.4;
       bd.z = pos.z + Math.sin(a) * 6.4;
       bd.person.group.visible = true;
@@ -292,6 +293,7 @@ export function createDimoniBoss(ctx: DimoniBossCtx) {
     prompt,
     reset,
     restore,
-    devilSpeed: () => 2.1 + state.phase * 0.45,
+    /** Always a little slower than Millie with her human in tow (3.2 m/s). */
+    devilSpeed: () => 1.8 + state.phase * 0.35,
   };
 }

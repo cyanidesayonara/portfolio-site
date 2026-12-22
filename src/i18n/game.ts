@@ -266,9 +266,9 @@ export const GAME_TEXT: Record<string, Entry> = {
   'Chase': ['Persecución', 'Persecució'],
   'Drag your human to the Rambla or into a side street': ['Arrastra a tu humano a la Rambla o a una calle lateral', 'Arrossega el teu humà a la Rambla o a un carrer del costat'],
   'Gull swoop': ['Ataque de gaviotas', 'Atac de gavines'],
-  'Step out of the dive rings or bark [E] as they swoop, or duck under a pavilion.': [
-    'Sal de los círculos, ladra [E] cuando se lancen o métete bajo un pabellón.',
-    'Surt dels cercles, borda [E] quan es llancin o fica’t sota un pavelló.',
+  'Step out of the dive rings or bark [E] as they swoop, or run back to the promenade.': [
+    'Sal de los círculos, ladra [E] cuando se lancen o vuelve corriendo al paseo.',
+    'Surt dels cercles, borda [E] quan es llancin o torna corrents al passeig.',
   ],
   'Run for the underpass, both of you': ['Corred los dos al paso subterráneo', 'Correu tots dos cap al pas soterrat'],
   'Your human is losing patience': ['Tu humano está perdiendo la paciencia', 'El teu humà està perdent la paciència'],
