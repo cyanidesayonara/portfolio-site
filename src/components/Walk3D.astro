@@ -1150,6 +1150,39 @@ const fallbackLinks = [
     text-shadow: 0 1px 14px rgb(0 0 0 / 0.55);
     opacity: calc(1 - var(--dark, 0));
   }
+  /* The end of the walk (endingCard.ts). */
+  .stage :global(.end-card) {
+    position: absolute;
+    left: clamp(12px, 4vw, 48px);
+    bottom: clamp(12px, 5vh, 48px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 30px;
+    width: min(620px, calc(100% - 24px));
+    max-height: calc(100% - 24px);
+    box-sizing: border-box;
+    overflow: auto;
+    padding: 22px 26px 20px;
+    border-radius: 6px;
+    background: rgba(12, 19, 38, 0.92);
+    color: #f4f1ea;
+    z-index: 6;
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.7s, transform 0.7s cubic-bezier(0.2, 0.85, 0.25, 1);
+  }
+  .stage :global(.end-card[hidden]) { display: none; }
+  .stage :global(.end-card.open) { opacity: 1; transform: none; }
+  .stage :global(.end-card > *) { flex: 1 1 230px; }
+  .stage :global(.end-card h2) { margin: 0; font: 800 clamp(26px, 4vw, 36px) / 1.05 var(--font-display); color: inherit; }
+  .stage :global(.end-card p) { margin: 8px 0 14px; font: 400 15px/1.45 var(--font-body); color: #c9cfdf; }
+  .stage :global(.end-card dl) { margin: 0; }
+  .stage :global(.end-card dl div) { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, 0.12); font: 500 15px var(--font-body); }
+  .stage :global(.end-card dd) { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stage :global(.end-card button) { width: 100%; min-height: 46px; border: 0; border-radius: 6px; background: var(--saffron); color: #0b1430; font: 800 16px var(--font-body); cursor: pointer; }
+  .stage :global(.end-card nav) { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 8px; }
+  .stage :global(.end-card a) { padding: 5px 0; color: #f4f1ea; font: 600 14px var(--font-body); text-underline-offset: 3px; }
+  .stage :global(.end-card :is(button, a):focus-visible) { outline: 2px solid #f4f1ea; outline-offset: 3px; }
   .toolbar,
   .stage :global(.hud),
   .stage :global(.minimap) { transition: opacity 0.5s; }

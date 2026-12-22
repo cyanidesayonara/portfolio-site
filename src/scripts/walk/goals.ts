@@ -13,6 +13,7 @@ export interface GoalSystemOpts {
   getBones: () => number;
   addBones: (n: number) => void;
   setBones: (n: number) => void;
+  getBest?: () => number;
   /** localStorage key for saved progress (defaults to PROGRESS_KEY). */
   storageKey?: string;
   /** Goal ids to exclude from this run. */
@@ -50,7 +51,7 @@ export function createGoalSystem(opts: GoalSystemOpts) {
     }
     showGoals();
     progressDirty = true;
-    if (goals.every((x) => x.done)) setTimeout(() => hud.shout('BEST WALK EVER', 'loud'), 900);
+    if (goals.every((x) => x.done)) setTimeout(() => { hud.shout('BEST WALK EVER', 'loud'); hud.toast('Every goal is done', 'Head home when you are ready'); }, 900);
   };
 
   const bumpGoal = (id: string, n: number) => {
@@ -119,7 +120,7 @@ export function createGoalSystem(opts: GoalSystemOpts) {
     const flush = () => {
       if (progressDirty && !resetting) {
         progressDirty = false;
-        saveProgress(goals, opts.getBones(), doneKeys, opts.storageKey);
+        saveProgress(goals, opts.getBones(), doneKeys, opts.storageKey, opts.getBest?.() ?? 0);
       }
     };
     let lastBones = opts.getBones();
