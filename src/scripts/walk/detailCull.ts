@@ -7,20 +7,14 @@
   back once it grows again. It uses layers rather than `.visible`, which the game's own
   logic owns (districts streaming, people hiding beyond their range, quests).
 
-  People are culled whole, by their figure's size, so nobody loses a limb before the rest.
-  Before that, once a person is under PERSON_SNAPSHOT_PX tall, they are drawn as one merged
-  snapshot of their pose (bakeRigSnapshot) instead of their dozen animated parts; it rides
-  along as a child of the person, so they still walk and turn, only their limbs hold still.
+  People are culled whole, by their figure's size, so nobody loses a limb before the rest;
+  their size on screen also picks how finely their body is drawn (makePerson's `detail`).
 */
 import * as THREE from 'three';
 import { isTrackedPerson } from './personShadows.ts';
-import { bakeRigSnapshot } from './bake.ts';
 
 /** Smallest on-screen size (CSS px across) still drawn. */
 export const DETAIL_MIN_PX = 4;
-/** People shorter than this on screen (CSS px) are drawn as one merged snapshot of their pose. */
-export const PERSON_SNAPSHOT_PX = 40;
-const snapshots = new WeakMap<THREE.Object3D, THREE.Group>();
 /** A person's figure, for culling them whole. */
 const PERSON_R = 0.95;
 const HIDDEN_LAYER = 30;
@@ -51,19 +45,12 @@ export function updateDetailCull(scene: THREE.Scene, camera: THREE.PerspectiveCa
       o.getWorldPosition(tmp);
       tmp.y += 0.9;
       const d = tmp.distanceTo(camPos);
-      const drawn = bigEnough(PERSON_R, d, camera.fov, heightPx);
-      // Small on screen: one merged, posed snapshot instead of the dozen-part rig.
-      const far = drawn && !bigEnough(PERSON_R, d, camera.fov, heightPx, PERSON_SNAPSHOT_PX);
-      let snap = snapshots.get(o);
-      if (far && !snap) {
-        snap = bakeRigSnapshot(o);
-        o.add(snap);
-        snapshots.set(o, snap);
-      }
+      const px = (PERSON_R * 2 / Math.max(d, 0.01)) * (heightPx / (2 * Math.tan((camera.fov * Math.PI) / 360)));
+      const drawn = px >= DETAIL_MIN_PX;
+      // The body swaps to a coarser shape as it shrinks, and small things held or worn drop out.
+      const detail = (o.userData.detail as ((px: number) => boolean) | undefined)?.(px) ?? true;
       o.traverse((c) => {
-        if (!(c as THREE.Mesh).isMesh) return;
-        const inSnap = !!snap && c.parent === snap;
-        setDrawn(c, drawn && (inSnap ? far : !far));
+        if ((c as THREE.Mesh).isMesh) setDrawn(c, drawn && (detail || (c as THREE.SkinnedMesh).isSkinnedMesh === true));
       });
       if (!drawn) culled++;
       return;

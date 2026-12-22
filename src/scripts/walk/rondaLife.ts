@@ -221,7 +221,7 @@ export function createRondaLife(ctx: RondaCtx) {
 
   const PP = L.pipica;
   const playmateM = makeDog({
-    fur: 0xb8a090, dark: 0x6b5a48, muzzle: 0xf4efe2, paws: 0xf4efe2, collar: 0x1fc9b7, scale: 0.7, ears: 'prick',
+    breed: 'terrier', fur: 0xb8a090, dark: 0x6b5a48, muzzle: 0xf4efe2, paws: 0xf4efe2, collar: 0x1fc9b7, scale: 0.7,
   });
   add(collapseRig(playmateM.group));
   const playmate = {

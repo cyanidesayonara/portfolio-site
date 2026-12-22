@@ -239,7 +239,7 @@ export function createGorgLife(ctx: GorgCtx) {
 
   const PP = L.pipica;
   const playmateM = makeDog({
-    fur: 0xe6dac4, dark: 0x9b8e7e, muzzle: 0xf4efe2, paws: 0xf4efe2, collar: 0xffb020, scale: 0.72, ears: 'drop',
+    breed: 'galgo', fur: 0xe6dac4, dark: 0x9b8e7e, muzzle: 0xf4efe2, paws: 0xf4efe2, collar: 0xffb020, scale: 0.95,
   });
   add(collapseRig(playmateM.group));
   const playmate = {

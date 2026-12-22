@@ -41,7 +41,7 @@ const isEmissive = (mat: THREE.MeshStandardMaterial) =>
 
 const mergeable = (o: THREE.Object3D): o is THREE.Mesh => {
   const m = o as THREE.Mesh;
-  if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh || o.userData.dynamic || o.userData.baked) return false;
+  if (!m.isMesh || (m as unknown as THREE.SkinnedMesh).isSkinnedMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh || o.userData.dynamic || o.userData.baked) return false;
   if (Array.isArray(m.material)) return false;
   const mat = m.material as THREE.MeshStandardMaterial;
   if (!mat || mat.transparent || !(mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) return false;
@@ -127,38 +127,6 @@ function merge(parts: THREE.BufferGeometry[]) {
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   if (col) g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.computeBoundingSphere();
-  return g;
-}
-
-/**
- * One merged copy of an animated rig as it is posed right now, in the rig root's own space:
- * a far-away stand-in (detailCull.ts) that is a draw call or two instead of a dozen. Hidden
- * parts (a pocketed phone) and parts that cannot merge (glowing or see-through) are left
- * out. Casts no shadow: far people get a blob instead (personBlobs.ts).
- */
-export function bakeRigSnapshot(root: THREE.Object3D): THREE.Group {
-  root.updateMatrixWorld(true);
-  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
-  const rel = new THREE.Matrix4();
-  const buckets = new Map<string, Bucket>();
-  const shown = (o: THREE.Object3D) => {
-    for (let p: THREE.Object3D | null = o; p && p !== root; p = p.parent) if (!p.visible) return false;
-    return true;
-  };
-  root.traverse((o) => {
-    if (o.userData.snapshot || !mergeable(o) || !shown(o)) return;
-    const m = o as THREE.Mesh;
-    const key = bucketKey(m, true);
-    const mat = m.material as THREE.MeshStandardMaterial;
-    const vc = key.startsWith('vc');
-    let b = buckets.get(key);
-    if (!b) { b = { mat: vc ? vcFor(key, mat) : mat, parts: [], cast: false, receive: false }; buckets.set(key, b); }
-    rel.multiplyMatrices(inv, m.matrixWorld);
-    b.parts.push(prepared(m, rel, vc));
-  });
-  const g = new THREE.Group();
-  g.userData.snapshot = true;
-  buckets.forEach((b) => g.add(new THREE.Mesh(merge(b.parts), b.mat)));
   return g;
 }
 

@@ -13,6 +13,8 @@ import type { WalkAudio } from './audio';
 import { HILL_DX, shiftX } from './hillOffset';
 
 const VIEW = 60;
+/** The size makeCat() gives a cat. */
+const CAT_SCALE = 0.56;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const angLerp = (a: number, b: number, t: number) => {
   let d = b - a;
@@ -94,7 +96,7 @@ export function createStrays(ctx: StraysCtx) {
         // Watch Millie when she's around; bolt when she charges or gets too close.
         if (d < 8) c.heading = angLerp(c.heading, Math.atan2(dog.z - c.z, dog.x - c.x), dt * 2);
         if ((d < 3.4 && dogSpeed > 2.6) || d < 1.1) bolt(c);
-        c.m.tail.rotation.x = Math.sin(time * 2.2 + c.phase) * 0.5;
+        c.m.animate(time, { speed: 0, wag: d < 8 ? 0.6 : 0.1, rest: d < 8 ? 1 : 2 });
         c.m.group.position.set(c.x, c.y, c.z);
         c.m.group.rotation.y = -c.heading;
       } else if (c.state === 'flee') {
@@ -106,10 +108,10 @@ export function createStrays(ctx: StraysCtx) {
         c.heading = Math.atan2(c.vz, c.vx);
         // A low, bounding run; shrinks away at the end as it slips out of sight.
         const k = Math.min(1, c.t / 0.35);
-        c.m.group.scale.setScalar(Math.max(0.01, k));
-        c.m.group.position.set(c.x, c.y + Math.abs(Math.sin(time * 18)) * 0.06, c.z);
+        c.m.group.scale.setScalar(Math.max(0.01, k) * CAT_SCALE);
+        c.m.group.position.set(c.x, c.y, c.z);
         c.m.group.rotation.y = -c.heading;
-        c.m.tail.rotation.x = 0.2;
+        c.m.animate(time, { speed: Math.hypot(c.vx, c.vz), wag: 0 });
         if (c.t <= 0) { c.state = 'gone'; c.t = rand(35, 55); }
       } else {
         c.t -= dt;
@@ -117,7 +119,7 @@ export function createStrays(ctx: StraysCtx) {
         if (c.t <= 0 && Math.hypot(c.home.x - dog.x, c.home.z - dog.z) > 16) {
           c.state = 'rest';
           c.x = c.home.x; c.z = c.home.z; c.y = ctx.floor(c.x, c.z, 20); c.heading = c.home.heading;
-          c.m.group.scale.setScalar(1);
+          c.m.group.scale.setScalar(CAT_SCALE);
         }
       }
     }

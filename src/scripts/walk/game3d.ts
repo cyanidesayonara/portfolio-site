@@ -30,11 +30,11 @@ import { followRecenterRate, easeYawToward, easeBoom } from './camera';
 import { buildLevelSteps, runSliced, LEVEL_STEPS, PIPICA, WATER_Y, RAMBLA_Y, GROUND_Y, TRAIN_Y, TRAIN_Z, type Level } from './level';
 import { Streamer, type District } from './world';
 import {
-  makeDog, makePerson, makeBike, makeSweeper, makeTrain, makeBird, makeBone, makeBall, makeFruitCrate, SAFETY_FLAG_MAT,
+  makeDog, makeTofu, makePerson, setBodyWorker, makeBike, makeSweeper, makeTrain, makeBird, makeBone, makeBall, makeFruitCrate, SAFETY_FLAG_MAT,
   makeFishingRod, blobShadow, MILLIE, HUMAN_LOOK, NPC_TOPS, NPC_HAIRS, NPC_SKINS, M, sphere, setAttention,
   type DogModel, type PersonModel, type Pose, type BikeStyle,
 } from './models';
-import { makeTofu, makeDevil } from './props';
+import { makeDevil } from './props';
 import { Minimap, type MapMarker } from './minimap';
 import { createLife, V1_LIFE_LAYOUT } from './life';
 import { createFootprints } from './footprints';
@@ -240,6 +240,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   scene.add(collapseRig(dogM.group));
   const dogShadow = blobShadow(0.45);
   scene.add(dogShadow);
+  try {
+    setBodyWorker(new Worker(new URL('./humans.worker.ts', import.meta.url), { type: 'module' }));
+  } catch { setBodyWorker(null); }
   const humanM: PersonModel = makePerson(HUMAN_LOOK);
   exemptPersonShadows(humanM.group);
   let detailCullFrame = 0;
@@ -862,8 +865,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   bakeStatic(beachers);
   // Free dogs in the pipicà.
   const freeDogs = [
-    { look: { fur: 0xc98b4a, dark: 0x8a5a2a, muzzle: 0xe8c79a, paws: 0xf4efe2, collar: 0x1fc9b7, scale: 0.85, ears: 'prick' as const } },
-    { look: { fur: 0xf4f1ea, dark: 0xd8cfc0, muzzle: 0xf4f1ea, paws: 0xf4f1ea, collar: 0xe5487a, scale: 0.7, ears: 'drop' as const } },
+    { look: { breed: 'podenc' as const, fur: 0xb5642c, dark: 0x9a4e20, muzzle: 0xf4efe2, paws: 0xf4efe2, collar: 0x1fc9b7, scale: 0.92 } },
+    { look: { breed: 'fluffy' as const, fur: 0xf4f1ea, dark: 0xe8e0d2, muzzle: 0xf4f1ea, paws: 0xf4f1ea, collar: 0xe5487a, scale: 0.75 } },
   ].map((d, i) => {
     const m = makeDog(d.look);
     scene.add(collapseRig(m.group));
@@ -2259,7 +2262,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       }
       tofuM.group.position.set(tofu.x, GROUND_Y, tofu.z);
       tofuM.group.rotation.y = -tofu.heading;
-      tofuM.animate(time, tsp, d < 6);
+      tofuM.animate(time, { speed: tofu.darting ? tsp : 0, wag: d < 6 ? 0.7 : 0.15, rest: tofu.home ? 2 : 1 });
     }
     // Booth Tofu outside Eat Prey Nap: tracks the mouse across the display and leaps to pounce.
     {
@@ -2301,7 +2304,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       }
       boothTofuM.group.position.set(boothTofu.x, padBaseY + boothTofu.jumpY, boothTofu.z);
       boothTofuM.group.rotation.y = -boothTofu.heading;
-      boothTofuM.animate(time, boothTofu.jumpY > 0.05 ? 4 : boothTofu.speed, ms.state === 'creep' || ms.state === 'dart' || dBooth < 6);
+      boothTofuM.animate(time, {
+        speed: boothTofu.speed > 0.25 ? boothTofu.speed : 0, air: boothTofu.jumpY > 0.05,
+        wag: ms.state === 'creep' || ms.state === 'dart' ? 0.9 : 0.3, rest: panels.catFocus ? 0 : 1,
+      });
     }
     // The selfie mural: your human can't resist.
     if (!quest.selfie && Math.hypot(human.x - Q.mural.x, human.z - Q.mural.z) < 4 && human.state === 'walk' && !offLeash) {

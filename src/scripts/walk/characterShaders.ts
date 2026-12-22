@@ -18,7 +18,8 @@
 */
 import * as THREE from 'three';
 
-export const SURFACES = { plain: 0, skin: 1, cloth: 2, hair: 3, fur: 4, leather: 5, eye: 6 } as const;
+import { SURFACES } from './surfaces.ts';
+export { SURFACES };
 export type Surface = keyof typeof SURFACES;
 
 /** Extra material parameters that tag a part's surface (for `M(color, rough, metal, surface('skin'))`). */
@@ -38,14 +39,111 @@ float chNoise(vec3 x) {
 }
 `;
 
+/**
+  A person's face, drawn over the smooth head of humans.ts in its own coordinates (meters from
+  the head joint at rest: x forward, y up, z sideways). `vChF` is packFace() of humans.ts.
+*/
+const FACE = /* glsl */ `
+const vec3 chIris[5] = vec3[5](vec3(0.09, 0.036, 0.014), vec3(0.055, 0.022, 0.01), vec3(0.14, 0.07, 0.022), vec3(0.1, 0.12, 0.05), vec3(0.09, 0.15, 0.2));
+void chFace(vec3 p, float foot, inout vec3 skin, inout float rough, inout float scatter) {
+  float code = floor(vChF - 0.5), kind = mod(code, 30.0), rgb = floor(code / 30.0);
+  float bald = mod(kind, 2.0), build = mod(floor(kind / 2.0), 3.0);
+  int iris = int(floor(kind / 6.0));
+  vec3 hair = pow(vec3(floor(rgb / 4096.0), mod(floor(rgb / 64.0), 64.0), mod(rgb, 64.0)) / 63.0, vec3(2.2));
+  float fem = build == 0.0 ? 1.0 : 0.0, kid = build == 2.0 ? 1.0 : 0.0, man = 1.0 - fem - kid;
+  float az = abs(p.z), y = p.y, aa = foot * 0.75 + 0.00015;
+  vec3 base = skin;
+  float front = smoothstep(0.02, 0.045, p.x);
+
+  // Color that lives under the skin: cheeks, nose, and a beard's shadow.
+  vec2 ch = (vec2(az, y) - vec2(0.043, 0.036)) / vec2(0.024, 0.019);
+  vec2 no = (vec2(az, y) - vec2(0.0, 0.046)) / vec2(0.014, 0.013);
+  skin *= mix(vec3(1.0), vec3(1.03, 0.86, 0.83), front * (0.55 * exp(-dot(ch, ch)) + 0.22 * exp(-dot(no, no))));
+  float beard = man * front * smoothstep(0.03, 0.008, y + 0.12 * az) * smoothstep(-0.075, -0.045, y);
+  skin = mix(skin, skin * vec3(0.8, 0.79, 0.8), beard * 0.7);
+
+  if (front > 0.0) {
+    // ---- Eyes ----
+    float big = 1.1 + 0.1 * kid + 0.05 * fem;
+    float u = (az - 0.0315) / (0.0148 * big);
+    float v = y - 0.0755 - 0.0011 * u;
+    float arch = max(0.0, 1.0 - u * u);
+    float up = 0.0062 * big * pow(arch, 0.75) * (1.0 - 0.12 * u), lo = -0.0045 * big * arch;
+    float open = min(up - v, v - lo);
+    // The socket falls into a little shade, and the upper lid folds.
+    vec2 so = vec2(u * 0.72, (v - 0.003) / 0.0125);
+    skin *= mix(vec3(1.0), vec3(0.84, 0.77, 0.75), front * exp(-dot(so, so) * 1.4));
+    float inEye = smoothstep(1.25, 0.95, abs(u));
+    skin *= 1.0 - 0.3 * inEye * smoothstep(0.0011 + aa, 0.0, abs(v - up - 0.0034 - 0.001 * arch));
+    skin *= 1.0 - 0.14 * inEye * smoothstep(0.0014 + aa, 0.0, abs(v - lo + 0.0008));
+    float eye = smoothstep(-aa, aa, open) * step(abs(u), 1.0);
+    vec2 e = vec2(az - 0.0313, v - 0.0008);
+    float r = length(e), R = 0.0062 * big;
+    vec3 ball = vec3(0.68, 0.63, 0.59) * (1.0 - 0.25 * u * u);
+    ball = mix(ball, vec3(0.5, 0.2, 0.17), smoothstep(-0.8, -1.0, u) * 0.6);
+    vec3 ring = chIris[iris] * (0.75 + 0.7 * smoothstep(0.0, R, r) * smoothstep(0.003, -0.003, e.y));
+    ring *= mix(1.0, 0.35, smoothstep(R * 0.74, R, r));
+    ball = mix(ball, ring, smoothstep(aa, -aa, r - R));
+    ball = mix(ball, vec3(0.004), smoothstep(aa, -aa, r - R * 0.42));
+    ball *= mix(0.42, 1.0, smoothstep(0.0, 0.0032, up - v));
+    vec2 gl = vec2(p.z - sign(p.z) * 0.0313 - 0.0018, v - 0.0028);
+    ball += vec3(0.75) * smoothstep(0.0009 + aa, 0.0007 - aa * 0.4, length(gl));
+    skin = mix(skin, ball, eye);
+    rough = mix(rough, 0.12, eye);
+    scatter *= 1.0 - eye;
+    // Lashes: a soft dark line that thickens outward.
+    float lash = (0.0007 + 0.0007 * fem) * (0.7 + 0.5 * smoothstep(-0.6, 0.9, u));
+    float line = smoothstep(lash + aa, lash - aa, abs(v - up - lash * 0.5)) * smoothstep(1.1, 0.96, abs(u));
+    skin = mix(skin, vec3(0.018, 0.012, 0.01), line * (0.55 + 0.26 * fem));
+
+    // ---- Brows: short strokes that thin out toward the temple ----
+    float t = (az - 0.0145) / 0.037;
+    float by = 0.0995 + 0.0034 * smoothstep(0.0, 0.6, t) - 0.0062 * smoothstep(0.55, 1.05, t) + 0.0012 * fem;
+    float th = mix(0.0031, 0.0013, smoothstep(0.3, 1.0, t)) * (0.78 + 0.42 * man - 0.12 * kid);
+    float strokes = chNoise(vec3(az * 700.0 - y * 420.0, y * 160.0, 3.0));
+    strokes = mix(0.62, strokes, 1.0 - smoothstep(0.0006, 0.002, foot));
+    float brow = smoothstep(th + 0.0009 + aa, th * 0.35, abs(y - by)) * smoothstep(-0.05, 0.1, t) * smoothstep(1.05, 0.9, t);
+    skin = mix(skin, hair * 0.55 + base * 0.04, brow * smoothstep(0.1, 0.62, strokes + 0.25) * (0.72 + 0.12 * man));
+
+    // ---- Mouth ----
+    float w = az / (0.0225 + 0.0012 * man - 0.003 * kid);
+    float a2 = max(0.0, 1.0 - w * w);
+    float m = y - 0.0002 - 0.0042 * w * w;
+    float top = (0.0044 + 0.0012 * fem) * a2 - 0.0011 * exp(-az * az / 0.000012), bot = -(0.0058 + 0.0014 * fem) * pow(a2, 0.8);
+    float lips = smoothstep(-0.0009 - aa, 0.0007 + aa, min(top - m, m - bot)) * step(w, 1.0);
+    vec3 lipCol = base * mix(vec3(0.88, 0.62, 0.58), vec3(0.84, 0.47, 0.45), fem);
+    lipCol *= m > 0.0 ? 0.86 : 1.0 + 0.1 * smoothstep(-0.001, -0.004, m);
+    skin = mix(skin, lipCol, lips * (0.62 + 0.2 * fem));
+    rough = mix(rough, 0.4, lips);
+    skin *= 1.0 - 0.6 * smoothstep(0.0007 + aa, 0.0, abs(m)) * smoothstep(1.08, 0.85, w);
+    // Shade under the lower lip, and the nostrils.
+    vec2 ul = vec2(az / 0.014, (m + 0.0105) / 0.0032);
+    skin *= 1.0 - 0.13 * exp(-dot(ul, ul));
+    vec2 ns = vec2((az - 0.0068) / 0.003, (y - 0.0362) / 0.0017);
+    skin *= 1.0 - 0.32 * exp(-dot(ns, ns)) * smoothstep(0.08, 0.09, p.x);
+  }
+
+  // ---- Hairline: strands growing out of the skin, just past the edge of the hair itself ----
+  if (bald < 0.5) {
+    float around = atan(az, p.x + 0.012);
+    float edge = 0.169 - 0.07 * smoothstep(0.5, 1.2, around) - 0.11 * smoothstep(1.6, 2.2, around);
+    float n = chNoise(vec3(p.z * 420.0, y * 60.0, p.x * 420.0)) * 0.7 + 0.3 * chNoise(p * 90.0);
+    float grown = smoothstep(-0.008, 0.003, y - edge + (n - 0.5) * 0.009);
+    skin = mix(skin, hair * 0.8, grown * 0.92);
+    rough = mix(rough, 0.7, grown);
+    scatter *= 1.0 - grown;
+  }
+}
+`;
+
 /** Patch the shared character material (vertex-colored) to shade by surface. */
 export function patchCharacter(mat: THREE.MeshStandardMaterial) {
   mat.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vChS;\nvarying vec3 vChP;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvChS = uv.x;\nvChP = position;');
+      .replace('#include <common>', '#include <common>\nvarying float vChS;\nflat varying float vChF;\nvarying vec3 vChP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvChS = uv.x;\nvChF = uv.y;\nvChP = position;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying float vChS;\nvarying vec3 vChP;\n${NOISE}`)
+      .replace('#include <common>', `#include <common>\nvarying float vChS;\nflat varying float vChF;\nvarying vec3 vChP;\n${NOISE}${FACE}`)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -62,6 +160,7 @@ export function patchCharacter(mat: THREE.MeshStandardMaterial) {
             diffuseColor.rgb *= 0.96 + 0.06 * chNoise(p * 60.0);
             chRough = 0.52;
             chScatter = 1.0;
+            if (vChF > 0.5) chFace(p - vec3(0.0, 1.72, 0.0), foot, diffuseColor.rgb, chRough, chScatter);
           } else if (chS == 2) {
             // Cloth: faint folds and weave, matte, a soft sheen at grazing angles.
             float folds = chNoise(p * vec3(9.0, 22.0, 9.0));
@@ -109,5 +208,5 @@ export function patchCharacter(mat: THREE.MeshStandardMaterial) {
         }`,
       );
   };
-  mat.customProgramCacheKey = () => 'character1';
+  mat.customProgramCacheKey = () => 'character2';
 }
