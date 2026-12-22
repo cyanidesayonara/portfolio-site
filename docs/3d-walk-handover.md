@@ -112,7 +112,8 @@ In short: `/walk` (v1) is the game and is being polished to finished. The `/walk
 | `landmarkHouses.ts` | The Ca l'Arnús villa and the Can Solei farmhouse, the port's yacht club, and Màgica's front; also the shared `tileRoof` and `arcade`. Window panes go into the instanced windows through `addPanes` (`canalParts.ts`). |
 | `townEdges.ts` | What lies past both end rails: districts `edge-west` (toward Montgat) and `edge-east` (toward Sant Adrià), with the railway, seafront road, beach and blocks running on until the fog takes them. Scenery only. The rails themselves belong to the resident `railway` district (level.ts), so they stay up when the Rambla hides. |
 | `marketHall.ts` | The market hall on Plaça del Mercat (front cut through with real openings, stalls inside), and the awnings and heaped produce of the stalls outside. |
-| `gorgPark.ts` | Gorg's park: raised lawns, hedges, the kiosk terrace, and the tram stop with its overhead wire. |
+| `gorgPark.ts` | Gorg's park: raised lawns (`layLawns`, also used on the metro squares), hedges, the kiosk terrace, and the tram stop with its overhead wire. |
+| `museum.ts` | The Museu on Dalt de la Vila, with finds from Baetulo behind glass on the ground floor. |
 | `dimoni.ts` | The papier-mâché devil on his bonfire on the beach. `figure` is the part that shakes and burns. |
 | `church.ts` | The hilltop church's front, roof and bell tower. Plain stonework: no saints, reliefs or town name. `CHURCH_GLASS` lights the rose window after dark (set in `game3d.ts`). |
 | `data/solids.json` | Colliders for scenery that had none (chairs, trunks, rocks, pillars), written by `node tools/solid-audit.mjs`, which compares what is drawn at Millie's height with what blocks her. Run it again after adding or moving scenery; `--check` only lists gaps. It skips unnamed meshes, which are mostly things that move. |

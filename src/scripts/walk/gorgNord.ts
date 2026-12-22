@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { M, box, makeBench, makeBin, makeCafeSet, makeFountain, makeKiosk, makePlaneTree } from './models';
 import { makeLanternPost, makeParkedBike, makePlanterPot, makeTerrace } from './props';
 import { signTexture } from './textures';
+import { lawnMat, layLawns } from './gorgPark';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
@@ -71,17 +72,8 @@ export function makeGorgNordDistrict(env: GorgNordEnv): District {
         addCircle(tx - 0.8, tz - 0.8, 0.45, Y + 0.8, 'table', false, false);
         addCircle(tx + 0.8, tz + 0.8, 0.45, Y + 0.8, 'table', false, false);
       }
-      const potM = M(0xb86442, 0.88), shrubM = M(0x4f8440, 0.88), bloomM = M(0xe5487a, 0.7);
       for (const [px, pz] of [[GN_STREET.x0 + 2.2, 110.5], [GN_STREET.x1 - 2.2, 110.5], [GN_SQUARE.x0 + 6, 155], [GN_SQUARE.x1 - 6, 155]] as const) {
-        const pot = box(1.1, 0.48, 1.1, potM);
-        pot.position.set(px, Y + 0.24, pz);
-        root.add(pot);
-        const shrub = box(0.86, 0.42, 0.86, shrubM);
-        shrub.position.set(px, Y + 0.62, pz);
-        root.add(shrub);
-        const fl = box(0.28, 0.16, 0.28, bloomM);
-        fl.position.set(px, Y + 0.88, pz);
-        root.add(fl);
+        place(makePlanterPot(0xe5487a), px, Y, pz);
         addBox({ x0: px - 0.6, x1: px + 0.6, z0: pz - 0.6, z1: pz + 0.6, top: Y + 0.9, kind: 'planter' });
       }
       // The gaps between the trees in both rows: more benches, bins, bike racks and planters,
@@ -151,6 +143,13 @@ export function makeGorgNordDistrict(env: GorgNordEnv): District {
         addCircle(tx, 183.4, 0.5, Y + 0.8, 'table', false, false);
       }
       yield;
+
+      yield* layLawns({ Y, root, lawn: lawnMat(), ground: env.ground, place, addBox, addCircle }, [
+        { r: [293, 302, 160, 170], trees: [[295.4, 165], [299.6, 165]] },
+        { r: [314, 323, 160, 170], trees: [[316.4, 165], [320.6, 165]] },
+        { r: [293, 302, 174, 181], trees: [[297.5, 177.5]] },
+        { r: [314, 323, 174, 180.6], trees: [[318.5, 177.3]] },
+      ], 30);
 
       for (const [x, z] of GORG_NORD.lamps) {
         const lamp = makeLanternPost();

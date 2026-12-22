@@ -20,6 +20,8 @@ import { HeightGrid, stairFloor, addStairsToBuilder, slopedWall, type StairDef }
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider, Surface } from './level';
 import { makeChurch } from './church';
+import { makeMuseum } from './museum';
+import { addPanes } from './canalParts';
 import { HILL_DX, shiftX } from './hillOffset';
 
 const BASE_Y = 0.12;
@@ -365,25 +367,17 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
 
   // ---- Museu (mid-terrace east, base at MID_Y) ----
   const MU = HL.museu;
-  builder.addBox(MU.x0, MID_Y, MU.z0, MU.x1, MID_Y + 8.8, MU.z1, 0xdfc8a2);
-  builder.addBox(MU.x0 - 0.25, MID_Y + 8.8, MU.z0 - 0.25, MU.x1 + 0.25, MID_Y + 9.4, MU.z1 + 0.25, 0xa85c42);
-  builder.addBox(MU.x0 - 0.1, MID_Y + 4.3, MU.z0 - 0.1, MU.x1 + 0.1, MID_Y + 4.55, MU.z1 + 0.1, 0xece4d2);
-  // Arched wooden door on the -X facade facing the mid-terrace.
-  builder.addBox(MU.x0 - 0.08, MID_Y, 199.0, MU.x0 + 0.04, MID_Y + 3.4, 201.4, 0x4d3726);
-  builder.addBox(MU.x0 - 0.16, MID_Y + 3.4, 198.7, MU.x0 + 0.02, MID_Y + 3.85, 201.7, 0xece4d2);
-  for (const z of [203.8, 207.2]) {
-    builder.addBox(MU.x0 - 0.05, MID_Y + 5.2, z - 0.6, MU.x0 + 0.02, MID_Y + 7.4, z + 0.6, 0x2c3850);
-  }
-  for (const x of [19.2, 23.0, 26.8]) {
-    builder.addBox(x - 0.6, MID_Y + 5.2, MU.z0 - 0.05, x + 0.6, MID_Y + 7.4, MU.z0 + 0.02, 0x2c3850);
-  }
+  // Built facing -z and turned to face the terrace (-x); its door is at z 200.2.
+  const museu = makeMuseum(MU.z1 - MU.z0, MU.x1 - MU.x0, (MU.z0 + MU.z1) / 2 - 200.2, mats.lampGlass, mats.iron);
+  const mx = (MU.x0 + MU.x1) / 2, mz = (MU.z0 + MU.z1) / 2;
+  place(museu.group, mx, MID_Y, mz, Math.PI / 2);
+  addPanes(inst, museu.panes.map((p) => ({ ...p, x: p.z, z: -p.x, ry: p.ry + Math.PI / 2 })), mx, MID_Y, mz, mats.litWindow, mats.darkWindow);
   addBox({ x0: MU.x0, x1: MU.x1, z0: MU.z0, z1: MU.z1, top: MID_Y + 9.5, kind: 'building' });
   const museuSign = new THREE.Mesh(
-    new THREE.BoxGeometry(0.08, 0.75, 3.6),
-    new THREE.MeshStandardMaterial({ map: signTexture('Museu', 'Història local', '#ffb020', { aspect: 3.6 / 0.75 }), roughness: 0.7 }),
+    new THREE.BoxGeometry(0.08, 0.5, 2.4),
+    new THREE.MeshStandardMaterial({ map: signTexture('Museu', 'Història local', '#ffb020', { aspect: 2.4 / 0.5 }), roughness: 0.7 }),
   );
-  // Sign spans x0-0.26..x0-0.18, clear of the lintel (x0-0.16) and band (x0-0.1) fronts so no faces are coplanar.
-  place(museuSign, MU.x0 - 0.22, MID_Y + 4.05, 200.2);
+  place(museuSign, MU.x0 - 0.2, MID_Y + 4.38, 200.2);
   yield;
 
   // ---- Església & Campanar (hilltop square, base at TOP_Y) ----

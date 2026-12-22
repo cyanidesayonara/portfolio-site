@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { M, box, cyl, rod, shadowed, makeBench, makeCafeSet, makeKiosk, makePlaneTree } from './models';
 import { grassTufts, makeShrub } from './foliage';
 import { makeFlowerBed } from './yardProps';
-import { signTexture } from './textures';
+import { grassTextures, signTexture } from './textures';
 import { GORG_TRAM } from './gorgGeom';
 import type { BoxCollider } from './level';
 
@@ -90,10 +90,21 @@ function hedge(k: ParkKit, x0: number, z0: number, x1: number, z1: number) {
   for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; k.place(makeShrub(i * 3 + n, 0.98, 0.74), x0 + (x1 - x0) * t, k.Y + 1.0, z0 + (z1 - z0) * t, i * 2.1); }
 }
 
-export function* buildGorgPark(k: ParkKit): Generator<void, void, void> {
+let lawnM: THREE.MeshStandardMaterial | undefined;
+export function lawnMat() {
+  if (!lawnM) {
+    const gr = grassTextures('#5c8549');
+    lawnM = new THREE.MeshStandardMaterial({ map: gr.map, normalMap: gr.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.94 });
+    lawnM.userData.noFade = true;
+  }
+  return lawnM;
+}
+
+/** Raised lawns with stone edges, a timber seat, shrubs in two corners and plane trees. */
+export function* layLawns(k: Omit<ParkKit, 'lamp'>, lawns: typeof GORG_LAWNS, seed: number): Generator<void, void, void> {
   const { Y } = k, stone = M(0xd6cdbb, 0.88), seat = M(0x9a6b40, 0.75);
-  // ---- Lawns ----
-  for (const [q, { r: [x0, x1, z0, z1], trees }] of GORG_LAWNS.entries()) {
+  for (const [n, { r: [x0, x1, z0, z1], trees }] of lawns.entries()) {
+    const q = n + seed;
     const top = Y + 0.3, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0, g = new THREE.Group();
     const lawn = k.ground(x0 + 0.2, x1 - 0.2, z0 + 0.2, z1 - 0.2, top, k.lawn, 3);
     lawn.userData.baked = true;
@@ -119,6 +130,11 @@ export function* buildGorgPark(k: ParkKit): Generator<void, void, void> {
       yield;
     }
   }
+}
+
+export function* buildGorgPark(k: ParkKit): Generator<void, void, void> {
+  const { Y } = k, stone = M(0xd6cdbb, 0.88);
+  yield* layLawns(k, GORG_LAWNS, 0);
   // ---- Hedges where the park ends ----
   hedge(k, -104, 14.5, -104, 34.6); hedge(k, -104, 39.4, -104, 107);
   yield;
