@@ -5,7 +5,8 @@
   the kids' kickabout on Moll de Llevant, and the Llevant swell over the breakwater.
 */
 import * as THREE from 'three';
-import { makePerson, makeBird, makeDog, M, box, cyl, sphere, rod, shadowed } from './models';
+import { makePerson, makeBird, makeDog, M, sphere } from './models';
+import { makeMooredBoat } from './boats';
 import { collapseRig } from './bake';
 // Runs in the marina's local frame (game3d.ts passes localFrame views): local anchors and predicates.
 import { MARINA_LOCAL as MARINA, PONTOON_Y, BREAKWATER_Y } from './marina';
@@ -99,55 +100,6 @@ const angLerp = (a: number, b: number, t: number) => {
   while (d < -Math.PI) d += Math.PI * 2;
   return a + d * t;
 };
-
-function makeMooredBoat(accent: number, kind: 'sail' | 'fisher') {
-  const g = new THREE.Group();
-  const hull = M(0xf4f1ea, 0.55);
-  const trim = M(accent, 0.55);
-  const deck = M(0xb88f64, 0.85);
-  const dark = M(0x2a2f3d, 0.6);
-
-  const body = box(2.1, 0.7, 5.2, hull);
-  body.position.y = 0.28;
-  g.add(body);
-  const bow = new THREE.Mesh(new THREE.ConeGeometry(1.05, 1.5, 4), hull);
-  bow.rotation.set(Math.PI / 2, Math.PI / 4, 0);
-  bow.scale.set(1.0, 0.45, 1.0);
-  bow.position.set(0, 0.28, -3.2);
-  g.add(bow);
-  const stripe = box(2.14, 0.16, 5.24, trim);
-  stripe.position.y = 0.48;
-  g.add(stripe);
-  const topDeck = box(1.85, 0.08, 4.9, deck);
-  topDeck.position.y = 0.65;
-  g.add(topDeck);
-
-  if (kind === 'sail') {
-    const cabin = box(1.2, 0.55, 2.0, hull);
-    cabin.position.set(0, 0.95, 0.2);
-    g.add(cabin);
-    const mast = cyl(0.05, 0.07, 6.2, M(0xd8dde4, 0.35, 0.7), 8);
-    mast.position.set(0, 3.8, -0.3);
-    g.add(mast);
-    const boom = rod(new THREE.Vector3(0, 1.75, -0.3), new THREE.Vector3(0, 1.75, 2.1), 0.04, M(0xd8dde4, 0.4, 0.6), 6);
-    g.add(boom);
-    const sailBag = box(0.24, 0.22, 2.2, trim);
-    sailBag.position.set(0, 1.88, 0.85);
-    g.add(sailBag);
-  } else {
-    const house = box(1.4, 1.3, 1.7, hull);
-    house.position.set(0, 1.32, 0.2);
-    g.add(house);
-    const win = box(1.44, 0.45, 0.9, dark);
-    win.position.set(0, 1.55, -0.15);
-    g.add(win);
-    const roof = box(1.5, 0.12, 1.85, trim);
-    roof.position.set(0, 2.0, 0.2);
-    g.add(roof);
-  }
-  shadowed(g);
-  return g;
-}
 
 /** One breaking wave: a green-blue crest with a foam lip, as long as the walkway it washes over. */
 function makeBreaker() {

@@ -190,7 +190,7 @@ const mtx = (x: number, y: number, z: number, ry = 0, sx = 1, sy = 1, sz = 1, rx
 
 const faceRot = (f: Face) => (f === '+z' ? 0 : f === '+x' ? Math.PI / 2 : f === '-x' ? -Math.PI / 2 : Math.PI);
 
-const winGeo = noBack(new THREE.BoxGeometry(1.1, 2.0, 0.1));
+export const winGeo = noBack(new THREE.BoxGeometry(1.1, 2.0, 0.1));
 const shutterGeo = noBack(new THREE.BoxGeometry(0.56, 2.0, 0.06));
 const slabGeo = new THREE.BoxGeometry(1.6, 0.12, 0.6);
 const corniceGeo = new THREE.BoxGeometry(1, 0.35, 0.45);
