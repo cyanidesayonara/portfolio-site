@@ -15,6 +15,8 @@ import { M, box, cyl, shadowed, makeBench, makeWaterBowl, makeFountain, makePlan
 import { makePlayTower, makeSpringRider } from './yardProps';
 import { makeLanternPost, makeBunting, makeFingerpost } from './props';
 import { makeShrub } from './foliage';
+import { addPanes } from './canalParts';
+import { makeMarketHall, makeProduce, makeStallAwning } from './marketHall';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
@@ -315,94 +317,12 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   while (!blocks.next().done) yield;
   for (const b of boxes) grid.addBox(b);
 
-  // ---- The market hall: cream Noucentista shell, tiled porch, round windows ----
-  // Matched to the public look of a 1920s Catalan municipal market (rendered
-  // facade, arched porch, three round upper windows, wavy parapet). No town name.
+  // ---- The market hall (marketHall.ts) ----
   const MK = PLAZA.market;
-  const cream = 0xefe4cc, stone = 0xe6dcc6, tile = 0xb2563a, glass = 0x5a6e82;
-  builder.addBox(MK.x0, Y, MK.z0, MK.x1, Y + 8.4, MK.z1, cream);
-  builder.addBox(MK.x0 - 0.3, Y + 8.4, MK.z0 - 0.3, MK.x1 + 0.3, Y + 8.9, MK.z1 + 0.3, stone);
-  // Twin-pitch tile roof.
-  builder.addBox(MK.x0 + 0.6, Y + 8.9, MK.z0 + 0.6, MK.x1 - 0.6, Y + 10.2, MK.z1 - 0.6, tile);
-  builder.addBox(MK.x0 + 2.4, Y + 10.2, MK.z0 + 1.8, MK.x1 - 2.4, Y + 11.0, MK.z1 - 1.8, tile);
-  // Porch of three round arches projecting over the square.
-  const porchZ0 = MK.z0 - 3.2, porchZ1 = MK.z0 - 0.05;
-  builder.addBox(-7.2, Y, porchZ0, 7.2, Y + 0.18, porchZ1, stone); // porch floor
-  // The porch fascia carries the MERCAT sign; the tile roof sits above it.
-  const fasciaTop = Y + 5.4;
-  builder.addBox(-7.2, Y + 4.35, porchZ0 - 0.1, 7.2, fasciaTop, porchZ1 + 0.05, stone); // porch fascia
-  builder.addBox(-7.4, fasciaTop, porchZ0 - 0.2, 7.4, fasciaTop + 0.45, porchZ1 + 0.1, tile); // porch tile roof
-  for (const px of [-7.0, -2.35, 2.0, 6.65]) {
-    builder.addBox(px, Y, porchZ0, px + 0.35, Y + 4.4, porchZ0 + 0.35, cream);
-    builder.addBox(px, Y, porchZ1 - 0.35, px + 0.35, Y + 4.4, porchZ1, cream);
-  }
-  // Open round arches between the piers: cream spandrels fill each bay above a
-  // semicircle that springs from the piers, with a stone archivolt on the edge.
-  const archMat = M(cream, 0.9, 0, { side: THREE.DoubleSide });
-  const archivoltMat = M(stone, 0.85, 0, { side: THREE.DoubleSide });
-  const archTop = Y + 4.35;
-  for (const [bx0, bx1] of [[-6.65, -2.35], [-2.0, 2.0], [2.35, 6.65]] as [number, number][]) {
-    const r = (bx1 - bx0) / 2, cx = (bx0 + bx1) / 2, spring = archTop - r;
-    const spandrel = new THREE.Shape();
-    spandrel.moveTo(-r, 0);
-    spandrel.lineTo(-r, r);
-    spandrel.lineTo(r, r);
-    spandrel.lineTo(r, 0);
-    spandrel.absarc(0, 0, r, 0, Math.PI, false);
-    place(new THREE.Mesh(new THREE.ShapeGeometry(spandrel, 20), archMat), cx, spring, porchZ0 - 0.02);
-    const band = new THREE.Mesh(new THREE.RingGeometry(r - 0.2, r, 24, 1, 0, Math.PI), archivoltMat);
-    place(band, cx, spring, porchZ0 - 0.05);
-  }
-  // Only the porch piers collide so Millie can still reach the stalls under the arches.
-  for (const px of [-7.0, -2.35, 2.0, 6.65]) {
-    addBox({ x0: px, x1: px + 0.35, z0: porchZ0, z1: porchZ0 + 0.35, top: Y + 4.5, kind: 'building' });
-    addBox({ x0: px, x1: px + 0.35, z0: porchZ1 - 0.35, z1: porchZ1, top: Y + 4.5, kind: 'building' });
-  }
-  // Main portal and a glimpse of market stalls inside (not walkable).
-  builder.addBox(-2.4, Y, MK.z0 - 0.06, 2.4, Y + 4.2, MK.z0 + 0.02, 0x1d2433);
-  builder.addBox(-2.8, Y + 4.2, MK.z0 - 0.14, 2.8, Y + 4.6, MK.z0, stone);
-  builder.addBox(-1.8, Y + 0.9, MK.z0 + 0.4, -0.4, Y + 1.55, MK.z0 + 1.6, 0xc23b32);
-  builder.addBox(0.3, Y + 0.9, MK.z0 + 0.4, 1.7, Y + 1.55, MK.z0 + 1.6, 0x2f6b4f);
-  builder.addBox(-1.2, Y + 1.55, MK.z0 + 0.5, 1.2, Y + 2.1, MK.z0 + 1.4, 0xd8cdb8);
-  // Three round upper windows (center wider), like the loft openings of local masies.
-  // Kept above the porch roof so the arches and the roof line read cleanly beneath them.
-  const winGlass = M(glass, 0.35, 0.1);
-  const winRing = M(stone, 0.85);
-  for (const [cx, r] of [[-5.6, 1.1], [0, 1.4], [5.6, 1.1]] as [number, number][]) {
-    const ring = cyl(r, r, 0.18, winRing, 18);
-    ring.rotation.x = Math.PI / 2;
-    place(ring, cx, Y + 7.35, MK.z0 - 0.08);
-    // Pane face sits 3 cm proud of the ring face so the two never z-fight.
-    const pane = cyl(r - 0.22, r - 0.22, 0.14, winGlass, 16);
-    pane.rotation.x = Math.PI / 2;
-    place(pane, cx, Y + 7.35, MK.z0 - 0.13);
-  }
-  // Wavy parapet: stepped cream coping across the front.
-  for (const [x0, x1, h] of [
-    [-13.2, -9.5, 0.55], [-9.5, -6.2, 1.05], [-6.2, -2.4, 0.7], [-2.4, 2.4, 1.25],
-    [2.4, 6.2, 0.7], [6.2, 9.5, 1.05], [9.5, 13.2, 0.55],
-  ] as [number, number, number][]) {
-    builder.addBox(x0, Y + 8.9, MK.z0 - 0.22, x1, Y + 8.9 + h, MK.z0 + 0.18, cream);
-    builder.addBox(x0, Y + 8.9 + h, MK.z0 - 0.28, x1, Y + 8.9 + h + 0.12, MK.z0 + 0.22, stone);
-  }
-  // Market entrance clock gable kept above the portal.
-  builder.addBox(-1.6, Y + 10.15, MK.z0 - 0.25, 1.6, Y + 11.85, MK.z0 + 0.1, stone);
-  builder.addBox(-0.85, Y + 10.4, MK.z0 - 0.3, 0.85, Y + 11.6, MK.z0 - 0.22, 0xf4efe4);
-  builder.addBox(-1.8, Y + 11.85, MK.z0 - 0.32, 1.8, Y + 12.1, MK.z0 + 0.15, tile);
-  // Circular clock bezel, dial, and hands on the gable front.
-  const clockBezel = cyl(0.56, 0.56, 0.08, M(0x2a2f3d, 0.45, 0.55), 18);
-  clockBezel.rotation.x = Math.PI / 2;
-  place(clockBezel, 0, Y + 11.0, MK.z0 - 0.31);
-  const clockDial = cyl(0.47, 0.47, 0.06, M(0xf8f5ec, 0.75), 18);
-  clockDial.rotation.x = Math.PI / 2;
-  place(clockDial, 0, Y + 11.0, MK.z0 - 0.34);
-  const handM = M(0x1f2228, 0.4, 0.5);
-  const hrHand = box(0.045, 0.26, 0.03, handM);
-  hrHand.rotation.z = 0.85;
-  place(hrHand, -0.09, Y + 11.07, MK.z0 - 0.38);
-  const minHand = box(0.035, 0.36, 0.03, handM);
-  minHand.rotation.z = -0.6;
-  place(minHand, 0.09, Y + 11.12, MK.z0 - 0.38);
+  const hall = makeMarketHall(MK.x1 - MK.x0, MK.z1 - MK.z0, mats.lampGlass, mats.iron);
+  place(hall.group, 0, Y, (MK.z0 + MK.z1) / 2);
+  addPanes(inst, hall.panes, 0, Y, (MK.z0 + MK.z1) / 2, mats.litWindow, mats.darkWindow);
+  yield;
   // Square planters flanking the market door and the square entrance.
   const potMat = M(0xb2563a, 0.85);
   for (const [i, [px, pz]] of ([[-3.3, MK.z0 - 0.5], [3.3, MK.z0 - 0.5], [-5.2, 102.2], [5.2, 102.2]] as [number, number][]).entries()) {
@@ -410,17 +330,15 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     place(makeShrub(i, 0.4, 0.36), px, Y + 0.7, pz);
     addBox({ x0: px - 0.35, x1: px + 0.35, z0: pz - 0.35, z1: pz + 0.35, top: Y + 1.0, kind: 'planter' });
   }
-  // Corner piers stop at the hall front so their sides never share the hall side planes (z-fighting).
-  for (const x of [MK.x0, MK.x1 - 0.5]) builder.addBox(x, Y, MK.z0 - 0.15, x + 0.5, Y + 8.4, MK.z0, stone);
   addBox({ x0: MK.x0, x1: MK.x1, z0: MK.z0, z1: MK.z1, top: Y + 12, kind: 'building' });
   // Murals on its plain back (toward Carrer Major) and sides.
   emitArt(inst, 'mural', 2, [-6.5, Y + 3.9, MK.z1 + 0.015], 0);
   emitArt(inst, 'mural', 5, [6.5, Y + 3.9, MK.z1 + 0.015], 0);
   emitArt(inst, 'mural', 0, [MK.x1 + 0.015, Y + 3.9, 145], Math.PI / 2);
   emitArt(inst, 'mural', 4, [MK.x0 - 0.015, Y + 3.9, 145], -Math.PI / 2);
-  // MERCAT sign on the front of the porch fascia, in front of the arches.
-  const sign = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.9, 0.08), new THREE.MeshStandardMaterial({ map: signTexture('MERCAT', 'Market hall', '#e5487a', { aspect: 6 }), roughness: 0.7 }));
-  place(sign, 0, Y + 4.875, porchZ0 - 0.15);
+  // MERCAT over the canopy.
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.62, 0.08), new THREE.MeshStandardMaterial({ map: signTexture('MERCAT', 'Market hall', '#e5487a', { aspect: 6.8 }), roughness: 0.7 }));
+  place(sign, 0, Y + 5.25, MK.z0 - 0.14);
   yield;
 
   // ---- The butcher's stall (west) and produce/flower stall (east) out front ----
@@ -429,10 +347,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   for (let x = S.x0; x < S.x1 - 0.1; x += 0.6) builder.addBox(x, Y + 0.1, S.z0 - 0.01, x + 0.3, Y + 0.85, S.z0, 0xc23b32);
   builder.addBox(S.x0 - 0.1, Y + 0.95, S.z0 - 0.1, S.x1 + 0.1, Y + 1.02, S.z1 + 0.1, 0x9a8a78); // counter top
   for (const x of [S.x0 + 0.05, S.x1 - 0.12]) builder.addBox(x, Y, S.z1 + 0.6, x + 0.07, Y + 2.6, S.z1 + 0.67, 0x3d3d45);
-  for (let i = 0; i < 10; i++) {
-    const x0 = S.x0 - 0.3 + i * 0.66;
-    builder.addBox(x0, Y + 2.55, S.z0 - 0.5, x0 + 0.66, Y + 2.62, S.z1 + 0.7, i % 2 ? 0xf4f1ea : 0xc23b32);
-  }
+  place(makeStallAwning(6.6, 2.6, 0xc23b32), (S.x0 + S.x1) / 2, Y + 2.62, (S.z0 + S.z1) / 2 + 0.1);
   // Strings of sausages hanging under the awning (the one on the counter is a prop in plazaLife).
   const saus = M(0x7a2a22, 0.6);
   for (let i = 0; i < 5; i++) {
@@ -440,7 +355,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     place(s, S.x0 + 0.8 + i * 1.1, Y + 2.2, S.z0 + 0.2);
   }
   const stallSign = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.55, 0.06), new THREE.MeshStandardMaterial({ map: signTexture('Carnisseria', 'Butcher', '#c23b32', { aspect: 3.2 / 0.55 }), roughness: 0.7 }));
-  place(stallSign, (S.x0 + S.x1) / 2, Y + 2.95, S.z0 - 0.5);
+  place(stallSign, (S.x0 + S.x1) / 2, Y + 3.2, S.z1 + 0.62);
   addBox({ x0: S.x0, x1: S.x1, z0: S.z0, z1: S.z1, top: Y + 1.0, kind: 'stall' });
   yield;
 
@@ -449,16 +364,9 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   builder.addBox(FST.x0, Y, FST.z0, FST.x1, Y + 0.9, FST.z1, 0x8c7362);
   builder.addBox(FST.x0 - 0.1, Y + 0.9, FST.z0 - 0.1, FST.x1 + 0.1, Y + 0.98, FST.z1 + 0.1, 0xd8cdb8);
   for (const x of [FST.x0 + 0.05, FST.x1 - 0.12]) builder.addBox(x, Y, FST.z1 + 0.6, x + 0.07, Y + 2.6, FST.z1 + 0.67, 0x3d3d45);
-  for (let i = 0; i < 10; i++) {
-    const x0 = FST.x0 - 0.3 + i * 0.66;
-    builder.addBox(x0, Y + 2.55, FST.z0 - 0.5, x0 + 0.66, Y + 2.62, FST.z1 + 0.7, i % 2 ? 0xf4f1ea : 0x2f6b4f);
-  }
-  const bloomCols = [0xe5487a, 0xffb020, 0x8bcb3c, 0xf28a1e, 0xe8d45c];
-  for (let i = 0; i < 5; i++) {
-    const cx = FST.x0 + 0.6 + i * 1.2;
-    builder.addBox(cx - 0.38, Y + 0.98, FST.z0 + 0.15, cx + 0.38, Y + 1.24, FST.z1 - 0.15, 0x7a5a3c);
-    builder.addBox(cx - 0.32, Y + 1.24, FST.z0 + 0.2, cx + 0.32, Y + 1.44, FST.z1 - 0.2, bloomCols[i]);
-  }
+  place(makeStallAwning(6.6, 2.6, 0x2f6b4f), (FST.x0 + FST.x1) / 2, Y + 2.62, (FST.z0 + FST.z1) / 2 + 0.1);
+  const blooms = [[0xe5487a, 0xf4a3bf], [0xffb020, 0xffd257], [0xf4f1ea, 0xe8d45c], [0xf28a1e, 0xd9382c], [0x8f6fc4, 0xc3a6e8]];
+  for (let i = 0; i < 5; i++) place(makeProduce(0.95, 1.1, [...blooms[i], 0x5f8a34], 0.06), FST.x0 + 0.62 + i * 1.19, Y + 1.04, (FST.z0 + FST.z1) / 2);
   addBox({ x0: FST.x0, x1: FST.x1, z0: FST.z0, z1: FST.z1, top: Y + 1.0, kind: 'stall' });
   yield;
 
