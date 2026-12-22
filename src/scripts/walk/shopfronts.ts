@@ -9,6 +9,8 @@ import * as THREE from 'three';
 import { NOISE, facadeUniforms, patch, patchWindowGlass } from './facadeShaders';
 import { M } from './models';
 import type { InstanceSink } from './layout';
+import { emitArt } from './streetArt';
+import { PIECES, PIECE_W } from './sideWalls';
 import { NOTICES, SIGN_LIST, TRADES, encode, signIndex, spotHash, tradeAt, type Trade } from './shopTrades';
 
 const CELL_W = 512, CELL_H = 96, COLS = 2, ROWS = Math.ceil(SIGN_LIST.length / COLS);
@@ -243,6 +245,8 @@ export interface Bay {
   /** Position along the face and world spot, for steady per-bay choices. */
   bay: number; seed: number; x: number; z: number;
   pitch: number;
+  /** Which way the wall faces, as a turn about y. */
+  ry: number;
   /** A quest shop with a hand-placed sign: its trade is fixed and it gets no board of its own. */
   fixed?: Trade;
   /** Trades of the hand-placed shops on this block, not to be repeated. */
@@ -272,9 +276,22 @@ export function emitGroundBay(
   } else if (b.kind === 'closed') {
     inst.add('shopRoller', p.rollerGeo, p.roller, at(0, 1.52, 0.04, width, 1, encode(Math.floor(h(3) * 5))), false);
     if (board && h(4) < 0.45) sign(signIndex(trade, Math.floor(h(1) * 3)), 3.52, 0, fit);
-    else if (h(4) > 0.9) sign(SIGN_LIST.length - NOTICES.length + (h(5) < 0.6 ? 0 : 1), 1.75, 0.065, 0.42, width * 0.12);
+    if (h(7) < 0.42) {
+      const m = at(0, 1.35, 0.072).elements;
+      emitArt(inst, 'piece', Math.floor(h(8) * PIECES), [m[12], m[13], m[14]], b.ry, Math.min(1, (width * 0.93) / PIECE_W), true);
+    } else if (h(4) > 0.9) sign(SIGN_LIST.length - NOTICES.length + (h(5) < 0.6 ? 0 : 1), 1.75, 0.065, 0.42, width * 0.12);
   } else {
     inst.add('doorLeaf', p.doorGeo, p.door, at(0, 1.33, 0.03, 1, 1, encode(Math.floor(h(6) * 6))), false);
     inst.add('doorStone', p.surroundGeo, p.stone, at(0, 1.33, 0.02), false);
   }
+}
+
+/** A shop's name painted large on a party wall. */
+export function emitWallAdvert(
+  inst: InstanceSink, sign: number,
+  mtx: (x: number, y: number, z: number, ry: number, sx: number, sy: number, sz: number) => THREE.Matrix4,
+  [x, y, z]: [number, number, number], ry: number,
+) {
+  const p = (parts ??= makeParts());
+  inst.add('shopSign', p.signGeo, p.sign, mtx(x, y, z, ry, 2.1, 2.1, encode(sign)), false);
 }

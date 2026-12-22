@@ -303,7 +303,7 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
   const boxes: BoxCollider[] = [];
   const blocks = buildDistrictBlocksSteps(shiftX(env.layout, -HILL_DX), {
     groundY, builder, wallMat: mats.wall, inst, boxes,
-    litWindowMat: mats.litWindow, darkWindowMat: mats.darkWindow, ironMat: mats.iron, r,
+    litWindowMat: mats.litWindow, darkWindowMat: mats.darkWindow, ironMat: mats.iron, r, dx: -HILL_DX,
   });
   while (!blocks.next().done) yield;
   for (const b of boxes) addBox(b);

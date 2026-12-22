@@ -17,6 +17,7 @@ import { makeShrub } from './foliage';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
+import { emitArt } from './streetArt';
 import { signTexture, masonryTextures, concreteTexture, waterNormalTexture } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
@@ -413,6 +414,11 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   // Corner piers stop at the hall front so their sides never share the hall side planes (z-fighting).
   for (const x of [MK.x0, MK.x1 - 0.5]) builder.addBox(x, Y, MK.z0 - 0.15, x + 0.5, Y + 8.4, MK.z0, stone);
   addBox({ x0: MK.x0, x1: MK.x1, z0: MK.z0, z1: MK.z1, top: Y + 12, kind: 'building' });
+  // Murals on its plain back (toward Carrer Major) and sides.
+  emitArt(inst, 'mural', 2, [-6.5, Y + 3.9, MK.z1 + 0.015], 0);
+  emitArt(inst, 'mural', 5, [6.5, Y + 3.9, MK.z1 + 0.015], 0);
+  emitArt(inst, 'mural', 0, [MK.x1 + 0.015, Y + 3.9, 145], Math.PI / 2);
+  emitArt(inst, 'mural', 4, [MK.x0 - 0.015, Y + 3.9, 145], -Math.PI / 2);
   // MERCAT sign on the front of the porch fascia, in front of the arches.
   const sign = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.9, 0.08), new THREE.MeshStandardMaterial({ map: signTexture('MERCAT', 'Market hall', '#e5487a', { aspect: 6 }), roughness: 0.7 }));
   place(sign, 0, Y + 4.875, porchZ0 - 0.15);
