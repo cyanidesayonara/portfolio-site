@@ -9,6 +9,7 @@
     scanning the whole level. Results come back in a reused array: use them
     straight away, don't keep them.
 */
+import { finishSlices, hasSlices, stepBuild, stepSlices } from './slices.ts';
 import * as THREE from 'three';
 import type { BoxCollider, CircleCollider, Surface } from './level';
 
@@ -60,6 +61,19 @@ export function makeFollowerDistrict(id: string, host: District, root: THREE.Gro
   };
 }
 
+/**
+ * Frees what a torn-down district had on the graphics card: its geometry, the matrices of its
+ * instanced meshes and the bones of its people. Textures and materials stay: they are shared,
+ * and cached by what they show (textures.ts), so the next build finds them again.
+ */
+export function freeTree(root: THREE.Object3D): void {
+  root.traverse((o) => {
+    (o as THREE.Mesh).geometry?.dispose();
+    (o as THREE.SkinnedMesh).skeleton?.dispose();
+    if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose();
+  });
+}
+
 /** Distance from a point to a district's bounds (0 inside). */
 export const distToBounds = (b: Bounds, x: number, z: number) =>
   Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1));
@@ -78,7 +92,7 @@ export class Streamer {
   budgetMs = 4;
   /** Called whenever a district has been built or merged, before it is next drawn: its materials may be new. */
   onReady?: (d: District) => void;
-  private job: null | { d: District; g: Generator<void, unknown, void>; kind: 'build' | 'bake' } = null;
+  private job: null | { d: District; g: Generator<void, unknown, void>; kind: 'build' | 'bake'; done?: boolean } = null;
   /** Work log for the perf readout and tests. */
   readonly stats = { built: 0, baked: 0, unloaded: 0, lastSliceMs: 0, maxSliceMs: 0, maxStepMs: 0, maxStepKind: '' };
 
@@ -130,7 +144,9 @@ export class Streamer {
       if (!this.job) this.job = this.nextJob(x, z);
       if (!this.job) break;
       const ts = performance.now();
-      const done = this.job.g.next().done;
+      // What the last step put off comes first; the district is finished once nothing is left.
+      if (!stepSlices() && !this.job.done) this.job.done = stepBuild(this.job.g);
+      const done = this.job.done && !hasSlices();
       const sm = performance.now() - ts;
       if (sm > this.stats.maxStepMs) { this.stats.maxStepMs = sm; this.stats.maxStepKind = `${this.job.kind} ${this.job.d.id}`; }
       if (done) { this.finish(this.job); this.job = null; }
@@ -144,7 +160,8 @@ export class Streamer {
   *warm(x: number, z: number): Generator<number, void, void> {
     // Finish whatever update() was in the middle of first, so no district is built twice.
     if (this.job) {
-      while (!this.job.g.next().done) yield 0;
+      finishSlices();
+      while (!this.job.done && !this.job.g.next().done) yield 0;
       this.finish(this.job);
       this.job = null;
     }

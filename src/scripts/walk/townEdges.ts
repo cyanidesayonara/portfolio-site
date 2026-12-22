@@ -1,3 +1,4 @@
+import { freeTree } from './world';
 /*
   Where the town goes on past the map's ends, so neither end rail looks out over nothing: the
   railway, the seafront road, the beach and rows of apartment blocks run on until the haze takes
@@ -59,7 +60,7 @@ export function makeTownEdge(env: EdgeEnv): District {
     built: false, baked: false, state: 'standin',
     build: () => build(),
     bake: () => bakeSteps(root, 0),
-    unload: () => { root.traverse((o) => { (o as THREE.Mesh).geometry?.dispose(); }); root.clear(); },
+    unload: () => { freeTree(root); root.clear(); },
   };
   root.name = d.id;
   const put = <T extends THREE.Object3D>(o: T, x: number, y: number, z: number) => { o.position.set(x, y, z); root.add(o); return o; };
@@ -150,6 +151,7 @@ export function makeTownEdge(env: EdgeEnv): District {
     for (let i = 0; i < 9; i++) {
       const car = put(makeCar('car', i + (west ? 0 : 3), false), near + s * (16 + i * 7.5 + r() * 2), Y - 0.02, i % 3 === 1 ? 21.1 : 29.9);
       car.rotation.y = i % 3 === 1 ? Math.PI : 0;
+      yield;
     }
     const glow = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.16, 0.12, 10), env.lampGlass, heads.length), at = new THREE.Matrix4();
     heads.forEach((h, i) => glow.setMatrixAt(i, at.makeTranslation(...h)));

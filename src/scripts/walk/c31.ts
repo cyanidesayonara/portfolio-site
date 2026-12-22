@@ -141,14 +141,15 @@ export function makeC31District(env: Omit<BlocksEnv, 'extra'>): District {
       const plan: [number, number, number, 'car' | 'bus'][] = [
         [0, 1, 14, 'car'], [0, 1, 12.5, 'car'], [1, 1, 10, 'bus'], [2, -1, 13, 'car'], [2, -1, 11.5, 'car'], [3, -1, 9.5, 'bus'], [1, 1, 12, 'car'], [3, -1, 13.5, 'car'],
       ];
-      plan.forEach(([lane, dir, speed, kind], i) => {
+      for (const [i, [lane, dir, speed, kind]] of plan.entries()) {
         const mesh = makeCar(kind, i);
         mesh.userData.dynamic = true;
         mesh.rotation.y = dir > 0 ? 0 : Math.PI;
         root.add(mesh);
         const x = T.x0 + 8 + ((i * 47) % (T.x1 - T.x0 - 16));
         cars.push({ mesh, x, z: T.lanes[lane], dir, speed });
-      });
+        yield;
+      }
       updateC31(0);
     },
   });
@@ -180,7 +181,7 @@ export function makeMagicaDistrict(env: Omit<BlocksEnv, 'extra'>): District {
       cinema.position.set(B.x1 - 10, Y + (B.height + 6) / 2, (B.z0 + B.z1) / 2 + 2);
       root.add(cinema);
       // The name in big letters over the entrance, facing Ronda i Parc.
-      const letters = makeLetterSign([{ text: 'MÀGICA' }], { color: 0xffffff, height: 3.2, depth: 0.5 });
+      const letters = yield* makeLetterSign([{ text: 'MÀGICA' }], { color: 0xffffff, height: 3.2, depth: 0.5 });
       letters.mesh.position.set(300, Y + B.height - 1.5, B.z0 - 3.8);
       letters.mesh.rotation.y = Math.PI; // face Ronda i Parc (-z), reading left to right from there
       root.add(letters.mesh);

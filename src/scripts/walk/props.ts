@@ -493,7 +493,7 @@ export function makeLaundryLine(a: THREE.Vector3, b: THREE.Vector3, seed = 1) {
  * mesh. Lines are left-aligned with the given per-line indent (in letter heights). The mesh faces
  * +z, reads along +x, is centered on x = 0 and stands on y = 0.
  */
-export function makeLetterSign(lines: { text: string; indent?: number }[], opts: { color: number; height: number; depth: number; font?: string }) {
+export function* makeLetterSign(lines: { text: string; indent?: number }[], opts: { color: number; height: number; depth: number; font?: string }) {
   const px = 72;
   const font = opts.font ?? `800 ${px}px "Bricolage Grotesque Variable", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif`;
   const probe = document.createElement('canvas').getContext('2d')!;
@@ -524,7 +524,9 @@ export function makeLetterSign(lines: { text: string; indent?: number }[], opts:
   }
   const s = opts.height / px; // metres per pixel: a line's em is one letter height
   const parts: THREE.BufferGeometry[] = [];
+  yield;
   for (const r of maskToRects(mask, w, h)) {
+    if (parts.length % 40 === 39) yield;
     const b = new THREE.BoxGeometry((r.x1 - r.x0) * s, (r.y1 - r.y0) * s, opts.depth);
     b.translate(((r.x0 + r.x1) / 2 - w / 2) * s, (maxY + 1 - (r.y0 + r.y1) / 2) * s, 0);
     parts.push(b.toNonIndexed());

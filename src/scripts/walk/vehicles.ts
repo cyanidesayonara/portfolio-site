@@ -152,12 +152,27 @@ const outline = (pts: [number, number][]) => new THREE.Shape(pts.map(([x, y]) =>
 
 /** A road car or a town bus, driving toward +x, standing on y 0. `paint` picks a car's color;
     `solid` is off for scenery nobody can reach. */
+const cars = new Map<string, THREE.Group>();
+/** A parked or moving car. Cars of one color share their geometry. */
 export function makeCar(kind: 'car' | 'bus', paint = 0, solid = true) {
+  const color = Math.abs(paint) % PAINTS.length, key = kind === 'bus' ? kind : `car${color}`;
+  let built = cars.get(key);
+  if (!built) { built = buildCar(kind, color); cars.set(key, built); }
+  const g = built.clone();
+  if (solid) {
+    const { len, wide, top } = CAR_SIZE[kind];
+    addBody(g, { x0: wide / 2 - len / 2, x1: len / 2 - wide / 2, r: wide / 2, top });
+  }
+  return g;
+}
+
+const CAR_SIZE = { car: { len: 4.1, wide: 1.72, top: 1.4 }, bus: { len: 8.4, wide: 2.2, top: 2.9 } };
+
+function buildCar(kind: 'car' | 'bus', paint: number) {
   const g = new THREE.Group(), bus = kind === 'bus';
   const put = <T extends THREE.Object3D>(o: T, x: number, y: number, z: number) => { o.position.set(x, y, z); g.add(o); return o; };
-  const body = M(bus ? 0xc8322b : PAINTS[Math.abs(paint) % PAINTS.length], 0.35, 0.15), glass = M(0x1c2630, 0.12, 0.35), dark = M(0x1a1c20, 0.8), rim = M(0xb4bac0, 0.35, 0.7), clear = M(0xf4f3ea, 0.25), red = M(0xb3201c, 0.35), white = M(0xf2efe6, 0.45);
-  const len = bus ? 8.4 : 4.1, wide = bus ? 2.2 : 1.72, R = bus ? 0.44 : 0.32, axle = bus ? [-2.5, 2.4] : [-1.28, 1.27];
-  if (solid) addBody(g, { x0: wide / 2 - len / 2, x1: len / 2 - wide / 2, r: wide / 2, top: bus ? 2.9 : 1.4 });
+  const body = M(bus ? 0xc8322b : PAINTS[paint], 0.35, 0.15), glass = M(0x1c2630, 0.12, 0.35), dark = M(0x1a1c20, 0.8), rim = M(0xb4bac0, 0.35, 0.7), clear = M(0xf4f3ea, 0.25), red = M(0xb3201c, 0.35), white = M(0xf2efe6, 0.45);
+  const { len, wide } = CAR_SIZE[kind], R = bus ? 0.44 : 0.32, axle = bus ? [-2.5, 2.4] : [-1.28, 1.27];
   const L = len / 2, sill = bus ? 0.32 : 0.2;
   // The side of the body, with the wheel arches cut out of its lower edge.
   const side = new THREE.Shape();

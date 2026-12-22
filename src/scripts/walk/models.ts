@@ -1460,15 +1460,18 @@ export function makeLifeguardTower() {
 }
 
 /** Heras fence panel, 3.5 m long (world/obres.gd: galvanized, concrete feet). */
+const herasMats = new Map<number, THREE.MeshStandardMaterial>();
 export function makeHeras(len = 3.5) {
   const g = new THREE.Group();
   const galv = M(0xbdc2c2, 0.4, 0.7);
-  const meshTex = herasMeshTexture();
-  meshTex.repeat.set(len / 0.6, 2 / 0.6);
-  const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(len, 1.9),
-    new THREE.MeshStandardMaterial({ map: meshTex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.5 }),
-  );
+  let net = herasMats.get(len);
+  if (!net) {
+    const map = herasMeshTexture();
+    map.repeat.set(len / 0.6, 2 / 0.6);
+    net = new THREE.MeshStandardMaterial({ map, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.5 });
+    herasMats.set(len, net);
+  }
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(len, 1.9), net);
   mesh.position.y = 1.15;
   g.add(mesh);
   g.add(rod(V(-len / 2, 0.2, 0), V(-len / 2, 2.1, 0), 0.025, galv));

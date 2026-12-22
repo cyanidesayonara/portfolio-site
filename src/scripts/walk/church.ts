@@ -54,12 +54,13 @@ export interface ChurchSizes {
   tx: number; tz: number; tw: number; td: number; shaftH: number;
 }
 
-export function makeChurch(S: ChurchSizes, iron: THREE.Material, lamp: THREE.Material) {
+export function* makeChurch(S: ChurchSizes, iron: THREE.Material, lamp: THREE.Material) {
   const g = new THREE.Group();
   const put = <T extends THREE.Object3D>(o: T, x: number, y: number, z: number) => { o.position.set(x, y, z); g.add(o); return o; };
   const ochre = M(0xd2a66a, 0.92), trim = M(0xe8dfc8, 0.86), pale = M(0xf2ebe0, 0.84), stone = M(0xdfd3ba, 0.9), shade = M(0xb9ab90, 0.92), tile = M(0xb2563a, 0.9), wood = M(0x4a3120, 0.75), stud = M(0x2a2a2c, 0.5, 0.6);
   const H = S.wallH, W = S.halfW;
 
+  yield;
   // ---- Roof and gable ----
   const rise = 3.4;
   put(tileRoof(S.depth + 0.3, W * 2 + 0.7, rise + 0.2, tile, true), 0, H + 0.42, S.depth / 2 + 0.25).rotation.y = Math.PI / 2;
@@ -77,6 +78,7 @@ export function makeChurch(S: ChurchSizes, iron: THREE.Material, lamp: THREE.Mat
   put(box(0.7, 0.5, 0.7, trim), 0, H + rise + 1.0, 0.1);
   put(box(0.2, 1.7, 0.2, trim), 0, H + rise + 2.0, 0.1); put(box(1.0, 0.2, 0.2, trim), 0, H + rise + 2.2, 0.1);
 
+  yield;
   // ---- The front: plinth, pilasters with bases and capitals, a string course ----
   const left = S.tx - S.tw / 2;
   put(box(W - 2.9, 1.1, 0.16, shade), -(W + 2.9) / 2, 0.55, -0.08); put(box(left - 2.9, 1.1, 0.16, shade), (left + 2.9) / 2, 0.55, -0.08);
@@ -87,6 +89,7 @@ export function makeChurch(S: ChurchSizes, iron: THREE.Material, lamp: THREE.Mat
   }
   put(box(W + left, 0.26, 0.34, trim), (left - W) / 2, 6.95, -0.12); put(box(W + left, 0.1, 0.46, pale), (left - W) / 2, 7.13, -0.15);
 
+  yield;
   // ---- The doorway: three stepped arches on columns ----
   const spring = 3.2;
   [[1.55, 1.95, 0.22], [1.93, 2.35, 0.42], [2.33, 2.8, 0.62]].forEach(([r0, r1, d], k) => put(archBand(r0, r1, spring, d, k === 1 ? trim : pale), 0, 0.18, -d));
@@ -108,6 +111,7 @@ export function makeChurch(S: ChurchSizes, iron: THREE.Material, lamp: THREE.Mat
   put(box(0.05, spring, 0.06, stud), 0, 0.18 + spring / 2, -0.13);
   put(box(5.6, 0.18, 1.0, pale), 0, 0.09, -0.5);
 
+  yield;
   // ---- The rose window: stone tracery over stained glass ----
   CHURCH_GLASS.map ??= roseTexture(); CHURCH_GLASS.emissiveMap = CHURCH_GLASS.map;
   const ry = 10.2, R = 1.75;
@@ -124,6 +128,7 @@ export function makeChurch(S: ChurchSizes, iron: THREE.Material, lamp: THREE.Mat
   put(new THREE.Mesh(new THREE.ExtrudeGeometry(tr, { depth: 0.12, bevelEnabled: false, curveSegments: 14 }), pale), 0, ry, -0.2);
   for (const [r, t, z] of [[R + 0.1, 0.17, -0.16], [R + 0.38, 0.12, -0.1]] as const) put(new THREE.Mesh(new THREE.TorusGeometry(r, t, 8, 48), t > 0.15 ? pale : trim), 0, ry, z);
 
+  yield;
   // ---- The tower ----
   const { tx, tz, tw, td, shaftH: TH } = S, f = tz - td / 2;
   put(box(tw, TH, td, stone), tx, TH / 2, tz);

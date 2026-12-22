@@ -8,6 +8,7 @@
   All geometry is built in small steps when Millie approaches and torn down
   when she is far away; colliders are tagged "hill" for clean unloading.
 */
+import { freeTree } from './world';
 import * as THREE from 'three';
 import { M, box, cyl, sphere, shadowed, makeBench, makeWaterBowl, makeFountain, makePlaneTree } from './models';
 import { makeLanternPost, makeFingerpost } from './props';
@@ -217,7 +218,7 @@ export function makeHillDistrict(env: HillEnv): District {
     build: () => buildHillSteps(env, d),
     bake: () => bakeSteps(d.root, HL.z0),
     unload: () => {
-      d.root.traverse((o) => { (o as THREE.Mesh).geometry?.dispose(); });
+      freeTree(d.root);
       d.root.clear();
     },
   };
@@ -393,7 +394,7 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
   // ---- Museu (mid-terrace east, base at MID_Y) ----
   const MU = HL.museu;
   // Built facing -z and turned to face the terrace (-x); its door is at z 200.2.
-  const museu = makeMuseum(MU.z1 - MU.z0, MU.x1 - MU.x0, (MU.z0 + MU.z1) / 2 - 200.2, mats.lampGlass, mats.iron);
+  const museu = yield* makeMuseum(MU.z1 - MU.z0, MU.x1 - MU.x0, (MU.z0 + MU.z1) / 2 - 200.2, mats.lampGlass, mats.iron);
   const mx = (MU.x0 + MU.x1) / 2, mz = (MU.z0 + MU.z1) / 2;
   place(museu.group, mx, MID_Y, mz, Math.PI / 2);
   addPanes(inst, museu.panes.map((p) => ({ ...p, x: p.z, z: -p.x, ry: p.ry + Math.PI / 2 })), mx, MID_Y, mz, mats.litWindow, mats.darkWindow);
@@ -475,7 +476,7 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
   // The shaft projects 0.3 m ahead of the nave front (CH.z0) so the two fronts are never
   // coplanar (they z-fought as ochre/cream stripes). Not 0.25: that is the nave trim's front.
   const tx0 = 5.0, tx1 = 10.5, tz0 = 231.7, tz1 = 237.5;
-  place(makeChurch({
+  place(yield* makeChurch({
     halfW: (CH.x1 - CH.x0) / 2, depth: CH.z1 - CH.z0, wallH: 13.6,
     tx: (tx0 + tx1) / 2, tz: (tz0 + tz1) / 2 - CH.z0, tw: tx1 - tx0, td: tz1 - tz0, shaftH: 19,
   }, mats.iron, mats.lampGlass), 0, TOP_Y, CH.z0);

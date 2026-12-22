@@ -119,7 +119,11 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
         root.add(stripe);
       }
       // The park: lawns over the whole of it (on to the hill's edge), and the paths.
-      const lawn = getLawnMat(), path = getPathMat();
+      yield;
+      const lawn = getLawnMat();
+      yield;
+      const path = getPathMat();
+      yield;
       // The lawn leaves the pond open (its water sits a little below the grass).
       const W0 = CS_POND;
       const lawnRects = [[P.x0 - 0.5, -104, P.z0, W0.z0], [P.x0 - 0.5, -104, W0.z1, P.z1], [P.x0 - 0.5, W0.x0, W0.z0, W0.z1], [W0.x1, -104, W0.z0, W0.z1]] as const;
@@ -161,6 +165,7 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
       }
       for (const [rx, rz, n] of [[W.x0 + 1.1, W.z1 - 1.0, 26], [W.x1 - 1.0, W.z0 + 1.1, 30], [W.x1 - 1.4, W.z1 - 0.9, 18]] as const) place(makeReeds(n), rx, Y - 0.3, rz);
       for (const [i, [dx, dz, ry]] of ([[-186.5, 199, 0.6], [-185.6, 199.8, 0.9], [-181, 203.5, 3.4]] as const).entries()) place(makeDuck(i !== 1), dx, Y - 0.24, dz, ry);
+      yield;
       const rim = M(0xcfc3a8, 0.9), capM = M(0xdcd2ba, 0.85);
       for (const [x0, z0, x1, z1] of [[W.x0 - 0.4, W.z0 - 0.4, W.x1 + 0.4, W.z0], [W.x0 - 0.4, W.z1, W.x1 + 0.4, W.z1 + 0.4], [W.x0 - 0.4, W.z0, W.x0, W.z1], [W.x1, W.z0, W.x1 + 0.4, W.z1]]) {
         const r = box(x1 - x0, 0.34, z1 - z0, rim);
@@ -176,6 +181,7 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
       }
       addBox({ x0: W.x0, x1: W.x1, z0: W.z0, z1: W.z1, top: Y + 0.45, kind: 'water' });
 
+      yield;
       // Ca l'Arnús: the villa in its garden, ochre walls, a red tile roof and a corner tower.
       const V = CAN_SOLEI.villa;
       const inst = env.newInstancer();
@@ -184,10 +190,12 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
         addPanes(inst, h.panes, x, Y, z, env.mats.litWindow, env.mats.darkWindow);
       };
       windows(makeVilla(V.x1 - V.x0, V.z1 - V.z0), (V.x0 + V.x1) / 2, (V.z0 + V.z1) / 2);
+      yield;
       const vSign = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.6, 0.08), new THREE.MeshStandardMaterial({ map: signTexture("Ca l'Arnús", 'Parc', '#5f8a46', { aspect: 3.6 / 0.6 }), roughness: 0.6 }));
       place(vSign, V.x1 - 1.9, Y + 0.72, V.z0 - 1.4);
       addBox({ x0: V.x0, x1: V.x1, z0: V.z0, z1: V.z1, top: Y + 8, kind: 'building' });
 
+      yield;
       // Can Solei: the old white farmhouse with its gable roof, shutters, and chimney.
       const F = CAN_SOLEI.masia;
       windows(makeFarmhouse(F.x1 - F.x0, F.z1 - F.z0), (F.x0 + F.x1) / 2, (F.z0 + F.z1) / 2);
@@ -202,13 +210,13 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
         const t = makePlaneTree(seed++);
         place(t.group, x, Y, P.z0 + 2.5);
         addCircle(x, P.z0 + 2.5, t.radius, Y + 4, 'tree', true, false);
-        if (ti % 4 === 3) yield;
+        yield;
       }
       for (const [ti, [x, z]] of ([[-146.5, 194], [-150, 204], [-184, 224], [-212, 196], [-140, 238], [-176, 250], [-118, 232], [-212, 222]] as [number, number][]).entries()) {
         const t = makePlaneTree(seed++);
         place(t.group, x, Y, z);
         addCircle(x, z, t.radius, Y + 4, 'tree', true, false);
-        if (ti % 3 === 2) yield;
+        yield;
       }
       for (const [x, z] of [[-150, 226], [-174, 232], [-206, 199], [-170, 196], [-170, 210]]) {
         place(makePalm(seed++, 8).group, x, Y, z);
@@ -222,6 +230,7 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
         addBox(along ? { x0: bx - 0.35, x1: bx + 0.35, z0: bz - 0.95, z1: bz + 0.95, top: Y + 0.5, kind: 'bench' } : { x0: bx - 0.95, x1: bx + 0.95, z0: bz - 0.35, z1: bz + 0.35, top: Y + 0.5, kind: 'bench' });
       }
       // A playground near the avenue entrance.
+      yield;
       const csPlay = env.ground(-142, -132, 190, 200, Y + 0.006, getPlayMat(), 3);
       csPlay.userData.baked = true;
       root.add(csPlay);

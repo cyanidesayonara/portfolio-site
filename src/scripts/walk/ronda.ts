@@ -7,6 +7,7 @@
   Streamable district: builds in small slices when Millie heads north from Gorg
   and tears down geometry and colliders on unload.
 */
+import { freeTree } from './world';
 import * as THREE from 'three';
 import {
   makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeHeras,
@@ -137,7 +138,7 @@ export function makeRondaDistrict(env: RondaEnv): District {
     build: () => buildRondaSteps(env, d),
     bake: () => bakeSteps(d.root, -160),
     unload: () => {
-      d.root.traverse((o) => { (o as THREE.Mesh).geometry?.dispose(); });
+      freeTree(d.root);
       d.root.clear();
     },
   };
@@ -186,6 +187,7 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   // the C-31's verge at z 256). North of it is Màgica's forecourt (c31.ts).
   root.add(env.ground(-104, -92, 108, 196, Y + 0.002, mats.panot, mats.panotTile));
   root.add(env.ground(-296, -220, 108, 168, Y + 0.002, mats.panot, mats.panotTile));
+  yield;
   // Green park lawn north of the trench (visual mesh; friction stays paving).
   // Its own material (not the cached M() one, which props share) so it can opt out of the
   // see-through fade, and kept out of the bake so it does not fall back onto the shared vertex-color material.
@@ -193,6 +195,7 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
     const lawn = env.ground(-218, -112, T.z1 + 0.2, 192, Y + 0.006, rondaLawnMat(), 4);
     lawn.userData.baked = true;
     root.add(lawn);
+    yield;
     // Longer grass along the edges, off the walks, the courts and the lawn where the ball flies.
     const keep = [[-168.5, -147.5, 150, 175], [PIP.x0 - 1, PIP.x1 + 1, PIP.z0 - 1, PIP.z1 + 1], [-168, -162, T.z1, 192], [-135, -117, 173, 185], [-219, -208, 162, 170]] as const;
     root.add(grassTufts(61, [[-217, -113, T.z1 + 2.2, 191]], () => Y, 1.1, (x, z) => keep.some(([a, b, c, d]) => x > a && x < b && z > c && z < d)));
@@ -345,7 +348,7 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
     const t = makePlaneTree(800 + i);
     place(t.group, tx, Y, tz, r() * Math.PI);
     addCircle(tx, tz, t.radius, Y + 6, 'tree', true, true);
-    if (i % 2 === 1) yield;
+    yield;
   }
   for (const [x, z] of RONDA_LOCAL.lamps) {
     const lamp = makeLanternPost();
@@ -434,6 +437,7 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
       const t = makePlaneTree(seed++);
       place(t.group, tx, Y, tz, r() * Math.PI);
       addCircle(tx, tz, t.radius, Y + 6, 'tree', true, true);
+      yield;
     }
   }
   place(makeFingerpost([

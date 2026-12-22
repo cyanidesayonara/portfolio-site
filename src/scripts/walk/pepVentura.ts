@@ -74,12 +74,14 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
           const t = makePlaneTree(seed++);
           place(t.group, x, Y, z);
           addCircle(x, z, t.radius, Y + 4, 'tree', true, false);
+          yield;
         }
       }
       for (let x = S.x0 + 8; x <= S.x1 - 8; x += 7) {
         const t = makePlaneTree(seed++);
         place(t.group, x, Y, S.z1 - 2.5);
         addCircle(x, S.z1 - 2.5, t.radius, Y + 4, 'tree', true, false);
+        yield;
       }
       yield;
 
@@ -89,8 +91,10 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
         addBox({ x0: bx - 0.35, x1: bx + 0.35, z0: bz - 0.95, z1: bz + 0.95, top: Y + 0.5, kind: 'bench' });
       }
       // A newsstand and a churro stand.
+      yield;
       place(makeKiosk(0x3d73c7), 205, Y, 181, Math.PI);
       addBox({ x0: 203.4, x1: 206.6, z0: 179.8, z1: 182.2, top: Y + 3, kind: 'kiosk' });
+      yield;
       place(makeKiosk(0xe86a1a), 221, Y, 181, Math.PI);
       addBox({ x0: 219.4, x1: 222.6, z0: 179.8, z1: 182.2, top: Y + 3, kind: 'kiosk' });
       const churros = new THREE.Mesh(

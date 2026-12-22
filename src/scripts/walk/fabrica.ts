@@ -8,6 +8,7 @@
   Streamable district: builds in small slices when Millie heads +x along the
   Rambla and tears down geometry and colliders on unload.
 */
+import { freeTree } from './world';
 import * as THREE from 'three';
 import { M, box, cyl, makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeHeras } from './models';
 import { makeLanternPost, makeFingerpost } from './props';
@@ -97,7 +98,7 @@ export function makeFabricaDistrict(env: FabricaEnv): District {
     build: () => buildFabricaSteps(env, d),
     bake: () => bakeSteps(d.root, FABRICA_BOUNDS.z0),
     unload: () => {
-      d.root.traverse((o) => { (o as THREE.Mesh).geometry?.dispose(); });
+      freeTree(d.root);
       d.root.clear();
     },
   };
@@ -222,6 +223,7 @@ function* buildFabricaSteps(env: FabricaEnv, d: District): Generator<void, void,
     const brickDark = 0x7c3a28, stone = 0xcfc8b8;
     const h0 = C.base / 2;
     const plinth = box(C.base, 4.2, C.base, getPlinthBrickMat());
+    yield;
     plinth.castShadow = true;
     plinth.receiveShadow = true;
     plinth.userData.baked = true;
