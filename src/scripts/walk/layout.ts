@@ -17,6 +17,7 @@ import { emitGroundBay, emitWallAdvert, noBack } from './shopfronts';
 import { SIGN_LIST, NOTICES, spotHash, type Trade } from './shopTrades';
 import { MURALS, MURAL_H, PIECES, blockTop, sideWalls, windowY } from './sideWalls';
 import { emitArt } from './streetArt';
+import type { OccluderBlock } from './occlusion';
 import { emitClutter, emitWashing } from './clutter';
 
 export type Face = '+x' | '-x' | '+z' | '-z';
@@ -475,6 +476,12 @@ export function* buildDistrictBlocksSteps(district: DistrictData, ctx: BlockBuil
   }
   emitClutter(ctx.inst, boxes, district.id, groundY);
 }
+
+/** Every apartment block on the map as a solid box, for what it hides (occlusion.ts). Not the glass-fronted single-story shops. */
+export const solidBlocks = (l: TownLayout, groundY: number): OccluderBlock[] => l.districts.flatMap((d) => d.blocks.filter((b) => b.floors > 1).map((b) => ({
+  x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, // Down into the ground a little, which hides things just as well.
+  y0: groundY + (b.baseY ?? 0) - 1.5, y1: groundY + blockTop(b), district: d.id,
+})));
 
 /** Build a single vertex-colored stand-in mesh per district from its layout blocks, pavilions and landmarks. */
 export function buildDistrictStandin(d: DistrictData, groundY: number): THREE.Group | undefined {

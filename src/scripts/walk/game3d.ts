@@ -16,6 +16,8 @@ import { PEOPLE } from './models';
 import { FALL_TIME } from './fall';
 import { gatherBodies, pushOut, stepAside, touching } from './solid';
 import { updateDetailCull } from './detailCull';
+import { Occlusion, occludersFor } from './occlusion';
+import { SEAFRONT_LAYOUT, solidBlocks } from './layout';
 import { createPersonBlobs } from './personBlobs';
 import { createParticles } from './particles';
 import { createSkySystem } from './sky';
@@ -213,6 +215,19 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const startHuman = viaTrain ? { x: level.station.x - 1.8, z: 22.0 } : viaMetro ? metroIn.human : level.start.human;
   const startHeading = viaTrain ? Math.PI : viaMetro ? metroIn.heading : -Math.PI / 2;
   const streamer = new Streamer(level.districts, level.grid);
+  const occlusion = new Occlusion(occludersFor(solidBlocks(SEAFRONT_LAYOUT, GROUND_Y)));
+  /** Leave out what is too small to see and, unless a house front is cut away, what stands behind a block. */
+  const cullUnseen = (behindBlocks: boolean, scenic = false) => {
+    if (behindBlocks) occlusion.aim(camera.position, scenic ? null : fadeUniforms.uFadeB.value, blockShown);
+    else occlusion.off();
+    // The sun's shadow box as it is now, not as last drawn: Millie may have jumped across town.
+    skySys.sun.updateMatrixWorld();
+    skySys.sun.shadow.updateMatrices(skySys.sun);
+    return updateDetailCull(scene, camera, renderer.domElement.clientHeight || 600, occlusion, renderer.shadowMap.enabled ? skySys.sun.shadow.getFrustum() : null);
+  };
+  const culledFrom = new THREE.Vector3(Infinity, 0, 0);
+  /** Whether a district's blocks (or their far stand-ins) are on screen to hide things. */
+  const blockShown = (id: string) => { const d = level.districts.find((q) => q.id === id); return !!d && (d.root.visible || !!d.standin?.visible); };
   // The rest of the scene gets this once at the end of loading; districts keep arriving after that.
   streamer.onReady = (d) => applyNearFade(d.root);
   await runSliced(streamer.warm(startDog.x, startDog.z), (f) => {
@@ -3010,7 +3025,6 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     updatePersonShadows(dog.x, dog.z); // only people near Millie draw shadows (personShadows.ts)
     personBlobs.update(); // and the rest get one instanced blob each
     // Things too small on screen to see skip their draw call (detailCull.ts); a few frames apart is plenty.
-    if (++detailCullFrame % 6 === 0) updateDetailCull(scene, camera, renderer.domElement.clientHeight || 600);
     humanM.animate(time, { speed: hsp, pose, pull: humanPull, scared: !!chase, fallT: FALL_TIME - human.stumbleT });
     humanShadow.visible = !humanSwimming;
     humanShadow.position.set(human.x, human.y + 0.03, human.z);
@@ -3314,6 +3328,15 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     // An idle view isn't about Millie: only things brushing the camera turn see-through.
     if (scenic && Math.hypot(camera.position.x - dog.x, camera.position.z - dog.z) > 6) camera.getWorldDirection(fadeUniforms.uFadeB.value).add(camera.position);
     fadeUniforms.uFadeC.value.set(human.x, human.y, human.z);
+    // Things too small on screen to see, or behind a block, skip their draw call (detailCull.ts). A few
+    // frames apart is plenty, unless the camera has jumped or moves fast.
+    const camMoved = camera.position.distanceToSquared(culledFrom);
+    if (++detailCullFrame % 6 === 0 || camMoved > 0.36) {
+      // After a jump, look again next frame: the sun and the districts on show follow a frame behind.
+      if (camMoved > 9) detailCullFrame = 5;
+      culledFrom.copy(camera.position);
+      cullUnseen(cutAmount === 0 && !cutWant, scenic);
+    }
     // Fade the embankment a little when the camera dips into the underpass.
     skySys.sky.position.copy(camera.position);
   };
@@ -3447,7 +3470,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   if (walktest) {
     (window as unknown as Record<string, unknown>).__walk = {
       dog, human, leash, level, goals, quest, scene, train: tr,
-      get offLeash() { return offLeash; },
+      get offLeash() { return offLeash; }, cullUnseen,
       get humanId() { return humanId; },
       get humanModel() { return humanM; },
       i18nMisses: gameTextMisses,
