@@ -8,6 +8,7 @@
   car into an underground platform on the way in, and a walk down the stairs
   before the doors close on the way out (`playDepartureDoors(..., 'metro')`).
 */
+import { loadHuman } from './humanChoice';
 import { t } from '../../i18n/game';
 
 export type Ride = 'train' | 'metro';
@@ -404,9 +405,10 @@ function drawCutscene(
 /** Millie and her human on the seat: shared by the train and the metro rides. */
 function drawRiders(c: CanvasRenderingContext2D, t: number, speed: number, reduced: boolean) {
   // Human sitting on the bench, looking at their phone
+  const her = loadHuman() === 'her';
   const hx = 192;
   const hy = 208;
-  c.fillStyle = '#1fc9b7';
+  c.fillStyle = her ? '#b85c70' : '#3d73c7';
   c.beginPath();
   c.roundRect(hx - 18, hy - 36, 36, 44, 10);
   c.fill();
@@ -414,10 +416,15 @@ function drawRiders(c: CanvasRenderingContext2D, t: number, speed: number, reduc
   c.beginPath();
   c.arc(hx, hy - 50, 13, 0, Math.PI * 2);
   c.fill();
-  c.fillStyle = '#5b3a29';
+  c.fillStyle = '#6b4026';
   c.beginPath();
   c.arc(hx - 1, hy - 53, 13.5, Math.PI, Math.PI * 2);
   c.fill();
+  if (her) {
+    c.beginPath();
+    c.ellipse(hx - 17, hy - 46, 4.5, 11, 0.25, 0, Math.PI * 2);
+    c.fill();
+  }
   // Phone glow
   c.fillStyle = '#d6fff9';
   c.fillRect(hx + 12, hy - 34, 6, 11);

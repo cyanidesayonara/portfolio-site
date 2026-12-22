@@ -8,6 +8,8 @@
 import type { Object3D } from 'three';
 
 /** Spare bones after the body's own (JOINTS in humans.ts). */
+import type { HumanId } from './humanChoice';
+
 export const FACE_BONES = { mood: 14, gaze: 15, shapeA: 16, shapeB: 17 } as const;
 
 /** Beard or make-up, one at a time. */
@@ -58,8 +60,11 @@ export function faceFor(seed: number, build: 'f' | 'm' | 'k', hair: number, bald
   };
 }
 
-/** Millie's human: a plain, friendly face. */
-export const HUMAN_FACE: FaceShape = { jaw: -0.15, length: 0, cheeks: 0.1, nose: -0.1, noseWidth: -0.2, brow: -0.1, eyes: 0.2, tilt: 0.15, lips: 0.25, mouth: 0.1, age: 0.12, trim: TRIM.none };
+/** Millie's human, either one: a plain, friendly face. */
+export const HUMAN_FACES: Record<HumanId, FaceShape> = {
+  him: { jaw: 0.25, length: 0.05, cheeks: -0.05, nose: 0.1, noseWidth: 0.1, brow: 0.25, eyes: 0.1, tilt: 0, lips: -0.1, mouth: 0.15, age: 0.15, trim: TRIM.none },
+  her: { jaw: -0.15, length: 0, cheeks: 0.1, nose: -0.1, noseWidth: -0.2, brow: -0.1, eyes: 0.2, tilt: 0.15, lips: 0.25, mouth: 0.1, age: 0.12, trim: TRIM.none },
+};
 
 export interface FaceCue {
   /** Seconds since the last frame, and the person's own clock. */
