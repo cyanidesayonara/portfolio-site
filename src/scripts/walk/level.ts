@@ -1003,7 +1003,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     g.font = "800 30px 'Bricolage Grotesque Variable', system-ui, sans-serif";
     g.fillStyle = '#0b1430'; g.fillText('SELFIE!', 20, 44);
   }, 512, 205), roughness: 0.9 }));
-  place(mural, 16, GROUND_Y + 3.0, 68.06, 0);
+  place(mural, 15, GROUND_Y + 3.0, 68.06, 0);
 
   yield 'Borders: works';
   // ---- Borders: works ------------------------------------------------------------------

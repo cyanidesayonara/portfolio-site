@@ -558,11 +558,11 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     place(m, x, Y + 3.7, z, face > 0 ? 0 : Math.PI);
   };
   const shops: [string, string, string, number, number, 1 | -1][] = [
-    ['Ferreteria', 'Hardware', '#b5700a', -36, 160.9, -1],
+    ['Ferreteria', 'Hardware', '#b5700a', -45.7, 160.9, -1],
     ['Forn', 'Bakery', '#e3b45c', -18, 160.9, -1],
     ['Llibreria', 'Books', '#2a5aa8', 12, 160.9, -1],
-    ['Fruiteria', 'Fruit and veg', '#5f9e4a', 23, 160.9, -1],
-    ['Farmàcia', 'Pharmacy', '#2f9e4f', 46, 160.9, -1],
+    ['Fruiteria', 'Fruit and veg', '#5f9e4a', 2.6, 160.9, -1],
+    ['Farmàcia', 'Pharmacy', '#2f9e4f', 53.25, 160.9, -1],
     ['Bar', 'Tapes i vermut', '#c23b32', -52, 155.1, 1],
     ['Merceria', 'Haberdashery', '#e5487a', 52, 155.1, 1],
   ];
@@ -574,9 +574,9 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   const crossM = M(0x2fd06a, 0.4, 0, { emissive: 0x1fa050, emissiveIntensity: 0.9 });
   const cross = new THREE.Group();
   cross.add(box(0.08, 0.9, 0.3, crossM), box(0.08, 0.3, 0.9, crossM));
-  place(cross, 49.5, Y + 4.4, 160.2);
+  place(cross, 55.6, Y + 4.4, 160.2);
   cross.userData.dynamic = true;
-  for (const x of [20.6, 25.4]) {
+  for (const x of [1.3, 4.3]) {
     const crate = makeFruitCrate();
     place(crate.group, x, Y, 160.3, Math.PI);
     addBox({ x0: x - 0.6, x1: x + 0.6, z0: 159.8, z1: 160.9, top: Y + 0.8, kind: 'crate' });
