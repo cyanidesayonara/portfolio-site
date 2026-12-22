@@ -49,7 +49,7 @@ import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, buildDistrictStandin, winGeo
 import { makeBlocksDistrict } from './blocksDistrict';
 import { makeMetroEntrance } from './metro';
 import { PEP_VENTURA, clampPepVentura, inPepVentura, makePepVenturaDistrict } from './pepVentura';
-import { GN_STREET, GORG_NORD, clampGorgNord, makeGorgNordDistrict } from './gorgNord';
+import { GORG_NORD, clampGorgNord, makeGorgNordDistrict } from './gorgNord';
 import { makeC31District, makeMagicaDistrict } from './c31';
 import { CAN_SOLEI, clampCanSolei, clampSantPau, inCanSolei, makeCanSoleiDistrict } from './canSolei';
 import { apronHalfW, clampToRing, onApron, onPier as onPierAt, onPierDeck, onPierRing, pierDeckY as pierDeckYAt } from './pierGeom';
@@ -2897,9 +2897,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     // Rambla del Gorg, between Gorg and Ronda: up the rambla to the metro square and on. The
     // whole band is handled here (blocks and Gorg's fence keep walkers to the rambla anyway).
     if (p.x > GORG.minX - 0.4 && p.z > GORG_CLAMP.enterZ1 && p.z <= RONDA_CLAMP.enterZ0 + RONDA_DZ + 2) {
-      // Over Gorg's far edge beside the rambla: straight back, not along to its mouth.
-      if (p.z < GORG_CLAMP.enterZ1 + 1.5 && (p.x < GN_STREET.x0 - 1 || p.x > GN_STREET.x1 + 1)) { p.z = GORG_CLAMP.enterZ1; return; }
       const c = clampGorgNord(p.x, p.z);
+      // Over Gorg's far edge beside the rambla: straight back when that is nearer than its mouth.
+      if (p.z < GORG_CLAMP.enterZ1 + 1.5 && Math.abs(c.x - p.x) > p.z - GORG_CLAMP.enterZ1) { p.z = GORG_CLAMP.enterZ1; return; }
       p.x = c.x; p.z = c.z;
       return;
     }
