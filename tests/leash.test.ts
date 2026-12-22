@@ -12,6 +12,8 @@ import {
   YANK_HUMAN_MASS,
   yankRest,
   yankReact,
+  reelToward,
+  REEL_SPEED,
   type Body,
   type Obstacle,
 } from '../src/scripts/walk/leash.ts';
@@ -399,5 +401,34 @@ describe('goesRound', () => {
   });
   it('is false with poles outside', () => {
     assert.equal(bent().goesRound([pole(1, 1.4), pole(1, -0.5), pole(3, 0.2)]), false);
+  });
+});
+
+describe('no flicks', () => {
+  it('takes back and gives up its slack near a pole gradually', () => {
+    // Walk a pole past the slack rope, close enough to switch between the two rope lengths.
+    const pole: Obstacle = { x: 0.8, z: 3, r: 0.12, kind: 'pole' };
+    const leash = new Leash({ x: 0, z: 0 }, { x: 1.6, z: 0 });
+    leash.rest = 4.5;
+    let most = 0;
+    for (let i = 0; i < 400; i++) {
+      pole.z = 3 - i * 0.0055 + Math.max(0, i - 200) * 0.011;
+      const was = leash.pts.map((p) => ({ x: p.x, z: p.z }));
+      leash.step({ x: 0, z: 0 }, { x: 1.6, z: 0 }, [pole], DT);
+      leash.pts.forEach((p, k) => { most = Math.max(most, Math.hypot(p.x - was[k].x, p.z - was[k].z)); });
+    }
+    assert.ok(most < 0.15, `moved ${most.toFixed(2)} m in one step`);
+  });
+  it('runs the reel to its new length at a set speed, and stops there', () => {
+    let rest = 5;
+    let steps = 0;
+    while (rest !== 2.6 && steps < 200) {
+      const next = reelToward(rest, 2.6, DT);
+      assert.ok(rest - next <= REEL_SPEED * DT + 1e-9 && next < rest);
+      rest = next;
+      steps++;
+    }
+    assert.equal(rest, 2.6);
+    assert.equal(steps, Math.ceil(2.4 / (REEL_SPEED * DT)));
   });
 });
