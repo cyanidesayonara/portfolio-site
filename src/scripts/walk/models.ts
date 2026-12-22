@@ -5,7 +5,9 @@
 */
 import * as THREE from 'three';
 import { barkTextures, palmTrunkTexture, herasMeshTexture, rng } from './textures';
-import { sampleGaitSpeed, gaitSpeed } from './gaitLogic';
+import { sampleGaitSpeed, gaitSpeed, isLocoPose } from './gaitLogic';
+import { ANKLE, SHIN, STAND, THIGH, footAt, hipAt, strideAt } from './gait';
+import { reachWith } from './limbs';
 import { collapseRig, vcMaterial } from './bake';
 import { surfaceGeometry } from './bodyGeometry';
 import { BIND_ARM, BIND_LEG, FACE_FROM, PARTS, PART_SURFACE, hasBody, humanBody, keepBody, packFace, specKey, type BodySpec, type HumanBody } from './humans';
@@ -122,6 +124,8 @@ export interface PersonLook {
   shorts?: boolean;
   /** Holds a dog's leash in the left hand (the left arm stays forward instead of swinging). */
   leash?: boolean;
+  /** Dressed for the water: trunks, a swimsuit or a bikini, and bare feet. */
+  swim?: boolean;
   /** Sleeve length; mixed through the crowd when left out. */
   sleeves?: 'short' | 'long';
   /** Build; taken from the hair style when left out. */
@@ -143,7 +147,7 @@ export const NPC_TOPS = [0x4c6185, 0x9e4c47, 0x667a5c, 0xc7bda8, 0x3d3d45, 0xb28
 export const NPC_HAIRS = [0x2a1d14, 0x6b4026, 0x1a1a1a, 0xb08850, 0x8a8a8a, 0x5b3a29];
 export const NPC_SKINS = [0xf2c49e, 0xe0ac7e, 0xc68a5e, 0x8d5a3b, 0xf5d2b5];
 
-export type Pose = 'walk' | 'phone' | 'selfie' | 'sit' | 'whirl' | 'stumble' | 'ride' | 'fish' | 'lie' | 'stand' | 'scoot' | 'swim' | 'yank';
+export type Pose = 'skate' | 'walk' | 'phone' | 'selfie' | 'sit' | 'whirl' | 'stumble' | 'ride' | 'fish' | 'lie' | 'stand' | 'scoot' | 'swim' | 'yank';
 
 export interface PersonModel {
   group: THREE.Group;
@@ -156,8 +160,11 @@ export interface PersonModel {
   phone: THREE.Mesh | null;
   phoneScreen: THREE.MeshStandardMaterial | null;
   ponytail: THREE.Object3D | null;
-  /** `pull` 0–1: how hard the leash drags them forward (lean back, leash arm out). */
-  animate: (t: number, s: { speed: number; pose: Pose; look?: number; pull?: number; scared?: boolean }) => void;
+  /**
+    `pull` 0–1: how hard the leash drags them forward (lean back, leash arm out). `busy`: their
+    hands are taken by whatever the caller does next. `kick` 0–1: how far through a push on a board.
+  */
+  animate: (t: number, s: { speed: number; pose: Pose; look?: number; pull?: number; scared?: boolean; busy?: boolean; kick?: number }) => void;
   /** A short cheer (arms up, two little hops; arms only when seated), played over the current pose. */
   cheer: () => void;
   /** Whether they are standing or sitting still (not walking). */
@@ -234,6 +241,10 @@ function fineReady(spec: BodySpec) {
   return true;
 }
 
+/** Length of a bike's cranks. */
+const CRANK = 0.15;
+const smoothStep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
 export function makePerson(look: PersonLook): PersonModel {
   // The joints; the body itself is one skin over them (humans.ts).
   const group = new THREE.Group();
@@ -271,6 +282,7 @@ export function makePerson(look: PersonLook): PersonModel {
   const palette: THREE.Color[] = [];
   palette[PARTS.skin] = skinC;
   palette[PARTS.top] = topC;
+  palette[PARTS.foot] = skinC;
   palette[PARTS.collar] = topC.clone().multiplyScalar(0.8);
   palette[PARTS.trousers] = new THREE.Color(look.trousers ?? 0x40455c);
   palette[PARTS.hair] = new THREE.Color(look.hair ?? 0x6b4026);
@@ -281,6 +293,7 @@ export function makePerson(look: PersonLook): PersonModel {
     shorts: !!look.shorts,
     longSleeves: look.sleeves ? look.sleeves === 'long' : !look.shorts && (look.top + (look.hair ?? 0)) % 5 < 2,
     hair: style,
+    ...(look.swim ? { swim: (look.top + (look.trousers ?? 0)) % 2 ? 'one' as const : 'two' as const, shorts: true, longSleeves: false } : {}),
     square: look !== HUMAN_LOOK && (look.top ^ (look.skin ?? 0)) % 3 === 0,
   };
   // Nobody's head has quite the same proportions.
@@ -315,6 +328,7 @@ export function makePerson(look: PersonLook): PersonModel {
 
   let phone: THREE.Mesh | null = null;
   let phoneScreen: THREE.MeshStandardMaterial | null = null;
+  let cupHold: THREE.Group | null = null;
   const propHand = fores[1];
   if (look.prop === 'phone') {
     phone = box(0.075, 0.14, 0.012, M(0x292933, 0.4));
@@ -327,8 +341,11 @@ export function makePerson(look: PersonLook): PersonModel {
     propHand.add(phone);
   } else if (look.prop === 'coffee') {
     const cup = cyl(0.035, 0.028, 0.1, M(0xf4f1ea, 0.6));
-    cup.position.set(0.02, -0.3, 0);
-    propHand.add(cup);
+    // In a joint of its own, so it can be kept level.
+    cupHold = new THREE.Group();
+    cupHold.position.set(0.03, -0.31, 0);
+    cupHold.add(cup);
+    propHand.add(cupHold);
   } else if (look.prop === 'bag') {
     const bag = box(0.24, 0.26, 0.08, M(0xd9b46a, 0.8));
     bag.position.set(0, -0.48, 0);
@@ -351,215 +368,316 @@ export function makePerson(look: PersonLook): PersonModel {
   const lf = arms[0].getObjectByName('fore') as THREE.Group;
   const rf = arms[1].getObjectByName('fore') as THREE.Group;
   // Pose changes (and starting or stopping) blend over a short window instead of snapping.
-  const joints: THREE.Object3D[] = [hips, torso, head, ...legs, ...knees, ...arms, lf, rf];
-  const prevRot = joints.map(() => new THREE.Euler());
-  let prevHipsY = 0.92, lastPose: Pose | null = null, wasMoving = false, blendT = 1;
-  // Idle life: each person breathes, shifts weight and looks around on their own rhythm.
+  const joints: THREE.Object3D[] = [hips, torso, head, ...legs, ...knees, ...feet, ...arms, lf, rf];
+  const prevRot = joints.map(() => new THREE.Quaternion());
+  const prevHips = new THREE.Vector3(0, 0.92, 0);
+  let lastPose = '', blendT = 1;
+  // Everyone has their own rhythm and way of moving.
   const seed = Math.random() * 100, lookSide = Math.random() < 0.5 ? -1 : 1;
-  let headYaw = 0;
-  let cheerT = 0;
+  const own = (k: number) => { const n = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return n - Math.floor(n); };
+  const armAmp = 0.75 + own(3.1) * 0.5, sway = (spec.build === 'f' ? 1.15 : 0.85) + own(5.3) * 0.3, stoop = (own(7.7) - 0.6) * 0.09;
+  const cadence = 0.95 + own(2.3) * 0.1, turnout = 0.08 + own(4.9) * 0.14, sitWay = Math.floor(own(11.3) * 2.999), lieWay = Math.floor(own(9.1) * 3.999);
+  // Hands full of something built on by others (a bat, a fork) are not free to fold.
+  const free = () => (look.prop ?? 'none') === 'none' && !leashed && fores.every((f, i) => f.children.length <= (i === 0 ? 1 : 0));
+  let headYaw = 0, vs = 0, cycle = Math.random(), armLag = 0, cheerT = 0;
   const leashed = look.leash ?? false;
+  const target = new THREE.Vector3(), pole = new THREE.Vector3(), from = new THREE.Vector3(), q = new THREE.Quaternion(), qFoot = new THREE.Quaternion(), e = new THREE.Euler();
+  /** Put a foot down: ankle at (x, y, z) in the person's own space, pitched toes up (+), turned out. */
+  const step = (i: number, x: number, y: number, z: number, pitch = 0, out = turnout, knee?: THREE.Vector3, foot?: THREE.Quaternion) => {
+    const side = i ? 1 : -1, l = legs[i];
+    q.copy(hips.quaternion).invert();
+    target.set(x, y, z).sub(hips.position).applyQuaternion(q).sub(l.position);
+    pole.copy(knee ?? from.set(1, 0, side * out * 1.3)).applyQuaternion(q);
+    reachWith(l, knees[i], THIGH, SHIN, target, pole, -1);
+    // The sole keeps to the ground whatever the leg does.
+    if (foot) qFoot.copy(foot); else qFoot.setFromEuler(e.set(0, -side * out, pitch, 'YZX'));
+    feet[i].quaternion.copy(q.copy(hips.quaternion).multiply(l.quaternion).multiply(knees[i].quaternion).invert()).multiply(qFoot);
+  };
+  /** Bring a hand to a point of the chest's space (y 0 at the waist, 0.5 at the shoulders), elbow toward (ex, ey, ez). */
+  const handTo = (i: number, x: number, y: number, z: number, ex: number, ey: number, ez: number) => {
+    target.set(x, y, z).sub(arms[i].position);
+    reachWith(arms[i], fores[i], 0.33, 0.29, target, pole.set(ex, ey, ez), 1);
+  };
+  /** The same, from a point of the person's space (handlebars, the ground). */
+  const handAt = (i: number, x: number, y: number, z: number, ex: number, ey: number, ez: number) => {
+    target.set(x, y, z).sub(hips.position).applyQuaternion(q.copy(hips.quaternion).invert()).sub(torso.position).applyQuaternion(q.copy(torso.quaternion).invert());
+    handTo(i, target.x, target.y, target.z, ex, ey, ez);
+  };
+  const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+  const bump = (x: number) => (x <= 0 || x >= 1 ? 0 : Math.min(1, Math.min(x, 1 - x) * 5));
+  /** Now and then lift the cup and drink. */
+  const coffee = (t: number, sitting: boolean) => {
+    const k0 = bump(((t + seed * 1.7) % 13) / 3), k = k0 * k0 * (3 - 2 * k0);
+    handTo(1, mix(sitting ? 0.3 : 0.26, 0.2, k), mix(0.17, 0.62, k), mix(0.17, 0.06, k), -0.3, -1, mix(0.25, 0.8, k));
+    head.rotation.z += 0.12 * k;
+    // Level in the hand, tipped to drink.
+    cupHold?.quaternion.copy(q.copy(hips.quaternion).multiply(torso.quaternion).multiply(arms[1].quaternion).multiply(fores[1].quaternion).invert()).multiply(qFoot.setFromEuler(e.set(0, 0, 0.9 * k, 'XYZ')));
+  };
+  /** What idle hands do; `way` changes every so often. */
+  const rest = (way: number, t: number) => {
+    const w = Math.sin(t * 1.9 + seed) * 0.006;
+    if (way === 1) for (const i of [0, 1]) handTo(i, 0.05, 0.05 + w, (i ? 1 : -1) * 0.2, -0.45, 0.1, i ? 1 : -1);
+    else if (way === 2) { handTo(0, 0.2, 0.25 + w, 0.09, 0.1, -1, -0.8); handTo(1, 0.235, 0.215 + w, -0.09, 0.1, -1, 0.8); }
+    else if (way === 3) for (const i of [0, 1]) handTo(i, 0.19, -0.05 + w, (i ? 1 : -1) * 0.035, -0.35, -0.4, i ? 1 : -1);
+    else if (way === 4) for (const i of [0, 1]) handTo(i, -0.17, -0.03 + w, (i ? 1 : -1) * 0.04, -0.4, 0, i ? 1 : -1);
+    else if (way === 5) {
+      // Making a point.
+      const g = Math.sin(t * 3.1 + seed) * Math.sin(t * 1.3);
+      handTo(1, 0.3 + g * 0.04, 0.2 + Math.sin(t * 4.3 + seed) * 0.05, 0.2 + g * 0.08, -0.3, -1, 0.5);
+    }
+  };
+
   const animate: PersonModel['animate'] = (t, s) => {
     const rawDt = t - lastT;
     const dtA = Number.isFinite(lastT) ? Math.max(0, Math.min(0.1, rawDt)) : 0;
     lastT = t;
-    joints.forEach((j, i) => prevRot[i].copy(j.rotation));
-    prevHipsY = hips.position.y;
+    joints.forEach((j, i) => prevRot[i].copy(j.quaternion));
+    prevHips.copy(hips.position);
     const gx = group.position.x, gz = group.position.z;
     vMeas = Number.isFinite(px) ? sampleGaitSpeed(vMeas, Math.hypot(gx - px, gz - pz), rawDt) : 0;
     px = gx; pz = gz;
     const v = gaitSpeed(s.speed, vMeas, s.pose);
-    walkF += dtA * (s.pose === 'swim' ? Math.max(2.6, 3 + Math.min(v, 4.5) * 2.2) : 3 + Math.min(v, 4.5) * 2.2);
-    const run = Math.max(0, Math.min(1, (v - 2.1) / 0.8));
-    const amp = Math.min(0.6 + run * 0.2, v * 0.42);
-    const moveF = Math.min(1, v / 2.2);
-    const moving = v > 0.15;
-    const pull = s.pull ?? 0;
-    if (s.pose !== lastPose || moving !== wasMoving) blendT = 0;
-    lastPose = s.pose;
-    wasMoving = moving;
+    // Setting off and stopping take a step or so.
+    vs = dtA > 0 ? vs + (v - vs) * (1 - Math.exp(-dtA * 7)) : v;
+    const tt = t + seed * 3.1;
+    walkF += dtA * (s.pose === 'swim' ? 2.6 + Math.min(v, 3) * 0.7 : s.pose === 'ride' ? 2.2 + Math.min(v, 6) * 1.2 : 3 + Math.min(v, 4.5) * 2.2);
+    const moving = v > 0.15, pull = s.pull ?? 0;
+    const way = !moving && s.pose === 'stand' && !s.busy && !s.scared && free() ? Math.floor(own(Math.floor(tt / (9 + own(6.1) * 7)) * 1.7 + 0.37) * 7.99) : 0;
+    const now = `${s.pose}${way}`;
+    if (now !== lastPose) blendT = 0;
+    lastPose = now;
     blendT += dtA;
-    if (phone) phone.visible = s.pose !== 'swim';
-    hips.position.y = 0.92;
-    hips.rotation.set(0, 0, 0);
-    torso.rotation.set(0, 0, 0);
-    head.rotation.set(0, 0, 0);
+    if (phone) phone.visible = s.pose !== 'swim' && s.pose !== 'lie';
+    for (const j of joints) j.rotation.set(0, 0, 0);
+    hips.position.set(0, 0.92, 0);
+    torso.position.y = 0.08;
+    const breath = Math.sin(tt * 1.7);
+    torso.scale.set(1 + breath * 0.008, 1, 1 + breath * 0.005);
     switch (s.pose) {
       case 'swim':
-        // Pronated breaststroke / paddle: chest pitched down in the water, head held upright, leash hand forward.
-        hips.position.y = 0.28 + Math.sin(t * 2.4) * 0.025;
-        hips.rotation.z = -1.15;
-        torso.rotation.z = 0.25;
-        head.rotation.z = 0.95;
-        legs.forEach((l, i) => { l.rotation.z = 0.15 + Math.sin(walkF * 1.5 + i * Math.PI) * 0.38; });
-        knees.forEach((k, i) => { k.rotation.z = -0.28 - Math.max(0, Math.cos(walkF * 1.5 + i * Math.PI)) * 0.42; });
-        arms[0].rotation.set(0.15, 0, 1.15 + Math.sin(walkF) * 0.28);
-        lf.rotation.z = 0.45;
-        arms[1].rotation.set(-0.45 - Math.cos(walkF) * 0.35, 0, 1.2 + Math.sin(walkF) * 0.55);
-        rf.rotation.set(0, 0, 0.4 + Math.max(0, Math.sin(walkF)) * 0.4);
+        if (leashed || own(8.3) < 0.3) {
+          // Breaststroke, head up: pull, gather, kick, glide.
+          const c = (walkF / (Math.PI * 2)) * 0.9 % 1;
+          const pullK = smoothStep(0, 0.35, c) * (1 - smoothStep(0.45, 0.7, c)), kick = smoothStep(0.3, 0.55, c) * (1 - smoothStep(0.58, 0.72, c));
+          hips.position.y = 0.34 + pullK * 0.05 + Math.sin(t * 2.4) * 0.015;
+          hips.rotation.z = -1.22 + pullK * 0.2;
+          torso.rotation.z = 0.18 + pullK * 0.15;
+          head.rotation.z = 0.85 - pullK * 0.12;
+          for (const i of [0, 1]) {
+            const o = i ? 1 : -1;
+            handTo(i, 0.12 + pullK * 0.18, 0.98 - pullK * 0.62, o * (0.07 + Math.sin(Math.PI * smoothStep(0, 0.7, c)) * 0.3), 0.1, 0.2, o);
+            legs[i].rotation.set(-o * (0.06 + kick * 0.55), -o * kick * 0.5, 0.05 + kick * 0.85);
+            knees[i].rotation.z = -0.1 - kick * 1.5;
+            feet[i].rotation.z = -1 + kick * 0.9;
+          }
+        } else {
+          // Front crawl: long, rolling with each arm, a small quick kick, a breath every other stroke.
+          const ph = walkF, roll = Math.sin(ph) * 0.42;
+          hips.position.y = 0.6 + Math.sin(t * 1.9 + seed) * 0.015;
+          hips.rotation.set(roll * 0.7, 0, -Math.PI / 2 + 0.07);
+          torso.rotation.y = roll * 0.45;
+          const breathe = Math.pow(Math.max(0, Math.sin(ph * 0.5 + 0.4)), 8);
+          head.rotation.set(0, -roll + breathe * 1.15, 0.22);
+          for (const i of [0, 1]) {
+            const o = i ? 1 : -1, a = Math.PI - (ph + (i ? Math.PI : 0) + 0.45 * Math.sin(ph + (i ? Math.PI : 0)));
+            const back = Math.max(0, -Math.sin(a));
+            arms[i].rotation.set(-o * (0.12 + back * 0.5), 0, a);
+            fores[i].rotation.z = 0.25 + back * 1.35 + Math.max(0, Math.sin(a)) * 0.45;
+            const f = Math.sin(ph * 3 + (i ? Math.PI : 0));
+            legs[i].rotation.set(-o * 0.03, 0, 0.02 + f * 0.17);
+            knees[i].rotation.z = -0.14 - Math.max(0, -f) * 0.25;
+            feet[i].rotation.z = -1.05;
+          }
+        }
         break;
-      case 'sit':
-        hips.position.y = 0.5;
-        legs.forEach((l) => { l.rotation.z = 1.45; });
-        knees.forEach((k) => { k.rotation.z = -1.45; });
-        arms[0].rotation.set(0, 0, 0.3); lf.rotation.z = 0.8;
-        arms[1].rotation.set(0, 0, 0.5); rf.rotation.z = 1.2;
-        head.rotation.z = -0.35;
+      case 'sit': {
+        // Weight on the seat: a soft back, hands in the lap, feet wherever they like.
+        const fidget = Math.sin(tt * 0.31) * Math.sin(tt * 0.13 + 1);
+        hips.position.set(-0.03, 0.5, 0);
+        hips.rotation.set(fidget * 0.02, 0, 0.14);
+        torso.rotation.set(-fidget * 0.05, fidget * 0.1, (sitWay === 1 ? 0.06 : -0.16) + breath * 0.012);
+        head.rotation.set(fidget * 0.06, 0, look.prop === 'phone' ? -0.32 : 0.02 + Math.sin(tt * 0.23) * 0.06);
+        const tap = sitWay === 2 ? Math.max(0, Math.sin(tt * 7)) * bump(((tt * 0.1) % 1) * 2) * 0.22 : 0;
+        if (sitWay === 0) { step(0, 0.4, ANKLE, -0.12); step(1, 0.45, ANKLE, 0.13); }
+        else if (sitWay === 1) { step(0, 0.63, 0.075, -0.015, 0.3, 0.1); step(1, 0.58, 0.115, 0.045, 0.28, -0.05); }
+        else { step(0, 0.27, 0.105, -0.1, -0.55); step(1, 0.47, ANKLE, 0.12, tap, 0.2); }
+        if (look.prop === 'phone') { handTo(0, 0.27, 0.05, -0.1, -0.4, -0.6, -1); arms[1].rotation.set(0.25, 0, 0.5); rf.rotation.set(0, 0, 1.6); }
+        else {
+          handTo(0, 0.27 + fidget * 0.02, 0.035, -0.11, -0.4, -0.4, -1);
+          if (look.prop === 'coffee') coffee(t, true);
+          else if (sitWay === 1) handTo(1, 0.24, 0.045, -0.02, -0.4, -0.4, 1);
+          else handTo(1, 0.29, 0.03, 0.12, -0.4, -0.4, 1);
+        }
         break;
-      case 'ride':
-        hips.position.y = 0.95;
-        legs.forEach((l, i) => { l.rotation.z = 1.05 + Math.sin(walkF + i * Math.PI) * 0.38; });
-        knees.forEach((k, i) => { k.rotation.z = -0.95 - Math.cos(walkF + i * Math.PI) * 0.35; });
-        torso.rotation.z = -0.35;
-        arms.forEach((a) => { a.rotation.set(0, 0, 1.2); });
-        lf.rotation.z = 0.2; rf.rotation.z = 0.2;
+      }
+      case 'ride': {
+        // On the saddle, feet turning the pedals, hands on the bar (the places are makeBike's).
+        const a = -walkF;
+        hips.position.set(0.02, 1.1, Math.sin(a) * 0.012);
+        hips.rotation.set(Math.sin(a) * 0.045, 0, -0.18);
+        torso.rotation.set(-Math.sin(a) * 0.04, 0, -0.42 + breath * 0.01);
+        head.rotation.z = 0.45;
+        for (const i of [0, 1]) {
+          const c = a + (i ? Math.PI : 0);
+          step(i, 0.13 + Math.cos(c) * CRANK, 0.5 + Math.sin(c) * CRANK, (i ? 1 : -1) * 0.105, -0.2 + Math.cos(c) * 0.18, 0.02);
+          handAt(i, 0.62, 1.16, (i ? 1 : -1) * 0.19, -0.3, -0.8, i ? 0.7 : -0.7);
+        }
+        if (group.userData.crank) (group.userData.crank as THREE.Object3D).rotation.z = a;
         break;
-      case 'scoot':
-        // On a kick scooter: feet staggered on the deck, hands on the bar, a slight lean in.
-        legs[0].rotation.z = 0.2; knees[0].rotation.z = -0.15;
-        legs[1].rotation.z = -0.25; knees[1].rotation.z = -0.2;
-        torso.rotation.z = -0.1;
-        arms.forEach((a) => { a.rotation.set(0, 0, 0.6); });
-        lf.rotation.z = 0.1; rf.rotation.z = 0.1;
-        head.rotation.z = 0.08;
+      }
+      case 'scoot': {
+        // Kick scooter: knees soft, riding the bumps, hands on the bar.
+        const soft = Math.sin(tt * 5.1) * 0.006 + Math.sin(tt * 1.1) * 0.012;
+        hips.position.set(0.02, 0.86 + soft, 0);
+        hips.rotation.set(Math.sin(tt * 0.9) * 0.03, 0.12, -0.12);
+        torso.rotation.set(0, -0.1, -0.16 + soft);
+        head.rotation.set(0, 0, 0.2);
+        step(0, 0.16, ANKLE, -0.03, 0, 0.05);
+        step(1, -0.22, ANKLE + 0.035, 0.04, -0.35, 0.35);
+        for (const i of [0, 1]) handAt(i, 0.41, 0.9, (i ? 1 : -1) * 0.18, -0.5, -0.7, i ? 0.8 : -0.8);
         break;
+      }
+      case 'skate': {
+        // Side on to the board, knees bent, arms balancing; `kick` pushes off the ground.
+        const c = s.kick ?? 0, lean = Math.sin(t * 1.3), low = 0.77 + Math.sin(t * 2.1) * 0.015;
+        const push = Math.sin(Math.PI * Math.min(1, c));
+        hips.position.set(mix(-0.02, 0.1, push), low + push * 0.03, lean * 0.03);
+        hips.rotation.set(lean * 0.08, mix(-0.95, -0.25, push), -0.16);
+        torso.rotation.set(-lean * 0.12, mix(0.35, 0.12, push), -0.2 - push * 0.12);
+        head.rotation.set(0, mix(0.55, 0.12, push), 0.22);
+        const side = new THREE.Vector3(0.6, 0, 0.8);
+        step(0, 0.25, ANKLE, 0, 0, -0.5, side);
+        step(1, mix(-0.27, 0.3 - c * 0.85, push), mix(ANKLE, ANKLE - 0.1, push), mix(0.02, 0.2, push), mix(0, -0.35, push), mix(0.9, 0.1, push), side);
+        for (const i of [0, 1]) {
+          const o = i ? 1 : -1;
+          arms[i].rotation.set(-o * (0.62 + lean * o * 0.16 - push * 0.25), 0, 0.12 + (i ? -push : push) * 0.6);
+          fores[i].rotation.z = 0.45;
+        }
+        break;
+      }
       case 'lie':
-        hips.position.y = 0.12;
-        hips.rotation.z = -Math.PI / 2;
-        legs.forEach((l) => { l.rotation.z = 0; });
-        knees.forEach((k) => { k.rotation.z = 0; });
-        arms.forEach((a) => { a.rotation.set(0, 0, 0.2); });
+        lieDown(tt);
         break;
-      case 'fish':
-        legs.forEach((l) => { l.rotation.z = 0; });
-        knees.forEach((k) => { k.rotation.z = 0; });
-        arms.forEach((a) => { a.rotation.set(0, 0, 0.9); });
-        lf.rotation.z = 0.5; rf.rotation.z = 0.5;
+      case 'fish': {
+        // Both hands on the rod, now and then a turn of the reel or a tug.
+        const tug = bump(((tt * 0.11) % 1) * 3);
+        settle(tt, 1);
+        torso.rotation.z += 0.06 * tug - 0.03;
+        handAt(0, 0.36, 1.06 + tug * 0.03, 0, -0.2, -1, -0.7);
+        handAt(1, 0.25 + Math.cos(tt * 7) * 0.02 * tug, 0.97 + Math.sin(tt * 7) * 0.02 * tug, 0.02, -0.4, -0.8, 1);
+        head.rotation.z = 0.04;
         break;
-      case 'whirl':
-        legs.forEach((l, i) => { l.rotation.z = 0.25 + Math.sin(walkF * 1.6 + i * Math.PI) * 0.7; });
-        knees.forEach((k, i) => { k.rotation.z = -0.35 - Math.max(0, Math.cos(walkF * 1.6 + i * Math.PI)) * 0.55; });
-        torso.rotation.x = 0.25;
+      }
+      case 'whirl': {
+        // Swung round a pole on a short leash.
+        const st = strideAt(2.4), c = (walkF * 1.6) / (Math.PI * 2);
+        hips.position.y = hipAt(c, st) + 0.02;
+        hips.rotation.set(0.12, 0, -0.05);
+        torso.rotation.set(0.22, 0.15, 0);
+        head.rotation.z = 0.12;
+        for (const i of [0, 1]) { const f = footAt(c + i * 0.5, st); step(i, f.x, f.y, (i ? 1 : -1) * 0.1, f.pitch); }
         arms[0].rotation.set(0.9, 0, 1.4);
-        arms[1].rotation.set(-1.2, 0, 0.6);
-        head.rotation.z = 0.2;
+        arms[1].rotation.set(-1.2 + Math.sin(walkF) * 0.2, 0, 0.6);
+        lf.rotation.z = 0.15; rf.rotation.z = 0.5;
         break;
+      }
       case 'yank': {
         // Leash correction: feet planted (the back foot takes one step), leaning back away
         // from the dog, the leash arm snapping from reaching out to bent at the hip. No walk
         // cycle, since the body is moving backward. It eases out toward the standing pose.
         if (!(t - yankSeen < 0.25)) yankT0 = t;
         yankSeen = t;
-        const e = t - yankT0;
-        const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-        const snap = 1 - (1 - Math.min(1, e / 0.15)) ** 2;
-        const stepK = Math.min(1, e / 0.25);
-        const settle = Math.max(0, Math.min(1, (e - 0.32) / 0.18));
-        const hold = 1 - settle * settle * (3 - 2 * settle);
-        const damp = dtA > 0 ? Math.min(1, dtA * 20) : 1;
-        legs.forEach((l, i) => {
-          // The leash-side foot stays put as the body moves back over it; the other steps back.
-          const target = (i === 0 ? 0.3 : -0.3) * stepK * hold;
-          l.rotation.z += (target - l.rotation.z) * damp;
-        });
-        knees.forEach((k, i) => {
-          const target = (i === 0 ? -0.12 : -0.15 - Math.sin(Math.PI * stepK) * 0.45) * hold;
-          k.rotation.z += (target - k.rotation.z) * damp;
-        });
-        hips.position.y = 0.92 - 0.05 * hold;
+        const y = t - yankT0, snap = 1 - (1 - Math.min(1, y / 0.15)) ** 2, stepK = Math.min(1, y / 0.25);
+        const back = Math.max(0, Math.min(1, (y - 0.32) / 0.18)), hold = 1 - back * back * (3 - 2 * back);
+        hips.position.set(-0.05 * hold, 0.92 - 0.075 * hold, 0);
         hips.rotation.z = 0.1 * hold;
         torso.rotation.z = 0.32 * hold;
         head.rotation.z = -0.2 * hold;
-        arms[0].rotation.set(0, 0, mix(mix(1.3, -0.3, snap), 0.6, settle));
-        lf.rotation.z = mix(mix(0.1, 1.6, snap), 0.6, settle);
-        if (look.prop === 'phone') {
-          arms[1].rotation.set(0.25, 0, 0.45);
-          rf.rotation.set(0, 0, 1.6);
-        } else {
-          arms[1].rotation.set(0, 0, -0.4 * hold);
-          rf.rotation.set(0, 0, 0.25 + 0.2 * hold);
-        }
+        step(0, 0.24 * stepK * hold, ANKLE, -0.11, 0.12 * hold);
+        step(1, -0.26 * stepK * hold, ANKLE + Math.sin(Math.PI * stepK) * 0.09, 0.12, -0.1 * hold, 0.3);
+        arms[0].rotation.z = mix(mix(1.3, -0.3, snap), 0.6, back);
+        lf.rotation.z = mix(mix(0.1, 1.6, snap), 0.6, back);
+        if (look.prop === 'phone') { arms[1].rotation.set(0.25, 0, 0.45); rf.rotation.z = 1.6; }
+        else { arms[1].rotation.set(-0.35 * hold, 0, -0.4 * hold); rf.rotation.z = 0.25 + 0.4 * hold; }
         break;
       }
       case 'stumble':
-        legs.forEach((l, i) => { l.rotation.z = Math.sin(t * 18 + i * Math.PI) * 0.5; });
-        knees.forEach((k, i) => { k.rotation.z = -0.25 - Math.abs(Math.cos(t * 18 + i * Math.PI)) * 0.4; });
-        torso.rotation.z = 0.35 + Math.sin(t * 9) * 0.1;
-        arms[0].rotation.set(0, 0, -1.6 + Math.sin(t * 14) * 0.5);
-        arms[1].rotation.set(0, 0, -1.4 + Math.cos(t * 13) * 0.5);
+        hips.position.y = 0.86;
+        hips.rotation.z = -0.12;
+        for (const i of [0, 1]) {
+          const c = Math.sin(t * 15 + i * Math.PI), up = Math.max(0, Math.cos(t * 15 + i * Math.PI));
+          step(i, c * 0.3 + 0.08, ANKLE + up * 0.12, (i ? 1 : -1) * 0.12, -up * 0.5, 0.25);
+        }
+        torso.rotation.set(Math.sin(t * 7) * 0.12, Math.sin(t * 9) * 0.15, -0.25 + Math.sin(t * 9) * 0.15);
+        arms[0].rotation.set(0.9 + Math.sin(t * 14) * 0.4, 0, 0.7 + Math.sin(t * 12) * 0.7);
+        arms[1].rotation.set(-0.9 + Math.cos(t * 13) * 0.4, 0, 0.7 + Math.cos(t * 11) * 0.7);
+        lf.rotation.z = rf.rotation.z = 0.5;
         break;
       default: {
-        // Walking or standing, phone in the right hand, leash in the left.
-        const damp = dtA > 0 ? Math.min(1, dtA * 14) : 1;
-        legs.forEach((l, i) => {
-          const ph = walkF + i * Math.PI;
-          const targetL = moving ? Math.sin(ph) * amp * (1 - pull * 0.35) + pull * 0.1 : 0;
-          const targetK = moving ? -moveF * (Math.max(0, Math.cos(ph)) * (0.55 + run * 0.65) + 0.08) : 0;
-          l.rotation.z += (targetL - l.rotation.z) * damp;
-          knees[i].rotation.z += (targetK - knees[i].rotation.z) * damp;
-        });
-        hips.position.y = 0.92 + Math.abs(Math.cos(walkF)) * (0.025 + run * 0.05) * Math.min(1, v) - run * 0.03 - pull * 0.05;
-        hips.rotation.y = moving ? Math.sin(walkF) * 0.08 * moveF : 0;
-        hips.rotation.x = moving ? Math.cos(walkF) * 0.025 * moveF : Math.sin(t * 0.45 + seed) * 0.035;
-        torso.position.y = 0.08 + (!moving ? Math.sin(t * 1.7 + seed) * 0.007 : 0);
-        if (!moving) torso.rotation.x = -hips.rotation.x * 0.6;
-        // Running leans in; being dragged leans back against the leash.
-        torso.rotation.y = moving ? -Math.sin(walkF) * 0.12 * moveF : 0;
-        torso.rotation.z = -run * 0.18 * (1 - pull) + pull * 0.32 + Math.sin(walkF * 2) * 0.02 * Math.min(1, v) - (s.scared ? 0.14 : 0);
-        hips.rotation.z = pull * 0.12;
-        head.rotation.z = -pull * 0.12;
-        // Arms swing against the legs (left arm with the right leg). A leash hand stays forward,
-        // swinging a little, and reaches out toward the dog when pulled.
-        const swing = Math.sin(walkF) * amp;
+        // Walking, running or standing; how much of each follows the speed.
+        const sp = vs / (look.height ?? 1), st = strideAt(sp), k = st.k, run = st.run;
+        cycle = (cycle + dtA * st.hz * (sp > 0.03 ? cadence : 0)) % 1;
+        const c = cycle, tau = Math.PI * 2, mid = Math.cos(tau * (c - 0.3)), lead = Math.cos(tau * c);
+        settle(tt, 1 - k);
+        const still = 1 - k;
+        hips.position.y += (hipAt(c, st) + 0.02 - pull * 0.05 - (STAND + 0.02)) * (k > 0 ? 1 : 0) + (STAND + 0.02 - hips.position.y) * k;
+        // The hips swing over the standing foot, drop on the free side and turn with the leading leg.
+        hips.position.z = hips.position.z * still - mid * 0.02 * sway * k * (1 - run * 0.5);
+        hips.rotation.x += mid * 0.055 * sway * k;
+        hips.rotation.y = -lead * mix(0.11, 0.16, run) * k;
+        hips.rotation.z = -run * 0.1 * (1 - pull) + pull * 0.12;
+        // The chest turns against them, and the head stays with where it is going.
+        const twist = lead * mix(0.2, 0.32, run) * k;
+        torso.rotation.set(torso.rotation.x * still - mid * 0.06 * sway * k, twist, torso.rotation.z + stoop - run * 0.1 * (1 - pull) + pull * 0.3 + Math.cos(tau * 2 * c + 0.5) * 0.018 * k - (s.scared ? 0.14 : 0));
+        head.rotation.set(-hips.rotation.x - torso.rotation.x * 0.8, 0, head.rotation.z - (torso.rotation.z + hips.rotation.z) * 0.7);
+        for (const i of [0, 1]) {
+          const side = i ? 1 : -1, f = footAt(c + i * 0.5, st), r = standing[i];
+          step(i, mix(r.x, f.x + pull * 0.08, k), mix(r.y, f.y, k), mix(r.z, side * mix(0.066, 0.045, run), k), mix(r.pitch, f.pitch, k), mix(turnout + 0.06, turnout * 0.7, k));
+        }
+        // Arms hang and swing against the legs, a little behind them; elbows close when running.
+        const wide = 0.09 + own(1.9) * 0.05;
+        const swingOf = (i: number, late: number) => (i ? 1 : -1) * Math.cos(tau * c - 0.35 - late) * mix(0.36, 0.75, run) * armAmp * k;
+        const hang = (i: number) => {
+          const w = swingOf(i, 0), late = swingOf(i, 0.45);
+          arms[i].rotation.set((i ? -1 : 1) * (wide + run * 0.08), (i ? 1 : -1) * run * 0.25, w + mix(0.04, -0.12, run) + breath * 0.01 - (i ? pull * 0.5 : 0) + (s.scared ? 0.35 : 0));
+          fores[i].rotation.z = mix(0.2 + Math.max(0, late) * 0.55, 1.5 + late * 0.45, run) + (s.scared ? 0.4 : 0) + pull * 0.5;
+        };
+        armLag += ((leashed ? swingOf(0, 0) : 0) - armLag) * Math.min(1, dtA * 10);
         if (leashed) {
-          arms[0].rotation.set(0, 0, 0.55 - swing * 0.25 * (1 - pull) + pull * 0.85 + (s.scared ? 0.28 : 0));
-          lf.rotation.z = 0.5 * (1 - pull) + 0.1;
-        } else {
-          arms[0].rotation.set(0.07, 0, -swing * (0.6 + run * 0.5) * (1 - pull * 0.6) + (s.scared ? 0.35 : 0));
-          lf.rotation.z = 0.2 + run * 1.1 + Math.max(0, -swing) * 0.5 + (s.scared ? 0.3 : 0);
-        }
+          // The leash hand stays forward, giving a little, and reaches toward the dog when pulled.
+          arms[0].rotation.set(0.1, 0, 0.5 + armLag * 0.3 * (1 - pull) + pull * 0.85 + (s.scared ? 0.28 : 0));
+          lf.rotation.z = 0.62 * (1 - pull) + 0.1 + armLag * 0.15;
+        } else hang(0);
         if (s.pose === 'selfie') {
-          arms[1].rotation.set(0.15, 0.2, 1.35);
-          rf.rotation.set(0, 0, 0.55);
-          head.rotation.set(0.1, 0, 0.08);
-        } else if (look.prop === 'phone' && (s.pose === 'phone' || s.pose === 'walk' || s.pose === 'stand') && !s.scared) {
-          arms[1].rotation.set(0.25, 0, 0.45);
-          rf.rotation.set(0, 0, 1.6);
-          head.rotation.z = s.pose === 'phone' ? -0.45 : -0.25;
-        } else {
-          arms[1].rotation.set(-0.07, 0, swing * (0.6 + run * 0.5) * (1 - pull * 0.6) - pull * 0.5 + (s.scared ? 0.35 : 0));
-          rf.rotation.z = 0.2 + run * 1.1 + Math.max(0, swing) * 0.5 + pull * 0.6 + (s.scared ? 0.3 : 0);
-        }
+          arms[1].rotation.set(0.15, 0.2, 1.35 + Math.sin(tt * 1.4) * 0.02);
+          rf.rotation.z = 0.55;
+          head.rotation.set(0.12 + Math.sin(tt * 0.8) * 0.05, 0, 0.08);
+        } else if (look.prop === 'phone' && !s.scared) {
+          const bob = Math.sin(tau * 2 * c) * 0.03 * k;
+          arms[1].rotation.set(0.25, 0, 0.45 + bob);
+          rf.rotation.z = 1.6 - bob + Math.sin(tt * 0.6) * 0.04;
+          head.rotation.z = (s.pose === 'phone' ? -0.42 : -0.25) + Math.sin(tt * 0.27) * 0.06;
+        } else if (look.prop === 'coffee' && run < 0.5 && !s.scared) {
+          coffee(t, false);
+        } else hang(1);
+        if (way) rest(way, t);
       }
-    }
-    // Standing about: breathe, and every few seconds shift the weight onto one leg (a little hip
-    // roll, the other knee relaxed), so a crowd of people waiting never reads as statues. The
-    // seed keeps everyone out of step.
-    if (!moving && (s.pose === 'stand' || s.pose === 'walk' || s.pose === 'phone') && dtA > 0) {
-      const tt = t + seed * 3.1;
-      const breath = Math.sin(tt * 1.8);
-      torso.rotation.z += breath * 0.014;
-      const shift = Math.sin(tt * 0.42) * 0.5 + Math.sin(tt * 0.17 + seed) * 0.5;
-      hips.rotation.x += shift * 0.05;
-      hips.position.y -= Math.abs(shift) * 0.012;
-      knees[shift > 0 ? 1 : 0].rotation.z -= Math.abs(shift) * 0.16;
-      torso.rotation.x -= shift * 0.035;
-      arms.forEach((a, i) => { a.rotation.z += Math.sin(tt * 1.8 + i * 1.3) * 0.015; });
     }
     // Cheering: both arms thrown up and two little hops (seated people just raise their arms).
     if (cheerT > 0 && dtA > 0) {
       cheerT = Math.max(0, cheerT - dtA);
-      const k = Math.min(1, (CHEER_TIME - cheerT) * 8) * Math.min(1, cheerT * 4);
+      const k = Math.min(1, (CHEER_TIME - cheerT) * 6) * Math.min(1, cheerT * 4);
       const ph = (CHEER_TIME - cheerT) / CHEER_TIME;
       arms.forEach((a, i) => {
-        const side = i === 0 ? -1 : 1;
-        a.rotation.x += (side * 0.35 - a.rotation.x) * k;
-        a.rotation.z += (2.75 + Math.sin(ph * Math.PI * 6) * 0.12 - a.rotation.z) * k;
+        a.quaternion.slerp(q.setFromEuler(e.set((i === 0 ? -1 : 1) * 0.35, 0, 2.75 + Math.sin(ph * Math.PI * 6 + i) * 0.16, 'XYZ')), k);
+        fores[i].rotation.z += (0.3 + Math.sin(ph * Math.PI * 6 + i + 1) * 0.15 - fores[i].rotation.z) * k;
       });
-      lf.rotation.z += (0.25 - lf.rotation.z) * k;
-      rf.rotation.z += (0.25 - rf.rotation.z) * k;
-      const seated = s.pose === 'sit' || s.pose === 'lie' || s.pose === 'ride';
-      if (!seated && !moving) hips.position.y += Math.abs(Math.sin(ph * Math.PI * 2)) * 0.11 * k;
+      if (isLocoPose(s.pose) && !moving) {
+        // Knees bend before each hop and on landing.
+        const hop = Math.sin(ph * Math.PI * 4) * 0.1 * k;
+        hips.position.y += hop;
+        for (const i of [0, 1]) step(i, 0, ANKLE + Math.max(0, hop) * 0.8, (i ? 1 : -1) * 0.11, -Math.max(0, hop) * 5);
+      }
     }
     // Head: an explicit look wins; otherwise glance at Millie when she is close, and now and
     // then look around while standing.
@@ -572,29 +690,97 @@ export function makePerson(look: PersonLook): PersonModel {
       if (attention.on && GLANCE_POSES.has(s.pose) && d > 0.6 && d < 5.5) {
         yaw = Math.max(-1.0, Math.min(1.0, wrapAngle(Math.atan2(-dz, dx) - Math.atan2(-m[2], m[0]))));
       } else if (!moving && GLANCE_POSES.has(s.pose)) {
-        const ph = (t + seed) % 7;
-        if (ph < 1.6) yaw = Math.sin((ph / 1.6) * Math.PI) * 0.5 * lookSide;
+        const ph = tt % 7;
+        if (ph < 2.4) yaw = Math.sin((ph / 2.4) * Math.PI) * 0.55 * lookSide * (Math.floor(tt / 7) % 2 ? 1 : -0.7);
       }
     }
     headYaw += (yaw - headYaw) * (dtA > 0 ? Math.min(1, dtA * 4) : 1);
-    head.rotation.y = s.look !== undefined ? s.look : headYaw;
-    if (ponytail) ponytail.rotation.x = Math.sin(walkF) * 0.25 * Math.min(1, v + 0.2);
-    // Blend from the last frame's pose for a moment after a pose change.
-    if (blendT < 0.35 && dtA > 0) {
-      const k = Math.min(1, dtA * 12);
-      joints.forEach((j, i) => {
-        const p = prevRot[i], r = j.rotation;
-        r.set(p.x + (r.x - p.x) * k, p.y + (r.y - p.y) * k, p.z + (r.z - p.z) * k);
-      });
-      hips.position.y = prevHipsY + (hips.position.y - prevHipsY) * k;
+    if (GLANCE_POSES.has(s.pose) || s.look !== undefined || s.pose === 'phone') {
+      const y = s.look !== undefined ? s.look : headYaw;
+      // The shoulders follow a long look a little.
+      if (s.pose !== 'walk') torso.rotation.y += y * 0.18;
+      head.rotation.y = y - hips.rotation.y - torso.rotation.y + (s.pose === 'walk' ? 0 : y * 0.18);
+      head.rotation.x += y * 0.06;
     }
-    // Feet: flat on the ground while they carry weight, toes trailing as they swing through.
-    legs.forEach((l, i) => {
-      const lean = hips.rotation.z + l.rotation.z + knees[i].rotation.z;
-      const flat = s.pose === 'swim' ? -1.1 : s.pose === 'lie' ? -0.35 : Math.max(-0.75, Math.min(0.6, -lean * (s.pose === 'ride' || s.pose === 'sit' ? 1 : 0.62)));
-      feet[i].rotation.z = flat;
-    });
+    // Hair follows late.
+    if (ponytail) {
+      const c = cycle * Math.PI * 2, st = s.pose === 'ride' || s.pose === 'swim' ? 0 : Math.min(1, vs);
+      ponytail.rotation.set(Math.sin(c - 0.9) * 0.3 * st, 0, (Math.sin(c * 2 - 1.2) * 0.12 - 0.1 * Math.min(1, vs / 3)) * st + Math.sin(tt * 1.1) * 0.015);
+    }
+    // Blend from the last frame's pose for a moment after a pose change.
+    if (blendT < 0.6 && dtA > 0) {
+      const k = 1 - Math.exp(-dtA * (s.pose === 'yank' || s.pose === 'stumble' ? 22 : 9));
+      joints.forEach((j, i) => { q.copy(j.quaternion); j.quaternion.copy(prevRot[i]).slerp(q, k); });
+      target.copy(hips.position);
+      hips.position.copy(prevHips).lerp(target, k);
+    }
   };
+
+  // Where each foot rests while standing, for `settle` to change.
+  const standing = [{ x: 0, y: ANKLE, z: -0.1, pitch: 0 }, { x: 0, y: ANKLE, z: 0.1, pitch: 0 }];
+  /** Standing about: weight on one leg, the other loose, changing over now and then. */
+  function settle(tt: number, k: number) {
+    const w = Math.tanh(2.6 * (Math.sin(tt * 0.31) + 0.35 * Math.sin(tt * 0.83 + seed))), a = Math.abs(w), loose = w > 0 ? 0 : 1;
+    const drift = Math.sin(tt * 0.9) * 0.006;
+    hips.position.set(drift - 0.01 * a, STAND + 0.02 - 0.012 * a, w * 0.05 * k);
+    hips.rotation.set(-w * 0.075 * k, w * 0.05 * k, 0);
+    torso.rotation.set(w * 0.1 * k, -w * 0.05 * k, Math.sin(tt * 1.7) * 0.012 * k - drift);
+    head.rotation.set(-w * 0.04 * k, 0, 0.02 * k);
+    for (const i of [0, 1]) {
+      const r = standing[i], f = i === loose ? a : 0, side = i ? 1 : -1;
+      r.x = 0.01 + 0.11 * f; r.z = side * (0.1 + 0.045 * f); r.y = ANKLE; r.pitch = 0;
+    }
+    if (k === 1) for (const i of [0, 1]) step(i, standing[i].x, standing[i].y, standing[i].z, 0, turnout + 0.06);
+  }
+
+  /** On the sand: on the back with a knee up, dozing flat, reading on the elbows, or sitting back on the hands. */
+  function lieDown(tt: number) {
+    const breath = Math.sin(tt * 1.3), up = new THREE.Vector3(0, 1, 0);
+    if (lieWay === 2) {
+      hips.position.set(0, 0.125, 0);
+      hips.rotation.z = -Math.PI / 2 - 0.05;
+      torso.rotation.z = 0.62 + breath * 0.01;
+      head.rotation.set(0, Math.sin(tt * 0.4) * 0.12, 0.42 + Math.sin(tt * 0.23) * 0.1);
+      for (const i of [0, 1]) {
+        // Heels in the air, swinging.
+        const f = Math.sin(tt * 1.25 + i * 2.4);
+        legs[i].rotation.set((i ? -1 : 1) * 0.07, 0, 0.05);
+        knees[i].rotation.z = -1.35 - f * 0.4 * (0.6 + 0.4 * Math.sin(tt * 0.21));
+        feet[i].rotation.z = -0.7;
+        handAt(i, 0.83, 0.05, (i ? 1 : -1) * 0.07, 0, -1, i ? 0.35 : -0.35);
+      }
+      return;
+    }
+    if (lieWay === 3) {
+      hips.position.set(-0.05, 0.13, 0);
+      hips.rotation.z = 0.28;
+      torso.rotation.z = 0.24 + breath * 0.012;
+      head.rotation.set(0, Math.sin(tt * 0.27) * 0.35, -0.3);
+      step(0, 0.73, 0.075, -0.13, 0.95, 0.3, up);
+      step(1, 0.42, ANKLE, 0.12, 0, 0.12, up);
+      for (const i of [0, 1]) handAt(i, -0.44, 0.075, (i ? 1 : -1) * 0.25, -0.6, 0, i ? 0.6 : -0.6);
+      return;
+    }
+    // On the back, head the same way as when lying on the front.
+    hips.position.set(0, 0.125, 0);
+    hips.quaternion.setFromEuler(e.set(0, Math.PI, Math.PI / 2, 'YXZ'));
+    torso.rotation.z = -0.04;
+    head.rotation.set(0, Math.sin(tt * 0.17) * 0.3, lieWay ? 0.05 : -0.22);
+    const flop = Math.sin(tt * 0.4) * 0.05;
+    // Straight legs roll outward at the feet.
+    const toes = (i: number) => new THREE.Quaternion().copy(hips.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (i ? -1 : 1) * (0.5 + flop), -0.35)));
+    const knee = Math.max(0, Math.min(1, Math.sin(tt * 0.09) * 3 + 0.6));
+    if (lieWay === 0) step(0, mix(-0.83, -0.45, knee), mix(0.07, ANKLE, knee), -0.12, 0, 0.1, up, knee > 0.5 ? undefined : toes(0));
+    else step(0, -0.83, 0.07, -0.16, 0, 0, up, toes(0));
+    if (lieWay === 0 && knee > 0.5) feet[0].quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0)));
+    step(1, -0.83, 0.07, 0.15, 0, 0, up, toes(1));
+    for (const i of [0, 1]) {
+      const o = i ? 1 : -1;
+      if (lieWay === 0) handTo(i, -0.07, 0.83, o * 0.07, -0.25, 0.4, o);
+      else if (i === 0) handTo(i, 0.12, 0.16 + breath * 0.008, 0.02, -0.2, 0, o);
+      else handTo(i, -0.06, 0.02, o * 0.36, -0.2, 0, o);
+    }
+  }
 
   trackPersonShadows(group);
   const model: PersonModel = {
@@ -667,6 +853,23 @@ export function makeBike(style: BikeStyle, rider: PersonModel) {
       rider.torso.add(lid);
     }
     rider.group.position.set(-0.22, -0.08, 0);
+    const crank = new THREE.Group();
+    crank.position.copy(bb);
+    for (const i of [0, 1]) {
+      const o = i ? 1 : -1, z = o * 0.07;
+      crank.add(rod(V(0, 0, z), V(-o * CRANK, 0, z), 0.012, frame));
+      const pedal = box(0.09, 0.02, 0.09, tyre);
+      pedal.position.set(-o * CRANK, 0, o * 0.115);
+      crank.add(pedal);
+    }
+    const ring = cyl(0.085, 0.085, 0.012, frame, 18);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.z = 0.05;
+    crank.add(ring);
+    collapseRig(crank);
+    crank.userData.dynamic = true;
+    group.add(crank);
+    rider.group.userData.crank = crank;
   }
   // Helmet for most riders.
   const helmetCols = [0xeb4c38, 0xfad642, 0x428fdb];
@@ -676,14 +879,16 @@ export function makeBike(style: BikeStyle, rider: PersonModel) {
       G('helmet', () => new THREE.SphereGeometry(0.118, 18, 9, 0, Math.PI * 2, 0, 1.62)),
       M(helmetCols[Math.floor(Math.random() * 3)], 0.4),
     );
-    helmet.scale.set(1.17, 0.98, 1);
+    helmet.scale.set(1.2, 1.02, 1.03);
     helmet.position.set(-0.014, 0.132, 0);
     helmet.rotation.z = 0.13;
     rider.head.add(helmet);
   }
   group.add(rider.group);
   const light = sphere(0.04, new THREE.MeshStandardMaterial({ color: 0xfffbe6, emissive: 0xfffbe6, emissiveIntensity: 0.2 }));
-  light.position.set(0.6, 0.95, 0);
+  // On the front of the bars, or of the basket.
+  if (style === 'bicing' || style === 'city') light.position.set(0.77, 0.92, 0);
+  else light.position.set(style === 'scooter' ? 0.42 : 0.48, 0.97, 0);
   group.add(light);
   shadowed(group);
   return { group, wheels, rider, light: light.material as THREE.MeshStandardMaterial };
@@ -1081,7 +1286,7 @@ export function makeBeachUmbrella(a: number, b: number) {
 }
 
 export function makeTowel(color: number) {
-  const t = box(0.8, 0.02, 1.8, M(color, 0.95));
+  const t = box(1, 0.02, 1.95, M(color, 0.95));
   t.position.y = 0.01;
   t.receiveShadow = true;
   return t;

@@ -781,6 +781,15 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
   let lastT = Number.NaN, cycle = Math.random(), wagP = 0, swimP = 0;
   let sitK = 0, lieK = 0, moveK = 0, airK = 0, swimK = 0, digK = 0, peeK = 0, turnK = 0, lookK = 0, vK = 0;
   const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  const chance = (k: number) => { const n = Math.sin(k * 127.1 + seed * 31.7) * 43758.5453; return n - Math.floor(n); };
+  // Loose parts trail behind the body on springs: the tail joint by joint, and the ears.
+  const spring = () => ({ x: 0, v: 0 });
+  const pull = (o: { x: number; v: number }, want: number, w: number, damp: number, dt: number) => {
+    for (let k = 0; k < 2; k++) { o.v += ((want - o.x) * w * w - o.v * 2 * damp * w) * dt * 0.5; o.x += o.v * dt * 0.5; }
+    return o.x;
+  };
+  const tailYaw = Array.from({ length: TAILS }, spring), tailLift = Array.from({ length: TAILS }, spring), earLag = spring(), surge = spring();
+  let lastYaw = Number.NaN, yawRate = 0, idleT = 0, sniffK = 0, bowK = 0, washK = 0, gazeK = 0, shiftK = 0, winded = 0;
 
   const animate: AnimalModel['animate'] = (t, s) => {
     const first = !Number.isFinite(lastT);
@@ -811,7 +820,25 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
     const bark = Math.max(0, Math.min(1, (s.barkT ?? 0) / 0.24));
     const sit = sitK * (1 - lieK), lie = lieK, still = 1 - Math.max(moveK, airK, swimK, digK);
     const tau = Math.PI * 2, cy = cycle * tau;
-    const breath = Math.sin(t * 2.3 + seed) * still;
+    // How fast it is turning, and speeding up or braking.
+    const yawNow = group.rotation.y;
+    if (dt > 0 && Number.isFinite(lastYaw)) yawRate += (Math.max(-6, Math.min(6, wrap(yawNow - lastYaw) / dt)) - yawRate) * Math.min(1, dt * 14);
+    lastYaw = yawNow;
+    const rush = dt > 0 ? pull(surge, Math.max(-1, Math.min(1, (v - vK) * 0.7)) * (1 - Math.max(airK, swimK)), 9, 0.8, dt) : 0;
+    winded = to(winded, moving && v > 3 ? 1 : 0, moving && v > 3 ? 0.5 : 0.12);
+    // Left alone it looks about, sniffs the ground, stretches; a cat washes.
+    idleT = busy ? 0 : idleT + dt;
+    const turnOf = Math.floor((t + seed) / 5.5), whim = chance(turnOf), into = ((t + seed) / 5.5) % 1;
+    const spell = idleT > 2.5 && into > 0.1 && into < 0.72 && !s.look;
+    sniffK = to(sniffK, spell && !resting && !b.cat && whim < 0.26 ? 1 : 0, 4);
+    bowK = to(bowK, spell && !resting && whim > 0.9 && into < 0.55 ? 1 : 0, 3.2);
+    washK = to(washK, spell && b.cat && resting === 1 && whim > 0.55 ? 1 : 0, 4);
+    // Glances jump from one thing to the next and stay there a while.
+    const gazeOf = Math.floor((t + seed) / (1.6 + chance(3) * 1.8));
+    gazeK = to(gazeK, chance(gazeOf + 0.5) < 0.35 ? 0 : (chance(gazeOf) - 0.5) * 1.5, 7);
+    shiftK = to(shiftK, chance(Math.floor((t + seed) / 4.3) + 9) - 0.5, 2.2);
+    const quick = winded * still * (1 - lieK * 0.3);
+    const breath = Math.sin(t * 2.3 + seed) * still + quick * Math.sin(t * 17) * 1.1;
     const shiver = (s.wet ?? 0) > 0.7 && !moving && !s.swim ? Math.sin(t * 42) * 0.1 : 0;
 
     // ---- Body ----
@@ -822,13 +849,15 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
     by += (-(b.cat ? 0.088 : 0.145 * (0.2 + 0.8 * b.legs) - Math.max(0, b.girth - 1) * 0.25)) * sit + ((b.cat ? 0.112 : 0.11) * b.girth + (b.cat ? 0 : Math.max(0, 1 - b.legs) * 0.08 + Math.max(0, b.girth - 1) * 0.12) - hipY) * lie + (0.0 + Math.sin(t * 2.6) * 0.012) * swimK;
     const bx = -0.02 * sit - yk * 0.05;
     let pitch = sitTip * sit + 0.02 * lie + moveK * st.gallop * Math.sin(cy + 2.2) * 0.12 + 0.12 * swimK - 0.24 * digK + 0.1 * yk + airK * 0.08;
-    pitch += breath * 0.002;
+    pitch += breath * 0.002 + rush * 0.09 * (1 - sit) * (1 - lie) - sniffK * 0.16 - bowK * 0.42;
+    by -= sniffK * 0.012 + bowK * 0.045 + Math.abs(rush) * 0.012;
+    const roll = moveK * (1 - st.gallop) * Math.sin(cy + 0.5) * (b.cat ? 0.03 : 0.045), stand = still * (1 - sit) * (1 - lie);
     const body = bones[B.body], fr = bones[B.front], re = bones[B.rear];
-    body.position.set(bx, by, 0);
-    body.rotation.set(-turnK * 0.14 * moveK + shiver + peeK * 0.1, 0, pitch);
+    body.position.set(bx - bowK * 0.05, by, roll * 0.14 + shiftK * 0.022 * stand);
+    body.rotation.set(-turnK * 0.14 * moveK + shiver + peeK * 0.1 + roll + shiftK * 0.05 * stand, shiftK * 0.05 * stand, pitch);
     // The spine folds and stretches in a gallop, and curves into a turn.
     const flex = moveK * st.gallop * Math.sin(cy - 0.4) * (b.cat ? 0.36 : 0.24);
-    const sway = moveK * (1 - st.gallop) * Math.sin(cy) * (b.cat ? 0.1 : 0.045);
+    const sway = moveK * (1 - st.gallop) * Math.sin(cy) * (b.cat ? 0.11 : 0.075);
     fr.rotation.set(0, turnK * -0.16 * moveK + sway, -flex * 0.5 - 0.06 * sit);
     re.rotation.set(0, turnK * 0.16 * moveK - sway + Math.sin(wagP) * 0.05 * s.wag * still, flex + (b.cat ? 0.2 : 0.08) * sit);
     fr.scale.setScalar(1 + breath * 0.008);
@@ -881,18 +910,27 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
       if (peeK > 0.001 && i === 3) { blend(peeK, px - 0.05, 0.27 * b.legs, -0.5, -0.3); out += peeK * 1.05; }
       if (yk > 0) { x += (hind ? 0.07 : 0.12) * yk; }
       if (land > 0.01) x += (hind ? -0.02 : 0.03) * land;
+      // One hind foot rests a little back.
+      if (hind && stand > 0) x += Math.max(0, shiftK * l.side) * 0.05 * stand * (1 - bowK);
+      if (bowK > 0.001) x += bowK * (hind ? -0.01 : 0.1 * b.legs);
+      if (washK > 0.001 && i === 1) {
+        // A paw to the mouth, licked and drawn over the ear.
+        const w = Math.sin(t * 5.2), k = washK * sit;
+        blend(k, px + 0.045 + w * 0.012, 0.2 + w * 0.025, -1.5, -1.6);
+      }
       f.x = x; f.y = y; f.meta = meta; f.toe = toe; f.out = out;
     });
-    solveLegs(pitch, bx, by);
+    solveLegs(pitch, bx - bowK * 0.05, by);
 
     // ---- Head and neck: steady while the body moves ----
     const nk = bones[B.neck], hd = bones[B.head];
-    const nod = moveK * (1 - st.gallop) * Math.sin(cy * 2 + 0.7) * 0.025;
-    const carry = 0.22 * swimK - 0.95 * digK - 0.12 * moveK * smooth(1.5, 4.5, vK) + 0.28 * bark + 0.35 * yk - 0.22 * lie - (b.cat ? 0.42 : 0.38) * sit;
+    const nod = moveK * (1 - st.gallop) * Math.sin(cy * 2 + 0.7) * (b.cat ? 0.02 : 0.045);
+    const carry = 0.22 * swimK - 0.95 * digK - 0.12 * moveK * smooth(1.5, 4.5, vK) + 0.28 * bark + 0.35 * yk - 0.22 * lie - (b.cat ? 0.42 : 0.38) * sit - sniffK * (1.5 + Math.sin(t * 9) * 0.02) + bowK * 0.5 - washK * 0.5;
     const idle = still * (0.05 * Math.sin(t * 0.9 + seed) + 0.03 * Math.sin(t * 0.37 + seed * 2));
-    const glance = still * Math.sin(t * 0.43 + seed) * Math.sin(t * 0.19 + seed) * 0.55 + lookK;
+    const glance = (still * gazeK * (1 - Math.max(sniffK, washK)) + lookK) * (1 - 0.4 * lie) + Math.max(-0.35, Math.min(0.35, yawRate * 0.07)) * moveK
+      + sniffK * Math.sin(t * 1.7) * 0.22;
     nk.rotation.set(0, glance * 0.4 - turnK * 0.18, carry + idle + nod - pitch * 0.35 * (moveK + airK));
-    hd.rotation.set(still * Math.max(0, Math.sin(t * 0.31 + seed * 3) - 0.75) * 1.1, glance * 0.6, -carry * 0.45 - nod * 1.6 + 0.12 * bark - pitch * 0.45 * (moveK + airK) - 0.28 * sit + idle * 0.5);
+    hd.rotation.set(still * Math.max(0, Math.sin(t * 0.31 + seed * 3) - 0.75) * 1.1, glance * 0.6, -carry * 0.45 - nod * 1.6 + 0.12 * bark - pitch * 0.45 * (moveK + airK) - 0.28 * sit + idle * 0.5 - washK * (0.45 + Math.sin(t * 5.2) * 0.12) + quick * Math.sin(t * 17) * 0.012);
     // A blink now and then; half closed when lying down for a while.
     const bl = (t * 0.27 + seed) % 1;
     eyes.scale.y = bl < 0.03 ? 0.12 : 1 - 0.3 * lie;
@@ -900,18 +938,23 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
     // ---- Tail ----
     const wag = Math.sin(wagP) * (0.1 + s.wag * 0.4) * (b.cat ? 0.35 : 1);
     const lift = (b.carry[0] * (0.55 + 0.45 * s.wag) + 0.15 * moveK) * (1 - 0.9 * lie) * (1 - 0.6 * swimK) * (1 - st.gallop * 0.6 * moveK) + (b.cat ? 0.5 * moveK : 0);
+    // Each joint chases the one before it, so a wag or a turn runs down to the tip.
+    const swing = Math.max(-0.5, Math.min(0.5, -yawRate * 0.13)), tip = b.cat ? Math.pow(Math.max(0, Math.sin(t * 1.3 + seed)), 6) * Math.sin(t * 7) * 0.5 * (1 - moveK) : 0;
     for (let i = 0; i < TAILS; i++) {
-      const o = bones[B.tail + i];
-      const late = Math.sin(wagP - i * 0.55) * (0.05 + s.wag * 0.15) * (b.cat ? 0.6 : 1);
-      if (i === 0) o.rotation.set(0, wag * (1 - 0.4 * sit), -lift + sit * (b.cat ? 0.05 : 0.3) - pitch * 0.4 * moveK + pitch * sit * -0.72);
-      else o.rotation.set(0, late + (sit + lie) * (b.cat ? 0.36 : 0.12), -b.carry[1] * (1 - 0.95 * Math.max(sit, lie)) + moveK * Math.sin(cy * 2 - i * 0.6) * 0.03);
+      const o = bones[B.tail + i], w = 17 - i * 1.4;
+      const side = i === 0 ? wag * (1 - 0.4 * sit) + swing : Math.sin(wagP - i * 0.55) * (0.05 + s.wag * 0.15) * (b.cat ? 0.6 : 1) + swing * 0.45 + (sit + lie) * (b.cat ? 0.36 : 0.12) + (i > 3 ? tip : 0);
+      const up = i === 0 ? -lift + sit * (b.cat ? 0.05 : 0.3) - pitch * 0.4 * moveK + pitch * sit * -0.72 + bowK * 0.1
+        : -b.carry[1] * (1 - 0.95 * Math.max(sit, lie)) + moveK * Math.sin(cy * 2 - i * 0.6) * 0.03 - rush * 0.12;
+      if (dt > 0) o.rotation.set(0, pull(tailYaw[i], side, w, 0.42, dt), pull(tailLift[i], up, w * 0.7, 0.5, dt));
+      else { tailYaw[i].x = side; tailLift[i].x = up; o.rotation.set(0, side, up); }
     }
+    if (dt > 0) pull(earLag, bounce * 9 + rush * 0.35 + land * -0.4, 15, 0.3, dt);
 
     // ---- Ears: they lag the gait, flick, and prick up on a bark ----
     for (const [root, side] of [[B.earL, -1], [B.earR, 1]] as const) {
       const flick = still * Math.max(0, Math.sin(t * 1.1 + seed + side * 2) - 0.985) * 18;
       const flop = b.ears === 'prick' || b.ears === 'cat' ? 0.3 : 1;
-      const bob = moveK * Math.sin(cy * 2 + 1.1) * 0.13 * Math.min(1.6, vK * 0.5) * flop;
+      const bob = moveK * Math.sin(cy * 2 + 1.1) * 0.13 * Math.min(1.6, vK * 0.5) * flop * 0.5 + Math.max(-0.12, Math.min(0.14, (bounce * 9 - earLag.x) * 0.5)) * flop;
       const back = smooth(3, 5, vK) * moveK;
       bones[root].rotation.set(side * (bob - bark * 0.3 - back * 0.1 + flick), side * back * 0.35, back * 0.35 + bob * 0.4);
       bones[root + 1].rotation.set(side * (bob * 1.3 - back * 0.35 * flop), 0, 0);

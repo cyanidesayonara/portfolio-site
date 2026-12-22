@@ -228,7 +228,7 @@ export function createLife(ctx: LifeCtx) {
   const palas = (() => {
     const [a, b] = layout.palas;
     const players = [a, b].map((pos, k) => {
-      const p = anyone({ shorts: true, top: k ? 0x1fc9b7 : 0xffb020 });
+      const p = anyone({ swim: true, top: k ? 0x1fc9b7 : 0xffb020, trousers: k ? 0x2a5aa8 : 0xe5487a });
       const bat = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.03, 14), M(k ? 0xe5487a : 0x3d73c7, 0.5));
       bat.rotation.x = Math.PI / 2;
       bat.position.set(0.12, -0.38, 0);
@@ -251,7 +251,7 @@ export function createLife(ctx: LifeCtx) {
   const capGeo = new THREE.SphereGeometry(0.1, 14, 8, 0, Math.PI * 2, 0, 1.75);
   const swimmers = Array.from({ length: 6 }, (_, k) => {
     const p = makePerson({
-      shorts: true,
+      swim: true,
       top: capCols[k % capCols.length],
       trousers: pickOne([0x1b1b1f, 0x2a5aa8, 0xe5487a, 0x1fc9b7]),
       skin: pickOne(NPC_SKINS),
@@ -268,7 +268,7 @@ export function createLife(ctx: LifeCtx) {
     return { p, x: rand(SW.x0 + 5, SW.x1 - 5), z: rand(SW.z0, SW.z1), dir: Math.random() < 0.5 ? 1 : -1, speed: rand(0.3, 0.6), seed: rand(0, 6) };
   });
   const sup = (() => {
-    const p = anyone({ shorts: true, top: 0x3d3d45 });
+    const p = anyone({ swim: true, top: 0x3d3d45 });
     p.animate(0, { speed: 0, pose: 'stand' });
     const board = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.1, 0.7), M(0xf4f1ea, 0.4));
     board.position.y = -0.05;
@@ -356,7 +356,7 @@ export function createLife(ctx: LifeCtx) {
   const streamGeo = new THREE.CylinderGeometry(0.04, 0.2, 2.1, 10, 1, true);
   const showerSpots = [...(ctx.showers ?? [])].sort((a, b) => Math.abs(a.x + 22) - Math.abs(b.x + 22)).slice(0, 2);
   const bathers = showerSpots.map((sh, k) => {
-    const p = anyone({ shorts: true, top: pickOne([0xe5487a, 0x1fc9b7, 0xffb020, 0x3d73c7]), hairStyle: pickOne(['short', 'long', 'bald']), shoes: pickOne(NPC_SKINS) });
+    const p = anyone({ swim: true, top: pickOne([0xe5487a, 0x1fc9b7, 0xffb020, 0x3d73c7]), hairStyle: pickOne(['short', 'long', 'bald']) });
     const stream = new THREE.Mesh(streamGeo, waterMat);
     stream.visible = false;
     scene.add(stream);
@@ -543,7 +543,7 @@ export function createLife(ctx: LifeCtx) {
       if (vis) {
         pl.ball.position.set(src.x + (dst.x - src.x) * t, y0 + Math.sin(t * Math.PI) * 1.6, src.z + (dst.z - src.z) * t);
         pl.players.forEach((p, k) => {
-          p.animate(time + k, { speed: 0, pose: 'stand' });
+          p.animate(time + k, { speed: 0, pose: 'stand', busy: true });
           // Swing as the ball arrives (or just left).
           const mine = (pl.from === k ? 1 - t : t);
           const swing = pl.paused > 0 ? 0 : Math.max(0, mine - 0.82) * 5.5;
@@ -587,11 +587,10 @@ export function createLife(ctx: LifeCtx) {
       if (!vis) continue;
       if (sn.saidT > 0) sn.saidT -= dt;
       const d = Math.hypot(dog.x - sn.s.x, dog.z - sn.s.z);
-      sn.p.animate(0, { speed: 0, pose: 'sit' });
+      sn.p.animate(time, { speed: 0, pose: 'sit', look: sn.look });
       // Watch Millie go by.
       const want = d < 9 ? clamp(angLerp(0, Math.atan2(dog.z - sn.s.z, dog.x - sn.s.x) - (sn.s.face > 0 ? Math.PI / 2 : -Math.PI / 2), 1), -1.1, 1.1) : 0;
       sn.look = angLerp(sn.look, -want, Math.min(1, dt * 3));
-      sn.p.head.rotation.y = sn.look;
       if (d < 4 && sn.saidT <= 0) {
         say(sn.id, pickOne(['Ai, que maca!', 'Quina gossa més bonica!', 'Bon dia, maca!', 'On vas tan de pressa?', 'En el meu temps…']), 1.8);
         sn.saidT = 14;
@@ -604,12 +603,11 @@ export function createLife(ctx: LifeCtx) {
       bs.p.group.visible = vis;
       if (!vis) continue;
       if (bs.saidT > 0) bs.saidT -= dt;
-      bs.p.animate(0, { speed: 0, pose: 'sit' });
+      bs.p.animate(time, { speed: 0, pose: 'sit', look: bs.look });
       const d = Math.hypot(dog.x - bs.b.x, dog.z - bs.b.z);
       // Turn to look at Millie when she comes close behind or beside the bench.
       const want = d < 7 ? clamp(angLerp(0, Math.atan2(dog.z - bs.b.z, dog.x - bs.b.x) + Math.PI / 2, 1), -1.1, 1.1) : 0;
       bs.look = angLerp(bs.look, -want, Math.min(1, dt * 3));
-      bs.p.head.rotation.y = bs.look;
       if (d < 3.5 && bs.saidT <= 0) {
         say(bs.id, pickOne(['Hola, guapa!', 'Quin dia més bo, eh?', 'Vigila amb les bicis!', 'Que maca que ets!']), 1.8);
         bs.saidT = 16;
@@ -677,15 +675,8 @@ export function createLife(ctx: LifeCtx) {
         sk.root.rotation.y = -sk.w.heading;
         // Carve a little: the board rolls with the turns and a lazy weave.
         sk.root.rotation.x = Math.sin(time * 1.3) * 0.05;
-        sk.p.animate(time, { speed: 0, pose: 'stand' });
-        // Feet apart along the board, knees soft; the back foot kicks while pushing.
-        const kick = sk.push > 0 ? Math.sin((0.6 - sk.push) / 0.6 * Math.PI) : 0;
-        sk.p.legs[0].rotation.x = 0.16;
-        sk.p.legs[1].rotation.x = -0.16 - kick * 0.35;
-        sk.p.legs[1].rotation.z = kick * 0.5;
-        sk.p.arms[0].rotation.x = 0.7; sk.p.arms[1].rotation.x = -0.7;
-        sk.p.torso.rotation.y = 0.25;
-        sk.p.group.position.y = 0.11 - kick * 0.03;
+        sk.p.animate(time, { speed: 0, pose: 'skate', kick: sk.push > 0 ? (0.6 - sk.push) / 0.6 : 0 });
+        sk.p.group.position.y = 0.11;
         bubbles.push({ id: sk.id, x: sk.w.x, y: fy + 2.1, z: sk.w.z });
       }
     }
@@ -704,12 +695,11 @@ export function createLife(ctx: LifeCtx) {
         lg.saidT = 9; lg.raise = 1.6;
       }
       if (vis) {
-        lg.p.animate(0, { speed: 0, pose: 'sit' });
+        lg.p.animate(time, { speed: 0, pose: 'sit', look: lg.look });
         // Scans the water slowly; turns to Millie when she is close or in trouble.
         const scan = Math.sin(time * 0.35) * 0.7;
         const want = lg.raise > 0 || md < 12 ? clamp(angLerp(0, Math.atan2(dog.z - lg.at.z, dog.x - lg.at.x) + Math.PI / 2, 1), -1.2, 1.2) : scan;
         lg.look = angLerp(lg.look, -want, Math.min(1, dt * 2.5));
-        lg.p.head.rotation.y = lg.look;
         // Whistle hand up to the mouth, the other arm pointing her back to the sand.
         if (lg.raise > 0) { lg.p.arms[1].rotation.set(0, 0, 2.3); lg.p.arms[0].rotation.set(0, 0, 1.3); }
         bubbles.push({ id: lg.id, x: lg.at.x, y: lg.p.group.position.y + 1.7, z: lg.at.z });
