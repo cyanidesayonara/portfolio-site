@@ -293,6 +293,20 @@ export class Leash {
     }
   }
 
+  /** Whether something stands between the rope and the straight line from end to end, or on that line. */
+  goesRound(obstacles: Obstacle[], pad = 0.1) {
+    const { N, pts } = this, a = pts[0], b = pts[N - 1];
+    return obstacles.some((o) => {
+      if (nearSegment(o, a, b, o.r + pad)) return true;
+      let inside = false;
+      for (let i = 0; i < N; i++) {
+        const p = pts[i], q = pts[(i + 1) % N];
+        if ((p.z > o.z) !== (q.z > o.z) && o.x < p.x + ((o.z - p.z) / (q.z - p.z)) * (q.x - p.x)) inside = !inside;
+      }
+      return inside;
+    });
+  }
+
   /** Total polar angle (radians) wound around a pole by segments touching or hugging it. */
   poleWinding(pole: Obstacle, reach = pole.r + 0.45) {
     const { N, pts } = this;

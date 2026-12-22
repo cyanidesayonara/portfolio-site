@@ -385,3 +385,19 @@ describe('Leash slack (no coils on the ground plane)', () => {
     assert.ok(bendDeg(leash) < 10);
   });
 });
+
+describe('goesRound', () => {
+  const bent = () => {
+    const l = new Leash({ x: 0, z: 0 }, { x: 2, z: 0 });
+    l.pts.forEach((p, i) => { p.x = (i / (l.N - 1)) * 2; p.z = Math.sin((i / (l.N - 1)) * Math.PI); });
+    return l;
+  };
+  const pole = (x: number, z: number): Obstacle => ({ x, z, r: 0.06, kind: 'pole' }) as Obstacle;
+  it('is true with a pole between the rope and the straight line, or on the line', () => {
+    assert.equal(bent().goesRound([pole(1, 0.5)]), true);
+    assert.equal(bent().goesRound([pole(1, 0.05)]), true);
+  });
+  it('is false with poles outside', () => {
+    assert.equal(bent().goesRound([pole(1, 1.4), pole(1, -0.5), pole(3, 0.2)]), false);
+  });
+});

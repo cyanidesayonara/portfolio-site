@@ -27,7 +27,7 @@ import {
   Leash, applyTug, capStretch, WhirlDetector, whirlBudget, type Obstacle,
   YANK_TIME, YANK_SHORTEN, YANK_REACT, YANK_HUMAN_MASS, yankRest, yankReact,
 } from './leash';
-import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube } from './ropeTube';
+import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube, loopRadius, slackLoop } from './ropeTube';
 import { followRecenterRate, easeYawToward, easeBoom } from './camera';
 import { buildLevelSteps, runSliced, LEVEL_STEPS, PIPICA, WATER_Y, RAMBLA_Y, GROUND_Y, TRAIN_Y, TRAIN_Z, type Level } from './level';
 import { Streamer, type District } from './world';
@@ -301,6 +301,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   rope.userData.noFade = true;
   scene.add(rope);
   let ropeTautVis = 0;
+  let loopR = 0, loopSide = 1, ropeObs: Obstacle[] = [];
+  const loopSpot = { x: 0, z: 0 }, loopAt = { along: 0, side: 0, low: 0, turn: 0 };
   let offLeash = false;
 
   // Orbiting dizzy stars shown above the human while stumbling after a fling.
@@ -1989,6 +1991,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     if (!offLeash) {
       const obs = nearbyPoles((dog.x + human.x) / 2, (dog.z + human.z) / 2, leash.rest + 2, Math.max(dog.y, human.y));
       leash.step({ x: dog.x, z: dog.z }, handXZ(), obs, dt);
+      ropeObs = obs;
       // During a yank the human braces, so the shortening reel moves Millie, not them.
       const over = capStretch(leash, dog, human, dog.planted ? 14 : 1, yank && yank.t < YANK_TIME ? YANK_HUMAN_MASS : 4);
       if (over > 0) {
@@ -3016,19 +3019,45 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       // collar so the rope never cuts back through her body.
       const offX = collarPos.x - dog.x, offZ = collarPos.z - dog.z;
       const whipAge = yank ? yank.t : -1;
+      // Slack that reaches the ground lies in a round loop, on whichever side has room for it, in
+      // place of the crumpled shape the physics gives it; never when the rope goes round something.
+      const chX = handPos.x - collarPos.x, chZ = handPos.z - collarPos.z, chord = Math.hypot(chX, chZ) || 1;
+      const ux = chX / chord, uz = chZ / chord;
+      let want = leash.contacts || whirl || yank || dogSwimming || humanSwimming || !dog.onGround || chord < 0.5 ? 0
+        : loopRadius(leash.rest - Math.hypot(chord, handPos.y - collarPos.y));
+      if (want < 0.09 || leash.goesRound(ropeObs)) want = 0;
+      else {
+        const room = (side: number) => {
+          loopSpot.x = collarPos.x + chX * 0.5 - uz * want * side; loopSpot.z = collarPos.z + chZ * 0.5 + ux * want * side;
+          const mx = loopSpot.x, mz = loopSpot.z, fy = level.floor(mx, mz, Math.min(dog.y, human.y) + 0.3);
+          if (Math.abs(fy - dog.y) > 0.08 || Math.abs(human.y - dog.y) > 0.08) return false;
+          collide(loopSpot, want + 0.05, fy);
+          return Math.hypot(loopSpot.x - mx, loopSpot.z - mz) < 1e-4;
+        };
+        // Changing sides only once the old loop is gone.
+        if (!room(loopSide)) { if (loopR < 0.03 && room(-loopSide)) loopSide = -loopSide; else want = 0; }
+      }
+      loopR += (want - loopR) * Math.min(1, dt * (want < loopR ? 9 : 2.2));
+      loopR = Math.min(loopR, loopRadius(leash.rest - chord + 0.25));
+      const lay = Math.min(1, loopR / 0.12), lie = lay * lay * (3 - 2 * lay);
       for (let i = 0; i < N; i++) {
         const t = i / (N - 1);
         const p = leash.pts[i];
         const toCollar = i < 6 ? 1 - i / 6 : 0;
-        const x = i === 0 ? collarPos.x : i === N - 1 ? handPos.x : p.x + offX * toCollar;
-        const z = i === 0 ? collarPos.z : i === N - 1 ? handPos.z : p.z + offZ * toCollar;
+        const lp = slackLoop(t, loopR, chord, loopAt);
+        const x = i === 0 ? collarPos.x : i === N - 1 ? handPos.x
+          : lerp(p.x + offX * toCollar, collarPos.x + chX * t + ux * lp.along - uz * loopSide * lp.side, lie);
+        const z = i === 0 ? collarPos.z : i === N - 1 ? handPos.z
+          : lerp(p.z + offZ * toCollar, collarPos.z + chZ * t + uz * lp.along + ux * loopSide * lp.side, lie);
         const baseY = lerp(collarPos.y, handPos.y, t);
         let sag = Math.sin(Math.PI * t) * (0.15 + slack * leash.rest * 0.32) * (1 - ropeTautVis);
         // A yank sends a whip down the rope, from the hand to the collar.
         if (whipAge >= 0) sag += 0.12 * Math.sin(Math.PI * t) * Math.sin(20 * whipAge - 9 * (1 - t)) * Math.exp(-6 * whipAge);
         const fy = level.floor(x, z, Math.min(dog.y, human.y) + 0.3) + 0.02;
         ropeCtl[i * 3] = x;
-        ropeCtl[i * 3 + 1] = Math.max(fy, baseY - sag);
+        // Down on the ground in the loop, and over itself where it crosses.
+        const hang = Math.max(fy, baseY - sag);
+        ropeCtl[i * 3 + 1] = lerp(hang, lerp(t < 0.5 ? collarPos.y : handPos.y, fy + 0.04 * lp.turn, lp.low), lie);
         ropeCtl[i * 3 + 2] = z;
       }
       sampleCatmullRom(ropeCtl, N, ropeCenter, ropeRings);

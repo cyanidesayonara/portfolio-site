@@ -366,7 +366,10 @@ function hairPiece(b: BodySpec['build'], style: HairStyle, fine: boolean): Out {
     s: tousle(thinEdge(buildSurface([...skull, ...extra], { step: fine ? (tied ? 0.0088 : 0.0115) : 0.0185, offset, region, blend: 0.02 }), skull, region), fine ? (tied ? 0.0024 : 0.0012) : 0.002, tied),
     part: () => PARTS.hair,
   }];
-  if (fine && !tied && style !== 'crop') out.push({ s: buildSurface(locksFor(style), { step: 0.0078, blend: 0.003 }), part: () => PARTS.hair });
+  if (fine && !tied && style !== 'crop') {
+    const locks = buildSurface(locksFor(style), { step: 0.0078, blend: 0.003 });
+    out.push({ s: falls ? relax(locks, 3) : locks, part: () => PARTS.hair });
+  }
   if (style === 'ponytail') {
     const tail = fine ? tailFor(style) : [
       prim(J.hairTie, H(-0.12, 0.125), H(-0.165, 0.09), 0.022, 0.032, 0.02),
@@ -412,6 +415,23 @@ function tousle(s: Surface, amount: number, tied = false): Surface {
     const a = Math.atan2(p[i + 2], p[i] + 0.02);
     const r = Math.sin(a * 17 + Math.sin(y * 37) * 1.6) * 0.6 + Math.sin(a * 31 + y * 50) * 0.4;
     p[i] += n[i] * r * amount; p[i + 1] += n[i + 1] * r * amount; p[i + 2] += n[i + 2] * r * amount;
+  }
+  return refreshNormals(s);
+}
+
+/** Ease the grid's stair steps out of a surface, giving back the volume that would lose. */
+function relax(s: Surface, times: number): Surface {
+  const p = s.position, idx = s.index, sum = new Float32Array(p.length), n = new Float32Array(p.length / 3);
+  // Each pass moves points toward their neighbors, then most of the way back out (Taubin smoothing).
+  for (let pass = 0; pass < times * 2; pass++) {
+    sum.fill(0); n.fill(0);
+    for (let i = 0; i < idx.length; i++) {
+      const v = idx[i], w = idx[i % 3 === 2 ? i - 2 : i + 1];
+      for (let c = 0; c < 3; c++) { sum[v * 3 + c] += p[w * 3 + c]; sum[w * 3 + c] += p[v * 3 + c]; }
+      n[v]++; n[w]++;
+    }
+    const k = pass % 2 ? -0.53 : 0.5;
+    for (let v = 0; v < n.length; v++) if (n[v]) for (let c = 0; c < 3; c++) p[v * 3 + c] += (sum[v * 3 + c] / n[v] - p[v * 3 + c]) * k;
   }
   return refreshNormals(s);
 }
