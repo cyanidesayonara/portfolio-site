@@ -42,7 +42,7 @@ export function tileRoof(w: number, d: number, h: number, tile: THREE.Material, 
 }
 
 /** A framed window with a sill, and shutters folded back when a material is given. */
-function windowAt(g: THREE.Object3D, panes: Pane[], x: number, y: number, z: number, ry: number, w: number, h: number, frame: THREE.Material, shutter: THREE.Material | null, seed: number) {
+export function windowAt(g: THREE.Object3D, panes: Pane[], x: number, y: number, z: number, ry: number, w: number, h: number, frame: THREE.Material, shutter: THREE.Material | null, seed: number) {
   const c = Math.cos(ry), s = Math.sin(ry);
   const at = (o: THREE.Mesh, u: number, v: number, out: number) => { o.position.set(x + u * c + out * s, y + v, z - u * s + out * c); o.rotation.y = ry; g.add(o); };
   for (const k of [-1, 1]) at(box(0.14, h + 0.28, 0.14, frame), k * (w / 2 + 0.07), 0, 0.05);
