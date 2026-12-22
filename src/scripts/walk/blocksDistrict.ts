@@ -4,6 +4,7 @@
   like the streets between La Fàbrica and Canal i Galeria. A district can also carve
   holes in its paving for metro stairwells, which the resident level builds.
 */
+import { freeTree } from './world';
 import * as THREE from 'three';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
@@ -61,7 +62,7 @@ export function makeBlocksDistrict(env: BlocksEnv): District {
     build: () => build(),
     bake: () => bakeSteps(d.root, (L.bounds.z0 + L.bounds.z1) / 2),
     unload: () => {
-      d.root.traverse((o) => { (o as THREE.Mesh).geometry?.dispose(); });
+      freeTree(d.root);
       d.root.clear();
     },
   };

@@ -10,6 +10,7 @@
   tagged "plaza", so the Streamer can drop them on unload. The runtime side (NPCs,
   quests, the butcher's chase) lives in plazaLife.ts and uses the positions below.
 */
+import { freeTree } from './world';
 import * as THREE from 'three';
 import { M, box, cyl, shadowed, makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeKiosk, makeCafeSet, makeFruitCrate } from './models';
 import { makePlayTower, makeSpringRider } from './yardProps';
@@ -154,7 +155,7 @@ export function makePlazaDistrict(env: PlazaEnv): District {
     build: () => buildPlazaSteps(env, d),
     bake: () => bakeSteps(d.root, PLAZA.z0),
     unload: () => {
-      d.root.traverse((o) => { (o as THREE.Mesh).geometry?.dispose(); });
+      freeTree(d.root);
       d.root.clear();
     },
   };
@@ -196,13 +197,14 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
       root.add(env.ground(gx0, gx1, gz0, gz1, Y + 0.001, mats.panot, mats.panotTile));
     }
     let seed = 500;
-    const tree = (x: number, z: number) => {
+    const tree = function* (x: number, z: number) {
+      yield;
       const t = makePlaneTree(seed++);
       place(t.group, x, Y, z);
       addCircle(x, z, t.radius, Y + 4, 'tree', true, false);
     };
-    for (let z = 176; z <= 194; z += 6) { tree(MS.x0 + 2.5, z); tree(MS.x1 - 2.5, z); }
-    for (const x of [21, 28]) tree(x, MS.z1 - 2.5);
+    for (let z = 176; z <= 194; z += 6) { yield* tree(MS.x0 + 2.5, z); yield* tree(MS.x1 - 2.5, z); }
+    for (const x of [21, 28]) yield* tree(x, MS.z1 - 2.5);
     for (const [bx, bz, ry] of [[MS.x0 + 5.5, 182, -Math.PI / 2], [MS.x0 + 5.5, 190, -Math.PI / 2], [MS.x1 - 5.5, 182, Math.PI / 2], [MS.x1 - 5.5, 190, Math.PI / 2]] as const) {
       place(makeBench(), bx, Y, bz, ry);
       addBox({ x0: bx - 0.35, x1: bx + 0.35, z0: bz - 0.95, z1: bz + 0.95, top: Y + 0.5, kind: 'bench' });
@@ -210,13 +212,16 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     place(makeFountain(), 31, Y, 179);
     addCircle(31, 179, 0.25, Y + 1.1, 'fountain', true, false);
     // A small playground on a soft red floor.
+    yield;
     const playGround = env.ground(25, 33, 186, 194, Y + 0.006, getPlayMat(), 3);
     playGround.userData.baked = true;
     root.add(playGround);
+    yield;
     place(makePlayTower(), 27.6, Y, 188.6);
     addBox({ x0: 26.75, x1: 28.45, z0: 187.75, z1: 189.45, top: Y + 2.6, kind: 'play' });
     addBox({ x0: 28.45, x1: 30.9, z0: 188.25, z1: 188.95, top: Y + 0.7, kind: 'play' });
     for (const [rx, rz, col] of [[27, 192, 0x8bcb3c], [30, 192.4, 0xffb020]] as const) {
+      yield;
       place(makeSpringRider(col), rx, Y, rz, 0.4);
       addCircle(rx, rz, 0.42, Y + 1, 'rider', false, false);
     }
@@ -246,9 +251,11 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   {
     const R = { x0: -40, x1: -20, z0: 161, z1: 173 };
     const pitY = Y - 0.6;
+    yield;
     const digFloor = env.ground(R.x0, R.x1, R.z0, R.z1, pitY, getDigEarthMat(), 3);
     digFloor.userData.baked = true;
     root.add(digFloor);
+    yield;
     const stone = getRomanStoneMat(), dark = M(0x9a8a70, 0.9);
     // The pit's sides: the street's retaining kerb and walls up to street level on the other three.
     for (const [x0, z0, x1, z1] of [[R.x0, R.z0, R.x0 + 0.3, R.z1], [R.x1 - 0.3, R.z0, R.x1, R.z1], [R.x0, R.z1 - 0.3, R.x1, R.z1]]) {
@@ -319,7 +326,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
 
   // ---- The market hall (marketHall.ts) ----
   const MK = PLAZA.market;
-  const hall = makeMarketHall(MK.x1 - MK.x0, MK.z1 - MK.z0, mats.lampGlass, mats.iron);
+  const hall = yield* makeMarketHall(MK.x1 - MK.x0, MK.z1 - MK.z0, mats.lampGlass, mats.iron);
   place(hall.group, 0, Y, (MK.z0 + MK.z1) / 2);
   addPanes(inst, hall.panes, 0, Y, (MK.z0 + MK.z1) / 2, mats.litWindow, mats.darkWindow);
   yield;
@@ -379,6 +386,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   const rim = new THREE.Mesh(new THREE.TorusGeometry(F.r - 0.14, 0.11, 8, 28), copingM);
   rim.rotation.x = Math.PI / 2;
   place(rim, F.x, Y + 0.56, F.z);
+  yield;
   const water = new THREE.Mesh(new THREE.CylinderGeometry(F.r - 0.28, F.r - 0.28, 0.05, 28), getFountainWaterMat());
   water.userData.dynamic = true;
   place(water, F.x, Y + 0.51, F.z);
@@ -402,7 +410,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     const t = makePlaneTree(300 + i);
     place(t.group, x, Y, z, r() * Math.PI);
     addCircle(x, z, t.radius, Y + 3.4, 'tree', true, true);
-    if (i % 2 === 1) yield;
+    yield;
   }
   for (const [x, z] of PLAZA.lamps) {
     const lamp = makeLanternPost();

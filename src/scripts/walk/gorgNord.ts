@@ -53,13 +53,14 @@ export function makeGorgNordDistrict(env: GorgNordEnv): District {
         return o;
       };
       let seed = 700;
-      const tree = (x: number, z: number) => {
+      const tree = function* (x: number, z: number) {
+        yield;
         const t = makePlaneTree(seed++);
         place(t.group, x, Y, z);
         addCircle(x, z, t.radius, Y + 4, 'tree', true, false);
       };
       // The rambla: two rows of plane trees with benches between them.
-      for (let z = 112; z <= 148; z += 6) { tree(GN_STREET.x0 + 4, z); tree(GN_STREET.x1 - 4, z); }
+      for (let z = 112; z <= 148; z += 6) { yield* tree(GN_STREET.x0 + 4, z); yield* tree(GN_STREET.x1 - 4, z); }
       for (const [bx, bz, ry] of [[GN_STREET.x0 + 4, 121, -Math.PI / 2], [GN_STREET.x1 - 4, 133, Math.PI / 2], [GN_STREET.x0 + 4, 139, -Math.PI / 2]] as const) {
         place(makeBench(), bx, Y, bz, ry);
         addBox({ x0: bx - 0.35, x1: bx + 0.35, z0: bz - 0.95, z1: bz + 0.95, top: Y + 0.5, kind: 'bench' });
@@ -92,7 +93,7 @@ export function makeGorgNordDistrict(env: GorgNordEnv): District {
         place(makePlanterPot(col), x, Y, z);
         addCircle(x, z, 0.5, Y + 0.8, 'planter', true, false);
       };
-      const bikes = (x: number, z: number, cols: number[]) => {
+      const bikes = function* (x: number, z: number, cols: number[]) {
         for (let k = 0; k < 4; k++) {
           const hz = z - 1.2 + k * 0.8;
           const hoop = box(0.6, 0.05, 0.05, rackM);
@@ -105,7 +106,7 @@ export function makeGorgNordDistrict(env: GorgNordEnv): District {
           }
         }
         addBox({ x0: x - 0.9, x1: x + 0.9, z0: z - 1.3, z1: z + 1.3, top: Y + 0.85, kind: 'rail' });
-        cols.forEach((c, k) => place(makeParkedBike(c), x, Y, z - 1.2 + k * 1.6));
+        for (const [k, c] of cols.entries()) { yield; place(makeParkedBike(c), x, Y, z - 1.2 + k * 1.6); }
       };
       bench(W, 145, -Math.PI / 2);
       bench(E, 121, Math.PI / 2);
@@ -116,25 +117,27 @@ export function makeGorgNordDistrict(env: GorgNordEnv): District {
       planter(W, 126.4, 0xffc93c);
       planter(E, 115, 0xe5487a);
       planter(E, 146.4, 0x1fc9b7);
-      bikes(W, 133, [0x3d73c7, 0x8bcb3c]);
-      bikes(E, 127, [0xe5302a]);
+      yield* bikes(W, 133, [0x3d73c7, 0x8bcb3c]);
+      yield* bikes(E, 127, [0xe5302a]);
       place(makeFountain(), 316, Y, 155.5, Math.PI / 2);
       addCircle(316, 155.5, 0.25, Y + 1.1, 'fountain', true, false);
       yield;
 
       // The square: trees around its sides, benches, a newsstand and a café's tables.
       const S = GN_SQUARE;
-      for (let z = S.z0 + 5; z <= S.z1 - 4; z += 7) { tree(S.x0 + 2.5, z); tree(S.x1 - 2.5, z); }
+      for (let z = S.z0 + 5; z <= S.z1 - 4; z += 7) { yield* tree(S.x0 + 2.5, z); yield* tree(S.x1 - 2.5, z); }
       for (const [bx, bz, ry] of [[S.x0 + 6, 164, -Math.PI / 2], [S.x0 + 6, 176, -Math.PI / 2], [S.x1 - 6, 164, Math.PI / 2], [S.x1 - 6, 176, Math.PI / 2]] as const) {
         place(makeBench(), bx, Y, bz, ry);
         addBox({ x0: bx - 0.35, x1: bx + 0.35, z0: bz - 0.95, z1: bz + 0.95, top: Y + 0.5, kind: 'bench' });
       }
+      yield;
       place(makeKiosk(0x1fc9b7), 292, Y, 186.5, Math.PI);
       addBox({ x0: 290.4, x1: 293.6, z0: 185.3, z1: 187.7, top: Y + 3, kind: 'kiosk' });
       const cafe = new THREE.Mesh(
         new THREE.BoxGeometry(2.6, 0.5, 0.06),
         new THREE.MeshStandardMaterial({ map: signTexture('Cafeteria Rambla', 'Esmorzars', '#b5700a', { aspect: 2.6 / 0.5 }), roughness: 0.6 }),
       );
+      yield;
       place(makeKiosk(0xb5700a), 324, Y, 186.5, Math.PI);
       addBox({ x0: 322.4, x1: 325.6, z0: 185.3, z1: 187.7, top: Y + 3, kind: 'kiosk' });
       place(cafe, 324, Y + 3.3, 185.25);

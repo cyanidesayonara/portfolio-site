@@ -8,6 +8,7 @@
   Streamable district: builds in small slices when Millie approaches the west
   end of the promenade and tears down geometry and colliders on unload.
 */
+import { freeTree } from './world';
 import * as THREE from 'three';
 import {
   M, box, cyl, shadowed,
@@ -135,7 +136,7 @@ export function makeMarinaDistrict(env: MarinaEnv): District {
     build: () => buildMarinaSteps(env, d),
     bake: () => bakeSteps(d.root, -160),
     unload: () => {
-      d.root.traverse((o) => { (o as THREE.Mesh).geometry?.dispose(); });
+      freeTree(d.root);
       d.root.clear();
     },
   };
@@ -317,8 +318,9 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   const portSq = env.ground(-214, -206.3, -14, 3.6, Y + 0.004, getPortSquareMat(), 2.4);
   portSq.userData.baked = true;
   root.add(portSq);
+  yield;
   {
-    const letters = makeLetterSign([{ text: 'Port', indent: 0.35 }, { text: 'Badalona' }], { color: 0x2f86d6, height: 1.45, depth: 0.32 });
+    const letters = yield* makeLetterSign([{ text: 'Port', indent: 0.35 }, { text: 'Badalona' }], { color: 0x2f86d6, height: 1.45, depth: 0.32 });
     const sign = new THREE.Group();
     const plinthW = letters.width + 0.5;
     const plinth = new THREE.Mesh(new THREE.BoxGeometry(plinthW, 0.55, 1.1), M(0xf1efe9, 0.6));

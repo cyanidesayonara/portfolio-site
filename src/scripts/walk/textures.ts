@@ -3,6 +3,7 @@
   disk: panots, sand, asphalt, deck planks, masonry and the sea's ripples are
   all drawn here, the way Path of Leash Resistance draws everything in code.
 */
+import { sliced } from './slices.ts';
 import * as THREE from 'three';
 
 const canvas = (w: number, h = w) => {
@@ -168,8 +169,10 @@ export function panotTextures(base = '#d8d0c0') {
 /** Convert a grayscale height canvas into a seamless wrapped tangent-space normal map. */
 export function heightToNormalTexture(heightCanvas: HTMLCanvasElement, strength = 2.2): THREE.CanvasTexture {
   const w = heightCanvas.width, h = heightCanvas.height;
-  const src = heightPixels(heightCanvas);
   const out = canvas(w, h);
+  const t = tex(out, 1, false);
+  sliced((function* () {
+  const src = heightPixels(heightCanvas);
   const g = out.getContext('2d')!;
   const dst = g.createImageData(w, h);
   const d = dst.data;
@@ -177,17 +180,19 @@ export function heightToNormalTexture(heightCanvas: HTMLCanvasElement, strength 
   // and column (the textures tile).
   const hv = new Float32Array(w * h);
   for (let i = 0, j = 0; i < hv.length; i++, j += 4) hv[i] = src[j] / 255;
+  yield;
   for (let y = 0; y < h; y++) {
+    if (y % 64 === 63) yield;
     const ru = ((y + h - 1) % h) * w, rc = y * w, rd = ((y + 1) % h) * w;
     for (let x = 0; x < w; x++) {
       const xl = x === 0 ? w - 1 : x - 1, xr = x === w - 1 ? 0 : x + 1;
-      const tl = hv[ru + xl], t = hv[ru + x], tr = hv[ru + xr];
+      const tl = hv[ru + xl], tc = hv[ru + x], tr = hv[ru + xr];
       const l = hv[rc + xl], r = hv[rc + xr];
       const bl = hv[rd + xl], b = hv[rd + x], br = hv[rd + xr];
       const dx = (tr + 2 * r + br) - (tl + 2 * l + bl);
-      const dy = (bl + 2 * b + br) - (tl + 2 * t + tr);
+      const dy = (bl + 2 * b + br) - (tl + 2 * tc + tr);
       const nx = -dx * strength, ny = -dy * strength, nz = 1;
-      const inv = 1 / Math.hypot(nx, ny, nz);
+      const inv = 1 / Math.sqrt(nx * nx + ny * ny + 1);
       const i = (y * w + x) * 4;
       d[i] = Math.round((nx * inv * 0.5 + 0.5) * 255);
       d[i + 1] = Math.round((ny * inv * 0.5 + 0.5) * 255);
@@ -196,14 +201,18 @@ export function heightToNormalTexture(heightCanvas: HTMLCanvasElement, strength 
     }
   }
   g.putImageData(dst, 0, 0);
-  return tex(out, 1, false);
+  })());
+  return t;
 }
 
 /** Map a grayscale height canvas to a roughness texture (raised surfaces smoother, joints rougher). */
 export function roughnessFromHeight(heightCanvas: HTMLCanvasElement, minRough = 0.62, maxRough = 0.96): THREE.CanvasTexture {
   const w = heightCanvas.width, h = heightCanvas.height;
-  const src = heightPixels(heightCanvas);
   const out = canvas(w, h);
+  const tx = tex(out, 1, false);
+  sliced((function* () {
+  const src = heightPixels(heightCanvas);
+  yield;
   const g = out.getContext('2d')!;
   const dst = g.createImageData(w, h);
   const d = dst.data;
@@ -214,7 +223,8 @@ export function roughnessFromHeight(heightCanvas: HTMLCanvasElement, minRough = 
     d[i + 3] = 255;
   }
   g.putImageData(dst, 0, 0);
-  return tex(out, 1, false);
+  })());
+  return tx;
 }
 
 /*
@@ -654,10 +664,16 @@ export function waterNormalTexture() {
     );
   };
   // h() repeats every S pixels, so sample it once into a wrapped grid.
-  const H = new Float64Array(S * S);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) H[y * S + x] = h(x, y);
+  const H = new Float64Array(S * S), t = tex(c, 1, false);
+  sliced((function* () {
+  for (let y = 0; y < S; y++) {
+    if (y % 48 === 47) yield;
+    for (let x = 0; x < S; x++) H[y * S + x] = h(x, y);
+  }
+  yield;
   const at = (x: number, y: number) => H[((y + S) % S) * S + ((x + S) % S)];
   for (let y = 0; y < S; y++) {
+    if (y % 128 === 127) yield;
     for (let x = 0; x < S; x++) {
       const nx = -(at(x + 1, y) - at(x - 1, y)) * 2.4, ny = -(at(x, y + 1) - at(x, y - 1)) * 2.4;
       const len = Math.hypot(nx, ny, 1);
@@ -669,7 +685,8 @@ export function waterNormalTexture() {
     }
   }
   g.putImageData(img, 0, 0);
-  return tex(c, 1, false);
+  })());
+  return t;
   }));
 }
 
@@ -718,9 +735,10 @@ export function hazardTexture() {
   return tex(c, 1);
 }
 
-/* Shop sign. Redrawn once webfonts are ready so it never sticks in a fallback face. */
+/* Shop sign, one per wording: a rebuilt district gets the same one back. Redrawn once webfonts are ready so it never sticks in a fallback face. */
 export function signTexture(title: string, subtitle: string, accent: string, opts: { bg?: string; fg?: string; aspect?: number } = {}) {
   const { bg = '#f4f1ea', fg = '#0b1430', aspect = 4 } = opts;
+  return memo(`sign:${title}|${subtitle}|${accent}|${bg}|${fg}|${aspect.toFixed(3)}`, () => {
   const c = canvas(Math.round(160 * aspect), 160);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -750,6 +768,7 @@ export function signTexture(title: string, subtitle: string, accent: string, opt
   draw();
   document.fonts?.ready.then(draw).catch(() => {});
   return t;
+  });
 }
 
 /* Large saw-cut stone slabs (the Rambla): ~1.2 × 0.6 m, light grey. Canvas covers 2.4 m. */

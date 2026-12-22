@@ -37,7 +37,7 @@ import { followRecenterRate, easeYawToward, easeBoom } from './camera';
 import { makeTrain, VEHICLE_GLASS } from './vehicles';
 import { CHURCH_GLASS } from './church';
 import { buildLevelSteps, runSliced, LEVEL_STEPS, PIPICA, WATER_Y, RAMBLA_Y, GROUND_Y, TRAIN_Y, TRAIN_Z, type Level, type PedPoint } from './level';
-import { Streamer, type District } from './world';
+import { Streamer, type District, freeTree } from './world';
 import {
   makeDog, makeTofu, makePerson, setBodyWorker, makeBike, makeSweeper, makeBird, makeBone, makeBall, makeFruitCrate, SAFETY_FLAG_MAT,
   makeFishingRod, blobShadow, MILLIE, HUMAN_LOOKS, NPC_TOPS, NPC_HAIRS, NPC_SKINS, M, sphere, setAttention,
@@ -3673,7 +3673,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
             yield* builder.flushSteps(d.root);
           },
           unload: () => {
-            d.root.traverse((o) => { (o as THREE.Mesh).geometry?.dispose(); });
+            freeTree(d.root);
             d.root.clear();
           },
         };

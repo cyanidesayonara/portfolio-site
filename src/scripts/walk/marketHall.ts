@@ -52,11 +52,12 @@ export function makeStallAwning(w: number, d: number, color: number) {
   return g;
 }
 
-export function makeMarketHall(W: number, D: number, lamp: THREE.Material, iron: THREE.Material) {
+export function* makeMarketHall(W: number, D: number, lamp: THREE.Material, iron: THREE.Material) {
   const g = new THREE.Group(), put = adder(g), panes: Pane[] = [];
   const cream = M(0xe8c48c, 0.9), stone = M(0xf0e9da, 0.88), base = M(0xb3a68f, 0.92), tile = M(0xb2563a, 0.9), green = M(0x2f5d4a, 0.7), glaze = M(0x2e7f78, 0.35), ochre = M(0xd9a441, 0.4), wood = M(0x5c3d26, 0.75);
   const H = 8.4, zF = -D / 2, T = 0.42, zIn = zF + 3.6;
 
+  yield;
   // ---- The front: one wall with its openings cut through ----
   const s = new THREE.Shape();
   s.moveTo(-W / 2, 0); s.lineTo(W / 2, 0);
@@ -74,6 +75,7 @@ export function makeMarketHall(W: number, D: number, lamp: THREE.Material, iron:
   for (const [x, r] of rounds) { const h = new THREE.Path(); h.absarc(x, roundY, r, 0, Math.PI * 2, true); s.holes.push(h); }
   put(new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: T, bevelEnabled: false, curveSegments: 20 }), cream), 0, 0, zF);
 
+  yield;
   // Stone round every opening, each arch with a keystone.
   const surround = (a: Arch, w: number) => {
     put(new THREE.Mesh(new THREE.TorusGeometry(a.r + w / 2, w / 2, 4, 28, Math.PI), stone), a.x, a.spring, zF);
@@ -97,6 +99,7 @@ export function makeMarketHall(W: number, D: number, lamp: THREE.Material, iron:
     for (let i = 0; i <= 10; i++) { const a = 0.35 + (i / 10) * (Math.PI - 0.7), t = put(box(0.17, 0.17, 0.05, i % 2 ? ochre : glaze), x + Math.cos(a) * (r + 0.42), roundY + Math.sin(a) * (r + 0.42), zF - 0.02); t.rotation.z = a; }
   }
 
+  yield;
   // Plinth, pilasters, cornice and the glazed tile frieze under it.
   const solid: [number, number][] = [[-W / 2, -8.85], [-5.15, -2.15], [2.15, 5.15], [8.85, W / 2]];
   for (const [a, b] of solid) put(box(b - a, 0.9, 0.12, base), (a + b) / 2, 0.45, zF - 0.05);
@@ -108,6 +111,7 @@ export function makeMarketHall(W: number, D: number, lamp: THREE.Material, iron:
   }
   for (const [y, h, d] of [[H - 0.02, 0.16, 0.34], [H + 0.14, 0.18, 0.56], [H + 0.29, 0.1, 0.72]] as const) put(box(W + d, h, d, stone), 0, y, zF);
   for (let x = -W / 2 + 0.3; x < W / 2; x += 0.62) put(box(0.18, 0.16, 0.3, stone), x, H - 0.16, zF - 0.1);
+  yield;
   // Coping along the skyline, finials on the piers.
   for (let i = 0; i < 80; i++) {
     const a = -W / 2 + (i / 80) * W, b = -W / 2 + ((i + 1) / 80) * W, ya = skyline(a), yb = skyline(b), c = put(box(Math.hypot(b - a, yb - ya) + 0.05, 0.16, T + 0.26, stone), (a + b) / 2, (ya + yb) / 2 + 0.06, zF + T / 2);
@@ -126,6 +130,7 @@ export function makeMarketHall(W: number, D: number, lamp: THREE.Material, iron:
   // Ten past ten, read from the square: +x is on the reader's left.
   for (const [a, l, w] of [[1.05, 0.34, 0.05], [-1.05, 0.5, 0.035]] as const) put(box(w, l, 0.02, dark), Math.sin(a) * l / 2, cy + Math.cos(a) * l / 2, zF - 0.15).rotation.z = -a;
 
+  yield;
   // ---- Doors: timber leaves below, open bars above, a fan of bars in each arch ----
   for (const a of doors) {
     const z = zF + 0.24, side = a.x !== 0;
@@ -149,6 +154,7 @@ export function makeMarketHall(W: number, D: number, lamp: THREE.Material, iron:
     for (let i = 0; i < 4; i++) put(makeProduce(0.66, 0.8, wares[(i + q * 2) % 5]), x - 1.1 + i * 0.73, 0.88, zF + 0.72);
   }
 
+  yield;
   // ---- Inside: tiled back wall, lit from above, with stalls along it ----
   const glow = (c: number, k: number) => M(c, 0.7, 0, { emissive: c, emissiveIntensity: k });
   const inner = glow(0xe9e2d0, 0.16), IW = W - 0.8, ID = zIn - zF - T, iz = (zF + T + zIn) / 2;
@@ -164,6 +170,7 @@ export function makeMarketHall(W: number, D: number, lamp: THREE.Material, iron:
   }
   for (const x of [-7, -1.2, 1.2, 7]) { put(cyl(0.012, 0.012, 1.0, iron, 4), x, 4.3, iz); put(cyl(0.06, 0.26, 0.18, green, 14), x, 3.8, iz); put(sphere(0.1, lamp, 10, 8), x, 3.69, iz); }
 
+  yield;
   // ---- The hall behind, its roof and lantern ----
   put(box(W, H, D / 2 - zIn, cream), 0, H / 2, (zIn + D / 2) / 2);
   put(box(W, H - 4.9, zIn - zF - T, cream), 0, 4.9 + (H - 4.9) / 2, iz);
@@ -178,6 +185,7 @@ export function makeMarketHall(W: number, D: number, lamp: THREE.Material, iron:
   for (const k of [-1, 1]) for (const z of [-3.6, 0, 3.6]) windowAt(g, panes, k * W / 2, 7.55, z, k * Math.PI / 2, 1.5, 0.8, stone, null, seed++);
   for (let i = 0; i < 7; i++) windowAt(g, panes, -11.4 + i * 3.8, 7.55, D / 2, 0, 1.5, 0.8, stone, null, seed++);
 
+  yield;
   // ---- The canopy: iron ribs, ground glass, a fretted edge, hung on tie rods ----
   const CW = 6.6, CD = 2.5, y0 = 4.75, y1 = 4.5, glass = M(0xb9d3cf, 0.25, 0.05);
   const pane = put(box(CW, 0.03, CD, glass), 0, (y0 + y1) / 2 + 0.05, zF - CD / 2);

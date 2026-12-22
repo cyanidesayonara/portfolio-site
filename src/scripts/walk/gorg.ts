@@ -7,6 +7,7 @@
   Streamable district: builds in small slices when Millie heads west along the
   Rambla and tears down geometry and colliders on unload.
 */
+import { freeTree } from './world';
 import * as THREE from 'three';
 import {
   M,
@@ -124,7 +125,7 @@ export function makeGorgDistrict(env: GorgEnv): District {
     build: () => buildGorgSteps(env, d),
     bake: () => bakeSteps(d.root, -160),
     unload: () => {
-      d.root.traverse((o) => { (o as THREE.Mesh).geometry?.dispose(); });
+      freeTree(d.root);
       d.root.clear();
     },
   };
@@ -202,10 +203,12 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   builder.addBox(GORG_CANAL.x1 - 0.1, botY, CULVERT_Z0, GORG_CANAL.x1 + 0.5, Y - 0.05, 96.2, wallCol, { skipBottom: true });
   builder.addBox(GORG_CANAL.x0, botY, 95.8, GORG_CANAL.x1, Y + 0.01, 96.4, wallCol, { skipBottom: true });
   const spans = [GORG_CANAL.bridgeS, GORG_CANAL.bridgeN];
+  yield;
   place(makeQuayWall(14, 96, 1, GORG_WATER_Y - Y, spans), GORG_CANAL.x0 + 0.1, Y, 0);
+  yield;
   place(makeQuayWall(14, 96, -1, GORG_WATER_Y - Y, spans), GORG_CANAL.x1 - 0.1, Y, 0);
   // Rowing boats tied up along the quays.
-  for (const [bx, bz, ry, col] of [[-176.7, 38, 0.05, 0x2f6f9e], [-163.3, 50, Math.PI + 0.04, 0xc8452e], [-176.7, 80, -0.04, 0x3f7a4c]] as const) place(makeRowboat(col), bx, GORG_WATER_Y + 0.02, bz, ry);
+  for (const [bx, bz, ry, col] of [[-176.7, 38, 0.05, 0x2f6f9e], [-163.3, 50, Math.PI + 0.04, 0xc8452e], [-176.7, 80, -0.04, 0x3f7a4c]] as const) { yield; place(makeRowboat(col), bx, GORG_WATER_Y + 0.02, bz, ry); }
 
   // Steel guardrails flanking the canal water, open at the two timber bridges.
   const railDark = 0x383e4a;

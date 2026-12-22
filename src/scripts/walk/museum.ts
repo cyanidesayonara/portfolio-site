@@ -21,11 +21,12 @@ export function makeAmphora(h: number, clay: THREE.Material, iron: THREE.Materia
   return g;
 }
 
-export function makeMuseum(W: number, D: number, doorX: number, lamp: THREE.Material, iron: THREE.Material) {
+export function* makeMuseum(W: number, D: number, doorX: number, lamp: THREE.Material, iron: THREE.Material) {
   const g = new THREE.Group(), panes: Pane[] = [];
   const put = <T extends THREE.Object3D>(o: T, x: number, y: number, z: number) => { o.position.set(x, y, z); g.add(o); return o; };
   const wall = M(0xe0c293, 0.9), stone = M(0xd9cdb2, 0.88), joint = M(0xbdb094, 0.92), pale = M(0xefe8d8, 0.86), tile = M(0xb2563a, 0.9), wood = M(0x5c3d26, 0.75), clay = M(0xb8693f, 0.85), red = M(0x9c3b2a, 0.85);
   const zF = -D / 2, G = 4.3, H = 9.4, T = 0.4, back = zF + 2.2;
+  yield;
   // ---- Ground floor front: ashlar with a doorway and two show windows cut through ----
   const s = new THREE.Shape([new THREE.Vector2(-W / 2, 0), new THREE.Vector2(W / 2, 0), new THREE.Vector2(W / 2, G), new THREE.Vector2(-W / 2, G)]);
   const shows = [doorX - 2.75, doorX + 2.75], sw = 0.8, r = 1.05, spring = 2.35;
@@ -53,6 +54,7 @@ export function makeMuseum(W: number, D: number, doorX: number, lamp: THREE.Mate
   for (const k of [-1, 1]) { const d = put(box(0.95, 2.3, 0.08, wood), doorX + k * (r - 0.06), 1.17, zF + T + 0.42); d.rotation.y = k * 1.45; for (const y of [0.6, 1.5]) for (const q of [-0.22, 0.22]) { const b = put(box(0.06, 0.6, 0.34, M(0x70492c, 0.75)), doorX + k * (r - 0.12), y, zF + T + 0.42 + q); b.rotation.y = k * -0.12; } }
   put(box(2.4, 0.09, 0.5, pale), doorX, 0.03, zF - 0.1);
 
+  yield;
   // ---- Inside: a warm hall, amphorae, a column and a mosaic panel ----
   const glow = M(0xe6d9bf, 0.85, 0, { emissive: 0xe6c890, emissiveIntensity: 0.2 }), iz = (zF + T + back) / 2, ID = back - zF - T;
   put(box(W - 0.4, G, 0.06, glow), 0, G / 2, back - 0.04); put(box(W - 0.4, 0.05, ID, joint), 0, 0.02, iz); put(box(W - 0.4, 0.1, ID, glow), 0, G - 0.1, iz);
@@ -74,6 +76,7 @@ export function makeMuseum(W: number, D: number, doorX: number, lamp: THREE.Mate
   const mc = [M(0x3a5f8a, 0.6), M(0xe9dfc8, 0.6), M(0xa8482f, 0.6), M(0xcf9f43, 0.6)];
   for (let i = 0; i < 14; i++) for (let k = 0; k < 14; k++) { const u = i - 6.5, v = k - 6.5, q = Math.hypot(u, v), e = Math.max(Math.abs(u), Math.abs(v)) > 6; put(box(0.1, 0.1, 0.02, mc[e ? 0 : q < 1.8 ? 3 : q < 3.4 ? 1 : q < 4.8 ? ((Math.atan2(v, u) * 8) / Math.PI + 16) % 2 < 1 ? 2 : 0 : 1]), doorX + u * 0.112, 1.85 + v * 0.112, back - 0.08); }
 
+  yield;
   // ---- The rest: body, first floor, loggia, roof ----
   put(box(W, G, D - (back - zF), stone), 0, G / 2, (back + D / 2) / 2);
   for (const k of [-1, 1]) put(box(0.25, G, back - zF - T, stone), k * (W / 2 - 0.125), G / 2, iz);
@@ -83,20 +86,24 @@ export function makeMuseum(W: number, D: number, doorX: number, lamp: THREE.Mate
   let seed = 1;
   const shutter = M(0x3f5f4f, 0.8);
   for (const x of [-5, -2.3, doorX - 2.75, doorX, doorX + 2.75]) windowAt(g, panes, x, 5.95, zF, Math.PI, 0.95, 1.75, pale, null, seed++);
+  yield;
   for (const ry of [Math.PI / 2, -Math.PI / 2]) for (const u of [-4.2, 0, 4.2]) windowAt(g, panes, Math.sin(ry) * W / 2, 5.95, u, ry, 1.0, 1.75, pale, shutter, seed++);
   for (const u of [-4.2, 0, 4.2]) windowAt(g, panes, u, 5.95, D / 2, 0, 1.0, 1.75, pale, shutter, seed++);
+  yield;
   // Loggia: small arches with a shadowed gallery behind them.
   const dark = M(0x4a3c30, 0.95);
   for (const [ry, len] of [[Math.PI, W], [Math.PI / 2, D], [-Math.PI / 2, D], [0, W]] as const) {
     const off = (Math.abs(Math.sin(ry)) > 0.5 ? W : D) / 2;
     const back = put(box(len - 1.2, 1.3, 0.04, dark), Math.sin(ry) * (off + 0.015), 8.4, Math.cos(ry) * (off + 0.015)); back.rotation.y = ry;
     const arches = put(arcade(len - 0.6, 1.62, 11, 0.14, wall), Math.sin(ry) * (off + 0.08), 7.6, Math.cos(ry) * (off + 0.08)); arches.rotation.y = ry;
+    yield;
   }
   put(box(W + 0.5, 0.2, D + 0.5, pale), 0, H - 0.05, 0);
   for (let x = -W / 2 - 0.2; x <= W / 2 + 0.3; x += 0.6) for (const k of [-1, 1]) put(box(0.12, 0.16, 0.6, wood), x, H + 0.1, k * (D / 2 + 0.45));
   for (let z = -D / 2; z <= D / 2; z += 0.6) for (const k of [-1, 1]) put(box(0.6, 0.16, 0.12, wood), k * (W / 2 + 0.45), H + 0.1, z);
   put(tileRoof(W + 1.6, D + 1.6, 2.7, tile), 0, H + 0.18, 0);
 
+  yield;
   // ---- Two cloth banners with an amphora on each, on iron brackets ----
   for (const k of [-1, 1]) {
     const x = doorX + k * 1.38, z = zF - 0.42;

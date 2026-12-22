@@ -15,6 +15,7 @@
   green slightly from tree to tree. The canopy normals point out of the crown
   rather than along each card, so a crown shades as one soft mass.
 */
+import { sliced } from './slices.ts';
 import * as THREE from 'three';
 import { rng } from './textures';
 import { CardBuilder, shrubGeometry } from './foliageGeom';
@@ -335,12 +336,16 @@ export function foliageMaterial(kind: FoliageKind) {
   knee-high to a dog. `skip` keeps them off paths; `y` gives the lawn height.
 */
 export function grassTufts(seed: number, rects: readonly (readonly [number, number, number, number])[], y: (x: number, z: number) => number, perSqm = 0.55, skip?: (x: number, z: number) => boolean) {
+  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), foliageMaterial('grass'));
+  mesh.receiveShadow = true;
+  sliced((function* () {
   const r = rng(seed);
   const b = new CardBuilder();
   const up = new THREE.Vector3(0, 1, 0);
   for (const [x0, x1, z0, z1] of rects) {
     const n = Math.round((x1 - x0) * (z1 - z0) * perSqm);
     for (let i = 0; i < n; i++) {
+      if (i % 100 === 99) yield;
       const x = x0 + 0.4 + r() * (x1 - x0 - 0.8), z = z0 + 0.4 + r() * (z1 - z0 - 0.8);
       if (skip?.(x, z)) continue;
       const base = y(x, z) - 0.02;
@@ -358,8 +363,9 @@ export function grassTufts(seed: number, rects: readonly (readonly [number, numb
       }
     }
   }
-  const mesh = new THREE.Mesh(b.geometry(), foliageMaterial('grass'));
-  mesh.receiveShadow = true;
+  yield;
+  mesh.geometry = b.geometry();
+  })());
   return mesh;
 }
 
