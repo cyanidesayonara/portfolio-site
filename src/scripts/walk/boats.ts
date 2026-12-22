@@ -144,3 +144,30 @@ export function makeMooredBoat(accent: number, kind: 'sail' | 'fisher') {
   shadowed(g);
   return g;
 }
+
+const ROW: HullShape = {
+  z0: 1.7, z1: -1.9,
+  beam: (t) => 0.66 * Math.min(1, 0.7 + t * 0.9) * Math.pow(Math.max(0, 1 - Math.pow(t, 3)), 0.7),
+  sheer: (t) => 0.34 + 0.2 * t * t,
+  keel: (t) => -0.16 + 0.3 * Math.pow(t, 6),
+};
+
+/** A small rowing boat with its oars shipped; it floats at y 0. */
+export function makeRowboat(color: number) {
+  const g = new THREE.Group(), h = ROW;
+  const paint = M(color, 0.55, 0, { side: THREE.DoubleSide }), wood = M(0xa97b4c, 0.75), pale = M(0xe9dfc8, 0.7);
+  const put = (o: THREE.Mesh, x: number, y: number, z: number) => { o.position.set(x, y, z); g.add(o); return o; };
+  const at = (t: number) => h.z0 + (h.z1 - h.z0) * t;
+  put(new THREE.Mesh(skin(h, 0, 1), paint), 0, 0, 0);
+  put(new THREE.Mesh(sheet(h, 0, 0.9, 0.36, 0.1), wood), 0, 0, 0);
+  put(box(h.beam(0) * 1.9, 0.46, 0.05, pale), 0, 0.1, h.z0);
+  for (const s of [-1, 1]) {
+    const line = new THREE.CatmullRomCurve3(Array.from({ length: 10 }, (_, i) => V(s * h.beam(i / 9), h.sheer(i / 9), at(i / 9))));
+    put(new THREE.Mesh(new THREE.TubeGeometry(line, 18, 0.03, 5), pale), 0, 0, 0);
+    g.add(rod(V(s * 0.24, 0.3, 1.3), V(s * 0.16, 0.32, -1.0), 0.02, wood, 5));
+    put(box(0.12, 0.02, 0.5, wood), s * 0.24, 0.3, 1.35);
+  }
+  for (const t of [0.12, 0.42, 0.7]) put(box(h.beam(t) * 1.92, 0.04, 0.24, wood), 0, h.sheer(t) - 0.09, at(t));
+  shadowed(g, true, true);
+  return g;
+}

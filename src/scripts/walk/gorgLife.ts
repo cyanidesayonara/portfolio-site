@@ -7,6 +7,7 @@
 import { addBody } from './solid';
 import * as THREE from 'three';
 import { makePerson, makeDog, M, box, cyl, sphere, shadowed } from './models';
+import { makeTram } from './vehicles';
 import { collapseRig } from './bake';
 // Runs in Gorg's local frame (game3d.ts passes localFrame views): local anchors and predicates.
 import { GORG_LOCAL as GORG } from './gorg';
@@ -88,42 +89,6 @@ const angLerp = (a: number, b: number, t: number) => {
   while (d < -Math.PI) d += Math.PI * 2;
   return a + d * t;
 };
-
-function makeTram() {
-  const g = new THREE.Group();
-  const bodyM = M(0xf4f1ea, 0.45);
-  const greenM = M(0x1b9c8c, 0.42);
-  const darkM = M(0x222c3c, 0.25, 0.35);
-  const roofM = M(0xd8dde4, 0.55);
-  const lampM = M(0xffe08a, 0.25);
-
-  for (const cx of [-6.0, 0, 6.0]) {
-    const len = cx === 0 ? 5.2 : 5.6;
-    const lower = box(len, 1.0, 2.35, greenM);
-    lower.position.set(cx, 0.72, 0);
-    const upper = box(len, 1.45, 2.3, bodyM);
-    upper.position.set(cx, 1.94, 0);
-    const glass = box(len * 0.86, 0.95, 2.34, darkM);
-    glass.position.set(cx, 1.98, 0);
-    const roof = box(len - 0.1, 0.22, 2.15, roofM);
-    roof.position.set(cx, 2.76, 0);
-    g.add(lower, upper, glass, roof);
-  }
-  for (const jx of [-3.0, 3.0]) {
-    const joint = box(0.9, 2.15, 2.05, M(0x2a2f3d, 0.75));
-    joint.position.set(jx, 1.45, 0);
-    g.add(joint);
-  }
-  addBody(g, { x0: -7.65, x1: 7.65, r: 1.15, top: 2.87 });
-  for (const endX of [-8.82, 8.82]) {
-    const hl = box(0.08, 0.22, 1.4, lampM);
-    hl.position.set(endX, 0.75, 0);
-    g.add(hl);
-  }
-  shadowed(g);
-  collapseRig(g);
-  return g;
-}
 
 /** One shopping trolley (handle at +z), nested into a train by makeTrolleyTrain. */
 function makeCart() {
@@ -256,7 +221,9 @@ export function createGorgLife(ctx: GorgCtx) {
 
   // ---- Props: Tram, Carts, Treat Bag & Streetball ----
   const tram = new TramState(L.tram);
-  const tramMesh = add(makeTram());
+  const tramMesh = makeTram();
+  addBody(tramMesh, { x0: -7.65, x1: 7.65, r: 1.15, top: 2.87 });
+  add(collapseRig(tramMesh));
   tramMesh.position.set(tram.x, Y, tram.z);
 
   const bagM = add(makeTreatBag());

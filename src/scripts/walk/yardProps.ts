@@ -220,3 +220,31 @@ export function makeFlowerBed(w: number, d: number, seed = 1) {
   shadowed(g);
   return g;
 }
+
+/** A clump of reeds and bulrushes standing in shallow water. */
+export function makeReeds(n: number) {
+  const g = new THREE.Group(), leaf = M(0x5f7f3a, 0.85), dry = M(0x8f9a52, 0.85), rush = M(0x5a3a22, 0.95);
+  for (let i = 0; i < n; i++) {
+    const a = h(i) * 6.28, r = Math.sqrt(h(i + 40)) * 0.75, tall = 0.8 + h(i + 80) * 0.9, lean = 0.12 + h(i + 120) * 0.22;
+    const from = V(Math.cos(a) * r, 0, Math.sin(a) * r), to = V(Math.cos(a) * (r + lean), tall, Math.sin(a) * (r + lean));
+    g.add(rod(from, to, 0.014, i % 4 ? leaf : dry, 4));
+    if (i % 5 === 0) { const b = cyl(0.03, 0.03, 0.2, rush, 6); put(g, b, to.x, to.y, to.z); }
+  }
+  shadowed(g);
+  return g;
+}
+
+/** A duck sitting on the water (y 0), facing +x: a mallard drake or a brown hen. */
+export function makeDuck(drake: boolean) {
+  const g = new THREE.Group(), body = M(drake ? 0xa9a49a : 0x8a6a48, 0.85), breast = M(drake ? 0x5a3826 : 0x7a5b3c, 0.85), head = M(drake ? 0x1f5a3c : 0x8a6a48, 0.5), bill = M(0xd9a02c, 0.6), dark = M(0x2a2622, 0.8);
+  put(g, sphere(0.16, body, 12, 8), -0.02, 0.05, 0).scale.set(1.45, 0.72, 0.9);
+  put(g, sphere(0.12, breast, 10, 8), 0.15, 0.06, 0).scale.set(1, 0.85, 0.95);
+  for (const s of [-1, 1]) { put(g, sphere(0.12, drake ? M(0x7d6f60, 0.85) : breast, 8, 6), -0.05, 0.09, s * 0.09).scale.set(1.5, 0.6, 0.5); put(g, sphere(0.01, dark, 5, 4), 0.27, 0.3, s * 0.05); }
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 6), dark); tail.rotation.z = 1.25; put(g, tail, -0.27, 0.12, 0);
+  g.add(rod(V(0.17, 0.1, 0), V(0.22, 0.26, 0), 0.042, head, 8));
+  if (drake) put(g, cyl(0.046, 0.048, 0.02, M(0xf4f1ea, 0.7), 10), 0.19, 0.17, 0);
+  put(g, sphere(0.065, head, 10, 8), 0.24, 0.29, 0).scale.set(1.15, 1, 0.9);
+  put(g, box(0.09, 0.02, 0.05, bill), 0.34, 0.275, 0);
+  shadowed(g);
+  return g;
+}
