@@ -145,6 +145,9 @@ const buildHillGrids = () => {
 const { phys: hillPhysGrid, vis: hillVisGrid } = buildHillGrids();
 
 /** Ground height anywhere on Dalt de la Vila (continuous across roads, stairs and terraces). */
+/** East of this (world x) the street is level: no hill, just the metro square off Carrer Major. */
+const PLAZA_SIDE_X = -20;
+
 /** Ground height in the hill's local frame (see hillFloor for world positions). */
 export function hillFloorLocal(x: number, z: number): number {
   const sE = stairFloor(STAIRS_E, x, z);
@@ -202,7 +205,8 @@ export function makeHillDistrict(env: HillEnv): District {
     label: env.layout.label,
     bounds: env.layout.bounds,
     root: new THREE.Group(),
-    floor: (x, z) => hillFloor(x, z),
+    // The bounds also take in the back half of Plaça de Pompeu Fabra (plaza.ts), which is flat.
+    floor: (x, z) => (x > PLAZA_SIDE_X ? BASE_Y : hillFloor(x, z)),
     surface: (x, z): Surface => (inHillPipica(x, z) ? 'sand' : 'paving'),
     built: false,
     baked: false,
@@ -408,6 +412,44 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
   builder.addBox(-2.2, TOP_Y + 4.4, CH.z0 - 0.22, 2.2, TOP_Y + 5.35, CH.z0 - 0.06, pale);
   builder.addBox(-2.2, TOP_Y + 0.05, CH.z0 - 0.08, 2.2, TOP_Y + 4.4, CH.z0 + 0.04, 0x3f2b1d);
   builder.addBox(-2.8, TOP_Y, CH.z0 - 0.65, 2.8, TOP_Y + 0.18, CH.z0, pale); // church stone threshold step
+  // Sides and back: a stone plinth, buttresses, and tall round-headed windows between them.
+  {
+    const winM = M(0x26303f, 0.25, 0.1), frameM = M(pale, 0.9);
+    const bays = (n: number, a0: number, a1: number, put: (s: number, buttress: boolean) => void) => {
+      const p = (a1 - a0) / n;
+      for (let i = 0; i <= n; i++) { put(a0 + i * p, true); if (i < n) put(a0 + (i + 0.5) * p, false); }
+    };
+    builder.addBox(CH.x0 - 0.14, TOP_Y - 0.5, CH.z0 + 0.1, CH.x0, TOP_Y + 1.15, CH.z1 + 0.14, stone);
+    builder.addBox(CH.x1, TOP_Y - 0.5, CH.z0 + 0.1, CH.x1 + 0.14, TOP_Y + 1.15, CH.z1 + 0.14, stone);
+    builder.addBox(CH.x0, TOP_Y - 0.5, CH.z1, CH.x1, TOP_Y + 1.15, CH.z1 + 0.14, stone);
+    const head = (x: number, y: number, z: number, ry: number, r: number, m: THREE.Material, d: number) => {
+      // Upper half of a disc facing +z, then turned to the wall.
+      const g = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d, 20, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2), m);
+      g.rotation.y = ry;
+      g.position.set(x, y, z);
+      root.add(g);
+    };
+    const windowAt = (x: number, z: number, ry: number) => {
+      const nx = Math.sin(ry), nz = Math.cos(ry), t = Math.abs(nx) > 0.5;
+      const slab = (hw: number, y0: number, y1: number, d: number, m: THREE.Material) => {
+        const b = box(t ? d * 2 : hw * 2, y1 - y0, t ? hw * 2 : d * 2, m);
+        b.position.set(x, (y0 + y1) / 2, z); root.add(b);
+      };
+      slab(0.72, TOP_Y + 4.1, TOP_Y + 8.2, 0.06, frameM); slab(0.95, TOP_Y + 3.9, TOP_Y + 4.12, 0.16, frameM);
+      slab(0.5, TOP_Y + 4.3, TOP_Y + 8.2, 0.08, winM);
+      head(x, TOP_Y + 8.2, z, ry, 0.72, frameM, 0.12); head(x, TOP_Y + 8.2, z, ry, 0.5, winM, 0.16);
+      slab(0.03, TOP_Y + 4.3, TOP_Y + 8.6, 0.1, frameM);
+      for (const y of [5.6, 6.9, 8.2]) slab(0.5, TOP_Y + y - 0.03, TOP_Y + y + 0.03, 0.1, frameM);
+    };
+    bays(4, CH.x0 + 0.4, CH.x1 - 0.4, (s, b) => {
+      if (b) builder.addBox(s - 0.4, TOP_Y - 0.5, CH.z1, s + 0.4, TOP_Y + 11.8, CH.z1 + 0.42, trimCol);
+      else windowAt(s, CH.z1, 0);
+    });
+    for (const [x, d] of [[CH.x0, -1], [CH.x1, 1]] as const) bays(3, CH.z0 + 0.6, CH.z1 - 0.4, (s, b) => {
+      if (b) builder.addBox(Math.min(x, x + d * 0.42), TOP_Y - 0.5, s - 0.4, Math.max(x, x + d * 0.42), TOP_Y + 11.8, s + 0.4, trimCol);
+      else windowAt(x, s, d * Math.PI / 2);
+    });
+  }
   // Stone cross finial crowning the nave gable.
   builder.addBox(-0.14, TOP_Y + 16.8, CH.z0 + 0.9, 0.14, TOP_Y + 18.4, CH.z0 + 1.18, trimCol);
   builder.addBox(-0.55, TOP_Y + 17.65, CH.z0 + 0.92, 0.55, TOP_Y + 17.92, CH.z0 + 1.16, trimCol);

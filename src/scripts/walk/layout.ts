@@ -16,6 +16,7 @@ import { emitGroundBay, emitWallAdvert, noBack } from './shopfronts';
 import { SIGN_LIST, NOTICES, spotHash, type Trade } from './shopTrades';
 import { MURALS, MURAL_H, PIECES, blockTop, sideWalls, windowY } from './sideWalls';
 import { emitArt } from './streetArt';
+import { emitClutter, emitWashing } from './clutter';
 
 export type Face = '+x' | '-x' | '+z' | '-z';
 export type FacadeStyle = 'catalan' | 'rambla' | 'industrial';
@@ -375,14 +376,21 @@ function emitFacade(b: BlockDef, h: number, ctx: BlockBuildCtx) {
             // Thin bars: their shadow is a few pixels at most but they were most of the shadow
             // pass's triangles (812 x 156 in the town alone), so they cast none.
             inst.add('rail', railGeo, ironMat, mtx(...P(s, y - 1.08, 0.3), ry), false);
+            const wash = spotHash(s + fixed, y, 41);
+            const washed = wash < 0.13;
+            if (washed) emitWashing(inst, wash / 0.13, ry, (off) => P(s + off, y - 0.11, 0.6));
             if (r() < 0.42) {
-              inst.add('planter', planterGeo, terracottaMat, mtx(...P(s, y - 0.92, 0.44), ry), false);
-              for (const fx of [-0.22, 0.22]) {
-                inst.add('foliage', foliageGeo, foliageMat, mtx(...P(s + fx, y - 0.72, 0.46), ry, 1.5, 0.75, 0.85), false);
-              }
-              if (r() < 0.55) {
-                for (const bx of [-0.26, 0.18]) {
-                  inst.add('bloom', bloomGeo, bloomMat, mtx(...P(s + bx, y - 0.64, 0.56), ry), false);
+              // The washing takes the planter's place; the draws stay, so nothing after this moves.
+              const bloom = r() < 0.55;
+              if (!washed) {
+                inst.add('planter', planterGeo, terracottaMat, mtx(...P(s, y - 0.92, 0.44), ry), false);
+                for (const fx of [-0.22, 0.22]) {
+                  inst.add('foliage', foliageGeo, foliageMat, mtx(...P(s + fx, y - 0.72, 0.46), ry, 1.5, 0.75, 0.85), false);
+                }
+                if (bloom) {
+                  for (const bx of [-0.26, 0.18]) {
+                    inst.add('bloom', bloomGeo, bloomMat, mtx(...P(s + bx, y - 0.64, 0.56), ry), false);
+                  }
                 }
               }
             }
@@ -464,6 +472,7 @@ export function* buildDistrictBlocksSteps(district: DistrictData, ctx: BlockBuil
     }
     if ((i + 1) % 6 === 0) yield 'Buildings';
   }
+  emitClutter(ctx.inst, boxes, district.id, groundY);
 }
 
 /** Build a single vertex-colored stand-in mesh per district from its layout blocks, pavilions and landmarks. */

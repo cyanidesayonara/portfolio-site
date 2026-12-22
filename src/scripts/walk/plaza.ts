@@ -179,6 +179,8 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   // ---- Ground: flagstones on the square, panots elsewhere, sand in the pipicà ----
   root.add(env.ground(-20, 20, 101, 139, Y + 0.002, mats.flag, mats.flagTile));
   root.add(env.ground(-65, 62, 139, 161, Y, mats.panot, mats.panotTile));
+  // The yards behind the market square's houses (the -x one is open, see clampBounds).
+  for (const [x0, x1] of [[-70, -41], [41, 70]]) root.add(env.ground(x0, x1, 101, 139, Y, mats.panot, mats.panotTile));
   // The way up to Dalt de la Vila, through the north side of Carrer Major at the foot of the climb.
   root.add(env.ground(HILL_DX - 3.2, HILL_DX + 3.2, 161, 173.2, Y + 0.001, mats.panot, mats.panotTile));
   // Plaça de Pompeu Fabra: the metro square off Carrer Major's north side, running back to the

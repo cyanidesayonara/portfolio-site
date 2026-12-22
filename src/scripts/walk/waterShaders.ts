@@ -96,10 +96,11 @@ vec2 seaSlope(vec2 p, float t, float foot) {
   vec2 s = seaWave(q, vec2(0.177, 0.984), 17.0, 0.17, t, foot);
   s += seaWave(q, vec2(-0.388, 0.922), 9.7, 0.085, t, foot);
   s += seaWave(q, vec2(0.567, 0.824), 5.9, 0.048, t, foot);
+  s *= SWELL;
   s += (seaWave(p, vec2(-0.839, 0.545), 3.4, 0.025, t, foot)
     + seaWave(p, vec2(0.938, 0.346), 2.2, 0.015, t, foot)
     + seaWave(q, vec2(-0.243, -0.970), 1.35, 0.0085, t, foot)
-    + seaWave(p, vec2(0.707, -0.707), 0.83, 0.005, t, foot)) * uChop;
+    + seaWave(p, vec2(0.707, -0.707), 0.83, 0.005, t, foot)) * uChop * (0.4 + 0.6 * SWELL);
   // Fine ripples: the gradient of drifting noise.
   float rf = 1.0 - smoothstep(0.1, 0.3, foot);
   if (rf > 0.0) {
@@ -109,7 +110,7 @@ vec2 seaSlope(vec2 p, float t, float foot) {
     float n0 = facNoise(r), n1 = facNoise(r2);
     vec2 g = vec2(facNoise(r + vec2(e, 0.0)) - n0, facNoise(r + vec2(0.0, e)) - n0) * 1.15
       + vec2(facNoise(r2 + vec2(e, 0.0)) - n1, facNoise(r2 + vec2(0.0, e)) - n1) * 1.15;
-    s += g / e * 0.022 * rf * uChop;
+    s += g / e * 0.022 * rf * uChop * (0.55 + 0.45 * SWELL);
   }
   return s;
 }
@@ -126,12 +127,13 @@ const worldPosVertex = (v: string) => (s: THREE.WebGLProgramParametersWithUnifor
   color (sky.ts sets it per mode); remove its normal map, the shader makes the
   waves.
 */
-export function patchSea(mat: THREE.MeshStandardMaterial) {
-  patch(mat, 'water-sea2', (s) => {
+/** `swell` scales the long waves (1 on the open sea, little inside the port, none on a pond). */
+export function patchSea(mat: THREE.MeshStandardMaterial, swell = 1) {
+  patch(mat, `water-sea3-${swell}`, (s) => {
     Object.assign(s.uniforms, waterUniforms);
     worldPosVertex('vSeaW')(s);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vSeaW;\nuniform vec3 uShallow;\nuniform vec3 uDeep;\nuniform float uClarity;\n${NOISE}\n${SHORE}\n${WAVES}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vSeaW;\nuniform vec3 uShallow;\nuniform vec3 uDeep;\nuniform float uClarity;\n${NOISE}\n${SHORE}\n#define SWELL ${swell.toFixed(3)}\n${WAVES}`)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -172,6 +174,8 @@ export function patchSea(mat: THREE.MeshStandardMaterial) {
           body = mix(body, uDeep, smoothstep(3.0, 14.0, d) * 0.8);
           // Water's body color is scattered light, much darker than a painted surface.
           body *= mix(0.9, 0.34, smoothstep(0.1, 3.0, d));
+          // Still water is green with algae.
+          if (SWELL < 0.01) body = mix(body, vec3(0.03, 0.075, 0.045), 0.75);
           vec3 V = normalize(cameraPosition - w);
           float fres = pow(1.0 - clamp(dot(seaN, V), 0.0, 1.0), 5.0);
           // Clear over the sand, opaque once deep or seen at a glancing angle.

@@ -15,7 +15,7 @@ import type { District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import { CS_AVENUE, CS_PARK, CS_POND } from './canSoleiGeom';
 
-export { CS_AVENUE, CS_PARK, CS_POND, CS_PASSAGE, clampCanSolei, inCanSolei, inSantPauPassage } from './canSoleiGeom';
+export { CS_AVENUE, CS_PARK, CS_POND, CS_PASSAGE, clampCanSolei, clampSantPau, inCanSolei } from './canSoleiGeom';
 
 const ID = 'cansolei';
 
@@ -127,7 +127,7 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
       }
       const pathRects = [[-126, -118, P.z0, P.z1 - 4], [-224, -114, 211, 217], [-204, -196, P.z0 + 2, 230], [-204, -126, 184, 188], [-160, -156, 217, 228]] as const;
       // Tufts of longer grass over the lawns, kept off the paths and back from the pond's edge.
-      root.add(grassTufts(41, lawnRects, () => Y, 0.9, (x, z) =>
+      root.add(grassTufts(41, lawnRects, () => Y, 1.7, (x, z) =>
         pathRects.some(([a, b, c, d]) => x > a - 0.6 && x < b + 0.6 && z > c - 0.6 && z < d + 0.6)
         || (x > W0.x0 - 1 && x < W0.x1 + 1 && z > W0.z0 - 1 && z < W0.z1 + 1)));
       for (const [x0, x1, z0, z1] of pathRects) {
