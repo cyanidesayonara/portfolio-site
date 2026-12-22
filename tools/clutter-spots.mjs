@@ -53,7 +53,7 @@ const spots = await page.evaluate(({ bare, pois, districts }) => {
   w.fx.render = () => {};
   const V = w.camera.position.constructor, M = w.camera.matrixWorld.constructor;
   const segs = [];
-  for (const p of L.pedPaths) for (let i = 0; i + 1 < p.length; i++) segs.push([...p[i], ...p[i + 1]]);
+  for (const p of L.pedPaths) for (let i = 0; i + 1 < p.length; i++) segs.push([p[i][0], p[i][1], p[i + 1][0], p[i + 1][1]]);
   const toPath = (x, z) => Math.min(...segs.map(([ax, az, bx, bz]) => {
     const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
     return Math.hypot(x - ax - t * dx, z - az - t * dz);
