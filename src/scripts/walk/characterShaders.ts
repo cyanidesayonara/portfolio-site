@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 
 import { SURFACES } from './surfaces.ts';
+import { HEAD_Y } from './humans.ts';
 export { SURFACES };
 export type Surface = keyof typeof SURFACES;
 
@@ -151,6 +152,10 @@ export function patchCharacter(mat: THREE.MeshStandardMaterial) {
         float chRough = roughness;
         float chSheen = 0.0;
         vec3 chSheenCol = vec3(0.0);
+        // Hair runs out from the crown, or back to the tie: how far along it this is, and how that changes on screen.
+        vec3 chHp = vChP - vec3(0.0, ${HEAD_Y}, 0.0) - (vChF > 1.5 ? vec3(-0.115, 0.125, 0.0) : vec3(-0.02, 0.2, -0.004));
+        float chAlong = length(chHp), chShift = 0.0;
+        vec2 chAlongD = vec2(dFdx(chAlong), dFdy(chAlong));
         float chScatter = 0.0;
         {
           vec3 p = vChP;
@@ -160,7 +165,7 @@ export function patchCharacter(mat: THREE.MeshStandardMaterial) {
             diffuseColor.rgb *= 0.96 + 0.06 * chNoise(p * 60.0);
             chRough = 0.52;
             chScatter = 1.0;
-            if (vChF > 0.5) chFace(p - vec3(0.0, 1.72, 0.0), foot, diffuseColor.rgb, chRough, chScatter);
+            if (vChF > 0.5) chFace(p - vec3(0.0, ${HEAD_Y}, 0.0), foot, diffuseColor.rgb, chRough, chScatter);
           } else if (chS == 2) {
             // Cloth: faint folds and weave, matte, a soft sheen at grazing angles.
             float folds = chNoise(p * vec3(9.0, 22.0, 9.0));
@@ -169,15 +174,26 @@ export function patchCharacter(mat: THREE.MeshStandardMaterial) {
             chRough = 0.9;
             chSheen = 0.5;
             chSheenCol = diffuseColor.rgb * 0.8 + 0.1;
-          } else if (chS == 3 || chS == 4) {
-            // Hair and fur: strands along the body, breaking up the highlight.
+          } else if (chS == 3) {
+            // Hair: fine strands with lighter and darker ones among them.
+            vec2 dir = normalize(vChF > 1.5 ? chHp.zy : chHp.zx + 1e-5);
+            float close = 1.0 - smoothstep(0.0008, 0.003, foot), mid = 1.0 - smoothstep(0.002, 0.008, foot);
+            float strand = mix(0.5, chNoise(vec3(dir * 95.0, chAlong * 14.0)), close);
+            float ribbon = mix(0.5, chNoise(vec3(dir * 24.0, chAlong * 6.0) + 7.0), mid);
+            diffuseColor.rgb *= 0.62 + 0.42 * strand + 0.4 * ribbon;
+            chRough = 0.72;
+            chShift = (strand - 0.5) * 0.3 + (ribbon - 0.5) * 0.22;
+            chSheen = 0.25;
+            chSheenCol = diffuseColor.rgb * 0.7 + 0.05;
+          } else if (chS == 4) {
+            // Fur: strands along the body, breaking up the highlight.
             float fine = 1.0 - smoothstep(0.002, 0.006, foot);
             float strand = chNoise(p * vec3(140.0, 14.0, 140.0)) * fine + 0.5 * (1.0 - fine);
             float clump = chNoise(p * 26.0);
             diffuseColor.rgb *= 0.78 + 0.3 * strand + 0.12 * (clump - 0.5);
-            chRough = mix(chS == 3 ? 0.36 : 0.62, 0.85, strand * 0.7);
-            chSheen = chS == 4 ? 0.4 : 0.3;
-            chSheenCol = chS == 4 ? vec3(0.1, 0.11, 0.14) + diffuseColor.rgb * 0.5 : diffuseColor.rgb * 0.7 + 0.08;
+            chRough = mix(0.62, 0.85, strand * 0.7);
+            chSheen = 0.4;
+            chSheenCol = vec3(0.1, 0.11, 0.14) + diffuseColor.rgb * 0.5;
           } else if (chS == 5) {
             chRough = 0.42;
           } else if (chS == 6) {
@@ -203,10 +219,22 @@ export function patchCharacter(mat: THREE.MeshStandardMaterial) {
           {
             float wrap = max(0.0, (dot(normal, directionalLights[0].direction) + 0.35) / 1.35) - max(0.0, dot(normal, directionalLights[0].direction));
             reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.36, 0.25) * directionalLights[0].color * wrap * chScatter * 0.45;
+            if (chS == 3) {
+              // Hair shines in bands across the strands: a pale one, and a wider one in its own color.
+              vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition);
+              vec3 r0 = cross(q1, normal), r1 = cross(normal, q0);
+              vec3 along = (r0 * chAlongD.x + r1 * chAlongD.y) * sign(dot(q0, r0));
+              along /= max(length(along), 1e-9);
+              vec3 lit = directionalLights[0].color, half3 = normalize(directionalLights[0].direction + geometryViewDir);
+              float a = dot(normalize(along + normal * (chShift - 0.08)), half3), b = dot(normalize(along + normal * (chShift + 0.14)), half3);
+              // How much sun gets here, shadows included.
+              float sun = min(1.0, dot(reflectedLight.directDiffuse, vec3(PI)) / max(dot(diffuseColor.rgb * lit, vec3(1.0)), 1e-4));
+              reflectedLight.directSpecular += lit * sun * (0.045 * pow(max(0.0, 1.0 - a * a), 45.0) + diffuseColor.rgb * 0.32 * pow(max(0.0, 1.0 - b * b), 12.0));
+            }
           }
           #endif
         }`,
       );
   };
-  mat.customProgramCacheKey = () => 'character2';
+  mat.customProgramCacheKey = () => 'character3';
 }

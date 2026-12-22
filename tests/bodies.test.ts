@@ -57,6 +57,28 @@ describe('people', () => {
     assert.ok(hi > 1.9 && hi < 2, `head at ${hi}`);
     for (const p of [PARTS.skin, PARTS.top, PARTS.trousers, PARTS.hair, PARTS.shoe, PARTS.sole]) assert.ok(b.part.includes(p), `part ${p}`);
   });
+  it('keeps swimwear off the arms', () => {
+    const b = humanBody({ build: 'f', shorts: true, longSleeves: false, hair: 'bald', swim: 'one' }, false);
+    for (let v = 0; v < b.part.length; v++) if (b.part[v] === PARTS.top) {
+      let onArm = 0;
+      for (let k = 0; k < 4; k++) if (b.skinIndex[v * 4 + k] >= JOINTS.armL && b.skinIndex[v * 4 + k] <= JOINTS.foreR) onArm += b.skinWeight[v * 4 + k];
+      assert.ok(onArm < 0.75, `cloth on an arm at ${Array.from(b.position.slice(v * 3, v * 3 + 3), (n) => n.toFixed(2))}`);
+    }
+  });
+  it('gives every haircut a sound shape that stays on the head', () => {
+    for (const hair of ['short', 'crop', 'curly', 'long', 'bob', 'ponytail', 'bun'] as const) {
+      const b = humanBody({ build: 'f', shorts: false, longSleeves: true, hair }, true);
+      let n = 0;
+      for (let v = 0; v < b.part.length; v++) if (b.part[v] === PARTS.hair) {
+        n++;
+        const [x, y, z] = b.position.slice(v * 3, v * 3 + 3);
+        assert.ok(Math.abs(z) < 0.16 && x > -0.25 && x < 0.13 && y > 1.45 && y < 1.96, `${hair}: hair at ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}`);
+        const bone = b.skinIndex[v * 4];
+        assert.ok(bone === JOINTS.head || bone === JOINTS.hairTie, `${hair}: hair held by joint ${bone}`);
+      }
+      assert.ok(n > 500, `${hair}: ${n} points`);
+    }
+  });
   it('packs a face into a number a float holds exactly', () => {
     const codes = [packFace(0xffffff, 4, 'k', true), packFace(0, 0, 'f', false), packFace(0x6b4026, 2, 'm', false)];
     for (const c of codes) { assert.equal(Math.fround(c), c); assert.ok(c >= 1); }

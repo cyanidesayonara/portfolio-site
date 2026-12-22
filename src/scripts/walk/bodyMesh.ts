@@ -22,6 +22,8 @@ export interface Prim {
   k: number;
   /** Width across the body (z) relative to its height; 1 is round. */
   sz: number;
+  /** Neighbors in the list with the same number are pieces of one strand of even thickness. */
+  strand?: number;
 }
 
 export interface SurfaceOptions {
@@ -60,8 +62,11 @@ export function primDistance(q: Prim, x: number, y: number, z: number) {
 /** The whole body's field: every capsule melted together. */
 export function bodyDistance(prims: Prim[], x: number, y: number, z: number) {
   let d = 1e9;
-  for (const q of prims) {
-    const e = primDistance(q, x, y, z);
+  for (let i = 0; i < prims.length; i++) {
+    const q = prims[i];
+    let e = primDistance(q, x, y, z);
+    // The pieces of one strand join without swelling.
+    if (q.strand) while (i + 1 < prims.length && prims[i + 1].strand === q.strand) e = Math.min(e, primDistance(prims[++i], x, y, z));
     const h = Math.max(q.k - Math.abs(d - e), 0) / q.k;
     d = Math.min(d, e) - h * h * q.k * 0.25;
   }

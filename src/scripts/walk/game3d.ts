@@ -638,7 +638,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const riders: Rider[] = [];
   const styles: BikeStyle[] = ['bicing', 'city', 'road', 'scooter', 'courier', 'city'];
   styles.forEach((st, i) => {
-    const rider = makePerson({ top: pickOne(NPC_TOPS), hair: pickOne(NPC_HAIRS), skin: pickOne(NPC_SKINS), hairStyle: 'short', prop: 'none' });
+    const rider = makePerson({ top: pickOne(NPC_TOPS), hair: pickOne(NPC_HAIRS), skin: pickOne(NPC_SKINS), hairStyle: 'short', prop: 'none', hat: true });
     const b = makeBike(st, rider);
     rider.animate(0, { speed: 2, pose: st === 'scooter' ? 'scoot' : 'ride' });
     scene.add(collapseRig(b.group));
