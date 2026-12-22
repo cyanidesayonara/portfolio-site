@@ -17,6 +17,7 @@ import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { addPanes, makeCanalBridge, makeGaleria, makeHoop, makePavello, makeQuayWall, type Pane } from './canalParts';
 import { makeRowboat } from './boats';
+import { buildGorgPark } from './gorgPark';
 import { makeShrub } from './foliage';
 import { SEAFRONT_LAYOUT, type DistrictData, type InstanceSink } from './layout';
 import { signTexture, grassTextures, plasterTextures } from './textures';
@@ -278,23 +279,8 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     addBox({ x0: bx - 0.4, x1: bx + 0.4, z0: 35.6, z1: 38.4, top: Y + 1.1, kind: 'wall' });
   }
 
-  // Modern Parada Canal shelter facing +Z toward the tram tracks.
-  {
-    const sx0 = -152.6, sx1 = -143.4, sz0 = 32.8, sz1 = 34.8;
-    builder.addBox(sx0, Y, sz0, sx1, Y + 0.08, sz1, 0xd8d2c4);
-    for (const px of [sx0 + 0.25, -148, sx1 - 0.25]) {
-      builder.addBox(px - 0.08, Y + 0.08, sz0 + 0.12, px + 0.08, Y + 3.05, sz0 + 0.28, railDark);
-    }
-    builder.addBox(sx0 + 0.2, Y + 0.15, sz0 + 0.1, sx1 - 0.2, Y + 2.95, sz0 + 0.18, 0x8fb4bd);
-    builder.addBox(sx0 - 0.2, Y + 3.05, sz0 - 0.2, sx1 + 0.2, Y + 3.28, sz1 + 0.6, 0x1fc9b7);
-    addBox({ x0: sx0, x1: sx1, z0: sz0, z1: sz0 + 0.4, top: Y + 3.4, kind: 'wall' });
-    place(makeBench(), -148, Y + 0.08, 33.4, 0);
-    const tramSign = new THREE.Mesh(
-      new THREE.BoxGeometry(4.4, 0.55, 0.08),
-      new THREE.MeshStandardMaterial({ map: signTexture('Tramvia', 'Parada Canal', '#1fc9b7', { aspect: 4.4 / 0.55 }), roughness: 0.65 }),
-    );
-    place(tramSign, -148, Y + 3.55, sz1 + 0.6);
-  }
+  // The stop itself, the lawns, hedges and the kiosk terrace (gorgPark.ts).
+  yield* buildGorgPark({ Y, root, lawn: getTramGrassMat(), lamp: mats.lampGlass, ground: env.ground, place, addBox, addCircle });
   yield;
 
   // ---- Galeria del Canal Shopping Center (west esplanade) ----
@@ -455,14 +441,11 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   // Outer borders: the west edge opens onto the Rambla (z 14..38.8), the north fence
   // (100.5) has a gap toward Ronda, and the far east edge is closed for now. The west and east edges
   // run on to Ronda's fences at z 108, so the seam strip behind the north fence is closed at both ends.
-  for (let z = 42; z <= 106; z += 4) place(makeHeras(4.0), -220, Y, z, Math.PI / 2);
   addBox({ x0: -220.2, x1: -219.8, z0: 38.8, z1: 108, top: 9, kind: 'fence' });
   // Leave an open approach corridor around x = -165 for Phase 8 Ronda.
-  for (let x = -218; x <= -178; x += 4) place(makeHeras(4.0), x, Y, 100.5, 0);
-  for (let x = -150; x <= -106; x += 4) place(makeHeras(4.0), x, Y, 100.5, 0);
   addBox({ x0: -220, x1: -178, z0: 100.3, z1: 100.7, top: 9, kind: 'fence' });
   addBox({ x0: -152, x1: -104, z0: 100.3, z1: 100.7, top: 9, kind: 'fence' });
-  for (let z = 16; z <= 106; z += 4) place(makeHeras(4.0), -104, Y, z, Math.PI / 2);
+  place(makeHeras(4.0), -104, Y, 37, Math.PI / 2); // across the tram line
   addBox({ x0: -104.2, x1: -103.8, z0: 14, z1: 108, top: 9, kind: 'fence' });
 
   const flush = builder.flushSteps(root);
