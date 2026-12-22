@@ -68,6 +68,151 @@ export function patch(mat: THREE.Material, key: string, fn: (s: Shader) => void)
   mat.needsUpdate = true;
 }
 
+/**
+  Shop interiors by trade (the order of `TRADES` in shopTrades.ts): 0 bakery, 1 fruit, 2 books,
+  3 clothes, 4 bar, 5 hair, 6 pharmacy, 7 hardware, 8 fish, 9 flowers, 10 pets, 11 grocery.
+*/
+const SHOP_GLSL = /* glsl */ `
+vec3 pick3(float k, vec3 a, vec3 b, vec3 c) { return k < 0.34 ? a : k < 0.67 ? b : c; }
+vec3 goodsColor(float tr, float k) {
+  float j = fract(k * 7.13);
+  if (tr < 0.5) return pick3(k, vec3(0.62, 0.34, 0.13), vec3(0.78, 0.52, 0.24), vec3(0.5, 0.25, 0.1)) * (0.8 + 0.4 * j);
+  if (tr < 1.5) return k < 0.25 ? vec3(0.9, 0.42, 0.05) : k < 0.5 ? vec3(0.75, 0.1, 0.07) : k < 0.78 ? vec3(0.3, 0.52, 0.12) : vec3(0.92, 0.75, 0.15);
+  if (tr < 2.5) return (k < 0.3 ? vec3(0.5, 0.13, 0.1) : k < 0.55 ? vec3(0.12, 0.22, 0.36) : k < 0.8 ? vec3(0.78, 0.7, 0.54) : vec3(0.16, 0.32, 0.22)) * (0.75 + 0.5 * j);
+  if (tr < 3.5) return k < 0.25 ? vec3(0.15, 0.2, 0.32) : k < 0.5 ? vec3(0.78, 0.72, 0.62) : k < 0.7 ? vec3(0.62, 0.24, 0.24) : k < 0.85 ? vec3(0.32, 0.42, 0.36) : vec3(0.08);
+  if (tr < 4.5) return pick3(k, vec3(0.1, 0.2, 0.08), vec3(0.42, 0.2, 0.05), vec3(0.6, 0.55, 0.4)) * (0.7 + 0.6 * j);
+  if (tr < 5.5) return pick3(k, vec3(0.85, 0.6, 0.65), vec3(0.9), vec3(0.3, 0.55, 0.58));
+  if (tr < 6.5) return pick3(k, vec3(0.92), vec3(0.55, 0.78, 0.65), vec3(0.6, 0.72, 0.88));
+  if (tr < 7.5) return pick3(k, vec3(0.35, 0.36, 0.38), vec3(0.72, 0.42, 0.06), vec3(0.5, 0.1, 0.07));
+  if (tr < 8.5) return pick3(k, vec3(0.62, 0.68, 0.72), vec3(0.78, 0.42, 0.34), vec3(0.4, 0.5, 0.58));
+  if (tr < 9.5) return k < 0.3 ? vec3(0.85, 0.25, 0.42) : k < 0.55 ? vec3(0.95, 0.75, 0.2) : k < 0.8 ? vec3(0.95, 0.9, 0.85) : vec3(0.55, 0.3, 0.7);
+  if (tr < 10.5) return k < 0.3 ? vec3(0.85, 0.25, 0.15) : k < 0.6 ? vec3(0.2, 0.5, 0.68) : k < 0.8 ? vec3(0.9, 0.68, 0.2) : vec3(0.45, 0.62, 0.3);
+  return (k < 0.2 ? vec3(0.7, 0.2, 0.15) : k < 0.45 ? vec3(0.82, 0.68, 0.34) : k < 0.65 ? vec3(0.85, 0.83, 0.76) : k < 0.85 ? vec3(0.3, 0.42, 0.25) : vec3(0.42, 0.28, 0.18));
+}
+vec3 shopWall(float tr, float k) {
+  if (tr < 0.5) return vec3(0.72, 0.56, 0.38);
+  if (tr < 1.5) return vec3(0.66, 0.72, 0.56);
+  if (tr < 2.5) return vec3(0.3, 0.2, 0.13);
+  if (tr < 3.5) return vec3(0.86, 0.83, 0.79);
+  if (tr < 4.5) return k < 0.5 ? vec3(0.4, 0.14, 0.09) : vec3(0.3, 0.32, 0.22);
+  if (tr < 5.5) return vec3(0.82, 0.8, 0.84);
+  if (tr < 6.5) return vec3(0.9, 0.94, 0.91);
+  if (tr < 7.5) return vec3(0.48, 0.42, 0.33);
+  if (tr < 8.5) return vec3(0.78, 0.87, 0.9);
+  if (tr < 9.5) return vec3(0.46, 0.54, 0.42);
+  if (tr < 10.5) return vec3(0.85, 0.77, 0.6);
+  return vec3(0.7, 0.62, 0.48);
+}
+vec3 shopFloor(float tr, vec2 q) {
+  if (tr < 0.5 || (tr > 1.5 && tr < 3.5)) return vec3(0.42, 0.28, 0.17) * (0.85 + 0.3 * facHash(vec2(floor(q.x / 0.14), 3.0)));
+  vec2 c = floor(q / 0.3);
+  float chk = mod(c.x + c.y, 2.0);
+  return tr > 3.5 && tr < 5.5 ? mix(vec3(0.1), vec3(0.72), chk) : mix(vec3(0.6, 0.57, 0.52), vec3(0.68, 0.65, 0.6), chk);
+}
+vec3 shopCounter(float tr) {
+  return tr > 5.5 && tr < 6.5 ? vec3(0.82, 0.88, 0.84) : tr > 7.5 && tr < 8.5 ? vec3(0.6, 0.66, 0.7) : tr > 3.5 && tr < 4.5 ? vec3(0.2, 0.1, 0.05) : vec3(0.42, 0.27, 0.16);
+}
+/** Back and side walls: shelves, bookcases, rails, mirrors or tiles. */
+vec3 shopWallGoods(float tr, vec2 q, vec3 wall, vec3 h2) {
+  if (tr > 2.5 && tr < 3.5) { // two rails of hanging clothes
+    float y = q.y > 1.5 ? q.y - 1.5 : q.y - 0.25;
+    if (q.y > 2.7 || y < 0.0) return wall;
+    if (y > 1.05 && y < 1.1) return vec3(0.25);
+    float c = floor(q.x / 0.13), k = facHash(vec2(c, step(1.5, q.y) + h2.z * 9.0));
+    return y < 1.05 && y > 0.15 + k * 0.4 ? goodsColor(tr, k) * (0.75 + 0.25 * abs(sin(q.x * 24.0))) : wall * 0.8;
+  }
+  if (tr > 4.5 && tr < 5.5) { // mirrors with bulbs
+    float x = fract(q.x / 1.3) * 1.3 - 0.65;
+    vec2 m = abs(vec2(x, q.y - 1.6)) - vec2(0.4, 0.55);
+    if (max(m.x, m.y) < 0.0) return vec3(0.55, 0.62, 0.68) * (0.8 + 0.3 * smoothstep(-0.3, 0.5, x + q.y - 1.6));
+    if (max(m.x, m.y) < 0.05) return vec3(1.5, 1.35, 1.1);
+    return q.y < 0.9 && q.y > 0.84 ? vec3(0.4, 0.3, 0.24) : wall;
+  }
+  if (tr > 7.5 && tr < 8.5) { // white tiles with a blue band
+    vec2 g = fract(q / 0.15);
+    vec3 c = abs(q.y - 1.5) < 0.15 ? vec3(0.12, 0.3, 0.52) : wall;
+    return c * (min(g.x, g.y) < 0.08 ? 0.82 : 1.0);
+  }
+  float rowH = tr > 1.5 && tr < 2.5 ? 0.34 : 0.48;
+  float itemW = tr > 1.5 && tr < 2.5 ? 0.055 : tr > 3.5 && tr < 4.5 ? 0.1 : tr > 5.5 && tr < 6.5 ? 0.13 : 0.24;
+  if (tr > 3.5 && tr < 4.5 && q.y < 1.25) return q.y > 1.18 ? vec3(0.7, 0.6, 0.4) : vec3(0.55, 0.5, 0.4) * (0.9 + 0.1 * step(0.5, fract(q.x * 3.0)));
+  float sy = q.y - 0.3, row = floor(sy / rowH), fy = fract(sy / rowH);
+  if (row < 0.0 || q.y > 2.65) return wall;
+  if (fy < 0.09) return tr > 5.5 && tr < 6.5 ? vec3(0.75, 0.82, 0.78) : wall * 0.55;
+  float c = floor(q.x / itemW), fx = fract(q.x / itemW) - 0.5, k = facHash(vec2(c, row + h2.z * 17.0));
+  float top = 0.45 + 0.42 * fract(k * 5.3);
+  bool in_ = fy < top && abs(fx) < 0.44;
+  if (tr > 3.5 && tr < 4.5) in_ = fy < 0.85 && abs(fx) < (fy > 0.58 ? 0.12 : 0.32); // bottles
+  if (tr < 1.5 || (tr > 8.5 && tr < 9.5)) in_ = length(vec2(fx * 1.05, (fy - 0.3) * rowH / itemW * 0.8)) < 0.46; // round loaves, fruit, bunches
+  return in_ ? goodsColor(tr, k) * (0.75 + 0.35 * fy) : wall * 0.62;
+}
+/** Things in the window: x across, y up from the floor, layer 0 is nearest. Alpha 0 is empty. */
+vec4 shopDisplay(float tr, vec2 q, float layer, vec3 h2) {
+  float seed = h2.x * 31.0 + layer * 7.0;
+  float base = 0.62 + layer * 0.3;
+  if (tr > 2.5 && tr < 3.5) { // dressed dummies
+    float c = floor(q.x / 0.95 + layer * 0.5), x = (fract(q.x / 0.95 + layer * 0.5) - 0.5) * 0.95;
+    float k = facHash(vec2(c, seed));
+    if (k < 0.3) return vec4(0.0);
+    float w = q.y > 1.62 ? 0.0 : q.y > 1.5 ? 0.05 : q.y > 1.15 ? 0.17 + (q.y - 1.15) * 0.12 : q.y > 0.7 ? 0.17 + (1.15 - q.y) * 0.2 * step(0.6, k) : 0.02;
+    if (length(vec2(x, q.y - 1.7)) < 0.09) return vec4(0.8, 0.74, 0.66, 1.0);
+    return abs(x) < w ? vec4(goodsColor(tr, fract(k * 3.7)) * (0.7 + 0.5 * smoothstep(-0.2, 0.2, x)), 1.0) : vec4(0.0);
+  }
+  if (tr > 4.5 && tr < 5.5) base = 0.55;
+  if (tr > 3.5 && tr < 4.5) { // stools at a window bar and hanging lamps
+    float x = fract(q.x / 0.8 + layer * 0.5) - 0.5;
+    if (layer > 0.5) return q.y > 2.2 && abs(x) < 0.01 ? vec4(0.05, 0.05, 0.05, 1.0) : q.y > 1.98 && q.y < 2.2 && abs(x) < 0.05 + (2.2 - q.y) * 0.6 ? vec4(1.6, 1.1, 0.5, 1.0) : vec4(0.0);
+    return abs(q.y - 1.0) < 0.03 ? vec4(0.32, 0.18, 0.09, 1.0) : vec4(0.0);
+  }
+  if (q.y < base - 0.06) return layer < 0.5 ? vec4(shopWall(tr, 0.2) * 0.45, 1.0) : vec4(0.0);
+  if (q.y < base) return vec4(shopWall(tr, 0.2) * 0.8, 1.0);
+  float w = tr > 1.5 && tr < 2.5 ? 0.24 : tr < 1.5 ? 0.17 : tr > 7.5 && tr < 8.5 ? 0.34 : 0.27;
+  float c = floor(q.x / w + layer * 0.5), x = (fract(q.x / w + layer * 0.5) - 0.5) * w, y = q.y - base;
+  float k = facHash(vec2(c, seed));
+  bool hit;
+  if (tr < 0.5) hit = length(vec2(x, (y - 0.04) * 1.5)) < 0.08;
+  else if (tr < 1.5) { // fruit in heaps: each group of columns is one kind
+    k = facHash(vec2(floor(c / 4.0), seed));
+    float r2 = floor(y / 0.13), xx = fract(q.x / w + r2 * 0.5) - 0.5;
+    hit = r2 < 3.0 && length(vec2(xx * w, y - r2 * 0.13 - 0.07)) < 0.078;
+  }
+  else if (tr > 7.5 && tr < 8.5) hit = length(vec2(x * 0.55, (y - 0.05) * 1.5)) < 0.075 || (x > 0.1 && x < 0.15 && abs(y - 0.05) < (x - 0.08));
+  else if (tr > 8.5 && tr < 9.5) { // pots, stems and heads
+    float hh = 0.35 + k * 0.45;
+    if (y < 0.16) return abs(x) < 0.07 + y * 0.2 ? vec4(0.55, 0.26, 0.15, 1.0) : vec4(0.0);
+    float n = facHash(floor(vec2(q.x, y) / 0.06) + seed);
+    if (length(vec2(x, (y - hh) * 0.8)) > 0.15) return vec4(0.0);
+    return n > 0.42 ? vec4(n > 0.7 ? goodsColor(tr, k) : vec3(0.14, 0.34, 0.12) * (0.6 + n), 1.0) : vec4(0.0);
+  }
+  else hit = k > 0.2 && abs(x) < w * 0.4 && y < 0.14 + 0.3 * fract(k * 9.7);
+  return hit ? vec4(goodsColor(tr, fract(k * 3.3)) * (0.75 + 1.2 * y), 1.0) : vec4(0.0);
+}
+vec3 shopPaint(float tr, float k) {
+  float j = fract(tr * 0.37 + k * 0.9);
+  return j < 0.2 ? vec3(0.03, 0.09, 0.065) : j < 0.4 ? vec3(0.17, 0.075, 0.035) : j < 0.55 ? vec3(0.035, 0.07, 0.13)
+    : j < 0.7 ? vec3(0.18, 0.03, 0.03) : j < 0.85 ? vec3(0.5, 0.48, 0.42) : vec3(0.035, 0.036, 0.04);
+}
+/** 0 on glass; otherwise how bright the painted wood is there. p in meters from the middle. */
+float shopJoinery(vec2 p, vec2 size, bool flip) {
+  vec2 h = size * 0.5;
+  float x = flip ? -p.x : p.x, y = p.y + h.y;
+  float inX = x + h.x; // the door is the first 0.95 m
+  if (inX < 0.07 || size.x - inX < 0.07 || y > size.y - 0.09) return 1.0;
+  if (abs(y - 2.15) < 0.035 || abs(inX - 1.02) < 0.05) return 1.0;
+  if (inX < 1.02) {
+    if (y > 2.15) return 0.0;
+    if (y < 0.28 || inX < 0.16 || inX > 0.88 || y > 2.03) return 0.85;
+    return abs(inX - 0.8) < 0.018 && abs(y - 1.1) < 0.22 ? 3.0 : 0.0;
+  }
+  if (y < 0.5) {
+    float u = fract((inX - 1.07) / 0.6) * 0.6;
+    float e = min(min(u, 0.6 - u), min(y - 0.02, 0.5 - y)) - 0.06;
+    return e > 0.0 && e < 0.025 ? 0.55 : y > 0.46 ? 1.4 : 0.95;
+  }
+  return size.x > 3.4 && abs(inX - (1.02 + size.x) * 0.5) < 0.03 ? 1.0 : 0.0;
+}
+`;
+
 /** Weathered plaster for the shared wall material (vertex-colored, plaster maps). */
 export function patchPlaster(mat: THREE.MeshStandardMaterial) {
   patch(mat, 'fac-plaster1', (s) => {
@@ -124,13 +269,13 @@ export function patchPlaster(mat: THREE.MeshStandardMaterial) {
 export function patchWindowGlass(mat: THREE.MeshStandardMaterial, opts: GlassOpts = FLAT_WINDOW) {
   const f = (v: number) => v.toFixed(3);
   const shop = !!opts.shop;
-  patch(mat, `fac-glass2-${f(opts.width)}-${f(opts.height)}-${f(opts.centerY)}-${shop}`, (s) => {
+  patch(mat, `fac-glass3-${f(opts.width)}-${f(opts.height)}-${f(opts.centerY)}-${shop}`, (s) => {
     s.uniforms.uInteriorLight = facadeUniforms.uInteriorLight;
     s.uniforms.uShopLight = facadeUniforms.uShopLight;
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec3 vWinW;\nvarying vec3 vWinT;\nvarying vec3 vWinB;\nvarying vec3 vWinN;\nvarying vec2 vWinUv;\nvarying vec3 vWinSeed;\nvarying float vWinFront;\nvarying vec2 vWinSize;',
+        '#include <common>\nvarying vec3 vWinW;\nvarying vec3 vWinT;\nvarying vec3 vWinB;\nvarying vec3 vWinN;\nvarying vec2 vWinUv;\nvarying vec3 vWinSeed;\nvarying float vWinFront;\nvarying vec2 vWinSize;\nvarying float vWinTrade;',
       )
       .replace(
         '#include <project_vertex>',
@@ -147,6 +292,7 @@ export function patchWindowGlass(mat: THREE.MeshStandardMaterial, opts: GlassOpt
           vWinUv = uv;
           vWinSeed = wm[3].xyz;
           vWinFront = objectNormal.z;
+          vWinTrade = (length(wm[2].xyz) - 1.0) * 64.0;
           vWinSize = vec2(length(wm[0].xyz) * ${f(opts.width)}, length(wm[1].xyz) * ${f(opts.height)});
         }`,
       );
@@ -157,13 +303,9 @@ export function patchWindowGlass(mat: THREE.MeshStandardMaterial, opts: GlassOpt
         uniform float uInteriorLight;
         uniform float uShopLight;
         varying vec3 vWinW; varying vec3 vWinT; varying vec3 vWinB; varying vec3 vWinN;
-        varying vec2 vWinUv; varying vec3 vWinSeed; varying float vWinFront; varying vec2 vWinSize;
+        varying vec2 vWinUv; varying vec3 vWinSeed; varying float vWinFront; varying vec2 vWinSize; varying float vWinTrade;
         ${NOISE}
-        vec3 shopGoods(vec2 cell) {
-          float k = facHash(cell);
-          return k < 0.2 ? vec3(0.85, 0.25, 0.2) : k < 0.4 ? vec3(0.95, 0.8, 0.3) : k < 0.55 ? vec3(0.25, 0.45, 0.75)
-            : k < 0.7 ? vec3(0.92, 0.92, 0.88) : k < 0.85 ? vec3(0.35, 0.6, 0.35) : vec3(0.55, 0.35, 0.25);
-        }
+        ${shop ? SHOP_GLSL : ''}
         vec3 winPaint(float k) {
           return k < 0.2 ? vec3(0.86, 0.80, 0.68) : k < 0.4 ? vec3(0.62, 0.72, 0.78)
             : k < 0.6 ? vec3(0.66, 0.73, 0.60) : k < 0.8 ? vec3(0.90, 0.88, 0.84) : vec3(0.84, 0.66, 0.60);
@@ -213,27 +355,32 @@ export function patchWindowGlass(mat: THREE.MeshStandardMaterial, opts: GlassOpt
             if (h.x > 0.55 && q.y > 1.1 && q.y < 1.7 && abs(q.z + D * 0.5) < 0.4) room = vec3(0.3, 0.28, 0.24);
           }
           #if ${shop ? 1 : 0}
-            // Shop: pale walls, shelves of goods on the back and side walls, a counter, strip lights.
-            vec3 wallC = mix(vec3(0.78, 0.76, 0.72), paint, 0.35);
+            float trade = floor(vWinTrade + 0.5);
+            vec3 wallC = shopWall(trade, h.z);
             bool back = t == tz, side = t == tx;
-            room = t == ty ? (d.y < 0.0 ? vec3(0.78, 0.76, 0.72) * (0.92 + 0.08 * step(0.5, fract((q.x + q.z) * 1.6))) : vec3(0.95)) : wallC;
-            if (back || side) {
-              float along = back ? q.x : q.z;
-              float shelfY = q.y - 0.35;
-              float row = floor(shelfY / 0.5);
-              if (row >= 0.0 && row < 4.0 && h2.x > 0.2) {
-                float fy = fract(shelfY / 0.5);
-                vec3 goods = shopGoods(vec2(floor(along / 0.22), row + h.z * 17.0)) * (0.8 + 0.2 * fy);
-                room = fy < 0.1 ? vec3(0.55, 0.5, 0.45) : fy < 0.78 ? goods : wallC * 0.7;
-              }
+            // About one shop in seven is closed and dim.
+            float open = 0.2 + 0.8 * step(0.15, h.x);
+            float lightK = uShopLight * open;
+            if (t == ty) {
+              room = d.y < 0.0 ? shopFloor(trade, q.xz) : vec3(0.92);
+              if (d.y > 0.0 && abs(fract(q.z * 0.6) - 0.5) < 0.06) room = vec3(1.8, 1.75, 1.6);
+            } else {
+              room = shopWallGoods(trade, vec2(back ? q.x : q.z + 40.0, q.y), wallC, h2);
+              if (back && abs(q.x - (h2.y - 0.5) * W) < 1.2 && q.y < 1.05) room = shopCounter(trade) * (q.y > 0.96 ? 1.5 : 1.0);
             }
-            if (back && abs(q.x - (h2.y - 0.5) * W) < 1.1 && q.y < 1.0) room = vec3(0.45, 0.3, 0.2) * (q.y > 0.92 ? 1.4 : 1.0);
-            if (t == ty && d.y > 0.0 && abs(fract(q.z * 0.6) - 0.5) < 0.06) room = vec3(1.8, 1.75, 1.6);
-            float shopDim = mix(1.0, 0.6, depth);
-            // Warm-white shop light; about one shop in seven is closed and dim.
-            vec3 inside = room * vec3(1.0, 0.94, 0.84) * (uShopLight * (0.2 + 0.8 * step(0.15, h.x)) * shopDim + uInteriorLight * 0.3);
+            vec3 inside = room * vec3(1.0, 0.94, 0.84) * (lightK * mix(1.25, 0.65, depth) + uInteriorLight * 0.25);
+            // Two layers of display just behind the glass, so the window has things in it up close.
+            for (int i = 1; i >= 0; i--) {
+              float dz = 0.35 + float(i) * 0.45;
+              vec2 dq = p.xy + d.xy * (dz / -d.z);
+              vec4 item = abs(dq.x) < W ? shopDisplay(trade, dq, float(i), h2) : vec4(0.0);
+              if (item.a > 0.5) inside = item.rgb * (lightK * 1.6 + uInteriorLight * 0.5);
+            }
             diffuseColor.rgb = vec3(0.015, 0.018, 0.022);
             totalEmissiveRadiance = inside;
+            // Joinery on the glass plane: frame, base panel, a transom and a glazed door at one side.
+            float joinery = shopJoinery((vWinUv - 0.5) * vWinSize, vWinSize, h2.y > 0.5);
+            if (joinery > 0.0) { diffuseColor.rgb = min(shopPaint(trade, h.y) * joinery, vec3(0.62)); totalEmissiveRadiance = vec3(0.0); }
           #else
           // Daylight falls off into the room; the ceiling lamp lights it evenly at night.
           float day = mix(1.0, 0.4, depth) * (0.85 + 0.15 * smoothstep(0.0, 2.0, q.y));
@@ -262,6 +409,7 @@ export function patchWindowGlass(mat: THREE.MeshStandardMaterial, opts: GlassOpt
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
+        ${shop ? 'if (vWinFront < 0.5 || shopJoinery((vWinUv - 0.5) * vWinSize, vWinSize, facHash3(facHash3(floor(vWinSeed * 2.0) + 0.5) * 91.7 + 3.1).y > 0.5) > 0.0) roughnessFactor = 0.7;' : ''}
         if (${shop ? 'false' : 'true'} && vWinFront > 0.5) {
           vec3 hb = facHash3(floor(vWinSeed * 2.0) + 0.5);
           vec3 hb2 = facHash3(hb * 91.7 + 3.1);

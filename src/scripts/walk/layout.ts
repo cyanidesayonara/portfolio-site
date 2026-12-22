@@ -11,7 +11,9 @@ import { vcMaterial } from './bake';
 import { DirectBuilder } from './meshbuilder';
 import type { BoxCollider } from './level';
 import { corniceSpan, REVEAL_DEPTH, revealQuads } from './facadeTrim';
-import { patchSlats, patchWindowGlass, terratMaterial } from './facadeShaders';
+import { patchSlats, terratMaterial } from './facadeShaders';
+import { emitGroundBay, noBack } from './shopfronts';
+import { spotHash, type Trade } from './shopTrades';
 
 export type Face = '+x' | '-x' | '+z' | '-z';
 export type FacadeStyle = 'catalan' | 'rambla' | 'industrial';
@@ -63,6 +65,10 @@ export interface BlockDef {
   groundFloorSkip?: [number, number][];
   /** Optional list of faces `groundFloorSkip` applies to (defaults to all faces). */
   groundFloorSkipFaces?: Face[];
+  /** Like `groundFloorSkip`, for one face: nothing is built there (a mural covers the wall). */
+  mural?: { face: Face; range: [number, number] };
+  /** Hand-placed signs: the bays behind one sell that trade and get no board of their own. */
+  shops?: { face: Face; at: number; trade: Trade }[];
 }
 
 export interface PavilionDef {
@@ -179,23 +185,17 @@ const mtx = (x: number, y: number, z: number, ry = 0, sx = 1, sy = 1, sz = 1, rx
 
 const faceRot = (f: Face) => (f === '+z' ? 0 : f === '+x' ? Math.PI / 2 : f === '-x' ? -Math.PI / 2 : Math.PI);
 
-const winGeo = new THREE.BoxGeometry(1.1, 2.0, 0.1);
-const shutterGeo = new THREE.BoxGeometry(0.56, 2.0, 0.06);
+const winGeo = noBack(new THREE.BoxGeometry(1.1, 2.0, 0.1));
+const shutterGeo = noBack(new THREE.BoxGeometry(0.56, 2.0, 0.06));
 const slabGeo = new THREE.BoxGeometry(1.6, 0.12, 0.6);
 const corniceGeo = new THREE.BoxGeometry(1, 0.35, 0.45);
-const shopGlassGeo = new THREE.BoxGeometry(1, 2.6, 0.08);
-const rollerGeo = new THREE.BoxGeometry(1, 3.0, 0.06);
-const awningGeo = new THREE.BoxGeometry(1, 0.06, 1.1);
-const bladeGeo = new THREE.BoxGeometry(0.06, 0.6, 0.9);
-const awningCols = [0x2f6b4f, 0x8a2f2c, 0x2a5aa8, 0xb5700a, 0x3d3d45];
-const bladeCols = [0xf4f1ea, 0xffb020, 0x1fc9b7, 0xe5487a];
 const sillGeo = new THREE.BoxGeometry(1.42, 0.10, 0.24);
 const planterGeo = new THREE.BoxGeometry(0.95, 0.22, 0.24);
 const foliageGeo = new THREE.DodecahedronGeometry(0.24, 0);
 const bloomGeo = new THREE.DodecahedronGeometry(0.09, 0);
 const acGeo = new THREE.BoxGeometry(0.68, 0.48, 0.28);
 const acGrilleGeo = new THREE.BoxGeometry(0.32, 0.32, 0.04);
-const persianaGeo = new THREE.BoxGeometry(1.18, 0.85, 0.05);
+const persianaGeo = noBack(new THREE.BoxGeometry(1.18, 0.85, 0.05));
 const roofChimneyGeo = new THREE.BoxGeometry(0.9, 1.3, 0.7);
 
 function mergeSimple(parts: THREE.BufferGeometry[]) {
@@ -258,8 +258,6 @@ const aerialGeo = (() => {
 })();
 
 // Named so M()'s cache keeps them apart from same-colored props that must not get slats.
-const rollerMat = M(0x9aa0a8, 0.5, 0.6, { name: 'fac-roller' });
-patchSlats(rollerMat, 12, 0.4);
 const slatted = new WeakSet<THREE.Material>();
 /** Louvered shutter material for a block's shutter color. */
 const shutterMat = (hex: number) => {
@@ -267,9 +265,6 @@ const shutterMat = (hex: number) => {
   if (!slatted.has(m)) { slatted.add(m); patchSlats(m, 11, 0.42); }
   return m;
 };
-// Shop windows look into a lit shop (facadeShaders.ts); `shopGlassGeo` is 1 x 2.6 m, 1.5 m up.
-const shopGlassMat = new THREE.MeshStandardMaterial({ color: 0x354d66, roughness: 0.06, metalness: 0.1, envMapIntensity: 1.5 });
-patchWindowGlass(shopGlassMat, { width: 1, height: 2.6, centerY: 1.5, shop: true });
 const sillMat = M(0xc8c0b2, 0.85);
 const terracottaMat = M(0xb65a3c, 0.86);
 const foliageMat = M(0x3f6e36, 0.9, 0, { flatShading: true });
@@ -362,23 +357,24 @@ function emitFacade(b: BlockDef, h: number, ctx: BlockBuildCtx) {
     for (let c = 0; c < cols; c++) {
       const s = a0 + pitch * (c + 0.5);
       if (skipThisFace && b.groundFloorSkip?.some(([k0, k1]) => s + pitch / 2 > k0 && s - pitch / 2 < k1)) continue;
+      // The order of these draws is fixed: everything built later uses the same random stream.
       const kind = r();
-      const shopChance = rambla ? 0.62 : 0.5;
-      if (!industrial && kind < shopChance) {
-        inst.add('sglass', shopGlassGeo, shopGlassMat, mtx(...P(s, y0 + 1.5, 0.04), ry, pitch * 0.82, 1, 1), false);
-        if (r() < (rambla ? 0.72 : 0.6)) {
-          const ac = awningCols[Math.floor(r() * awningCols.length)];
-          inst.add(`aw${ac}`, awningGeo, () => M(ac, 0.8), mtx(...P(s, y0 + 3.05, 0.55), ry, pitch * 0.86, 1, 1, 0.3));
-        }
-        if (r() < 0.35) {
-          const bc = bladeCols[Math.floor(r() * bladeCols.length)];
-          inst.add(`blade${bc}`, bladeGeo, () => M(bc, 0.6), mtx(...P(s - pitch * 0.4, y0 + 3.6, 0.5), ry + Math.PI / 2), false);
-        }
-      } else if (kind < 0.85) {
-        inst.add('roller', rollerGeo, rollerMat, mtx(...P(s, y0 + 1.6, 0.04), ry, pitch * 0.82, 1, 1), false);
-      } else {
-        inst.add('door', () => new THREE.BoxGeometry(1.3, 2.6, 0.08), () => M(0x5a4636, 0.7), mtx(...P(s, y0 + 1.35, 0.04), ry), false);
+      const shop = !industrial && kind < (rambla ? 0.62 : 0.5);
+      let awning: number | undefined, blade = false;
+      if (shop) {
+        if (r() < (rambla ? 0.72 : 0.6)) awning = Math.floor(r() * 5);
+        if (r() < 0.35) { blade = true; r(); }
       }
+      if (b.mural?.face === f && s + pitch / 2 > b.mural.range[0] && s - pitch / 2 < b.mural.range[1]) continue;
+      const named = b.shops?.find((q) => q.face === f && Math.abs(q.at - s) < 1.35 + pitch * 0.41);
+      const main = named && Math.abs(named.at - s) <= pitch / 2;
+      const [x, , z] = P(s, 0, 0);
+      emitGroundBay(inst, {
+        kind: shop || main ? 'shop' : kind < 0.85 ? 'closed' : 'door',
+        bay: c, seed: spotHash(fixed, a0, 9), x, z, pitch,
+        fixed: main ? named.trade : undefined, taken: b.shops?.map((q) => q.trade), noSign: !!named,
+        awning, blade: blade && !named,
+      }, (off, y, out, sx = 1, sy = 1, sz = 1) => mtx(...P(s + off * (along ? n : -n), y0 + y, out), ry, sx, sy, sz));
     }
   }
 }
