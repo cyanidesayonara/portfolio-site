@@ -943,7 +943,7 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
     for (let i = 0; i < TAILS; i++) {
       const o = bones[B.tail + i], w = 17 - i * 1.4;
       const side = i === 0 ? wag * (1 - 0.4 * sit) + swing : Math.sin(wagP - i * 0.55) * (0.05 + s.wag * 0.15) * (b.cat ? 0.6 : 1) + swing * 0.45 + (sit + lie) * (b.cat ? 0.36 : 0.12) + (i > 3 ? tip : 0);
-      const up = i === 0 ? -lift + sit * (b.cat ? 0.05 : 0.3) - pitch * 0.4 * moveK + pitch * sit * -0.72 + bowK * 0.1
+      const up = i === 0 ? -lift + sit * (b.cat ? -0.06 : 0.3) - pitch * 0.4 * moveK + pitch * sit * -0.72 + bowK * 0.1
         : -b.carry[1] * (1 - 0.95 * Math.max(sit, lie)) + moveK * Math.sin(cy * 2 - i * 0.6) * 0.03 - rush * 0.12;
       if (dt > 0) o.rotation.set(0, pull(tailYaw[i], side, w, 0.42, dt), pull(tailLift[i], up, w * 0.7, 0.5, dt));
       else { tailYaw[i].x = side; tailLift[i].x = up; o.rotation.set(0, side, up); }
