@@ -205,14 +205,14 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
 
       // Trees: plane trees along the avenue side and the paths, palms by the villa and the pond.
       let seed = 1100;
-      for (let x = P.x0 + 4, ti = 0; x < P.x1 - 2; x += 9, ti++) {
+      for (let x = P.x0 + 4; x < P.x1 - 2; x += 9) {
         if (Math.abs(x + 122) < 6) continue;
         const t = makePlaneTree(seed++);
         place(t.group, x, Y, P.z0 + 2.5);
         addCircle(x, P.z0 + 2.5, t.radius, Y + 4, 'tree', true, false);
         yield;
       }
-      for (const [ti, [x, z]] of ([[-146.5, 194], [-150, 204], [-184, 224], [-212, 196], [-140, 238], [-176, 250], [-118, 232], [-212, 222]] as [number, number][]).entries()) {
+      for (const [x, z] of ([[-146.5, 194], [-150, 204], [-184, 224], [-212, 196], [-140, 238], [-176, 250], [-118, 232], [-212, 222]] as [number, number][])) {
         const t = makePlaneTree(seed++);
         place(t.group, x, Y, z);
         addCircle(x, z, t.radius, Y + 4, 'tree', true, false);

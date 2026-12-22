@@ -207,6 +207,9 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     assert.deepEqual(clampGorgNord(290, 191.5), { x: GN_LINK.x0 + 0.4, z: 191.5 });
     assert.deepEqual(clampGorgNord(286, 189.9), { x: 286, z: GN_SQUARE.z1 - 0.4 });
     assert.deepEqual(clampGorgNord(290, 151.6), { x: 290, z: GN_SQUARE.z0 }, 'held at the square edge, not snapped into the rambla');
+    // Brushing the side of a street or link by the square: back into it, never a leap to the square.
+    assert.deepEqual(clampGorgNord(296.3, 190.9), { x: GN_LINK.x0 + 0.4, z: 190.9 });
+    assert.deepEqual(clampGorgNord(296.3, 151.2), { x: GN_STREET.x0 + 0.4, z: 151.2 });
   });
 
   it('paves every gap between the rows of blocks in Pep Ventura', () => {

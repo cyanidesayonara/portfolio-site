@@ -19,17 +19,20 @@ export function inStreetSquare(x: number, z: number, street: Rect, square: Rect,
 /**
  * Keep a walker in the street, the square or the link. Near the square's edges a walker who
  * stepped just past it (out of line with the street or link) is held at the edge rather than
- * snapped sideways into the street.
+ * snapped sideways into the street. One who brushed the side of the street or link there goes
+ * back into it: whichever is nearer.
  */
 export function clampStreetSquare(x: number, z: number, street: Rect, square: Rect, link?: Rect): { x: number; z: number } {
-  const inStreetX = within(x, street.x0 + M, street.x1 - M);
   if (z < square.z0) {
-    if (inStreetX || z < square.z0 - 1) return { x: Math.max(street.x0 + M, Math.min(street.x1 - M, x)), z };
+    const sx = Math.max(street.x0 + M, Math.min(street.x1 - M, x));
+    if (z < square.z0 - 1 || Math.abs(sx - x) <= square.z0 - z) return { x: sx, z };
     return { x: Math.max(square.x0 + M, Math.min(square.x1 - M, x)), z: square.z0 };
   }
   const sq = { x: Math.max(square.x0 + M, Math.min(square.x1 - M, x)), z };
   if (z <= square.z1 - M) return sq;
-  if (link && within(x, link.x0 + M, link.x1 - M)) return { x, z: Math.min(z, link.z1) };
-  if (link && z > square.z1 + 1) return { x: Math.max(link.x0 + M, Math.min(link.x1 - M, x)), z: Math.min(z, link.z1) };
+  if (link) {
+    const lx = Math.max(link.x0 + M, Math.min(link.x1 - M, x));
+    if (z > square.z1 + 1 || Math.abs(lx - x) <= z - square.z1 + M) return { x: lx, z: Math.min(z, link.z1) };
+  }
   return { x: sq.x, z: square.z1 - M };
 }

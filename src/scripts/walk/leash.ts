@@ -413,8 +413,9 @@ export function applyTug(leash: Leash, dog: Body, human: Body, o: TugOpts): numb
 }
 
 /** Hard cap at `maxStretch` × rest (1.15 by default): move both ends back, split by inverse mass. Returns overshoot. */
-export function capStretch(leash: Leash, dog: { x: number; z: number }, human: { x: number; z: number }, dogMass: number, humanMass: number, maxStretch = 1.15) {
-  const over = leash.length - leash.rest * maxStretch;
+export function capStretch(leash: Leash, dog: { x: number; z: number }, human: { x: number; z: number }, dogMass: number, humanMass: number, maxStretch = 1.15, maxStep = Infinity) {
+  // A rope caught on a pole can be a meter too long all at once; `maxStep` spreads that over a few steps.
+  const over = Math.min(maxStep, leash.length - leash.rest * maxStretch);
   if (over <= 0) return 0;
   const { dog: dd, human: hd } = leash.ends();
   const iD = 1 / dogMass, iH = 1 / humanMass;

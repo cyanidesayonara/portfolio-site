@@ -23,6 +23,7 @@ import { createParticles } from './particles';
 import { createSkySystem } from './sky';
 import { createPostFx } from './postfx';
 import { createGoalSystem } from './goals';
+import { shutIn, wayOut } from './pocket';
 import { createBoothPanels } from './boothPanels';
 import { TelegraphPool, FeelState, inRing } from './telegraph';
 import {
@@ -112,6 +113,8 @@ const CORIOLIS_KEYS: Record<string, SimKey> = {
 const DOG_R = 0.3;
 const HUMAN_R = 0.3;
 const WALK = 3.0, RUN = 5.6, HUMAN_WALK = 1.35;
+/** How long the human takes to sit down or stand up (s). */
+const SIT_TIME = 0.55;
 const STEP_UP = 0.35;
 // Swimming: both characters float/swim once the water gets deep enough.
 const SWIM_DEPTH = 0.42, SWIM_SINK = 0.38;
@@ -294,7 +297,11 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     x: startHuman.x, y: RAMBLA_Y, z: startHuman.z, vx: 0, vz: 0, heading: startHeading,
     state: 'walk' as 'walk' | 'phone' | 'selfie' | 'sit' | 'bench' | 'whirl' | 'stumble' | 'haul',
     stateT: 0, eventT: rand(3.5, 6.5), reelT: rand(4, 8), pendingReel: 0, reelTo: 0, patience: 1, giveIn: 0, grace: 0,
-    ughSaid: false, phones: 3, stuck: 0, toldCold: false, seat: null as null | { x: number; z: number; heading: number }, seated: false, heyT: 0, fall: false, stumbleT: 0, haulT: 0, restBase: 5,
+    ughSaid: false, phones: 3, stuck: 0, toldCold: false, seat: null as null | { x: number; z: number; heading: number }, seated: false,
+    /** Sitting down (or standing up, `up`): slides between the bench and the spot in front of it. */
+    slide: null as null | { x0: number; z0: number; h0: number; x: number; z: number; heading: number; t: number; up: boolean }, waits: false,
+    /** Stepping around something in the way: which side, and for how long yet. */
+    around: 0, side: 1, heyT: 0, fall: false, stumbleT: 0, haulT: 0, restBase: 5,
   };
   let whirl: null | { pole: Obstacle; theta: number; omega: number; swept: number; budget: number; dir: number; r: number; t: number; extra: number } = null;
   const whirlDet = new WhirlDetector();
@@ -973,6 +980,18 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       }
     }
   };
+  /**
+   * Moved from (x0, z0) by the leash, maybe a long way in one step: go there in short steps, so a
+   * railing on the way stops them. In one step they came out on its far side.
+   */
+  const pulled = (p: { x: number; z: number }, x0: number, z0: number, r: number, feetY: number) => {
+    const dx = p.x - x0, dz = p.z - z0, n = Math.min(40, Math.ceil(Math.hypot(dx, dz) / 0.1));
+    if (n > 1) { p.x = x0; p.z = z0; }
+    for (let i = 0; i < n; i++) {
+      if (n > 1) { p.x += dx / n; p.z += dz / n; }
+      collide(p, r, feetY);
+    }
+  };
   // Millie's and her human's floors: seabed, or swimming height where it's deep.
   // Paw and shoe prints in the sand.
   const prints = createFootprints(scene);
@@ -998,12 +1017,12 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   /** Out of whoever is in the way, then out of any wall that put her in. */
   const collideAll = (p: { x: number; z: number }, r: number, feetY: number) => {
     const me = p === dog;
-    if (pushOut(p, r, feetY, me && !whirl && !human.seated ? notHer : notThem)) collide(p, r, feetY);
+    if (pushOut(p, r, feetY, me && !whirl && !human.seated && !human.slide ? notHer : notThem)) collide(p, r, feetY);
   };
   const nearbyPoles = (x: number, z: number, rad: number, y: number) =>
     level.grid.circlesNear(x, z, rad).filter((c) => c.obstacle && activeCircle(c, y) && Math.abs(c.x - x) < rad && Math.abs(c.z - z) < rad).map((c) => c.obstacle!);
 
-  const debug = { hops: 0 };
+  const debug = { hops: 0, freed: 0 };
   // Leash corrections: warn once before the first, explain the first few.
   let patienceWarned = false;
   let corrections = 0;
@@ -1334,7 +1353,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   // ---- Keyboard (only while the stage has focus) --------------------------------------
   const resetWalk = () => {
     dog.x = level.start.dog.x; dog.z = level.start.dog.z; dog.y = RAMBLA_Y; dog.vx = dog.vz = dog.vy = 0; dog.onGround = true; dogSwimming = false;
-    human.x = level.start.human.x; human.z = level.start.human.z; human.y = RAMBLA_Y; human.vx = human.vz = 0; humanSwimming = false;
+    unseat(); human.x = level.start.human.x; human.z = level.start.human.z; human.y = RAMBLA_Y; human.vx = human.vz = 0; humanSwimming = false;
     human.state = 'walk'; whirl = null; yank = null; offLeash = false; dog.carrying = null; ball.held = false; questBall.held = false;
     leash.reset(dog, handXZ());
     camSnap = true;
@@ -1369,7 +1388,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       // per-frame streamer paused, so the two never work on the same district.
       dog.x = dest.dog.x; dog.z = dest.dog.z; dog.vx = dog.vz = dog.vy = 0; dog.onGround = true;
       dog.heading = dest.heading;
-      human.x = dest.human.x; human.z = dest.human.z; human.vx = human.vz = 0;
+      unseat(); human.x = dest.human.x; human.z = dest.human.z; human.vx = human.vz = 0;
       metroWarming = true;
       try {
         await runSliced(streamer.warm(dest.dog.x, dest.dog.z), () => {}, 14);
@@ -1460,7 +1479,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     } else if (event === 'out') {
       if (skySys.getMode() !== skyBefore) skySys.applySky(skyBefore);
       dog.x = homeDoor.x + 2.6; dog.z = homeDoor.z; dog.heading = 0;
-      human.x = homeDoor.x + 1.3; human.z = homeDoor.z + 0.5; human.heading = 0;
+      unseat(); human.x = homeDoor.x + 1.3; human.z = homeDoor.z + 0.5; human.heading = 0;
       dog.vx = dog.vz = dog.vy = human.vx = human.vz = 0;
       dog.y = dogFloor(dog.x, dog.z, HILL.topY + 1); human.y = humanFloor(human.x, human.z, HILL.topY + 1);
       dogM.group.visible = humanM.group.visible = dogShadow.visible = true;
@@ -1657,6 +1676,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     if (e.pointerType === 'touch') root.classList.add('has-touch');
   });
   // The touch toolbar's menu: closes on a tap elsewhere, or after restarting or changing the screen mode.
+  // The toolbar wraps in a small window; the prompts sit on top of it, however tall it is.
+  const bar = root.querySelector<HTMLElement>('.toolbar');
+  if (bar) new ResizeObserver(() => root.style.setProperty('--toolbar-h', `${bar.offsetHeight}px`)).observe(bar);
   const menuBtn = q<HTMLButtonElement>('[data-tb-menu]');
   const setMenu = (open: boolean) => menuBtn?.setAttribute('aria-expanded', String(open));
   menuBtn?.addEventListener('click', () => setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'));
@@ -1745,8 +1767,26 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     return onBeach(human) !== onBeach(dog);
   };
 
+  /** A direction turned most of the way to one side (80 degrees). */
+  const turned = (x: number, z: number, side: number): [number, number] => [x * 0.17 - z * 0.98 * side, z * 0.17 + x * 0.98 * side];
+  /** Off the bench at once: they were moved, or something pulled them off it. */
+  const unseat = () => { human.seated = false; human.seat = null; human.slide = null; };
+  /** Up off the bench, onto the ground in front of it. */
+  const standUp = () => {
+    human.state = 'walk'; human.seated = false;
+    const s = human.seat;
+    if (s) human.slide = { x0: human.x, z0: human.z, h0: human.heading, x: s.x + Math.cos(s.heading) * 0.8, z: s.z + Math.sin(s.heading) * 0.8, heading: s.heading, t: 0, up: true };
+    human.seat = null;
+  };
+
   const updateHuman = (dt: number, tension: number) => {
     human.stateT += dt;
+    if (!offLeash) human.waits = false;
+    // Yanked, stumbling or off the leash: no longer sitting, whatever they were doing.
+    if (human.state !== 'sit' && (human.seated || (human.slide && !human.slide.up))) {
+      const now = human.state;
+      standUp(); human.state = now;
+    }
     if (human.grace > 0) human.grace -= dt;
     let wantX = 0, wantZ = 0, speed = HUMAN_WALK;
 
@@ -1756,7 +1796,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const bench = level.pipicaBenches[pipIdx] ?? level.humanBench;
       const bx = bench.x, bz = bench.z;
       const d = Math.hypot(bx - human.x, bz - human.z);
-      if (d > 0.4) { wantX = (bx - human.x) / d; wantZ = (bz - human.z) / d; human.state = 'walk'; }
+      // A fence in the way (Millie ran in first): they wait on this side of it.
+      if (human.stuck > 1) human.waits = true;
+      if (human.waits) human.state = 'walk';
+      else if (d > 0.4) { wantX = (bx - human.x) / d; wantZ = (bz - human.z) / d; human.state = 'walk'; }
       else { human.state = 'bench'; human.vx *= 0.8; human.vz *= 0.8; human.heading = bench.heading ?? 0; }
     } else if (human.state === 'stumble') {
       human.stumbleT -= dt;
@@ -1781,8 +1824,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const inWater = humanSwimming || level.surface(human.x, human.z, human.y) === 'water';
       if (humanSwimming && (human.state === 'phone' || human.state === 'selfie' || human.state === 'sit')) {
         human.state = 'walk';
-        human.seated = false;
-        human.seat = null;
+        unseat();
       }
       human.eventT -= dt;
       if (!inWater && human.eventT <= 0 && human.state === 'walk') {
@@ -1825,7 +1867,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         (human.state === 'sit' && human.seated && human.stateT < 4);
       if (human.state === 'sit' && !human.seated && human.stateT > 6) human.state = 'walk';
       if (human.state !== 'walk' && human.state !== 'sit' && human.stateT > 4.2) human.state = 'walk';
-      if (human.state === 'sit' && human.seated && human.stateT > 4.2) { human.state = 'walk'; human.seated = false; human.seat = null; }
+      if (human.state === 'sit' && human.seated && human.stateT > 4.2) standUp();
       // Follow the dog loosely; give in to a steady pull.
       // d is the distance to Millie; dx/dz point where to walk (via the footbridge's turns when
       // either of them is on it), scaled so dx / d stays a unit direction.
@@ -1841,7 +1883,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         const sx = human.seat.x - human.x, sz = human.seat.z - human.z, sd = Math.hypot(sx, sz);
         if (sd < 1.0) {
           human.seated = true; human.stateT = 0;
-          human.x = human.seat.x; human.z = human.seat.z; human.heading = human.seat.heading;
+          human.slide = { x0: human.x, z0: human.z, h0: human.heading, ...human.seat, t: 0, up: false };
           human.vx = human.vz = 0;
         } else { wantX = sx / sd; wantZ = sz / sd; }
       }
@@ -1915,6 +1957,24 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         }
       }
     }
+    // Something in the way (a bench, a tree, a table): step around it, by the side with more room.
+    if (human.around > 0) human.around -= dt;
+    else if (human.stuck > 0.25 && speed > 0 && (wantX || wantZ)) {
+      const room = (side: number) => {
+        let free = 0;
+        for (let k = 0.4; k <= 1.6; k += 0.4) {
+          const [x, z] = turned(wantX, wantZ, side), p = { x: human.x + x * k, z: human.z + z * k }, q = { ...p };
+          collide(q, HUMAN_R, human.y);
+          if (Math.hypot(q.x - p.x, q.z - p.z) > 0.05) break;
+          free = k;
+        }
+        return free;
+      };
+      const a = room(1), b = room(-1);
+      human.side = a === b ? -human.side : a > b ? 1 : -1;
+      human.around = 0.8;
+    }
+    if (human.around > 0) [wantX, wantZ] = turned(wantX, wantZ, human.side);
     // Steer toward the wish.
     const tvx = wantX * speed, tvz = wantZ * speed;
     human.vx += (tvx - human.vx) * Math.min(1, dt * 5);
@@ -2011,6 +2071,29 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   let lastTension = 0;
   let wasInPipica = false;
   let pipIdx = 0; // which pipicà she's off the leash in
+  /** Trying to get somewhere for this long without leaving the spot, she may be shut in (pocket.ts). */
+  const SHUT_IN_AFTER = 6;
+  const tried = { x: 0, z: 0, t: 0 };
+  /** People count too: in a narrow gap her own human can be the cork. */
+  const ground = {
+    floor: level.floor,
+    collide: (p: { x: number; z: number }, r: number, feetY: number) => { pushOut(p, r, feetY, notHer); collide(p, r, feetY); },
+  };
+  const freeIfShutIn = (dt: number) => {
+    if (Math.hypot(dog.x - tried.x, dog.z - tried.z) > 9 || whirl || ending.active) { tried.x = dog.x; tried.z = dog.z; tried.t = 0; }
+    if (moveHeld) tried.t += dt;
+    if (tried.t < SHUT_IN_AFTER || !dog.onGround || dogSwimming) return;
+    tried.x = dog.x; tried.z = dog.z; tried.t = 0;
+    if (!shutIn(ground, dog.x, dog.z, dog.y, DOG_R)) return;
+    const out = wayOut(ground, dog.x, dog.z, dog.y, DOG_R);
+    if (!out) return;
+    debug.freed++;
+    dog.x = out.x; dog.z = out.z; dog.y = dogFloor(out.x, out.z, dog.y + 0.3); dog.vx = dog.vz = dog.vy = 0;
+    unseat(); human.x = out.x; human.z = out.z; collide(human, HUMAN_R, dog.y); human.y = humanFloor(human.x, human.z, dog.y + 0.3); human.vx = human.vz = 0;
+    leash.reset(dog, handXZ());
+    camSnap = true;
+  };
+
   const physicsStep = (dt: number) => {
     const inp = panels.anyOpen() ? { x: 0, z: 0, mag: 0 } : inputDir();
     const wantsRun = (held.has('ShiftLeft') || held.has('ShiftRight')) && inp.mag > 0;
@@ -2082,7 +2165,15 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     } else dog.y = g;
 
     // Integrate the human (unless whirling, which sets the position directly).
-    if (human.seated) {
+    if (human.slide && !whirl) {
+      const s = human.slide;
+      s.t = Math.min(1, s.t + dt / SIT_TIME);
+      const e = s.t * s.t * (3 - 2 * s.t);
+      human.x = lerp(s.x0, s.x, e); human.z = lerp(s.z0, s.z, e); human.heading = angLerp(s.h0, s.heading, e);
+      human.vx = human.vz = 0;
+      if (s.t === 1) human.slide = null;
+    }
+    if (human.seated || human.slide) {
       human.y = level.floor(human.x, human.z, human.y + 0.3);
     } else if (!whirl) {
       const hx0 = human.x, hz0 = human.z;
@@ -2114,7 +2205,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       human.stuck = wanted > 0.01 && moved < wanted * 0.2 ? human.stuck + dt : Math.max(0, human.stuck - dt);
       if (human.stuck > 2.5 && !offLeash) {
         // Safety valve: hop to just behind the dog.
-        human.x = dog.x - Math.cos(dog.heading) * 1.6;
+        unseat(); human.x = dog.x - Math.cos(dog.heading) * 1.6;
         human.z = dog.z - Math.sin(dog.heading) * 1.6;
         human.y = level.floor(human.x, human.z, dog.y + 0.3);
         human.stuck = 0;
@@ -2130,11 +2221,12 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       leash.step({ x: dog.x, z: dog.z }, handXZ(), obs, dt);
       ropeObs = obs;
       // During a yank the human braces, so the shortening reel moves Millie, not them.
-      const over = capStretch(leash, dog, human, dog.planted ? 14 : 1, yank && yank.t < YANK_TIME ? YANK_HUMAN_MASS : 4);
+      const dogX = dog.x, dogZ = dog.z, humanX = human.x, humanZ = human.z;
+      const over = capStretch(leash, dog, human, dog.planted ? 14 : 1, yank && yank.t < YANK_TIME ? YANK_HUMAN_MASS : 4, undefined, 0.12);
       if (over > 0) {
         // The cap moves both ends; keep them out of walls afterwards.
-        collide(dog, DOG_R, dog.y);
-        if (!human.seated && !whirl) collide(human, HUMAN_R, human.y);
+        pulled(dog, dogX, dogZ, DOG_R, dog.y);
+        if (!human.seated && !human.slide && !whirl) pulled(human, humanX, humanZ, HUMAN_R, human.y);
       }
       if (over > 0 && dog.planted && Math.hypot(human.vx, human.vz) > 1.6 && human.state === 'walk') {
         human.state = 'stumble'; human.stumbleT = 0.8; humanSay('Whoa there!'); audio.stumble();
@@ -2259,6 +2351,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       physicsStep(h);
       acc -= h;
     }
+    freeIfShutIn(dt);
     if (!wasDogOnGround && dog.onGround && !dogSwimming) dogLandT = 0.22;
     wasDogOnGround = dog.onGround;
     const hDiff = Math.atan2(Math.sin(dog.heading - prevDogHeading), Math.cos(dog.heading - prevDogHeading));
@@ -3616,6 +3709,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       get camMode() { return camMode; },
       get sky() { return skySys.getMode(); },
       get bones() { return bones; },
+      shutIn: (x: number, z: number, y: number) => shutIn(ground, x, z, y, DOG_R),
       get chase() { return chase; },
       startChase: (kind: ChaseKind) => { chaseCooldown = 0; startChase(kind); },
       feel,
@@ -3688,7 +3782,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       tick: (frames = 1) => { for (let i = 0; i < frames; i++) update(1 / 60); fx.render(); },
       teleport: (x: number, z: number) => {
         dog.x = x; dog.z = z; dog.y = dogFloor(x, z, 5); dog.vx = dog.vz = dog.vy = 0; dog.onGround = true;
-        human.x = x - 1.2; human.z = z + 0.5; human.y = humanFloor(human.x, human.z, 5); human.vx = human.vz = 0;
+        unseat(); human.x = x - 1.2; human.z = z + 0.5; human.y = humanFloor(human.x, human.z, 5); human.vx = human.vz = 0;
         leash.reset(dog, handXZ());
         camSnap = true;
       },

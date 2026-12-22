@@ -1068,7 +1068,8 @@ const fallbackLinks = [
   .stage :global(.prompts) {
     position: absolute;
     left: 50%;
-    bottom: 54px;
+    /* On top of the toolbar (its height comes from game3d.ts). */
+    bottom: calc(var(--toolbar-h, 32px) + 22px);
     transform: translateX(-50%);
     display: flex;
     flex-wrap: wrap;
