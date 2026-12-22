@@ -30,6 +30,8 @@ import {
   YANK_TIME, YANK_SHORTEN, YANK_REACT, YANK_HUMAN_MASS, yankRest, yankReact, reelToward,
 } from './leash';
 import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube, loopRadius, slackLoop, slideTo, layRound, easeKinks } from './ropeTube';
+import { Ending } from './ending';
+import { createEndingCard } from './endingCard';
 import { followRecenterRate, easeYawToward, easeBoom } from './camera';
 import { makeTrain, VEHICLE_GLASS } from './vehicles';
 import { CHURCH_GLASS } from './church';
@@ -348,6 +350,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   let findsGot = 0;
   let hurdlesGot = 0;
   let townDone = 0;
+  let bestCombo = 0;
   let combo: null | { links: string[]; pts: number; t: number } = null;
   let camMode: CamMode = 'street';
   let nearStop: Level['stops'][number] | null = null;
@@ -367,10 +370,12 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     audio,
     saving,
     getBones: () => bones,
+    getBest: () => bestCombo,
     addBones: (n) => { bones += n; },
     setBones: (n) => { bones = n; },
   });
   const { goals, goal, doneKeys, saved, completeGoal, bumpGoal, markDone: markDoneRaw } = goalSys;
+  bestCombo = Math.max(0, saved?.best ?? 0);
   // A favor done: whoever is standing right there (the person Millie helped) gives a little cheer.
   // Beach finds, hurdles and cats have nobody to thank.
   const markDone = (key: string) => {
@@ -1421,6 +1426,63 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     location.href = stop.href?.startsWith('/') ? withLocale(stop.href) : stop.href;
   };
 
+  // ---- Going home (ending.ts) ----------------------------------------------------------
+  const homeDoor = { x: HILL.home.x - 0.7, z: HILL.home.z, y: HILL.topY };
+  const ending = new Ending(homeDoor, reducedMotion);
+  let endFrame: ReturnType<Ending['update']>['frame'] | null = null;
+  /** The sky to go back to if the player keeps walking. */
+  let skyBefore: ReturnType<typeof skySys.getMode> = 'day';
+  const endCard = createEndingCard(host, withLocale, () => ending.leave());
+  const nearHome = () => !ending.active && !departing && !chase && !whirl && !yank && !offLeash && doneKeys.has('hill:home')
+    && dog.y > HILL.topY - 1 && Math.hypot(dog.x - HILL.home.x, dog.z - HILL.home.z) < 3;
+  const goHome = () => {
+    releaseAll();
+    minimap.toggle(false);
+    dog.carrying = null; ball.held = false; questBall.held = false;
+    human.state = 'walk';
+    audio.click();
+    ending.start();
+  };
+  /** Steps the ending in place of the physics while it runs. */
+  const updateEnding = (dt: number) => {
+    const { frame, event } = ending.update(dt);
+    endFrame = event === 'out' ? null : frame;
+    if (event === 'cut') {
+      skyBefore = skySys.getMode();
+      if (skyBefore === 'day') skySys.applySky('sunset');
+    } else if (event === 'card') {
+      audio.goal();
+      endCard.show({
+        goals: goals.filter((g) => g.done).length, goalsTotal: goals.length, bones,
+        marks: goal('mark').count ?? 0, cats: goal('cats').count ?? 0, combo: bestCombo,
+      });
+    } else if (event === 'out') {
+      if (skySys.getMode() !== skyBefore) skySys.applySky(skyBefore);
+      dog.x = homeDoor.x + 2.6; dog.z = homeDoor.z; dog.heading = 0;
+      human.x = homeDoor.x + 1.3; human.z = homeDoor.z + 0.5; human.heading = 0;
+      dog.vx = dog.vz = dog.vy = human.vx = human.vz = 0;
+      dog.y = dogFloor(dog.x, dog.z, HILL.topY + 1); human.y = humanFloor(human.x, human.z, HILL.topY + 1);
+      dogM.group.visible = humanM.group.visible = dogShadow.visible = true;
+      leash.reset(dog, handXZ());
+      camSnap = true;
+      host.focus({ preventScroll: true }); // the card took the keyboard with it
+    }
+    if (ending.phase === 'leaving') endCard.hide();
+    const leaf = hillDistrict.root.getObjectByName('home-door');
+    if (leaf) leaf.rotation.y = -(endFrame?.door ?? 0) * 1.75;
+    // Until the cut they stand where they were.
+    if (!endFrame || ending.phase === 'fade') { dog.vx = dog.vz = human.vx = human.vz = 0; return; }
+    for (const [who, a] of [[dog, endFrame.dog], [human, endFrame.human]] as const) {
+      who.x = a.x; who.z = a.z; who.heading = a.heading; who.y = HILL.topY;
+      who.vx = Math.cos(a.heading) * a.speed; who.vz = Math.sin(a.heading) * a.speed;
+    }
+    dog.vy = 0; dog.onGround = true;
+    dogM.group.visible = !endFrame.dog.inside;
+    humanM.group.visible = !endFrame.human.inside;
+    leash.reset(dog, handXZ());
+  };
+  host.addEventListener('pointerdown', () => ending.skip());
+
   q('[data-restart]')?.addEventListener('click', resetWalk);
   const PROMPT_CODE: Record<string, string> = { X: 'KeyX', Enter: 'Enter', G: 'KeyG', E: 'KeyE', Space: 'Space', 1: 'Digit1', 2: 'Digit2', 3: 'Digit3' };
   let digPulse = 0;
@@ -1435,6 +1497,12 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   };
   const onKey = (code: string, e?: KeyboardEvent) => {
     const repeat = e?.repeat ?? false;
+    if (ending.active) {
+      // Nothing to steer: any key goes to the card, and Escape on the card goes back out.
+      if (code !== 'Tab') e?.preventDefault();
+      if (!repeat && ending.phase === 'card') { if (code === 'Escape') ending.leave(); } else if (!repeat) ending.skip();
+      return;
+    }
     if (panels.coriolisFocus) {
       if (code === 'Escape' || code === 'KeyX') { e?.preventDefault(); if (!repeat) panels.toggleCoriolis(); return; }
       const cmd: SimCommand | null = code === 'KeyM' ? 'Menu' : code === 'KeyS' ? 'Settings' : code === 'KeyC' ? 'Overlay' : code === 'Space' ? 'Next' : code === 'KeyH' ? 'Home' : null;
@@ -1500,6 +1568,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         else if (nearCatBooth()) panels.setCat(!panels.catFocus);
         else if (nearPodBooth()) panels.setPod(!panels.podOpen);
         else if (nearStemma() || panels.stemmaOpen) panels.setStemma(!panels.stemmaOpen);
+        else if (nearHome()) goHome();
         break;
       case 'Escape':
         if (minimap.enlarged) minimap.toggle(false);
@@ -2080,6 +2149,21 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const updateCinema = (dt: number) => {
     Object.assign(gameView, { px: camera.position.x, py: camera.position.y, pz: camera.position.z, lx: camLook.x, ly: camLook.y, lz: camLook.z });
     if (held.size || touchVec.x || touchVec.z) cinema.wake();
+    if (ending.active && endFrame) {
+      const v = endFrame.view;
+      root.classList.add('cinema');
+      cinemaVeil.style.setProperty('--dark', endFrame.dark.toFixed(3));
+      cinemaName.textContent = '';
+      const fov = baseFov * (v?.fov ?? 1);
+      if (Math.abs(camera.fov - fov) > 1e-3) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      viewFocus.copy(camLook);
+      if (!v) return false;
+      camera.position.set(v.px, v.py, v.pz);
+      tmpV.set(v.lx, v.ly, v.lz);
+      camera.lookAt(tmpV);
+      camera.getWorldDirection(viewFocus).multiplyScalar(Math.min(22, tmpV.distanceTo(camera.position))).add(camera.position);
+      return true;
+    }
     const busy = reducedMotion || panels.coriolisFocus || panels.catFocus || panels.podOpen || panels.stemmaOpen || minimap.enlarged
       || !!whirl || !!yank || !!chase || metroMenu || departing || walktest;
     // Held for the length of the idle views, so a shifting human can't swing the camera.
@@ -2131,6 +2215,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     let acc = dt;
     while (acc > 1e-5) {
       const h = Math.min(1 / 120, acc);
+      if (ending.active) { updateEnding(acc); break; }
       physicsStep(h);
       acc -= h;
     }
@@ -2871,7 +2956,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       combo.t -= dt;
       if (combo.t <= 0) {
         const total = combo.pts * combo.links.length;
-        if (combo.links.length > 1) hud.shout(`COMBO ${total}`, 'loud');
+        if (combo.links.length > 1) { hud.shout(`COMBO ${total}`, 'loud'); bestCombo = Math.max(bestCombo, total); }
         bones += Math.round(total / 10);
         combo = null;
       }
@@ -2892,6 +2977,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     else if (nearCatBooth()) { prompts.push({ key: 'X', label: 'Play Eat Prey Nap' }); }
     else if (nearPodBooth()) { prompts.push({ key: 'X', label: podLabels.prompt }); }
     else if (nearStemma()) { prompts.push({ key: 'X', label: panels.stemmaOpen ? 'Close the mixer' : 'Pick the music' }); }
+    else if (nearHome()) { prompts.push({ key: 'X', label: 'Go home' }); }
     if (found && !panels.coriolisFocus && !panels.catFocus && !panels.podOpen) {
       if (found.id === 'metro' && metroMenu) {
         prompts.push({ key: 'Enter', label: 'Metro to 2D street' });
@@ -3038,8 +3124,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     }
 
     // Rope mesh: hand to collar with a sag that disappears as it goes taut.
-    rope.visible = !offLeash;
-    if (!offLeash) {
+    rope.visible = !offLeash && dogM.group.visible && humanM.group.visible;
+    if (rope.visible) {
       dogM.collarAnchor.getWorldPosition(collarPos);
       humanM.hand.getWorldPosition(handPos);
       const N = leash.N;
@@ -3470,7 +3556,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   if (walktest) {
     (window as unknown as Record<string, unknown>).__walk = {
       dog, human, leash, level, goals, quest, scene, train: tr,
-      get offLeash() { return offLeash; }, cullUnseen,
+      get offLeash() { return offLeash; }, cullUnseen, ending, goHome, completeGoal, markDone,
       get humanId() { return humanId; },
       get humanModel() { return humanM; },
       i18nMisses: gameTextMisses,

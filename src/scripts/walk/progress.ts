@@ -47,6 +47,8 @@ export interface Saved {
   bones: number;
   /** Completed one-off quest/collectible keys so favors and finishes are not double-counted on reload. */
   done?: string[];
+  /** The best combo so far, for the card at the end of the walk. */
+  best?: number;
 }
 
 export function loadProgress(key = PROGRESS_KEY): Saved | null {
@@ -61,12 +63,13 @@ export function loadProgress(key = PROGRESS_KEY): Saved | null {
   }
 }
 
-export function saveProgress(goals: GoalRow[], bones: number, done?: Iterable<string>, key = PROGRESS_KEY) {
+export function saveProgress(goals: GoalRow[], bones: number, done?: Iterable<string>, key = PROGRESS_KEY, best = 0) {
   const s: Saved = { v: 1, goals: {}, bones };
   for (const g of goals) {
     if (g.done || g.count) s.goals[g.id] = g.target ? { done: g.done, count: g.count ?? 0 } : { done: g.done };
   }
   if (done) s.done = [...done];
+  if (best > 0) s.best = best;
   try { localStorage.setItem(key, JSON.stringify(s)); } catch { /* storage blocked */ }
 }
 

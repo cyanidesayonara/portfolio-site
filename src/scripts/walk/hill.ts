@@ -9,10 +9,10 @@
   when she is far away; colliders are tagged "hill" for clean unloading.
 */
 import * as THREE from 'three';
-import { M, box, cyl, shadowed, makeBench, makeWaterBowl, makeFountain, makePlaneTree } from './models';
+import { M, box, cyl, sphere, shadowed, makeBench, makeWaterBowl, makeFountain, makePlaneTree } from './models';
 import { makeLanternPost, makeFingerpost } from './props';
 import { DirectBuilder } from './meshbuilder';
-import { bakeSteps } from './bake';
+import { bakeSteps, collapseRig } from './bake';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
 import { signTexture, grassTextures, rng } from './textures';
 import { cypressGeometry, foliageMaterial, makeShrub } from './foliage';
@@ -244,6 +244,31 @@ function hillTerrainMat() {
   return cachedHillMat;
 }
 
+let hallMat: THREE.MeshBasicMaterial | undefined;
+/** What shows through the home door: any hallway, warm light, a floor, a coat and a ceiling lamp. */
+function hallwayMat() {
+  if (!hallMat) {
+    const c = document.createElement('canvas');
+    c.width = 124; c.height = 243;
+    const g = c.getContext('2d')!;
+    const wall = g.createLinearGradient(0, 0, 0, 243);
+    wall.addColorStop(0, '#f6d79a'); wall.addColorStop(1, '#c98f4e');
+    g.fillStyle = wall; g.fillRect(0, 0, 124, 243);
+    g.fillStyle = '#e7bd7c'; g.fillRect(34, 46, 56, 134); // the far wall
+    g.fillStyle = '#8a5a33'; g.beginPath(); g.moveTo(0, 243); g.lineTo(34, 180); g.lineTo(90, 180); g.lineTo(124, 243); g.fill();
+    g.fillStyle = '#7a4a2a'; g.fillRect(48, 84, 28, 96); // an inner door
+    g.fillStyle = '#4b5d78'; g.fillRect(98, 92, 13, 52); // a coat on a hook
+    g.fillStyle = '#fff3cf'; g.beginPath(); g.arc(62, 34, 9, 0, Math.PI * 2); g.fill();
+    const glow = g.createRadialGradient(62, 34, 4, 62, 34, 110);
+    glow.addColorStop(0, 'rgba(255,240,200,.75)'); glow.addColorStop(1, 'rgba(255,240,200,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, 124, 243);
+    const map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace;
+    hallMat = new THREE.MeshBasicMaterial({ map });
+  }
+  return hallMat;
+}
+
 let cypressSeed = 1;
 /** Mediterranean cypress: a dark spindle bristling with upright foliage sprays (foliage.ts). */
 function makeCypress(height = 6.2) {
@@ -460,8 +485,22 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
   // ---- Generic Home Door (west townhouse at x = -24, no street/house identifiers) ----
   const hz = HL.home.z;
   builder.addBox(-24.02, TOP_Y, hz - 0.82, -23.86, TOP_Y + 2.65, hz + 0.82, trimCol);
-  builder.addBox(-23.96, TOP_Y + 0.02, hz - 0.62, -23.82, TOP_Y + 2.45, hz + 0.62, 0x6f4b30);
-  builder.addBox(-23.84, TOP_Y + 1.08, hz + 0.42, -23.76, TOP_Y + 1.18, hz + 0.5, 0xd8b04a); // brass knob
+  // The leaf swings open at the end of the walk (ending.ts), on a lit hallway painted on the wall.
+  const hall = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 2.43), hallwayMat());
+  hall.userData.dynamic = true; hall.userData.noFade = true;
+  place(hall, -23.85, TOP_Y + 1.235, hz, Math.PI / 2);
+  const leaf = new THREE.Group();
+  leaf.name = 'home-door';
+  leaf.userData.dynamic = true;
+  const wood = M(0x6f4b30, 0.7), dark = M(0x5a3b25, 0.75), brass = M(0xd8b04a, 0.35, 0.8);
+  const part = (o: THREE.Mesh, x: number, y: number, z: number) => { o.position.set(x, y, z); leaf.add(o); };
+  part(box(0.06, 2.43, 1.24, wood), 0, 1.215, 0.62);
+  for (const [y, h] of [[0.62, 0.8], [1.72, 1.1]]) for (const z of [0.34, 0.9]) part(box(0.02, h, 0.38, dark), 0.032, y, z);
+  part(sphere(0.045, brass, 10, 8), 0.07, 1.13, 1.1);
+  part(box(0.02, 0.05, 0.3, brass), 0.04, 0.98, 0.62); // letter slot
+  shadowed(leaf);
+  collapseRig(leaf);
+  place(leaf, -23.81, TOP_Y + 0.02, hz - 0.62);
   builder.addBox(-23.82, TOP_Y, hz - 0.65, -23.2, TOP_Y + 0.03, hz + 0.65, 0x9b764e); // doormat
   const porchGlow = box(0.24, 0.3, 0.24, mats.lampGlass);
   porchGlow.userData.dynamic = true;
