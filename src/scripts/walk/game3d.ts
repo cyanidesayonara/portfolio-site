@@ -31,6 +31,7 @@ import {
 } from './leash';
 import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube, loopRadius, slackLoop, slideTo, layRound, easeKinks } from './ropeTube';
 import { Ending } from './ending';
+import { PadReader, isPlaystation, padButton } from './gamepad';
 import { createEndingCard } from './endingCard';
 import { followRecenterRate, easeYawToward, easeBoom } from './camera';
 import { makeTrain, VEHICLE_GLASS } from './vehicles';
@@ -1025,7 +1026,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
 
   // ---- Input --------------------------------------------------------------------------
   const held = new Set<string>();
-  const touchVec = { x: 0, z: 0 };
+  const touchVec = { x: 0, z: 0 }, padVec = { x: 0, z: 0 };
   let camYaw = 0; // 0 = looking toward the sea (−Z)
   // The yaw the controls are read in. While a direction is held it only eases toward the camera
   // (CONTROL_EASE), so a camera that turns mid-run never swings the controls round with it; with
@@ -1034,7 +1035,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   let moveHeld = false;
 
   const inputDir = () => {
-    let ix = touchVec.x, iz = touchVec.z;
+    let ix = touchVec.x + padVec.x, iz = touchVec.z + padVec.z;
     for (const k of held) { const m = MOVE[k]; if (m) { ix += m[0]; iz += m[1]; } }
     const l = Math.hypot(ix, iz);
     moveHeld = l >= 0.05;
@@ -1614,6 +1615,42 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   window.addEventListener('blur', releaseAll);
   host.addEventListener('pointerdown', (e) => { if (e.target === renderer.domElement) host.focus({ preventScroll: true }); });
 
+  // ---- Gamepad (gamepad.ts): read once a frame, and only once one has shown itself -------
+  const padReader = new PadReader();
+  let padSeen = false, padInUse = false;
+  window.addEventListener('gamepadconnected', () => { padSeen = true; });
+  /** Back to the keyboard's names as soon as a key is pressed. */
+  host.addEventListener('keydown', () => { if (padInUse) { padInUse = false; hud.setKeyNames(null); } }, true);
+  const activePad = () => (padSeen ? [...navigator.getGamepads()].find((p) => p?.connected && p.mapping === 'standard') : null) ?? null;
+  const rumble = (strong: number, ms: number) => {
+    if (padInUse && !reducedMotion) void activePad()?.vibrationActuator?.playEffect?.('dual-rumble', { strongMagnitude: strong, weakMagnitude: strong * 0.6, duration: ms })?.catch(() => {});
+  };
+  const updatePad = (dt: number) => {
+    const pad = activePad();
+    // Another window has the pad's attention, or the pad has gone.
+    if (!pad || !document.hasFocus()) { padVec.x = padVec.z = 0; return; }
+    const mode = panels.coriolisFocus ? 'wall' : panels.catFocus || panels.podOpen || panels.stemmaOpen ? 'panel' : metroMenu ? 'metro' : 'walk';
+    const input = padReader.read(pad, mode);
+    if (input.any && !padInUse) {
+      // Someone typing in a field or reading further down the page is not playing.
+      const r = host.getBoundingClientRect();
+      if (r.bottom < 80 || r.top > innerHeight - 80) return;
+      padInUse = true;
+      const ps = isPlaystation(pad.id);
+      hud.setKeyNames((k) => padButton(k, ps));
+      hud.toast('Gamepad ready', ps ? 'Left stick to walk, R1 to run, ✕ to dig in, □ to bark, ○ to use' : 'Left stick to walk, RB to run, A to dig in, X to bark, B to use', '#1fc9b7', 6);
+      host.focus({ preventScroll: true });
+      engage();
+    }
+    if (!padInUse) return;
+    if (input.any) cinema.wake();
+    const still = panels.anyOpen() || ending.active;
+    padVec.x = still ? 0 : input.move.x; padVec.z = still ? 0 : input.move.y;
+    if (!still && (input.look.x || input.look.y)) orbitBy(input.look.x * Math.abs(input.look.x) * dt * 2.8, input.look.y * Math.abs(input.look.y) * dt * 1.6);
+    for (const code of input.down) { if (ending.phase === 'card') ending.leave(); else onKey(code); }
+    for (const code of input.up) onKeyUp(code);
+  };
+
   // ---- Touch: virtual stick + action buttons -------------------------------------------
   if (matchMedia('(pointer: coarse), (hover: none)').matches) root.classList.add('has-touch');
   root.addEventListener('pointerdown', (e) => {
@@ -1860,6 +1897,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
             human.state = 'haul'; human.haulT = 0.5;
             // Shorten the reel over YANK_TIME (physicsStep eases it), with a tug along the rope.
             yank = { t: 0, from: leash.rest, to: leash.rest * YANK_SHORTEN };
+            rumble(0.7, 180);
             human.reelTo = 0;
             const { dog: dd } = leash.ends();
             dog.vx += dd.x * 3; dog.vz += dd.z * 3;
@@ -1893,6 +1931,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     const rx = human.x - pole.x, rz = human.z - pole.z;
     const carry = rx * human.vz - rz * human.vx;
     const dir = Math.abs(coil) > 0.1 ? -Math.sign(coil) : carry >= 0 ? 1 : -1;
+    rumble(0.45, 420);
     whirl = {
       pole, r, t: 0, swept: 0, extra: 0,
       theta: Math.atan2(human.z - pole.z, human.x - pole.x),
@@ -2148,7 +2187,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   /** Show the opening flight or an idle view over the game camera's, when there is one. */
   const updateCinema = (dt: number) => {
     Object.assign(gameView, { px: camera.position.x, py: camera.position.y, pz: camera.position.z, lx: camLook.x, ly: camLook.y, lz: camLook.z });
-    if (held.size || touchVec.x || touchVec.z) cinema.wake();
+    if (held.size || touchVec.x || touchVec.z || padVec.x || padVec.z) cinema.wake();
     if (ending.active && endFrame) {
       const v = endFrame.view;
       root.classList.add('cinema');
@@ -2199,6 +2238,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const listenDir = new THREE.Vector3();
   let fStep = { simScale: 1, shakeX: 0, shakeY: 0 };
   const update = (rawDt: number) => {
+    updatePad(rawDt);
     if (!metroWarming) streamer.update(dog.x, dog.z);
     // Goals card follows the area Millie is in.
     goalSys.setArea(areaOfDistrict(level.districtAt(dog.x, dog.z).id));
@@ -2985,7 +3025,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
           if (id !== found!.station) prompts.push({ key: String(i + 1), label: `Metro to ${level.metros[id].label}` });
         });
       } else {
-        prompts.push({ key: 'Enter', label: found.id === 'station' ? 'Ride train to 2D street' : found.id === 'metro' ? 'Take the metro' : `Visit ${found.label}` });
+        prompts.push({ key: 'Enter', label: found.id === 'station' ? 'Ride train to 2D street' : found.id === 'metro' ? 'Take the metro' : found.id === 'leash-party' ? 'Read about Leash Party' : `Visit ${found.label}` });
       }
       banner = banner ?? `${found.label} · ${found.kind}`;
     }
