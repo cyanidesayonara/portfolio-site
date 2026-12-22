@@ -3,6 +3,7 @@
   crested helmet, curved shield, pilum) with a mosaic roundel in the chest, standing on a mosaic
   medallion. Once the hill's boss; now an exhibit the school trip gathers around (schoolTrip.ts).
 */
+import { addBody } from './solid';
 import * as THREE from 'three';
 import { M, box, cyl, sphere, rod, shadowed } from './models';
 import { bakeStatic } from './bake';
@@ -204,5 +205,6 @@ export function buildLegionary() {
   }
 
   root.scale.setScalar(1.22);
+  addBody(root, { x0: 0, x1: 0, r: 0.45, top: 2.4 });
   return { root, torsoPivot, shieldArm, spearArm, legs, coreMat };
 }

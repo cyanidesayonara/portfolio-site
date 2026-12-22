@@ -23,6 +23,7 @@ import { patchSea, patchSwash, patchBeachSand, setBeachShape } from './waterShad
 import { patchPavement, patchPlaster, patchSlats, patchWindowGlass } from './facadeShaders';
 import { grassTufts, makeShrub } from './foliage';
 import type { Obstacle } from './leash';
+import solids from './data/solids.json';
 import { bakeStatic, bakeSteps, collapseRig, drain } from './bake';
 import { DirectBuilder } from './meshbuilder';
 import { beaconPoints, makeCitySkyline, makeInlandHills, makeSantRocHorizon } from './horizon';
@@ -2633,6 +2634,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const grid = new ColliderGrid(8);
   for (const b of boxes) { b.district = b.district ?? districtAt((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2).id; grid.addBox(b); }
   for (const c of circles) { c.district = districtAt(c.x, c.z).id; grid.addCircle(c); }
+  // Everything else that is drawn at Millie's height: chairs, trunks, rocks, pillars (tools/solid-audit.mjs).
+  for (const [x0, x1, z0, z1, top, minY] of solids) grid.addBox({ x0, x1, z0, z1, top, minY, kind: 'solid', district: 'solids' });
   // Plaça del Mercat (plaza.ts): streams in when Millie heads up Carrer del Mar.
   const plazaGlass = makeLanternPost().glass;
   lampGlass.push(plazaGlass);

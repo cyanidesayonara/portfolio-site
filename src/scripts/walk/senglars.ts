@@ -4,6 +4,7 @@
   close is too close; the boars are hidden outside Dalt de la Vila or while idle (0 draw calls at
   spawn).
 */
+import { addBody } from './solid';
 import * as THREE from 'three';
 import { M, box, cyl, sphere, shadowed } from './models';
 import { collapseRig } from './bake';
@@ -110,6 +111,7 @@ function makeBoar(young = false) {
   }
 
   if (young) g.scale.setScalar(0.5);
+  addBody(g, { x0: -0.35, x1: 0.35, r: 0.26, top: 0.9 });
   shadowed(g);
   collapseRig(g);
   g.visible = false;

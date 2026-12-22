@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildSurface, reach2, type Prim, type Surface } from '../src/scripts/walk/bodyMesh.ts';
-import { JOINTS, PARTS, PART_SURFACE, humanBody, packFace, type BodySpec } from '../src/scripts/walk/humans.ts';
+import { BIND_ARM, SHOULDER, JOINTS, PARTS, PART_SURFACE, humanBody, packFace, type BodySpec } from '../src/scripts/walk/humans.ts';
 
 /** Enclosed volume: positive when the faces look outward. */
 function volume(s: Surface) {
@@ -77,6 +77,20 @@ describe('people', () => {
         assert.ok(bone === JOINTS.head || bone === JOINTS.hairTie, `${hair}: hair held by joint ${bone}`);
       }
       assert.ok(n > 500, `${hair}: ${n} points`);
+    }
+  });
+  it('has an open hand on every body, near or far', () => {
+    for (const fine of [true, false]) for (const swim of [undefined, 'two'] as const) {
+      const b = humanBody({ build: 'f', shorts: false, longSleeves: false, hair: 'bald', ...(swim ? { swim } : {}) }, fine);
+      // The knuckles of an open hand are far wider than the stub it once was.
+      const c = Math.cos(BIND_ARM), n = Math.sin(BIND_ARM), xs: number[] = [];
+      for (let v = 0; v < b.part.length; v++) {
+        const [x, y, z] = b.position.slice(v * 3, v * 3 + 3);
+        const down = -(y - 1.5) * c + (z - SHOULDER) * n;
+        if (z > 0 && down > 0.68 && down < 0.692) xs.push(x);
+      }
+      xs.sort((p, q) => p - q);
+      assert.ok(xs.length > 12 && xs[xs.length - 1] - xs[0] > 0.06, `fine ${fine}: hand ${(xs[xs.length - 1] - xs[0]).toFixed(3)} wide`);
     }
   });
   it('packs a face into a number a float holds exactly', () => {

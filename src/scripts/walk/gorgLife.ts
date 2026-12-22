@@ -4,6 +4,7 @@
   a lost croissant treat bag, Nala in the fifth pipicà, and Runaway Shopping
   Carts along the Galeria del Canal esplanade.
 */
+import { addBody } from './solid';
 import * as THREE from 'three';
 import { makePerson, makeDog, M, box, cyl, sphere, shadowed } from './models';
 import { collapseRig } from './bake';
@@ -113,6 +114,7 @@ function makeTram() {
     joint.position.set(jx, 1.45, 0);
     g.add(joint);
   }
+  addBody(g, { x0: -7.65, x1: 7.65, r: 1.15, top: 2.87 });
   for (const endX of [-8.82, 8.82]) {
     const hl = box(0.08, 0.22, 1.4, lampM);
     hl.position.set(endX, 0.75, 0);
@@ -130,6 +132,7 @@ function makeCart() {
   const red = M(0xd93a2b, 0.55);
   const wheelM = M(0x22262e, 0.8);
 
+  addBody(g, { x0: 0, x1: 0, r: 0.46, top: 0.99 });
   const basket = box(0.76, 0.48, 0.98, wire);
   basket.position.set(0, 0.64, 0);
   const trim = box(0.8, 0.07, 1.02, red);
