@@ -9,9 +9,13 @@
 
   People are culled whole, by their figure's size, so nobody loses a limb before the rest;
   their size on screen also picks how finely their body is drawn (makePerson's `detail`).
+
+  Anything standing wholly behind an apartment block goes to the same layer (occlusion.ts),
+  unless it is where it could still throw a shadow into view: the shadow pass skips that layer.
 */
 import * as THREE from 'three';
 import { isTrackedPerson } from './personShadows.ts';
+import type { Occlusion } from './occlusion.ts';
 
 /** Smallest on-screen size (CSS px across) still drawn. */
 export const DETAIL_MIN_PX = 4;
@@ -35,8 +39,27 @@ function setDrawn(o: THREE.Object3D, drawn: boolean) {
   else { o.layers.disable(0); o.layers.enable(HIDDEN_LAYER); }
 }
 
+const bounds = new THREE.Box3(), corners = new Float32Array(27);
+/** Room for what moves between two sorts: a swaying crown, a gull, the shadow box itself (m). */
+const SLACK = 0.5, SHADOW_SLACK = 2;
+
+/** Whether the box (in the space of `m`) stands behind a block and out of the shadow pass. */
+function hidden(box: THREE.Box3, m: THREE.Matrix4, casts: boolean, occ: Occlusion, shadow: THREE.Frustum | null): boolean {
+  bounds.copy(box).applyMatrix4(m).expandByScalar(SLACK);
+  bounds.getCenter(tmp);
+  corners[0] = tmp.x; corners[1] = tmp.y; corners[2] = tmp.z;
+  for (let i = 0; i < 8; i++) {
+    corners[3 + i * 3] = i & 1 ? bounds.max.x : bounds.min.x;
+    corners[4 + i * 3] = i & 2 ? bounds.max.y : bounds.min.y;
+    corners[5 + i * 3] = i & 4 ? bounds.max.z : bounds.min.z;
+  }
+  if (!occ.hides(corners)) return false;
+  return !casts || !shadow || !shadow.intersectsBox(bounds.expandByScalar(SHADOW_SLACK));
+}
+const PERSON_BOX = new THREE.Box3(new THREE.Vector3(-0.8, 0, -0.8), new THREE.Vector3(0.8, 2.2, 0.8));
+
 /** Re-sort the scene into drawn and too-small-to-draw. Returns how many meshes are culled. */
-export function updateDetailCull(scene: THREE.Scene, camera: THREE.PerspectiveCamera, heightPx: number): number {
+export function updateDetailCull(scene: THREE.Scene, camera: THREE.PerspectiveCamera, heightPx: number, occ?: Occlusion, shadow: THREE.Frustum | null = null): number {
   camera.getWorldPosition(camPos);
   let culled = 0;
   const visit = (o: THREE.Object3D) => {
@@ -47,7 +70,7 @@ export function updateDetailCull(scene: THREE.Scene, camera: THREE.PerspectiveCa
       tmp.y += 0.9;
       const d = tmp.distanceTo(camPos);
       const px = (PERSON_R * 2 / Math.max(d, 0.01)) * (heightPx / (2 * Math.tan((camera.fov * Math.PI) / 360)));
-      const drawn = px >= DETAIL_MIN_PX;
+      const drawn = px >= DETAIL_MIN_PX && !(occ && hidden(PERSON_BOX, o.matrixWorld, true, occ, shadow));
       // The body swaps to a coarser shape as it shrinks, and small things held or worn drop out.
       const detail = (o.userData.detail as ((px: number) => boolean) | undefined)?.(px) ?? true;
       o.traverse((c) => {
@@ -69,7 +92,13 @@ export function updateDetailCull(scene: THREE.Scene, camera: THREE.PerspectiveCa
         group.copy(im.boundingSphere!).applyMatrix4(im.matrixWorld);
         dist = Math.max(0, group.center.distanceTo(camPos) - group.radius);
       }
-      const drawn = bigEnough(sphere.radius, dist, camera.fov, heightPx);
+      let drawn = bigEnough(sphere.radius, dist, camera.fov, heightPx);
+      // Not skinned meshes (their box is the rest pose) or instances that move (their box is out of date).
+      if (drawn && occ && !(m as THREE.SkinnedMesh).isSkinnedMesh && !(im.isInstancedMesh && im.instanceMatrix.version > 1)) {
+        const holder = im.isInstancedMesh ? im : geo;
+        if (!holder.boundingBox) holder.computeBoundingBox();
+        drawn = !hidden(holder.boundingBox!, m.matrixWorld, m.castShadow, occ, shadow);
+      }
       setDrawn(m, drawn);
       if (!drawn) culled++;
     }
