@@ -115,3 +115,102 @@ export function slackLoop(t: number, r: number, chord: number, out: LoopPoint): 
   out.turn = turn;
   return out;
 }
+
+/** Clear space between the middle of the drawn rope and what it lies against (m); the rope is 0.018 thick each way. */
+export const ROPE_PAD = 0.03;
+
+interface Round { x: number; z: number; r: number }
+
+/** Push a point in the xyz array `a` (at offset `k`) sideways out of everything round. */
+function pushOut(a: Float32Array, k: number, round: readonly Round[]) {
+  for (const o of round) {
+    const dx = a[k] - o.x, dz = a[k + 2] - o.z, d = Math.hypot(dx, dz), min = o.r + ROPE_PAD;
+    if (d >= min) continue;
+    a[k] = d > 1e-5 ? o.x + (dx / d) * min : o.x + min;
+    a[k + 2] = d > 1e-5 ? o.z + (dz / d) * min : o.z;
+  }
+}
+
+/**
+  Move a rope point from where the physics has it to (x, z), sliding round poles on the way: in
+  short steps, so it can never come out on the far side of one.
+*/
+export function slideTo(a: Float32Array, k: number, fromX: number, fromZ: number, x: number, z: number, round: readonly Round[]) {
+  const dx = x - fromX, dz = z - fromZ, steps = Math.min(40, Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.04)));
+  a[k] = fromX; a[k + 2] = fromZ;
+  for (let i = 0; i < steps; i++) {
+    a[k] += dx / steps; a[k + 2] += dz / steps;
+    pushOut(a, k, round);
+  }
+}
+
+/** How deep the pieces either side of the point at `k` cut into anything round: 0 clear, 1 through the middle. */
+function deepest(a: Float32Array, k: number, round: readonly Round[]) {
+  let worst = 0;
+  for (const o of round) {
+    for (let e = k - 3; e <= k; e += 3) {
+      const ex = a[e + 3] - a[e], ez = a[e + 5] - a[e + 2], l2 = ex * ex + ez * ez;
+      const t = l2 > 1e-9 ? Math.min(1, Math.max(0, ((o.x - a[e]) * ex + (o.z - a[e + 2]) * ez) / l2)) : 0;
+      worst = Math.max(worst, 1 - Math.hypot(a[e] + ex * t - o.x, a[e + 2] + ez * t - o.z) / o.r);
+    }
+  }
+  return worst;
+}
+
+/**
+  Ease the kinks out of slack rope: the physics leaves it in sharp folds, most of all wound round a
+  pole. Writes x and z of the `n` points into the xyz array `out`. `from` and `to` are where the
+  drawn rope starts and ends (the collar, the hand); the rest is pulled along after them, and no
+  point is drawn across anything round.
+*/
+export function easeKinks(pts: readonly { x: number; z: number }[], out: Float32Array, n: number, from: { x: number; z: number }, to: { x: number; z: number }, round: readonly Round[], passes = 10) {
+  for (let i = 0; i < n; i++) { out[i * 3] = pts[i].x; out[i * 3 + 2] = pts[i].z; }
+  out[0] = from.x; out[2] = from.z; out[n * 3 - 3] = to.x; out[n * 3 - 1] = to.z;
+  const near = round.filter((o) => {
+    for (let i = 0; i < n; i++) if (Math.hypot(out[i * 3] - o.x, out[i * 3 + 2] - o.z) < o.r + 0.4) return true;
+    return false;
+  });
+  for (let pass = 0; pass < passes; pass++) {
+    // Every other point, then the rest, so each moves toward neighbors that hold still.
+    for (let odd = 1; odd <= 2; odd++) {
+      for (let i = odd; i < n - 1; i += 2) {
+        const k = i * 3, x = out[k], z = out[k + 2], was = deepest(out, k, near);
+        slideTo(out, k, x, z, x + ((out[k - 3] + out[k + 3]) / 2 - x) * 0.5, z + ((out[k - 1] + out[k + 5]) / 2 - z) * 0.5, near);
+        // Not if that drags the rope on either side of this point across a pole.
+        const now = deepest(out, k, near);
+        if (now > 0.35 && now > was) { out[k] = x; out[k + 2] = z; }
+      }
+    }
+  }
+}
+
+/**
+  The curve between two rope points cuts the corner at a pole: lay it back on the outside, first the
+  points and then the straight pieces between them. The ends stay.
+*/
+export function layRound(center: Float32Array, rings: number, round: readonly Round[]) {
+  for (let i = 1; i < rings - 1; i++) pushOut(center, i * 3, round);
+  for (let pass = 0; pass < 4; pass++) {
+    let moved = false;
+    for (let i = 0; i < rings - 1; i++) {
+      const a = i * 3, b = a + 3;
+      for (const o of round) {
+        const ex = center[b] - center[a], ez = center[b + 2] - center[a + 2], l2 = ex * ex + ez * ez;
+        const t = l2 > 1e-9 ? Math.min(1, Math.max(0, ((o.x - center[a]) * ex + (o.z - center[a + 2]) * ez) / l2)) : 0;
+        const dx = center[a] + ex * t - o.x, dz = center[a + 2] + ez * t - o.z, d = Math.hypot(dx, dz);
+        const short = o.r + ROPE_PAD - 0.006 - d;
+        if (short <= 0) continue;
+        // Move whichever ends are free so that the nearest spot on the piece comes clear.
+        const wa = i > 0 ? 1 - t : 0, wb = i + 1 < rings - 1 ? t : 0, w = wa * (1 - t) + wb * t;
+        if (w < 1e-3) continue;
+        // Straight through the middle: either side will do.
+        const nx = d > 1e-5 ? dx / d : -ez / Math.sqrt(l2 || 1), nz = d > 1e-5 ? dz / d : ex / Math.sqrt(l2 || 1);
+        const k = short / w;
+        center[a] += nx * k * wa; center[a + 2] += nz * k * wa;
+        center[b] += nx * k * wb; center[b + 2] += nz * k * wb;
+        moved = true;
+      }
+    }
+    if (!moved) return;
+  }
+}

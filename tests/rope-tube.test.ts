@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube, LOOP_MAX, loopRadius, slackLoop } from '../src/scripts/walk/ropeTube.ts';
+import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube, LOOP_MAX, loopRadius, slackLoop, ROPE_PAD, slideTo, layRound, easeKinks } from '../src/scripts/walk/ropeTube.ts';
 
 const N = 24;
 const RADIUS = 0.018;
@@ -109,5 +109,55 @@ describe('the slack loop', () => {
     for (const chord of [0.8, 1.5, 3]) for (const spare of [0.3, 1, 2, 4]) assert.ok(length(loopRadius(spare), chord) <= chord + spare + 1e-6);
     assert.equal(loopRadius(0.2), 0);
     assert.equal(loopRadius(9), LOOP_MAX);
+  });
+});
+
+describe('rope against a pole', () => {
+  const pole = { x: 0, z: 0, r: 0.12 };
+  it('slides round and never through', () => {
+    const a = new Float32Array(3);
+    for (const off of [-0.1, -0.04, 0.03, 0.1]) {
+      slideTo(a, 0, -0.16, off, 0.05, off, [pole]);
+      assert.ok(Math.hypot(a[0], a[2]) >= pole.r + ROPE_PAD - 1e-6);
+      assert.ok(Math.sign(a[2]) === Math.sign(off), 'stays on its own side');
+    }
+    slideTo(a, 0, 1, 1, 1.4, 1.2, [pole]);
+    assert.ok(Math.abs(a[0] - 1.4) < 1e-5 && Math.abs(a[2] - 1.2) < 1e-5, 'free to move away from poles');
+  });
+  it('lays the curve back outside, and leaves the ends', () => {
+    const c = new Float32Array([-0.1, 0, 0.05, -0.05, 0, 0.1, 0.05, 0, 0.1, 0.1, 0, 0.05]);
+    const ends = [c[0], c[2], c[9], c[11]];
+    layRound(c, 4, [pole]);
+    assert.deepEqual([c[0], c[2], c[9], c[11]], ends);
+    for (const i of [1, 2]) assert.ok(Math.hypot(c[i * 3], c[i * 3 + 2]) >= pole.r + ROPE_PAD - 1e-6);
+  });
+  it('eases kinks without unwinding the rope from a pole', () => {
+    const n = 24, out = new Float32Array(n * 3);
+    // One and a half turns round the pole, every other point folded outward.
+    const pts = Array.from({ length: n }, (_, i) => {
+      const a = (i / (n - 1)) * Math.PI * 3, d = i % 2 ? 0.45 : 0.17;
+      return { x: Math.cos(a) * d, z: Math.sin(a) * d };
+    });
+    easeKinks(pts, out, n, pts[0], pts[n - 1], [pole]);
+    let turn = 0, sharpest = 0;
+    for (let i = 1; i < n; i++) {
+      const k = i * 3;
+      const step = Math.atan2(out[k + 2], out[k]) - Math.atan2(out[k - 1], out[k - 3]);
+      turn += Math.atan2(Math.sin(step), Math.cos(step));
+      assert.ok(i === n - 1 || Math.hypot(out[k], out[k + 2]) >= pole.r + ROPE_PAD - 1e-6);
+      if (i < 3 || i > n - 4) continue;
+      const bend = Math.atan2(out[k + 5] - out[k + 2], out[k + 3] - out[k]) - Math.atan2(out[k + 2] - out[k - 1], out[k] - out[k - 3]);
+      sharpest = Math.max(sharpest, Math.abs(Math.atan2(Math.sin(bend), Math.cos(bend))));
+    }
+    assert.ok(Math.abs(turn - Math.PI * 3) < 0.01, 'still one and a half turns');
+    assert.ok(sharpest < 1, `sharpest bend ${sharpest.toFixed(2)} rad`);
+  });
+  it('moves a piece that runs through the pole between two clear points', () => {
+    const c = new Float32Array([-0.6, 0, 0.02, -0.2, 0, 0.02, 0.2, 0, 0.02, 0.6, 0, 0.02]);
+    layRound(c, 4, [pole]);
+    for (let i = 0; i < 3; i++) for (let f = 0; f <= 1; f += 0.1) {
+      const x = c[i * 3] * (1 - f) + c[i * 3 + 3] * f, z = c[i * 3 + 2] * (1 - f) + c[i * 3 + 5] * f;
+      assert.ok(Math.hypot(x, z) >= pole.r + 0.018, `clear at ${i} ${f}`);
+    }
   });
 });

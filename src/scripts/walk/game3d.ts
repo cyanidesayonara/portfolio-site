@@ -27,7 +27,7 @@ import {
   Leash, applyTug, capStretch, WhirlDetector, whirlBudget, type Obstacle,
   YANK_TIME, YANK_SHORTEN, YANK_REACT, YANK_HUMAN_MASS, yankRest, yankReact,
 } from './leash';
-import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube, loopRadius, slackLoop } from './ropeTube';
+import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube, loopRadius, slackLoop, slideTo, layRound, easeKinks } from './ropeTube';
 import { followRecenterRate, easeYawToward, easeBoom } from './camera';
 import { buildLevelSteps, runSliced, LEVEL_STEPS, PIPICA, WATER_Y, RAMBLA_Y, GROUND_Y, TRAIN_Y, TRAIN_Z, type Level } from './level';
 import { Streamer, type District } from './world';
@@ -287,7 +287,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const ropeTautCol = new THREE.Color(0xffb020);
   const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd9403a, emissive: 0xff8c1a, emissiveIntensity: 0, roughness: 0.6 });
   const ropeRings = ropeRingCount(leash.N);
-  const ropeCtl = new Float32Array(leash.N * 3);
+  const ropeCtl = new Float32Array(leash.N * 3), ropeEased = new Float32Array(leash.N * 3);
   const ropeCenter = new Float32Array(ropeRings * 3);
   const ropeGeo = new THREE.BufferGeometry();
   const ropePosAttr = new THREE.BufferAttribute(new Float32Array(ropeRings * ROPE_SIDES * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -302,6 +302,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   scene.add(rope);
   let ropeTautVis = 0;
   let loopR = 0, loopSide = 1, ropeObs: Obstacle[] = [];
+  const NO_POLES: Obstacle[] = [];
   const loopSpot = { x: 0, z: 0 }, loopAt = { along: 0, side: 0, low: 0, turn: 0 };
   let offLeash = false;
 
@@ -3015,9 +3016,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const strain = clamp(ropeTautVis * 0.75 + (whirl ? 0.4 : 0), 0, 1);
       ropeMat.color.lerpColors(ropeBaseCol, ropeTautCol, strain);
       ropeMat.emissiveIntensity = strain * (whirl ? 0.45 : 0.16);
-      // The physics rope starts at Millie's center: bend its first points out to the
-      // collar so the rope never cuts back through her body.
-      const offX = collarPos.x - dog.x, offZ = collarPos.z - dog.z;
+      // The physics rope starts at Millie's center; easeKinks() pulls it out to the collar.
       const whipAge = yank ? yank.t : -1;
       // Slack that reaches the ground lies in a round loop, on whichever side has room for it, in
       // place of the crumpled shape the physics gives it; never when the rope goes round something.
@@ -3025,13 +3024,13 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const ux = chX / chord, uz = chZ / chord;
       let want = leash.contacts || whirl || yank || dogSwimming || humanSwimming || !dog.onGround || chord < 0.5 ? 0
         : loopRadius(leash.rest - Math.hypot(chord, handPos.y - collarPos.y));
-      if (want < 0.09 || leash.goesRound(ropeObs)) want = 0;
+      if (want < 0.09 || leash.goesRound(ropeObs, 0.45)) want = 0;
       else {
         const room = (side: number) => {
           loopSpot.x = collarPos.x + chX * 0.5 - uz * want * side; loopSpot.z = collarPos.z + chZ * 0.5 + ux * want * side;
           const mx = loopSpot.x, mz = loopSpot.z, fy = level.floor(mx, mz, Math.min(dog.y, human.y) + 0.3);
           if (Math.abs(fy - dog.y) > 0.08 || Math.abs(human.y - dog.y) > 0.08) return false;
-          collide(loopSpot, want + 0.05, fy);
+          collide(loopSpot, want + 0.3, fy);
           return Math.hypot(loopSpot.x - mx, loopSpot.z - mz) < 1e-4;
         };
         // Changing sides only once the old loop is gone.
@@ -3040,27 +3039,29 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       loopR += (want - loopR) * Math.min(1, dt * (want < loopR ? 9 : 2.2));
       loopR = Math.min(loopR, loopRadius(leash.rest - chord + 0.25));
       const lay = Math.min(1, loopR / 0.12), lie = lay * lay * (3 - 2 * lay);
+      easeKinks(leash.pts, ropeEased, N, collarPos, handPos, ropeObs);
       for (let i = 0; i < N; i++) {
         const t = i / (N - 1);
-        const p = leash.pts[i];
-        const toCollar = i < 6 ? 1 - i / 6 : 0;
+        const px = ropeEased[i * 3], pz = ropeEased[i * 3 + 2];
         const lp = slackLoop(t, loopR, chord, loopAt);
-        const x = i === 0 ? collarPos.x : i === N - 1 ? handPos.x
-          : lerp(p.x + offX * toCollar, collarPos.x + chX * t + ux * lp.along - uz * loopSide * lp.side, lie);
-        const z = i === 0 ? collarPos.z : i === N - 1 ? handPos.z
-          : lerp(p.z + offZ * toCollar, collarPos.z + chZ * t + uz * lp.along + ux * loopSide * lp.side, lie);
+        const toX = i === 0 ? collarPos.x : i === N - 1 ? handPos.x
+          : lerp(px, collarPos.x + chX * t + ux * lp.along - uz * loopSide * lp.side, lie);
+        const toZ = i === 0 ? collarPos.z : i === N - 1 ? handPos.z
+          : lerp(pz, collarPos.z + chZ * t + uz * lp.along + ux * loopSide * lp.side, lie);
+        const end = i === 0 || i === N - 1;
+        slideTo(ropeCtl, i * 3, end ? toX : px, end ? toZ : pz, toX, toZ, end ? NO_POLES : ropeObs);
+        const x = ropeCtl[i * 3], z = ropeCtl[i * 3 + 2];
         const baseY = lerp(collarPos.y, handPos.y, t);
         let sag = Math.sin(Math.PI * t) * (0.15 + slack * leash.rest * 0.32) * (1 - ropeTautVis);
         // A yank sends a whip down the rope, from the hand to the collar.
         if (whipAge >= 0) sag += 0.12 * Math.sin(Math.PI * t) * Math.sin(20 * whipAge - 9 * (1 - t)) * Math.exp(-6 * whipAge);
         const fy = level.floor(x, z, Math.min(dog.y, human.y) + 0.3) + 0.02;
-        ropeCtl[i * 3] = x;
         // Down on the ground in the loop, and over itself where it crosses.
         const hang = Math.max(fy, baseY - sag);
         ropeCtl[i * 3 + 1] = lerp(hang, lerp(t < 0.5 ? collarPos.y : handPos.y, fy + 0.04 * lp.turn, lp.low), lie);
-        ropeCtl[i * 3 + 2] = z;
       }
       sampleCatmullRom(ropeCtl, N, ropeCenter, ropeRings);
+      layRound(ropeCenter, ropeRings, ropeObs);
       writeTube(ropeCenter, ropeRings, 0.018, ropePosAttr.array as Float32Array, ropeNorAttr.array as Float32Array);
       ropePosAttr.needsUpdate = true;
       ropeNorAttr.needsUpdate = true;
