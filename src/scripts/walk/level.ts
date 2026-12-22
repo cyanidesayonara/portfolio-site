@@ -42,7 +42,7 @@ import { RONDA_CLAMP } from './rondaGeom';
 import { FABRICA, inFabricaPipica, makeFabricaDistrict } from './fabrica';
 import { FABRICA_BOUNDS, RAMBLA_EAST, clampFabrica } from './fabricaGeom';
 import { drawSelfieMural } from './streetArt';
-import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, buildDistrictStandin } from './layout';
+import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, buildDistrictStandin, winGeo } from './layout';
 import { makeBlocksDistrict } from './blocksDistrict';
 import { makeMetroEntrance } from './metro';
 import { PEP_VENTURA, clampPepVentura, inPepVentura, makePepVenturaDistrict } from './pepVentura';
@@ -57,6 +57,7 @@ import {
   makeLifeguardTower, makeHeras, makeCone, makeFountain, makePlaneTree,
   makeWaterBowl, makeHurdle, makeSandMound, makeMonkeyStatue, makeDimoni, makeCafeSet,
 } from './models';
+import { makePlatformKit, makeStationHouse, STATION } from './stationHouse';
 import pedRoutes from './data/ped-routes.json';
 import { makeExcavator, makeSkip } from './yardProps';
 import {
@@ -1320,58 +1321,35 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     const nameSign = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.6, 0.08), new THREE.MeshStandardMaterial({ map: signTexture('Estació', 'R1', '#e5302a', { aspect: 3.2 / 0.6 }) }));
     nameSign.position.set(STATION_X + 6, GROUND_Y + 3.3, (pz0 + pz1) / 2);
     root.add(nameSign);
+    place(makePlatformKit(), STATION_X, GROUND_Y + 0.7, (pz0 + pz1) / 2, pz0 > 8 ? Math.PI : 0);
   }
-  const station = new THREE.Group();
-  const stW = 16, stD = 5.2, stH = 8;
-  const oxblood = facadeMat(0x8e2f2c);
-  const sBody = box(stW, stH, stD, oxblood);
-  sBody.position.y = stH / 2;
-  station.add(sBody);
-  const creamM = M(0xe9ddc2, 0.85);
-  for (let i = 0; i <= 6; i++) {
-    const pil = box(0.5, stH, 0.14, creamM);
-    pil.position.set(-stW / 2 + 0.25 + i * ((stW - 0.5) / 6), stH / 2, stD / 2 + 0.07);
-    station.add(pil);
-  }
-  for (let i = 0; i < 6; i++) {
-    for (const y of [1.8, 5.2]) {
-      const sx = -stW / 2 + 0.25 + (i + 0.5) * ((stW - 0.5) / 6);
-      const arch = box(1.3, 2.2, 0.06, creamM);
-      arch.position.set(sx, y, stD / 2 + 0.05);
-      station.add(arch);
-      const win = box(1.0, 1.9, 0.06, i === 2 && y < 3 ? M(0x3a2a20, 0.6) : darkWindowMat);
-      win.position.set(sx, y - 0.05, stD / 2 + 0.09);
-      station.add(win);
-    }
-  }
-  const corniceS = box(stW + 0.4, 0.4, stD + 0.4, creamM);
-  corniceS.position.y = stH + 0.1;
-  station.add(corniceS);
-  const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 3.4, 1.6, 3, 1), creamM);
-  ped.rotation.set(Math.PI / 2, 0, 0);
-  ped.scale.set(1, 0.2, 1);
-  ped.position.set(0, stH + 1.0, stD / 2 - 0.1);
-  station.add(ped);
+  const { w: stW, d: stD, h: stH } = STATION;
+  const house = makeStationHouse(facadeMat(0x8c4a42), lampGlass[0]);
+  // Its light hangs out over the pavement, clear of the wall; the globes by the doors are what glows.
+  const stationLight = new THREE.Vector3(STATION_X, GROUND_Y + 3.4, 14.2 + stD + 3.4);
+  lampSpots.push(stationLight);
+  const station = house.group;
+  for (const w of house.windows) inst.add(w.lit ? 'winL' : 'winD', winGeo, w.lit ? litWindowMat : darkWindowMat, mtx(STATION_X + w.x, GROUND_Y + w.y, 14.2 + stD / 2 + w.z, w.ry), false);
   // Circular station clock mounted on the pediment front.
   const stClockBezel = cyl(0.55, 0.55, 0.1, M(0x2a2f3d, 0.45, 0.55), 18);
   stClockBezel.rotation.x = Math.PI / 2;
-  stClockBezel.position.set(0, stH + 0.88, stD / 2 + 0.12);
+  stClockBezel.position.set(0, stH + 1.24, stD / 2 + 0.12);
   station.add(stClockBezel);
   const stClockDial = cyl(0.46, 0.46, 0.08, M(0xf8f5ec, 0.75), 18);
   stClockDial.rotation.x = Math.PI / 2;
-  stClockDial.position.set(0, stH + 0.88, stD / 2 + 0.15);
+  stClockDial.position.set(0, stH + 1.24, stD / 2 + 0.15);
   station.add(stClockDial);
   const stHandM = M(0x1f2228, 0.4, 0.5);
   const stHr = box(0.045, 0.25, 0.03, stHandM);
   stHr.rotation.z = -0.85;
-  stHr.position.set(-0.08, stH + 0.94, stD / 2 + 0.2);
+  stHr.position.set(-0.08, stH + 1.3, stD / 2 + 0.2);
   station.add(stHr);
   const stMin = box(0.035, 0.35, 0.03, stHandM);
   stMin.rotation.z = 0.6;
-  stMin.position.set(0.09, stH + 0.99, stD / 2 + 0.2);
+  stMin.position.set(0.09, stH + 1.35, stD / 2 + 0.2);
   station.add(stMin);
   const stSign = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.6, 0.08), new THREE.MeshStandardMaterial({ map: signTexture('Estació', '', '#e5302a', { aspect: 4.6 / 0.6 }) }));
-  stSign.position.set(0, 3.6, stD / 2 + 0.16);
+  stSign.position.set(0, 3.72, stD / 2 + 0.26);
   station.add(stSign);
   shadowed(station);
   place(station, STATION_X, GROUND_Y, 14.2 + stD / 2);
@@ -3015,7 +2993,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const haloPos = new Float32Array(lampSpots.length * 3);
   for (let i = 0; i < lampSpots.length; i++) {
     haloPos[i * 3] = lampSpots[i].x;
-    haloPos[i * 3 + 1] = lampSpots[i].y;
+    haloPos[i * 3 + 1] = lampSpots[i] === stationLight ? -50 : lampSpots[i].y;
     haloPos[i * 3 + 2] = lampSpots[i].z;
   }
   const haloGeo = new THREE.BufferGeometry();
