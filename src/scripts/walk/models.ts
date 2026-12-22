@@ -10,6 +10,7 @@ import { ANKLE, SHIN, STAND, THIGH, footAt, hipAt, strideAt } from './gait';
 import { reachWith } from './limbs';
 import { collapseRig, vcMaterial } from './bake';
 import { addBody } from './solid';
+import { fallMix } from './fall';
 import type { HumanId } from './humanChoice';
 import { FaceMotion, HUMAN_FACES, faceFor, setShape } from './faces';
 import { surfaceGeometry } from './bodyGeometry';
@@ -157,7 +158,7 @@ export const NPC_TOPS = [0x4c6185, 0x9e4c47, 0x667a5c, 0xc7bda8, 0x3d3d45, 0xb28
 export const NPC_HAIRS = [0x2a1d14, 0x6b4026, 0x1a1a1a, 0xb08850, 0x8a8a8a, 0x5b3a29];
 export const NPC_SKINS = [0xf2c49e, 0xe0ac7e, 0xc68a5e, 0x8d5a3b, 0xf5d2b5];
 
-export type Pose = 'skate' | 'walk' | 'phone' | 'selfie' | 'sit' | 'whirl' | 'stumble' | 'ride' | 'fish' | 'lie' | 'stand' | 'scoot' | 'swim' | 'yank';
+export type Pose = 'skate' | 'walk' | 'phone' | 'selfie' | 'sit' | 'whirl' | 'stumble' | 'ride' | 'fish' | 'lie' | 'stand' | 'scoot' | 'swim' | 'yank' | 'fall';
 
 export interface PersonModel {
   group: THREE.Group;
@@ -173,8 +174,9 @@ export interface PersonModel {
   /**
     `pull` 0–1: how hard the leash drags them forward (lean back, leash arm out). `busy`: their
     hands are taken by whatever the caller does next. `kick` 0–1: how far through a push on a board.
+    `fallT`: seconds into a fall (fall.ts).
   */
-  animate: (t: number, s: { speed: number; pose: Pose; look?: number; pull?: number; scared?: boolean; busy?: boolean; kick?: number }) => void;
+  animate: (t: number, s: { speed: number; pose: Pose; look?: number; pull?: number; scared?: boolean; busy?: boolean; kick?: number; fallT?: number }) => void;
   /** A short cheer (arms up, two little hops; arms only when seated), played over the current pose. */
   cheer: () => void;
   /** Move their mouth for a while (the bubble over their head says what). */
@@ -268,21 +270,22 @@ function wearGlasses(head: THREE.Object3D, who: number) {
   if (pick > 0.3) return;
   const sun = pick > 0.17, frame = M(sun ? 0x141416 : [0x2a2320, 0x6b4026, 0x8a8f98][who % 3], 0.4);
   for (const s of [-1, 1]) {
-    const rim = new THREE.Mesh(G('rim', () => new THREE.TorusGeometry(0.0195, 0.0019, 5, 18)), frame);
-    rim.position.set(0.0985, 0.0745, s * 0.0325);
+    const rim = new THREE.Mesh(G('rim', () => new THREE.TorusGeometry(0.0225, 0.0021, 5, 20)), frame);
+    rim.position.set(0.1, 0.0735, s * 0.0335);
+    if (sun) rim.scale.setScalar(1.12);
     rim.rotation.y = Math.PI / 2 - s * 0.24;
-    rim.scale.set(1, 0.84, 1);
+    rim.scale.y *= 0.86;
     head.add(rim);
     if (sun) {
-      const lens = new THREE.Mesh(G('lens', () => new THREE.CircleGeometry(0.0195, 18)), M(0x15171c, 0.12));
+      const lens = new THREE.Mesh(G('lens', () => new THREE.CircleGeometry(0.0225, 20)), M(0x15171c, 0.12));
       lens.position.copy(rim.position);
       lens.rotation.copy(rim.rotation);
       lens.scale.copy(rim.scale);
       head.add(lens);
     }
-    head.add(rod(V(0.0925, 0.08, s * 0.051), V(0.05, 0.079, s * 0.0815), 0.0016, frame), rod(V(0.05, 0.079, s * 0.0815), V(-0.012, 0.075, s * 0.091), 0.0016, frame));
+    head.add(rod(V(0.093, 0.08, s * 0.0555), V(0.05, 0.079, s * 0.0885), 0.0016, frame), rod(V(0.05, 0.079, s * 0.0885), V(-0.012, 0.075, s * 0.0955), 0.0016, frame));
   }
-  head.add(rod(V(0.1055, 0.079, -0.0145), V(0.1055, 0.079, 0.0145), 0.0018, frame));
+  head.add(rod(V(0.1065, 0.079, -0.0125), V(0.1065, 0.079, 0.0125), 0.0018, frame));
 }
 
 /** Colorings that go together: fair hair and pale eyes are rare on darker skin. */
@@ -389,6 +392,8 @@ export function makePerson(asked: PersonLook): PersonModel {
   };
 
   let phone: THREE.Mesh | null = null;
+  /** Its place in the hand, and whether a fall has taken it out. */
+  const phoneAt = { on: 0, out: false, pos: new THREE.Vector3(), rot: new THREE.Quaternion(), at: new THREE.Matrix4() };
   let phoneScreen: THREE.MeshStandardMaterial | null = null;
   let cupHold: THREE.Group | null = null;
   const propHand = fores[1];
@@ -400,6 +405,7 @@ export function makePerson(asked: PersonLook): PersonModel {
     phone.add(screen);
     phone.position.set(0.04, -0.3, -0.02);
     phone.rotation.set(-0.2, Math.PI / 2, 0.2);
+    phoneAt.pos.copy(phone.position); phoneAt.rot.copy(phone.quaternion);
     propHand.add(phone);
   } else if (look.prop === 'coffee') {
     const cup = cyl(0.035, 0.028, 0.1, M(0xf4f1ea, 0.6));
@@ -671,6 +677,23 @@ export function makePerson(asked: PersonLook): PersonModel {
         else { arms[1].rotation.set(-0.35 * hold, 0, -0.4 * hold); rf.rotation.z = 0.25 + 0.4 * hold; }
         break;
       }
+      case 'fall': {
+        // Onto the front, then up over the hands and one knee; each part mixes the same three poses.
+        const { stand: S, down: D, kneel: K, rising, phone: gone } = fallMix(s.fallT ?? 0);
+        const of = (st: number, dn: number, kn: number) => st * S + dn * D + kn * K;
+        hips.position.set(of(0, -0.1, -0.08), of(STAND, 0.14, 0.52), 0);
+        hips.rotation.set(0, 0, of(-0.05, -1.52, -0.95));
+        torso.rotation.set(0, 0, of(-0.08, 0.1, 0.05));
+        head.rotation.set(0, Math.sin(tt * 3) * 0.12 * D, of(-0.1, 0.55, 0.35));
+        step(0, of(0.05, -0.93, 0.14), of(ANKLE, 0.1, ANKLE), of(-0.11, -0.2, -0.13), of(0, -1.35, 0), 0.12);
+        step(1, of(-0.06, -0.9, -0.48), of(ANKLE, 0.1, 0.11), of(0.11, 0.17, 0.12), of(0, -1.35, -1.2), 0.12);
+        // The arms fly out ahead on the way down.
+        const fling = rising ? 0 : Math.sin(Math.min(1, D) * Math.PI) * 0.35;
+        handAt(0, of(0.22, 0.78, 0.44), of(1.0, 0.05, 0.05) + fling, of(-0.24, -0.32, -0.2), -0.2, rising ? 0.6 : -0.4, -0.8);
+        handAt(1, of(0.24, 0.92, 0.5), of(1.1, 0.05, 0.05) + fling, of(0.2, 0.26, 0.18), -0.2, rising ? 0.6 : -0.4, 0.8);
+        phoneAt.on = gone;
+        break;
+      }
       case 'stumble':
         hips.position.y = 0.86;
         hips.rotation.z = -0.12;
@@ -776,7 +799,7 @@ export function makePerson(asked: PersonLook): PersonModel {
     {
       const m = group.matrixWorld.elements, d = attention.on && !isHuman ? Math.hypot(attention.x - m[12], attention.z - m[14]) : 99;
       const screen = s.pose === 'phone' || (s.pose === 'selfie' ? false : isHuman && s.pose === 'walk' && !!phone);
-      const trouble = s.pose === 'yank' || s.pose === 'stumble' || s.pose === 'whirl' || !!s.scared;
+      const trouble = s.pose === 'yank' || s.pose === 'stumble' || s.pose === 'fall' || s.pose === 'whirl' || !!s.scared;
       if (talkT > 0) talkT -= dtA;
       face.step({
         dt: dtA, t: tt, yaw: screen ? 0 : yaw - headYaw, pitch: screen ? -0.75 : d < 4 ? -0.35 : 0,
@@ -792,10 +815,24 @@ export function makePerson(asked: PersonLook): PersonModel {
     }
     // Blend from the last frame's pose for a moment after a pose change.
     if (blendT < 0.6 && dtA > 0) {
-      const k = 1 - Math.exp(-dtA * (s.pose === 'yank' || s.pose === 'stumble' ? 22 : 9));
+      const k = 1 - Math.exp(-dtA * (s.pose === 'yank' || s.pose === 'stumble' || s.pose === 'fall' ? 22 : 9));
       joints.forEach((j, i) => { q.copy(j.quaternion); j.quaternion.copy(prevRot[i]).slerp(q, k); });
       target.copy(hips.position);
       hips.position.copy(prevHips).lerp(target, k);
+    }
+    // In a fall the phone skids out of the hand and lies face up ahead until they grab it.
+    if (phone && (phoneAt.on > 0 || phoneAt.out)) {
+      phone.position.copy(phoneAt.pos); phone.quaternion.copy(phoneAt.rot);
+      const k = s.pose === 'fall' ? phoneAt.on : 0;
+      if (k > 0) {
+        propHand.updateWorldMatrix(true, false);
+        phoneAt.at.copy(propHand.matrixWorld).invert().multiply(group.matrixWorld);
+        target.set(1.18, 0.02, 0.34).applyMatrix4(phoneAt.at);
+        q.setFromRotationMatrix(phoneAt.at).multiply(qFoot.setFromEuler(e.set(-Math.PI / 2, 0, 0.7, 'YXZ')));
+        phone.position.lerp(target, k); phone.quaternion.slerp(q, k);
+      }
+      phoneAt.out = k > 0;
+      phoneAt.on = 0;
     }
   };
 
