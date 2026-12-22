@@ -54,9 +54,11 @@ import { ColliderGrid, inBounds, makeFollowerDistrict, type District } from './w
 import {
   M, box, cyl, rod, sphere, shadowed,
   makeBench, makeBollard, makeBin, makeContainers, makeKiosk, makeBeachUmbrella, makeTowel,
-  makeLifeguardTower, makeHeras, makeCone, makeSkip, makeExcavator, makeFountain, makePlaneTree,
+  makeLifeguardTower, makeHeras, makeCone, makeFountain, makePlaneTree,
   makeWaterBowl, makeHurdle, makeSandMound, makeMonkeyStatue, makeDimoni, makeCafeSet,
 } from './models';
+import pedRoutes from './data/ped-routes.json';
+import { makeExcavator, makeSkip } from './yardProps';
 import {
   makeLanternPost, makeSpotMast, makeTerrace, makeTamarisk, makeDatePalm, makeChimney, makeXemeneies,
   makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makeBeachBar, makePottedPalm, railFenceGeometry, makeFingerpost, makePlanterPot, makeParkedBike,
@@ -140,6 +142,9 @@ const sandFloor = (z: number) =>
 const pierDeckY = (z: number) => pierDeckYAt(PIER, z, GROUND_Y);
 
 // ---- Instancing collector -------------------------------------------------------------
+/** A stop on a pedestrian path; a third value marks a mere corner on the way, where nobody stops. */
+export type PedPoint = [number, number, number?];
+
 class Instancer {
   private sets = new Map<string, { geo: THREE.BufferGeometry; mat: THREE.Material; mats: THREE.Matrix4[]; cast: boolean }>();
   /** Geometry and material may be factories: they only run for the first instance of a key. */
@@ -1040,8 +1045,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
   };
   // (The top of Carrer del Mar is open now: it leads on to Plaça del Mercat, plaza.ts.)
+  // Side street B's -x end is open too: it leads into the back square.
   for (const z of [53, 71, 89]) {
-    obresLine(-34, z - 3, -34, z + 3, false);
+    if (z !== 71) obresLine(-34, z - 3, -34, z + 3, false);
     obresLine(34, z - 3, 34, z + 3, false);
   }
   place(makeSkip(), 37, GROUND_Y, 71, Math.PI / 2);
@@ -2972,13 +2978,13 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
 
   yield 'Paths for pedestrians';
   // ---- Paths for pedestrians -------------------------------------------------------------
-  const pedPaths: [number, number][][] = [
+  const pedSources: [number, number][][] = [
     [[-1.6, 38], [-1.6, 60], [-1.4, 80], [-1.6, 97]],
     [[1.6, 97], [1.5, 78], [1.6, 58], [1.6, 38]],
     [[-30, 52.8], [-12, 53.2], [12, 52.8], [30, 53.2]],
     [[30, 70.8], [10, 71.2], [-10, 70.8], [-30, 71.2]],
     [[-30, 88.8], [0, 89.2], [30, 88.8]],
-    [[-38, 71.6], [-54, 72.4], [-80, 77.6], [-100, 79.2], [-112, 79.6]],
+    [[-24, 71.4], [-38, 71.6], [-54, 72.4], [-80, 77.6], [-100, 79.2], [-112, 79.6]],
     [[-55.8, 78], [-57, 100], [-55, 131]],
     [[-86, 24], [-40, 23.5], [0, 24.5], [40, 23.5], [62, 23.5], [66, 21.4], [76, 21.4], [86, 24]],
     [[86, 19], [30, 19.5], [6, 23.4], [-6, 23.4], [-30, 18.6], [-86, 19]],
@@ -3001,6 +3007,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     ...GORG_NORD.pedPaths,
     ...CAN_SOLEI.pedPaths,
   ];
+  // Where a path would run through scenery, walkers take the way around that tools/ped-routes.mjs found.
+  const routes = pedRoutes as unknown as { from: [number, number][]; line: PedPoint[] }[];
+  const pedPaths: PedPoint[][] = pedSources.map((src) => routes.find((r) => r.from.length === src.length
+    && r.from.every(([x, z], i) => Math.abs(x - src[i][0]) < 0.02 && Math.abs(z - src[i][1]) < 0.02))?.line ?? src);
 
   const haloPos = new Float32Array(lampSpots.length * 3);
   for (let i = 0; i < lampSpots.length; i++) {
@@ -3052,7 +3062,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     tunnel: { x0: -CUT.tunnelX, x1: CUT.tunnelX, z0: CUT.sea0, z1: CUT.rambla1, cutZ0: CUT.sea1, cutZ1: CUT.rambla0, floor: CUT.floor },
     // On the promenade between the PoLR and stemma pavilions, clear of the cycle path.
     start: { dog: { x: -22, z: -3.4 }, human: { x: -21.4, z: -1.2 } },
-    pedPaths,
+    pedPaths, pedSources,
     birdSpots: {
       pigeons: [[-1.5, 45], [1, 47], [-0.5, 43.5], [8, 53], [-16, 52], [10, 71], [-6, 30], [6, 26], [-2, 24]] as [number, number][],
       gulls: [[-20, -45], [-12, -50], [10, -52], [16, -49], [PIER_X, -70], [PIER_X, -100], [40, -51], [60, -52], [PIER_X, PIER.ring.cz - ringMid]] as [number, number][],

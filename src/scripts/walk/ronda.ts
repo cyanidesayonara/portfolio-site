@@ -11,6 +11,8 @@ import * as THREE from 'three';
 import {
   makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeHeras,
 } from './models';
+import { makeGrindRail, makePlayTower, makeQuarterPipe, makeSkateLedge, makeSpringRider, makeSwings } from './yardProps';
+import { grassTufts } from './foliage';
 import { makeLanternPost, makeFingerpost } from './props';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
@@ -188,6 +190,9 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
     const lawn = env.ground(-218, -112, T.z1 + 0.2, 192, Y + 0.006, rondaLawnMat(), 4);
     lawn.userData.baked = true;
     root.add(lawn);
+    // Longer grass along the edges, off the walks, the courts and the lawn where the ball flies.
+    const keep = [[-168.5, -147.5, 150, 175], [PIP.x0 - 1, PIP.x1 + 1, PIP.z0 - 1, PIP.z1 + 1], [-168, -162, T.z1, 192], [-135, -117, 173, 185], [-219, -208, 162, 170]] as const;
+    root.add(grassTufts(61, [[-217, -113, T.z1 + 2.2, 191]], () => Y, 1.1, (x, z) => keep.some(([a, b, c, d]) => x > a && x < b && z > c && z < d)));
   }
   // Pipica 6 sand + skate pad concrete.
   root.add(env.ground(PIP.x0, PIP.x1, PIP.z0, PIP.z1, Y + 0.008, mats.sand, 4));
@@ -264,16 +269,14 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   // ---- Skate ramp (quarter-pipe silhouette via DirectBuilder) ----
   {
     const S = RONDA_SKATE;
-    const rampCol = 0x7a7e86;
-    // Flat pad already grounded; build a quarter-pipe against the north edge.
-    const qx0 = S.x0 + 2, qx1 = S.x1 - 2, qz1 = S.z1 - 0.4;
-    builder.addBox(qx0, Y, qz1 - 1.2, qx1, Y + 0.08, qz1, rampCol);
-    builder.addBox(qx0, Y, qz1 - 0.55, qx1, Y + 1.1, qz1, rampCol);
-    builder.addBox(qx0, Y + 1.0, qz1 - 0.35, qx1, Y + 2.2, qz1, rampCol);
-    builder.addBox(qx0, Y + 2.0, qz1 - 0.2, qx1, Y + 3.0, qz1, rampCol);
-    // Coping rail on top.
-    builder.addBox(qx0 - 0.05, Y + 3.0, qz1 - 0.12, qx1 + 0.05, Y + 3.12, qz1 + 0.05, 0xd8d0c0);
-    addBox({ x0: qx0, x1: qx1, z0: qz1 - 0.4, z1: qz1 + 0.15, top: Y + 3.3, kind: 'wall' });
+    const w = S.x1 - S.x0 - 4, back = S.z1 - 0.3;
+    place(makeQuarterPipe(w), S.rampX, Y, back);
+    // The curve's foot is low enough to step on; from knee height up it blocks.
+    addBox({ x0: S.rampX - w / 2, x1: S.rampX + w / 2, z0: back - 1.95, z1: back + 0.05, top: Y + 2.5, kind: 'wall' });
+    place(makeGrindRail(4), -163, Y, 165.5, 0.12);
+    addBox({ x0: -165, x1: -161, z0: 165.2, z1: 165.8, top: Y + 0.46, kind: 'rail' });
+    place(makeSkateLedge(), -152.5, Y, 166);
+    addBox({ x0: -154.1, x1: -150.9, z0: 165.65, z1: 166.35, top: Y + 0.42, kind: 'ledge' });
     const skateSign = new THREE.Mesh(
       new THREE.BoxGeometry(4.2, 0.55, 0.08),
       new THREE.MeshStandardMaterial({
@@ -281,7 +284,11 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
         roughness: 0.65,
       }),
     );
-    place(skateSign, S.rampX, Y + 2.4, S.z0 + 0.3);
+    place(skateSign, S.x0 + 2.6, Y + 2.4, S.z0 + 0.3);
+    for (const x of [S.x0 + 0.7, S.x0 + 4.5]) {
+      builder.addBox(x - 0.05, Y, S.z0 + 0.32, x + 0.05, Y + 2.65, S.z0 + 0.42, 0x4a4d52);
+      addCircle(x, S.z0 + 0.37, 0.08, Y + 2.6, 'post', true, false);
+    }
   }
   yield;
 
@@ -398,35 +405,17 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
       addBox({ x0: hx0, x1: hx1, z0: T.z1 + 0.85, z1: T.z1 + 1.85, top: Y + 0.9, kind: 'hedge' });
     }
     // Children's playground on a rubber pad (x -134..-118, z 174..184).
-    const padC = 0xa4553f, frameC = 0x2f6f9e, accentC = 0xffb020, seatC = 0x1b1b1f;
+    const padC = 0xa4553f;
     builder.addBox(-134, Y + 0.01, 174, -118, Y + 0.04, 184, padC, { cast: false });
-    // Swing set: A-frames at both ends, a top bar, two swings.
-    for (const sx of [-132.6, -127.4]) {
-      for (const dz of [-0.7, 0.7]) builder.addBox(sx - 0.06, Y, 179 + dz - 0.06, sx + 0.06, Y + 2.4, 179 + dz + 0.06, frameC);
-      addCircle(sx, 179, 0.5, Y + 2.4, 'frame', true, false);
-    }
-    builder.addBox(-132.7, Y + 2.34, 178.94, -127.3, Y + 2.46, 179.06, frameC);
-    for (const sx of [-131.2, -128.8]) {
-      for (const dx of [-0.22, 0.22]) builder.addBox(sx + dx - 0.012, Y + 0.5, 178.99, sx + dx + 0.012, Y + 2.34, 179.01, 0x8a8e96, { cast: false });
-      builder.addBox(sx - 0.26, Y + 0.44, 178.86, sx + 0.26, Y + 0.5, 179.14, seatC);
-    }
-    // Slide: a tower with a roof, a ladder and a stepped chute down toward the east.
-    builder.addBox(-124.6, Y, 176.4, -123, Y + 1.5, 178, frameC);
-    builder.addBox(-124.75, Y + 2.5, 176.25, -122.85, Y + 2.62, 178.15, accentC);
-    for (const [px, pz] of [[-124.55, 176.45], [-123.05, 176.45], [-124.55, 177.95], [-123.05, 177.95]] as const) {
-      builder.addBox(px - 0.05, Y + 1.5, pz - 0.05, px + 0.05, Y + 2.5, pz + 0.05, frameC);
-    }
-    for (let k = 0; k < 6; k++) builder.addBox(-125.2, Y + 0.25 * k, 176.9, -124.6, Y + 0.25 * k + 0.05, 177.5, accentC);
-    for (let k = 0; k < 6; k++) {
-      const x0 = -123 + k * 0.5, top = Y + 1.5 - k * 0.25;
-      builder.addBox(x0, top - 0.08, 176.85, x0 + 0.5, top, 177.55, accentC);
-    }
-    addBox({ x0: -125.3, x1: -120, z0: 176.3, z1: 178.1, top: Y + 1.6, kind: 'frame' });
+    place(makeSwings(), -130, Y, 179);
+    for (const x of [-132.6, -127.4]) addBox({ x0: x - 0.12, x1: x + 0.12, z0: 178.1, z1: 179.9, top: Y + 2.4, kind: 'frame' });
+    place(makePlayTower(0x2f6f9e, 0xffb020, 0xe5487a), -124, Y, 177.2);
+    addBox({ x0: -124.85, x1: -123.15, z0: 176.35, z1: 178.05, top: Y + 2.6, kind: 'frame' });
+    addBox({ x0: -123.15, x1: -120.7, z0: 176.85, z1: 177.55, top: Y + 0.7, kind: 'frame' });
     // Two spring riders and a sandpit.
     for (const [rx, rz, col] of [[-130, 182.2, 0x8bcb3c], [-127, 182.2, 0xe5487a]] as const) {
-      builder.addBox(rx - 0.06, Y, rz - 0.06, rx + 0.06, Y + 0.45, rz + 0.06, 0x8a8e96);
-      builder.addBox(rx - 0.4, Y + 0.45, rz - 0.18, rx + 0.4, Y + 0.85, rz + 0.18, col);
-      addCircle(rx, rz, 0.4, Y + 0.85, 'rider', false, false);
+      place(makeSpringRider(col), rx, Y, rz, rx * 0.7);
+      addCircle(rx, rz, 0.42, Y + 1, 'rider', false, false);
     }
     builder.addBox(-122.6, Y, 180.6, -119.4, Y + 0.25, 183.4, 0x98724e, { cast: false });
     builder.addBox(-122.4, Y + 0.02, 180.8, -119.6, Y + 0.2, 183.2, 0xe2cf9a, { cast: false });

@@ -12,6 +12,7 @@
 */
 import * as THREE from 'three';
 import { M, box, cyl, shadowed, makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeKiosk, makeCafeSet, makeFruitCrate } from './models';
+import { makePlayTower, makeSpringRider } from './yardProps';
 import { makeLanternPost, makeBunting, makeFingerpost } from './props';
 import { makeShrub } from './foliage';
 import { DirectBuilder } from './meshbuilder';
@@ -210,17 +211,13 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     const playGround = env.ground(25, 33, 186, 194, Y + 0.006, getPlayMat(), 3);
     playGround.userData.baked = true;
     root.add(playGround);
-    const tower = box(1.6, 1.4, 1.6, M(0x3d73c7, 0.6));
-    tower.position.set(27.5, Y + 0.7, 190);
-    root.add(tower);
-    const roof = box(1.9, 0.12, 1.9, M(0xffb020, 0.6));
-    roof.position.set(27.5, Y + 2.3, 190);
-    root.add(roof);
-    const slide = box(0.7, 0.06, 2.4, M(0xe5487a, 0.5));
-    slide.position.set(29.9, Y + 0.75, 190);
-    slide.rotation.set(0, Math.PI / 2, 0.55);
-    root.add(slide);
-    addBox({ x0: 26.6, x1: 28.4, z0: 189.1, z1: 190.9, top: Y + 2.4, kind: 'play' });
+    place(makePlayTower(), 27.6, Y, 188.6);
+    addBox({ x0: 26.75, x1: 28.45, z0: 187.75, z1: 189.45, top: Y + 2.6, kind: 'play' });
+    addBox({ x0: 28.45, x1: 30.9, z0: 188.25, z1: 188.95, top: Y + 0.7, kind: 'play' });
+    for (const [rx, rz, col] of [[27, 192, 0x8bcb3c], [30, 192.4, 0xffb020]] as const) {
+      place(makeSpringRider(col), rx, Y, rz, 0.4);
+      addCircle(rx, rz, 0.42, Y + 1, 'rider', false, false);
+    }
     // The corner bar, with a couple of tables out front.
     place(makeKiosk(0x2f6b4f), 40, Y, 196.5, Math.PI);
     addBox({ x0: 38.4, x1: 41.6, z0: 195.3, z1: 197.7, top: Y + 3, kind: 'kiosk' });

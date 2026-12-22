@@ -29,7 +29,7 @@ import {
 } from './leash';
 import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube, loopRadius, slackLoop, slideTo, layRound, easeKinks } from './ropeTube';
 import { followRecenterRate, easeYawToward, easeBoom } from './camera';
-import { buildLevelSteps, runSliced, LEVEL_STEPS, PIPICA, WATER_Y, RAMBLA_Y, GROUND_Y, TRAIN_Y, TRAIN_Z, type Level } from './level';
+import { buildLevelSteps, runSliced, LEVEL_STEPS, PIPICA, WATER_Y, RAMBLA_Y, GROUND_Y, TRAIN_Y, TRAIN_Z, type Level, type PedPoint } from './level';
 import { Streamer, type District } from './world';
 import {
   makeDog, makeTofu, makePerson, setBodyWorker, makeBike, makeSweeper, makeTrain, makeBird, makeBone, makeBall, makeFruitCrate, SAFETY_FLAG_MAT,
@@ -463,10 +463,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   let begT = 0;
 
   // ---- NPCs ---------------------------------------------------------------------------
-  interface Walker { m: PersonModel; path: [number, number][]; i: number; x: number; z: number; speed: number; pause: number; dir: number; saidT: number; id: string }
+  interface Walker { m: PersonModel; path: PedPoint[]; i: number; x: number; z: number; speed: number; pause: number; dir: number; saidT: number; id: string }
   const walkers: Walker[] = [];
   level.pedPaths.forEach((path, pi) => {
-    const n = path.length > 4 ? 3 : 2;
+    const n = level.pedSources[pi].length > 4 ? 3 : 2;
     for (let k = 0; k < n; k++) {
       const m = makePerson({
         top: pickOne(NPC_TOPS), hair: pickOne(NPC_HAIRS), skin: pickOne(NPC_SKINS),
@@ -2440,9 +2440,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       }
       if (w.pause > 0) { w.pause -= dt; speed = 0; }
       else if (d < 0.3) {
+        const corner = !!w.path[w.i][2];
         w.i += w.dir;
         if (w.i >= w.path.length || w.i < 0) { w.dir = -w.dir; w.i += w.dir * 2; w.i = clamp(w.i, 0, w.path.length - 1); }
-        if (Math.random() < 0.25) w.pause = rand(1, 3);
+        if (!corner && Math.random() < 0.25) w.pause = rand(1, 3);
       } else {
         w.x += (dx / d) * speed * dt; w.z += (dz / d) * speed * dt;
       }

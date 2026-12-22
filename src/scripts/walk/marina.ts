@@ -250,6 +250,24 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     builder.addBox(x - 0.1, Y + 3.48, CZ0 - 0.14, x + 2.3, Y + 3.6, CZ0 + 0.02, 0xe0dad0);
     builder.addBox(x + 0.15, Y + 0.8, CZ0 - 0.06, x + 1.9, Y + 2.6, CZ0 + 0.02, 0x2c3850);
   }
+  // The street side and the ends: a plinth, framed windows and the back door.
+  builder.addBox(CX0 - 0.06, Y, CZ0, CX1 + 0.06, Y + 0.7, CZ1 + 0.06, 0xcfc6b4);
+  builder.addBox(CX0 - 0.05, Y + 3.1, CZ0, CX1 + 0.05, Y + 3.3, CZ1 + 0.05, 0x284c75);
+  for (let x = CX0 + 1.6; x < CX1 - 2; x += 3.4) for (const [y0, y1] of [[1.1, 2.7], [3.9, 5.2]] as const) {
+    if (y0 < 2 && Math.abs(x + 1 - (CX0 + CX1) / 2) < 1.8) continue;
+    builder.addBox(x - 0.12, Y + y0 - 0.12, CZ1, x + 2.12, Y + y1 + 0.12, CZ1 + 0.05, 0xe0dad0);
+    builder.addBox(x, Y + y0, CZ1, x + 2, Y + y1, CZ1 + 0.08, 0x2c3850);
+    for (const m of [0.66, 1.33]) builder.addBox(x + m - 0.03, Y + y0, CZ1, x + m + 0.03, Y + y1, CZ1 + 0.1, 0xe0dad0);
+  }
+  for (const [x, s] of [[CX0, -1], [CX1, 1]] as const) for (const z of [-4.4, -1.4, 1.4]) for (const [y0, y1] of [[1.1, 2.7], [3.9, 5.2]] as const) {
+    builder.addBox(Math.min(x, x + s * 0.05), Y + y0 - 0.12, z - 0.12, Math.max(x, x + s * 0.05), Y + y1 + 0.12, z + 1.72, 0xe0dad0);
+    builder.addBox(Math.min(x, x + s * 0.08), Y + y0, z, Math.max(x, x + s * 0.08), Y + y1, z + 1.6, 0x2c3850);
+  }
+  {
+    const dx = (CX0 + CX1) / 2;
+    builder.addBox(dx - 1.1, Y, CZ1, dx + 1.1, Y + 2.7, CZ1 + 0.1, 0xe0dad0);
+    builder.addBox(dx - 0.95, Y, CZ1, dx + 0.95, Y + 2.55, CZ1 + 0.13, 0x284c75);
+  }
   // Rooftop maritime signal mast with a blue-and-white club pennant.
   {
     const mx = (CX0 + CX1) / 2;

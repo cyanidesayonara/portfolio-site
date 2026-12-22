@@ -27,7 +27,7 @@ const part = (g: THREE.BufferGeometry, id: number) => {
 const PAINT = 0, BLACK = 1, CHROME = 2, SEAT = 3, LAMP = 4, RED = 5, BODY = 6;
 
 /** A profile in the x-y plane, `w` wide across z, with soft edges. */
-const slab = (pts: [number, number][], w: number, bevel = 0.025) => {
+export const slab = (pts: [number, number][], w: number, bevel = 0.025) => {
   const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
   const g = new THREE.ExtrudeGeometry(s, { depth: w - bevel * 2, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2 });
   return g.translate(0, 0, -(w - bevel * 2) / 2);
