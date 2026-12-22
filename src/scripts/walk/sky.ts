@@ -131,7 +131,8 @@ export function createSkySystem(
           if (night > 0.0) {
             // A faint Milky Way: a soft band across the sky, mottled.
             float band = exp(-pow(dot(d, normalize(vec3(0.35, 0.55, -0.76))) * 5.0, 2.0));
-            float mw = fbmN(vec2(atan(d.z, d.x) * 4.0, d.y * 9.0), 4);
+            // Mottled in coordinates along the band itself, which have no seam.
+            float mw = fbmN(vec2(dot(d, vec3(0.844, -0.536, 0.0)) * 5.0, dot(d, vec3(-0.41, -0.64, -0.65)) * 5.0) + 11.0, 4);
             col += vec3(0.5, 0.56, 0.78) * band * smoothstep(0.3, 0.85, mw) * 0.06 * night * smoothstep(0.02, 0.3, d.y);
             // The moon: a crisp disc with darker maria, limb-shaded, and a small halo.
             vec3 M = normalize(moonDir);

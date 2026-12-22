@@ -39,6 +39,7 @@ import { Minimap, type MapMarker } from './minimap';
 import { createLife, V1_LIFE_LAYOUT } from './life';
 import { createFootprints } from './footprints';
 import { createUmbrellas } from './umbrellas';
+import { Cinema, type View } from './cinema';
 import { createPlazaLife, type PlazaItem } from './plazaLife';
 import { createHillLife } from './hillLife';
 import { HILL } from './hill';
@@ -1981,6 +1982,47 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const wallTarget = new THREE.Vector3();
   const camPos = new THREE.Vector3(startDog.x, 12, startDog.z + 7);
   const camLook = new THREE.Vector3(startDog.x, 1, startDog.z);
+  // The opening flight and the idle views (cinema.ts). `viewFocus` is what the shadows, lamps
+  // and rain gather round: the game camera's target, or the middle of the view being shown.
+  const viewFocus = new THREE.Vector3().copy(camLook);
+  const cinema = new Cinema((x, y, z) => y > level.floor(x, z, y) + 0.3 && !level.grid.boxesNear(x, z, 0.4).some((b) => (b.minY === undefined || y > b.minY) && y < b.top + 0.3));
+  const cinemaVeil = document.createElement('div');
+  cinemaVeil.className = 'cinema-veil';
+  cinemaVeil.setAttribute('aria-hidden', 'true');
+  const cinemaName = document.createElement('span');
+  cinemaVeil.appendChild(cinemaName);
+  host.appendChild(cinemaVeil);
+  const gameView: View = { px: 0, py: 0, pz: 0, lx: 0, ly: 0, lz: 0, fov: 1 };
+  let baseFov = 45, portraitAway = 0;
+  // Any key, press, scroll or touch gives the picture back to the player.
+  for (const ev of ['keydown', 'pointerdown', 'wheel'] as const) root.addEventListener(ev, () => cinema.wake(), { capture: true, passive: true });
+  /** Show the opening flight or an idle view over the game camera's, when there is one. */
+  const updateCinema = (dt: number) => {
+    Object.assign(gameView, { px: camera.position.x, py: camera.position.y, pz: camera.position.z, lx: camLook.x, ly: camLook.y, lz: camLook.z });
+    if (held.size || touchVec.x || touchVec.z) cinema.wake();
+    const busy = reducedMotion || panels.coriolisFocus || panels.catFocus || panels.podOpen || panels.stemmaOpen || minimap.enlarged
+      || !!whirl || !!yank || !!chase || metroMenu || departing || walktest;
+    // Held for the length of the idle views, so a shifting human can't swing the camera.
+    if (cinema.mode !== 'scenic') portraitAway = Math.atan2(dog.z - human.z, dog.x - human.x);
+    const v = cinema.update(dt, { x: dog.x, y: dog.y, z: dog.z, away: portraitAway }, gameView, !busy || cinemaDemo);
+    root.classList.toggle('cinema', cinema.mode === 'intro' || cinema.mode === 'scenic');
+    cinemaVeil.style.setProperty('--dark', cinema.dark.toFixed(3));
+    if (cinema.caption !== cinemaName.textContent) cinemaName.textContent = cinema.caption;
+    const fov = baseFov * (v?.fov ?? 1);
+    if (Math.abs(camera.fov - fov) > 1e-3) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    viewFocus.copy(camLook);
+    if (!v) return false;
+    camera.position.set(v.px, v.py, v.pz);
+    tmpV.set(v.lx, v.ly, v.lz);
+    camera.lookAt(tmpV);
+    // Near the target when that is close, else 22 m into the view (the shadows reach 34 m).
+    const d = Math.min(22, tmpV.distanceTo(camera.position));
+    camera.getWorldDirection(viewFocus).multiplyScalar(d).add(camera.position);
+    viewFocus.y = Math.max(viewFocus.y, 0.5);
+    return cinema.mode === 'scenic';
+  };
+  /** Walktest runs without the idle views unless one is asked for. */
+  let cinemaDemo = false;
   const camTargetV = new THREE.Vector3();
   const camWantPos = new THREE.Vector3();
   const camWantLook = new THREE.Vector3();
@@ -2946,7 +2988,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       lightPoolT = 0.4;
       const mode = skySys.getMode();
       const lit = SKY[mode].lampsOn;
-      for (let i = 0; i < lampSorted.length; i++) lampSorted[i].d = lampSorted[i].p.distanceToSquared(camLook);
+      for (let i = 0; i < lampSorted.length; i++) lampSorted[i].d = lampSorted[i].p.distanceToSquared(viewFocus);
       lampSorted.sort((a, b) => a.d - b.d);
       lampPool.forEach((l, i) => {
         const s = lampSorted[i];
@@ -2956,7 +2998,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     }
 
     // Rain follows the camera.
-    skySys.updateRain(dt, camLook);
+    skySys.updateRain(dt, viewFocus);
     // The sea and surf clock (waterShaders.ts), the wind in the trees (foliage.ts), distant sailboats, and lamp halos.
     const skyModeNow = skySys.getMode();
     beachers.visible = skyModeNow === 'day' || skyModeNow === 'sunset';
@@ -3016,7 +3058,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     for (const b of pepVentura.bubbles()) place(b.id, b.x, b.y, b.z);
     for (const b of montgat.bubbles()) place(b.id, b.x, b.y, b.z);
 
-    skySys.followTarget(camLook);
+    skySys.followTarget(viewFocus);
   };
 
   let followYaw = -Math.PI / 2;
@@ -3087,7 +3129,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const tunnelT = Math.abs(dog.x) < 3.2 ? clamp(1 - Math.abs(dog.z - (T.z0 + T.z1) / 2) / 7.5, 0, 1) : 0;
       // Portrait screens see less sideways, so pull back a little.
       const portrait = clamp(1 / Math.max(0.4, camera.aspect), 1, 1.5);
-      let height = lerp(8.2 * portrait * camZoom, 2.0, tunnelT);
+      // Out in the open by the sea the camera sits lower and looks flatter, so the horizon and
+      // the sky are in the picture; in the streets it keeps its higher view down between the walls.
+      const seaward = (1 - THREE.MathUtils.smoothstep(dog.z, 4, 16)) * (1 - tunnelT);
+      let height = lerp(lerp(8.2, 6.3, seaward) * portrait * camZoom, 2.0, tunnelT);
       let back = lerp(10.5 * portrait * camZoom, 6.0, tunnelT);
       // Narrow streets: pull in toward Millie and climb so walls never block the view (eased).
       const fullBack = back;
@@ -3110,7 +3155,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       height += streetLift;
       // In the tunnel, sit a little to the side so the human doesn't fill the frame.
       camWantPos.set(dog.x + tunnelT * 1.1, dog.y + height, dog.z + back);
-      camWantLook.set(dog.x, dog.y + lerp(0.6, 1.1, tunnelT), dog.z - lerp(2.6, 9, tunnelT));
+      camWantLook.set(dog.x, dog.y + lerp(lerp(0.6, 1, seaward), 1.1, tunnelT), dog.z - lerp(lerp(2.6, 5.4, seaward), 9, tunnelT));
       if (dog.z < -10 && dog.y > 1.5) camWantPos.y += 1; // on the pier
       if (tunnelT < 0.2) camWantPos.y = Math.max(camWantPos.y, level.floor(camWantPos.x, camWantPos.z, dog.y + 12) + 3.0);
       if (camKick > 0) { camWantPos.y += camKick * 4; camWantPos.z += camKick * 5; camKick = Math.max(0, camKick - dt * 1.6); }
@@ -3131,8 +3176,11 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       camera.position.y += (Math.random() - 0.5) * shake * 0.6;
     }
     camera.lookAt(camLook);
+    const scenic = updateCinema(dt);
     fadeUniforms.uFadeA.value.copy(camera.position);
     fadeUniforms.uFadeB.value.set(dog.x, dog.y + 0.5, dog.z);
+    // An idle view isn't about Millie: only things brushing the camera turn see-through.
+    if (scenic && Math.hypot(camera.position.x - dog.x, camera.position.z - dog.z) > 6) camera.getWorldDirection(fadeUniforms.uFadeB.value).add(camera.position);
     fadeUniforms.uFadeC.value.set(human.x, human.y, human.z);
     // Fade the embankment a little when the camera dips into the underpass.
     skySys.sky.position.copy(camera.position);
@@ -3145,7 +3193,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     if (!r.width || !r.height) return;
     fx.setSize(r.width, r.height);
     camera.aspect = r.width / r.height;
-    camera.fov = r.width < 600 ? 55 : 45;
+    baseFov = camera.fov = r.width < 600 ? 55 : 45;
     camera.updateProjectionMatrix();
   };
   new ResizeObserver(resize).observe(host);
@@ -3238,6 +3286,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
 
   if (searchParams.get('sound') === '1' && !audio.on) setSound(true);
   applyNearFade(scene);
+  // Open over the beach and fly in to Millie (cinema.ts), unless she starts well inland.
+  if (!reducedMotion && !walktest && startDog.z < 30) cinema.startIntro();
   update(1 / 60);
   fx.render();
   await transit.finish();
@@ -3292,6 +3342,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       setSky: (mode: 'day' | 'sunset' | 'rain' | 'night') => skySys.applySky(mode),
       /** Ease into a sky, as the buttons do (setSky cuts straight to it). */
       goSky: (mode: 'day' | 'sunset' | 'rain' | 'night') => skySys.go(mode, true),
+      /** Show the opening flight or the idle views (walktest starts with neither). */
+      cinema: (m: 'intro' | 'scenic') => { cinemaDemo = true; if (m === 'intro') cinema.startIntro(); else cinema.startScenic(); },
       strike: () => skySys.strikeSoon(),
       debug,
       podcast,

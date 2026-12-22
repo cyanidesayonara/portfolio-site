@@ -210,11 +210,23 @@ class Silhouettes {
     // Atmospheric perspective: lean toward whatever the fog (horizon) color is now.
     // Unlit, so dim it with the light of the hour too: judged by how bright the fog (the
     // horizon) is against a clear day's, or the night's exposure lifts the hills to lime.
+    // Haze lies thickest low down, so the land's foot melts into the sea and the town.
+    const u = { uHazeCol: { value: new THREE.Color() } };
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uHazeCol = u.uHazeCol;
+      sh.vertexShader = 'varying float vHzY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHzY = (modelMatrix * vec4(position, 1.0)).y;');
+      sh.fragmentShader = 'varying float vHzY; uniform vec3 uHazeCol;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(uHazeCol, outgoingLight, smoothstep(-6.0, 34.0, vHzY) * 0.85 + 0.15 * smoothstep(20.0, 90.0, vHzY));\n#include <opaque_fragment>');
+    };
+    mat.customProgramCacheKey = () => 'horizonHaze1';
     m.onBeforeRender = (_r, scene) => {
       const fog = scene.fog as THREE.Fog | null;
       mat.color.copy(baseColor);
+      if (fog) u.uHazeCol.value.copy(fog.color);
       // In the rain (the shortest fog) far land all but dissolves into the murk.
-      if (fog) mat.color.multiplyScalar(lightOfHour(scene)).lerp(fog.color, haze + (1 - haze) * 0.8 * smooth(188, 152, fog.far));
+      // At night the land goes blue with the sky rather than staying green.
+      if (!fog) return;
+      const light = lightOfHour(scene);
+      mat.color.multiplyScalar(light).lerp(fog.color, haze + (1 - haze) * Math.max(0.8 * smooth(188, 152, fog.far), 0.6 * smooth(0.6, 0.2, light)));
     };
     m.frustumCulled = false;
     m.userData.always = true;
@@ -229,11 +241,14 @@ const DEG = Math.PI / 180;
 /** The coastal range inland: a near, darker ridge in front of a taller, hazier one. */
 export function makeInlandHills(baseY: number): THREE.Object3D {
   const g = new THREE.Group();
+  // Both ridges run down to the sea at the ends: to the northeast they meet the headland, so the
+  // coast reads as one line of land instead of stopping in a cliff.
+  const taper = (p: number, sea: number, foot: number) => smooth(sea * DEG, foot * DEG, p) * smooth(58 * DEG, 44 * DEG, p);
   const far = new Silhouettes();
-  far.ridge(1320, -84 * DEG, 58 * DEG, 96, baseY, (p) => 150 + wave(-p, [[38, 3.1, 0.6], [22, 7.3, 1.9], [9, 15.7, 0.3]]), 0.92, 1.08);
+  far.ridge(1320, -101 * DEG, 58 * DEG, 120, baseY, (p) => 2 + taper(p, -101, -62) * (148 + wave(-p, [[38, 3.1, 0.6], [22, 7.3, 1.9], [9, 15.7, 0.3]])), 0.92, 1.08);
   g.add(far.mesh(0x6c8a74, 0.5));
   const near = new Silhouettes();
-  near.ridge(1120, -78 * DEG, 50 * DEG, 96, baseY, (p) => 78 + wave(-p, [[26, 4.3, 2.2], [14, 9.1, 0.4], [6, 21.0, 1.1]]), 0.88, 1.06);
+  near.ridge(1120, -113 * DEG, 58 * DEG, 130, baseY, (p) => 2 + (0.3 * smooth(-113 * DEG, -100 * DEG, p) + 0.7 * taper(p, -98, -58)) * (76 + wave(-p, [[26, 4.3, 2.2], [14, 9.1, 0.4], [6, 21.0, 1.1]])), 0.88, 1.06);
   // A wooded headland where the coast bends seaward to the northeast.
   near.card(-1150, -330, baseY, [[-190, 0], [190, 0], [150, 16], [90, 46], [40, 66], [0, 72], [-50, 64], [-110, 40], [-160, 14]], 0.86);
   g.add(near.mesh(0x557a4e, 0.3));

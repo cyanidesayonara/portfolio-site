@@ -1132,6 +1132,29 @@ const fallbackLinks = [
   .cat-panel { width: min(380px, calc(100% - 24px)); }
   .pod-panel { width: min(390px, calc(100% - 24px)); }
   .walk3d:global(.panel-open) .touch,
+  /* The opening flight and the idle views (cinema.ts): the picture alone, with a place name. */
+  .stage :global(.cinema-veil) {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: rgb(6 9 16 / var(--dark, 0));
+  }
+  .stage :global(.cinema-veil span) {
+    position: absolute;
+    left: clamp(18px, 4vw, 44px);
+    bottom: clamp(18px, 5vh, 40px);
+    font: 700 clamp(20px, 3vw, 34px) var(--font-display);
+    color: #fff;
+    text-shadow: 0 1px 14px rgb(0 0 0 / 0.55);
+    opacity: calc(1 - var(--dark, 0));
+  }
+  .toolbar,
+  .stage :global(.hud),
+  .stage :global(.minimap) { transition: opacity 0.5s; }
+  .walk3d:global(.cinema) :is(.toolbar, .touch, .focus-hint),
+  .walk3d:global(.cinema) .stage :global(:is(.hud-card, .banner, .bubbles, .prompts, .greset, .minimap)) { opacity: 0; }
+  .walk3d:global(.cinema) .toolbar { pointer-events: none; }
   .walk3d:global(.panel-open) .toolbar,
   .walk3d:global(.panel-open) .stage :global(.prompts),
   .walk3d:global(.panel-open) .stage :global(.minimap:not(.big)) {

@@ -25,6 +25,22 @@ import { N8AOPostPass } from 'n8ao';
 import type { SkyMode } from './theme';
 import { FrameBudget } from './frameBudget';
 
+/*
+  three mixes the fog in after tone mapping. Through the composer that makes no difference (tone
+  mapping happens at the end), but on the `off` tier the fog keeps its raw color while the sky is
+  tone mapped, and distant things glow against it. So where three itself tone maps, fog goes in
+  first; its color arrives converted for the screen there, and has to be made linear again.
+*/
+const chunks = THREE.ShaderChunk;
+if (!chunks.tonemapping_fragment.includes('USE_FOG')) {
+  const fog = chunks.fog_fragment;
+  const early = fog.replace('mix( gl_FragColor.rgb, fogColor, fogFactor )', 'mix( gl_FragColor.rgb, sRGBTransferEOTF( vec4( fogColor, 1.0 ) ).rgb, fogFactor )');
+  if (early !== fog) {
+    chunks.tonemapping_fragment = `#if defined( TONE_MAPPING )\n${early}\n#endif\n${chunks.tonemapping_fragment}`;
+    chunks.fog_fragment = `#if ! defined( TONE_MAPPING )\n${fog}\n#endif`;
+  }
+}
+
 export type FxTier = 'high' | 'medium' | 'low' | 'off';
 export const FX_TIERS: readonly FxTier[] = ['high', 'medium', 'low', 'off'];
 
