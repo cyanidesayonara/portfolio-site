@@ -6,8 +6,10 @@
   playground, kiosks and lamps. Walkable shapes: pepVenturaGeom.ts.
 */
 import * as THREE from 'three';
-import { M, box, makeBench, makeCafeSet, makeFountain, makeKiosk, makePlaneTree } from './models';
-import { makeLanternPost } from './props';
+import { makeBench, makeCafeSet, makeFountain, makeKiosk, makePlaneTree } from './models';
+import { makeLanternPost, makePlanterPot } from './props';
+import { makePlayTower, makeSpringRider } from './yardProps';
+import { lawnMat, layLawns } from './gorgPark';
 import { signTexture, concreteTexture } from './textures';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
@@ -103,7 +105,6 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
       }
       place(makeFountain(), 209.5, Y, 159.5, Math.PI / 2);
       addCircle(209.5, 159.5, 0.25, Y + 1.1, 'fountain', true, false);
-      const potM = M(0xb86442, 0.88), shrubM = M(0x4f8440, 0.88), bloomM = M(0xffc93c, 0.7);
       for (const [bx, bz, ry] of [
         [PV_STREET.x0 + 0.65, 58, Math.PI / 2],
         [PV_STREET.x1 - 0.65, 86, -Math.PI / 2],
@@ -114,15 +115,7 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
         addBox({ x0: bx - 0.35, x1: bx + 0.35, z0: bz - 0.95, z1: bz + 0.95, top: Y + 0.5, kind: 'bench' });
       }
       for (const [px, pz] of [[PV_STREET.x0 + 0.65, 44], [PV_STREET.x1 - 0.65, 72], [PV_STREET.x0 + 0.65, 100], [PV_STREET.x1 - 0.65, 128]] as const) {
-        const pot = box(0.95, 0.45, 0.95, potM);
-        pot.position.set(px, Y + 0.225, pz);
-        root.add(pot);
-        const shrub = box(0.74, 0.38, 0.74, shrubM);
-        shrub.position.set(px, Y + 0.58, pz);
-        root.add(shrub);
-        const fl = box(0.24, 0.14, 0.24, bloomM);
-        fl.position.set(px, Y + 0.82, pz);
-        root.add(fl);
+        place(makePlanterPot(0xffc93c), px, Y, pz);
         addBox({ x0: px - 0.5, x1: px + 0.5, z0: pz - 0.5, z1: pz + 0.5, top: Y + 0.85, kind: 'planter' });
       }
       yield;
@@ -131,27 +124,16 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
       const pvPlay = env.ground(200.5, 207.5, 158.5, 164.5, Y + 0.006, getPvPlayMat(), 3);
       pvPlay.userData.baked = true;
       root.add(pvPlay);
-      const tower = box(1.6, 1.4, 1.6, M(0x3d73c7, 0.6));
-      tower.position.set(203, Y + 0.7, 161);
-      root.add(tower);
-      const roof = box(1.9, 0.12, 1.9, M(0xffb020, 0.6));
-      roof.position.set(203, Y + 2.3, 161);
-      root.add(roof);
-      for (const [px, pz] of [[202.2, 160.2], [203.8, 160.2], [202.2, 161.8], [203.8, 161.8]]) {
-        const post = box(0.08, 2.3, 0.08, M(0xffb020, 0.6));
-        post.position.set(px, Y + 1.15, pz);
-        root.add(post);
-      }
-      const slide = box(0.7, 0.06, 2.4, M(0xe5487a, 0.5));
-      slide.position.set(203, Y + 0.75, 163.1);
-      slide.rotation.x = 0.55;
-      root.add(slide);
+      place(makePlayTower(0x3d73c7, 0xffb020, 0xe5487a), 203, Y, 161);
       addBox({ x0: 202.1, x1: 203.9, z0: 160.1, z1: 161.9, top: Y + 2.4, kind: 'play' });
-      const rider = box(0.3, 0.45, 0.8, M(0x8bcb3c, 0.6));
-      rider.position.set(206, Y + 0.6, 162);
-      root.add(rider);
-      addCircle(206, 162, 0.4, Y + 0.9, 'play', false, false);
+      place(makeSpringRider(0x8bcb3c), 206.4, Y, 159.4);
+      addCircle(206.4, 159.4, 0.4, Y + 0.9, 'play', false, false);
       yield;
+
+      yield* layLawns({ Y, root, lawn: lawnMat(), ground: env.ground, place, addBox, addCircle }, [
+        { r: [208.5, 217.5, 173.6, 180], trees: [[210.8, 176.8], [215.2, 176.8]] },
+        { r: [218, 223.2, 157.8, 163.4], trees: [[220.6, 160.6]] },
+      ], 20);
 
       // Lamps along the street and at the square's corners.
       for (const [x, z] of PEP_VENTURA.lamps) {

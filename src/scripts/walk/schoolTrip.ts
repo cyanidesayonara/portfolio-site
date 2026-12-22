@@ -55,8 +55,6 @@ export function createSchoolTrip(ctx: SchoolTripCtx) {
   ctx.addObject(statue.root);
   statue.root.position.set(TRIP_STATUE.x, Y + PLINTH_H, TRIP_STATUE.z);
   statue.root.rotation.y = Math.PI / 2; // facing the class and the Museu door
-  statue.coreMat.emissive.setHex(0x8a5e1a);
-  statue.coreMat.emissiveIntensity = 0.25;
 
   const kids = KID_LOOKS.map((look) => {
     const m = makePerson({ ...look, height: 0.7, shorts: true, prop: 'none' });

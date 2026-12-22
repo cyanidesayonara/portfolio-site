@@ -11,7 +11,7 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 type P3 = readonly [number, number, number];
 
 /** A smooth limb through `pts`, as thick as `radii` says along the way, with rounded ends. */
-function limb(pts: readonly P3[], radii: readonly number[], m: THREE.Material, around = 12, along = 18) {
+export function limb(pts: readonly P3[], radii: readonly number[], m: THREE.Material, around = 12, along = 18) {
   const curve = new THREE.CatmullRomCurve3(pts.map((p) => V(...p)));
   const { normals, binormals } = curve.computeFrenetFrames(along, false);
   const pos: number[] = [], idx: number[] = [], c = new THREE.Vector3(), last = radii.length - 1;

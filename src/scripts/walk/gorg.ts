@@ -17,10 +17,10 @@ import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { addPanes, makeCanalBridge, makeGaleria, makeHoop, makePavello, makeQuayWall, type Pane } from './canalParts';
 import { makeRowboat } from './boats';
-import { buildGorgPark } from './gorgPark';
+import { buildGorgPark, lawnMat } from './gorgPark';
 import { makeShrub } from './foliage';
 import { SEAFRONT_LAYOUT, type DistrictData, type InstanceSink } from './layout';
-import { signTexture, grassTextures, plasterTextures } from './textures';
+import { signTexture, plasterTextures } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import {
@@ -134,18 +134,6 @@ export function makeGorgDistrict(env: GorgEnv): District {
   return d;
 }
 
-let cachedTramGrassMat: THREE.MeshStandardMaterial | undefined;
-function getTramGrassMat() {
-  if (!cachedTramGrassMat) {
-    const gr = grassTextures('#5c8549');
-    cachedTramGrassMat = new THREE.MeshStandardMaterial({
-      map: gr.map, normalMap: gr.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.94,
-    });
-    cachedTramGrassMat.userData.noFade = true;
-  }
-  return cachedTramGrassMat;
-}
-
 const cachedCourtMats = new Map<number, THREE.MeshStandardMaterial>();
 function getCourtMat(color: number) {
   let mat = cachedCourtMats.get(color);
@@ -254,7 +242,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   // ---- Grass-verge Tramway corridor & Parada Canal stop ----
   // Parada Canal is the western terminus: the line ends at a buffer stop just east of the canal
   // promenade and never crosses the canal. The east end runs on under the fence.
-  const tramGrass = env.ground(GORG_TRAM.trackX0, GORG_TRAM.trackX1, 35.4, 38.6, Y + 0.01, getTramGrassMat(), 3.0);
+  const tramGrass = env.ground(GORG_TRAM.trackX0, GORG_TRAM.trackX1, 35.4, 38.6, Y + 0.01, lawnMat(), 3.0);
   tramGrass.userData.baked = true;
   root.add(tramGrass);
   builder.addBox(GORG_TRAM.stopX - 2.6, Y, 35.3, GORG_TRAM.stopX + 2.6, Y + 0.02, 38.7, 0xd8d0c0, { skipBottom: true });
@@ -280,7 +268,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   }
 
   // The stop itself, the lawns, hedges and the kiosk terrace (gorgPark.ts).
-  yield* buildGorgPark({ Y, root, lawn: getTramGrassMat(), lamp: mats.lampGlass, ground: env.ground, place, addBox, addCircle });
+  yield* buildGorgPark({ Y, root, lawn: lawnMat(), lamp: mats.lampGlass, ground: env.ground, place, addBox, addCircle });
   yield;
 
   // ---- Galeria del Canal Shopping Center (west esplanade) ----
