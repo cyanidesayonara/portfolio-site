@@ -1055,56 +1055,6 @@ export function makeSweeper() {
   return { group, wheels, brushes, beacon: beacon.material as THREE.MeshStandardMaterial };
 }
 
-/** Rodalies commuter train: white cars with a red band. */
-export function makeTrain(cars = 3) {
-  const group = new THREE.Group();
-  // Current Rodalies units: white body, orange front and doors, dark window band.
-  const white = M(0xf1f1ee, 0.45, 0.1), red = M(0xf07a1a, 0.5), glass = M(0x1e2533, 0.15, 0.5), dark = M(0x2a2f3d, 0.7);
-  const carLen = 17;
-  const doors: THREE.Mesh[] = [];
-  for (let i = 0; i < cars; i++) {
-    const x = i * (carLen + 0.5);
-    const shell = box(carLen, 3.3, 2.9, white);
-    shell.position.set(x, 2.05, 0);
-    group.add(shell);
-    for (const dx of [-carLen / 2 + 3.2, carLen / 2 - 3.2]) {
-      for (const side of [-1, 1]) {
-        const door = box(1.3, 2.3, 0.06, red);
-        door.position.set(x + dx, 1.75, side * 1.47);
-        door.userData.z0 = side * 1.47;
-        door.userData.dynamic = true;
-        group.add(door);
-        doors.push(door);
-      }
-    }
-    const win = box(carLen - 1.2, 0.9, 2.94, glass);
-    win.position.set(x, 2.5, 0);
-    group.add(win);
-    const roof = box(carLen - 0.4, 0.3, 2.4, M(0xc9ccd0, 0.5, 0.3));
-    roof.position.set(x, 3.85, 0);
-    group.add(roof);
-    for (const bx of [x - carLen / 2 + 2.5, x + carLen / 2 - 2.5]) {
-      const bogie = box(2.6, 0.5, 2.4, dark);
-      bogie.position.set(bx, 0.3, 0);
-      group.add(bogie);
-    }
-  }
-  // Rounded noses.
-  for (const [x, s] of [[-carLen / 2, -1], [(cars - 1) * (carLen + 0.5) + carLen / 2, 1]]) {
-    const nose = sphere(1.5, red, 16, 10);
-    nose.scale.set(0.6, 1.1, 0.97);
-    nose.position.set(x, 2.0, 0);
-    group.add(nose);
-    const lamp = sphere(0.14, new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xfff3c4, emissiveIntensity: 0.6 }));
-    lamp.position.set(x + s * 0.85, 1.2, 0);
-    group.add(lamp);
-    const pantograph = rod(V(x - s * 4, 4.0, 0), V(x - s * 5, 4.9, 0), 0.04, dark);
-    group.add(pantograph);
-  }
-  shadowed(group);
-  return { group, length: cars * (carLen + 0.5), doors };
-}
-
 // ---- Street furniture -------------------------------------------------------------
 const iron = () => M(0x2a2f3d, 0.5, 0.5);
 
@@ -1313,37 +1263,50 @@ export function makeContainers() {
   return g;
 }
 
-/** Quiosc: a green newspaper kiosk. */
+/** Quiosc: a newspaper kiosk, open at the front (+z), its shutter propped up as a canopy. */
 export function makeKiosk(accent = 0xe5487a) {
   const g = new THREE.Group();
-  const green = M(0x2f5a46, 0.6, 0.2);
-  const trim = M(0xd8c79c, 0.5, 0.25);
-  const body = box(2.6, 2.3, 1.8, green);
-  body.position.y = 1.15;
-  g.add(body);
-  // Recessed serving hatch and warm timber counter ledge.
-  const hatch = box(1.5, 0.72, 0.06, M(0x1b2436, 0.6));
-  hatch.position.set(0, 1.82, 0.9);
-  g.add(hatch);
-  const ledge = box(2.5, 0.08, 0.3, M(0xd8c3a5, 0.72));
-  ledge.position.set(0, 1.44, 0.98);
-  g.add(ledge);
-  const roof = box(3.2, 0.18, 2.4, green);
-  roof.position.y = 2.42;
-  g.add(roof);
-  const cornice = box(3.26, 0.06, 2.46, trim);
-  cornice.position.y = 2.32;
-  g.add(cornice);
-  const top = box(2.4, 0.5, 1.4, M(accent, 0.6));
-  top.position.y = 2.75;
-  g.add(top);
-  // Magazine racks on the front below the counter ledge.
-  const cols = [0xffb020, 0x1fc9b7, 0xe5487a, 0x8bcb3c, 0xf4f1ea, 0x3d73c7];
-  for (let i = 0; i < 12; i++) {
-    const mag = box(0.3, 0.38, 0.03, M(cols[i % cols.length], 0.7));
-    mag.position.set(-1.05 + (i % 6) * 0.42, 0.62 + Math.floor(i / 6) * 0.44, 0.92);
-    g.add(mag);
+  const green = M(0x2f5a46, 0.55, 0.2), deep = M(0x234636, 0.6, 0.2), brass = M(0xd8b56a, 0.4, 0.5), wood = M(0xb98a58, 0.7), dark = M(0x18202a, 0.8), cap = M(accent, 0.6);
+  const put = (o: THREE.Mesh, x: number, y: number, z: number) => { o.position.set(x, y, z); g.add(o); return o; };
+  put(box(2.7, 0.16, 1.9, M(0x8f8a80, 0.9)), 0, 0.08, 0);
+  // The stall: a paneled base, corner posts, and an opening you can see into.
+  put(box(2.6, 0.8, 1.8, green), 0, 0.56, 0);
+  put(box(2.6, 1.4, 0.08, green), 0, 1.66, -0.86);
+  for (const s of [-1, 1]) {
+    put(box(0.08, 1.4, 1.8, green), s * 1.26, 1.66, 0);
+    put(box(0.14, 2.2, 0.14, deep), s * 1.26, 1.26, 0.86);
+    put(box(0.14, 2.2, 0.14, deep), s * 1.26, 1.26, -0.86);
+    for (const y of [0.56, 1.66]) for (const z of [-0.42, 0.42]) put(box(0.04, y < 1 ? 0.5 : 1.0, 0.62, deep), s * 1.31, y, z);
   }
+  for (const x of [-0.8, 0, 0.8]) put(box(0.66, 1.0, 0.04, deep), x, 1.66, -0.91);
+  put(box(2.4, 1.3, 0.04, dark), 0, 1.66, -0.78);
+  put(box(2.9, 0.07, 0.5, wood), 0, 1.0, 0.98);
+  const cols = [0xffb020, 0x1fc9b7, 0xe5487a, 0x8bcb3c, 0xf4f1ea, 0x3d73c7, 0xc8452e];
+  // Magazines on shelves inside, laid out on the counter, and in the rack below it.
+  for (let r = 0; r < 3; r++) {
+    put(box(2.4, 0.03, 0.2, wood), 0, 1.2 + r * 0.36, -0.66);
+    for (let i = 0; i < 9; i++) put(box(0.2, 0.27, 0.02, M(cols[(i * 3 + r * 2) % 7], 0.7)), -1.04 + i * 0.26, 1.36 + r * 0.36, -0.62).rotation.x = -0.15;
+  }
+  for (let i = 0; i < 7; i++) put(box(0.28, 0.02 + (i % 3) * 0.02, 0.36, M(cols[(i * 2 + 1) % 7], 0.7)), -1.14 + i * 0.38, 1.05, 0.98);
+  for (let i = 0; i < 12; i++) {
+    const cover = put(box(0.32, 0.3, 0.02, M(cols[(i * 5) % 7], 0.7)), -1.05 + (i % 6) * 0.42, 0.4 + Math.floor(i / 6) * 0.33, 0.94);
+    cover.rotation.x = -0.12;
+    // A masthead and a picture, so it reads as a cover.
+    const x = cover.position.x, y = cover.position.y;
+    put(box(0.26, 0.05, 0.02, i % 3 ? M(0xf4f1ea, 0.7) : dark), x, y + 0.1, 0.945).rotation.x = -0.12;
+    put(box(0.12 + (i % 4) * 0.04, 0.13, 0.02, M(cols[(i * 3 + 4) % 7], 0.7)), x + ((i % 3) - 1) * 0.04, y - 0.04, 0.952).rotation.x = -0.12;
+  }
+  // The propped shutter, the fascia, and a hipped roof with a small lantern on top.
+  const flap = put(box(2.5, 0.05, 0.95, cap), 0, 2.42, 1.28);
+  flap.rotation.x = 0.16;
+  for (const s of [-1, 1]) g.add(rod(new THREE.Vector3(s * 1.2, 1.95, 0.92), new THREE.Vector3(s * 1.2, 2.36, 1.6), 0.016, brass, 5));
+  put(box(2.9, 0.26, 2.1, green), 0, 2.5, 0);
+  put(box(3.1, 0.07, 2.3, brass), 0, 2.66, 0);
+  const hip = new THREE.CylinderGeometry(0.42, 1, 0.55, 4, 1).rotateY(Math.PI / 4).scale(2.12, 1, 1.56);
+  put(new THREE.Mesh(hip.toNonIndexed(), cap), 0, 2.96, 0).geometry.computeVertexNormals();
+  put(box(1.0, 0.2, 0.7, green), 0, 3.3, 0);
+  put(box(1.2, 0.06, 0.9, brass), 0, 3.42, 0);
+  put(sphere(0.09, brass, 8, 6), 0, 3.52, 0);
   shadowed(g);
   return g;
 }

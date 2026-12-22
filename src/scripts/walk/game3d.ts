@@ -29,10 +29,11 @@ import {
 } from './leash';
 import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube, loopRadius, slackLoop, slideTo, layRound, easeKinks } from './ropeTube';
 import { followRecenterRate, easeYawToward, easeBoom } from './camera';
+import { makeTrain, VEHICLE_GLASS } from './vehicles';
 import { buildLevelSteps, runSliced, LEVEL_STEPS, PIPICA, WATER_Y, RAMBLA_Y, GROUND_Y, TRAIN_Y, TRAIN_Z, type Level, type PedPoint } from './level';
 import { Streamer, type District } from './world';
 import {
-  makeDog, makeTofu, makePerson, setBodyWorker, makeBike, makeSweeper, makeTrain, makeBird, makeBone, makeBall, makeFruitCrate, SAFETY_FLAG_MAT,
+  makeDog, makeTofu, makePerson, setBodyWorker, makeBike, makeSweeper, makeBird, makeBone, makeBall, makeFruitCrate, SAFETY_FLAG_MAT,
   makeFishingRod, blobShadow, MILLIE, HUMAN_LOOKS, NPC_TOPS, NPC_HAIRS, NPC_SKINS, M, sphere, setAttention,
   type DogModel, type PersonModel, type Pose, type BikeStyle,
 } from './models';
@@ -668,6 +669,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const sw = { x: Q.sweeper.x, z: Q.sweeper.z0, dir: 1, speed: 1.6, sprayT: 0 };
   // The train.
   const train = makeTrain(3);
+  let trainDoors = 0;
+  const smooth = (t: number) => t * t * (3 - 2 * t);
   scene.add(collapseRig(train.group));
   const tr = viaTrain
     ? { x: level.station.x, dir: 1, speed: 0, wait: 0, horned: false, rumbled: false, z: TRAIN_Z + 1.6, stop: true, stopped: true, dwell: 2.8 }
@@ -2566,7 +2569,12 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     }
     train.group.rotation.y = tr.dir > 0 ? 0 : Math.PI;
     train.group.position.set(tr.x + (tr.dir > 0 ? -1 : 1) * (train.length / 2 - 8.5), TRAIN_Y + 0.35, tr.z);
-    train.doors.forEach((d) => { d.position.z = d.userData.z0 + (tr.stopped && tr.dwell > 0.8 ? Math.sign(d.userData.z0) * 0.12 : 0); });
+    // The doors pop out, then slide along the side.
+    trainDoors = clamp(trainDoors + (tr.stopped && tr.dwell > 0.8 ? 1 : -1) * dt * 1.2, 0, 1);
+    train.doors.forEach((d) => {
+      d.position.z = d.userData.z0 + Math.sign(d.userData.z0) * 0.07 * Math.min(1, trainDoors * 5);
+      d.position.x = d.userData.x0 + 1.25 * smooth(clamp(trainDoors * 1.25 - 0.25, 0, 1));
+    });
     const T = level.tunnel;
     const inTunnel = dog.x > T.x0 - 0.5 && dog.x < T.x1 + 0.5 && dog.z > T.z0 && dog.z < T.z1;
     if (inTunnel && tr.wait <= 0 && tr.speed > 3 && Math.abs(tr.x - dog.x) < 30) {
@@ -3111,6 +3119,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     waterUniforms.uSeaTime.value = time;
     foliageUniforms.uFolTime.value = time;
     // The lifeguards' flags: green, or red when the storm is in.
+    VEHICLE_GLASS.emissiveIntensity = skyModeNow === 'night' ? 0.85 : skyModeNow === 'rain' ? 0.35 : skyModeNow === 'sunset' ? 0.3 : 0;
     SAFETY_FLAG_MAT.color.setHex(skyModeNow === 'rain' ? 0xd62429 : 0x38b85a);
     prints.update(time, skyModeNow === 'rain');
     prints.dog(dog.x, level.floor(dog.x, dog.z, dog.y + 0.3) + 0.012, dog.z, dog.heading,
@@ -3434,7 +3443,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
 
   if (walktest) {
     (window as unknown as Record<string, unknown>).__walk = {
-      dog, human, leash, level, goals, quest, scene,
+      dog, human, leash, level, goals, quest, scene, train: tr,
       get offLeash() { return offLeash; },
       get humanId() { return humanId; },
       get humanModel() { return humanM; },

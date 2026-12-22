@@ -15,7 +15,10 @@ import {
 import { makeLanternPost, makeFingerpost, makeDatePalm } from './props';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
-import { SEAFRONT_LAYOUT, type DistrictData, type InstanceSink } from './layout';
+import { makeCanalBridge, makeGaleria, makeHoop, makePavello, makeQuayWall, type Pane } from './canalParts';
+import { makeRowboat } from './boats';
+import { makeShrub } from './foliage';
+import { SEAFRONT_LAYOUT, winGeo, type DistrictData, type InstanceSink } from './layout';
 import { signTexture, grassTextures, plasterTextures } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
@@ -177,6 +180,9 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   const builder = new DirectBuilder(-160);
   const inst = env.newInstancer();
   const botY = GORG_WATER_Y - 1.1;
+  const addPanes = (panes: Pane[], x: number, z: number) => {
+    for (const p of panes) inst.add(p.lit ? 'winL' : 'winD', winGeo, p.lit ? mats.litWindow : mats.darkWindow, mtx(x + p.x, Y + p.y, z + p.z, p.ry, p.w / 1.1, p.h / 2), false);
+  };
 
   // ---- Paving, turquoise canal basin, masonry walls & twin timber bridges ----
   // East bank (-162..-104) & West bank (-220..-178), plus north canal cap (96..102) and the seam
@@ -205,15 +211,21 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   root.add(env.ground(GORG_CANAL.x0, GORG_CANAL.x1, CULVERT_Z0, GORG_CANAL.z1, botY, M(0x2a3a3a, 1), 8));
 
   const wallCol = 0xb9b2a4;
-  builder.addBox(GORG_CANAL.x0 - 0.5, botY, CULVERT_Z0, GORG_CANAL.x0 + 0.1, Y + 0.01, 96.2, wallCol, { skipBottom: true });
-  builder.addBox(GORG_CANAL.x1 - 0.1, botY, CULVERT_Z0, GORG_CANAL.x1 + 0.5, Y + 0.01, 96.2, wallCol, { skipBottom: true });
+  builder.addBox(GORG_CANAL.x0 - 0.5, botY, CULVERT_Z0, GORG_CANAL.x0 + 0.1, Y - 0.05, 96.2, wallCol, { skipBottom: true });
+  builder.addBox(GORG_CANAL.x1 - 0.1, botY, CULVERT_Z0, GORG_CANAL.x1 + 0.5, Y - 0.05, 96.2, wallCol, { skipBottom: true });
   builder.addBox(GORG_CANAL.x0, botY, 95.8, GORG_CANAL.x1, Y + 0.01, 96.4, wallCol, { skipBottom: true });
+  const spans = [GORG_CANAL.bridgeS, GORG_CANAL.bridgeN];
+  place(makeQuayWall(14, 96, 1, GORG_WATER_Y - Y, spans), GORG_CANAL.x0 + 0.1, Y, 0);
+  place(makeQuayWall(14, 96, -1, GORG_WATER_Y - Y, spans), GORG_CANAL.x1 - 0.1, Y, 0);
+  // Rowing boats tied up along the quays.
+  for (const [bx, bz, ry, col] of [[-176.7, 38, 0.05, 0x2f6f9e], [-163.3, 50, Math.PI + 0.04, 0xc8452e], [-176.7, 80, -0.04, 0x3f7a4c]] as const) place(makeRowboat(col), bx, GORG_WATER_Y + 0.02, bz, ry);
 
   // Steel guardrails flanking the canal water, open at the two timber bridges.
   const railDark = 0x383e4a;
   const canalRail = (x0: number, z0: number, x1: number, z1: number) => {
     const minX = Math.min(x0, x1), maxX = Math.max(x0, x1), minZ = Math.min(z0, z1), maxZ = Math.max(z0, z1);
-    builder.addBox(minX - 0.04, Y + 0.88, minZ - 0.04, maxX + 0.04, Y + 0.96, maxZ + 0.04, railDark);
+    builder.addBox(minX - 0.04, Y + 0.92, minZ - 0.04, maxX + 0.04, Y + 0.97, maxZ + 0.04, railDark);
+    for (const wy of [0.22, 0.45, 0.68]) builder.addBox(minX - 0.009, Y + wy, minZ - 0.009, maxX + 0.009, Y + wy + 0.018, maxZ + 0.009, 0x9aa2ab, { cast: false });
     const len = Math.hypot(x1 - x0, z1 - z0);
     const steps = Math.max(1, Math.round(len / 2.2));
     for (let i = 0; i <= steps; i++) {
@@ -233,9 +245,8 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   // Twin pedestrian timber bridges spanning the canal.
   for (const br of [GORG_CANAL.bridgeS, GORG_CANAL.bridgeN]) {
     root.add(env.ground(GORG_CANAL.x0 - 0.1, GORG_CANAL.x1 + 0.1, br.z0, br.z1, Y + 0.016, mats.deck, 3));
-    builder.addBox(GORG_CANAL.x0, Y - 0.25, br.z0, GORG_CANAL.x1, Y + 0.012, br.z1, 0x5f4a36);
+    place(makeCanalBridge(GORG_CANAL.x1 - GORG_CANAL.x0, br.z1 - br.z0), (GORG_CANAL.x0 + GORG_CANAL.x1) / 2, Y, (br.z0 + br.z1) / 2);
     for (const rz of [br.z0 + 0.08, br.z1 - 0.08]) {
-      builder.addBox(GORG_CANAL.x0, Y + 0.02, rz - 0.06, GORG_CANAL.x1, Y + 0.96, rz + 0.06, 0x7c5a3a);
       addBox({ x0: GORG_CANAL.x0, x1: GORG_CANAL.x1, z0: rz - 0.12, z1: rz + 0.12, top: Y + 1.5, kind: 'rail' });
     }
   }
@@ -276,7 +287,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     for (const px of [sx0 + 0.25, -148, sx1 - 0.25]) {
       builder.addBox(px - 0.08, Y + 0.08, sz0 + 0.12, px + 0.08, Y + 3.05, sz0 + 0.28, railDark);
     }
-    builder.addBox(sx0 + 0.2, Y + 0.15, sz0 + 0.1, sx1 - 0.2, Y + 2.95, sz0 + 0.18, 0x3b5870);
+    builder.addBox(sx0 + 0.2, Y + 0.15, sz0 + 0.1, sx1 - 0.2, Y + 2.95, sz0 + 0.18, 0x8fb4bd);
     builder.addBox(sx0 - 0.2, Y + 3.05, sz0 - 0.2, sx1 + 0.2, Y + 3.28, sz1 + 0.6, 0x1fc9b7);
     addBox({ x0: sx0, x1: sx1, z0: sz0, z1: sz0 + 0.4, top: Y + 3.4, kind: 'wall' });
     place(makeBench(), -148, Y + 0.08, 33.4, 0);
@@ -291,32 +302,15 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   // ---- Galeria del Canal Shopping Center (west esplanade) ----
   {
     const G = GORG_GALLERY;
-    builder.addBox(G.x0, Y, G.z0, G.x1, Y + 9.4, G.z1, 0xefe6d5);
-    builder.addBox(G.x0 - 0.3, Y + 9.4, G.z0 - 0.3, G.x1 + 0.3, Y + 10.1, G.z1 + 0.3, 0x2b6e78);
-    // Raised atrium skylight lantern along rooftop with steel mullions.
-    builder.addBox(G.x0 + 6, Y + 10.1, G.z0 + 8, G.x1 - 4, Y + 11.4, G.z1 - 8, 0x3b5870);
-    builder.addBox(G.x0 + 5.6, Y + 11.4, G.z0 + 7.6, G.x1 - 3.6, Y + 11.7, G.z1 - 7.6, 0x1fc9b7);
-    for (let z = G.z0 + 11; z <= G.z1 - 11; z += 5) {
-      builder.addBox(G.x1 - 4.08, Y + 10.1, z - 0.08, G.x1 - 3.92, Y + 11.4, z + 0.08, 0xd8d0c0);
-    }
-    // Sunlit glazed arcade & shade canopy facing east toward the canal esplanade.
-    builder.addBox(G.x1, Y + 3.6, G.z0, G.x1 + 2.2, Y + 3.92, G.z1, 0xd8d0c0);
-    builder.addBox(G.x1 + 2.05, Y + 3.55, G.z0, G.x1 + 2.25, Y + 3.98, G.z1, 0xffb020);
-    for (let z = G.z0 + 2; z <= G.z1 - 2; z += 7) {
-      builder.addBox(G.x1 + 1.9, Y, z - 0.12, G.x1 + 2.1, Y + 3.6, z + 0.12, 0x2b6e78);
-      if (z < G.z1 - 5) {
-        builder.addBox(G.x1 - 0.04, Y + 0.4, z + 0.8, G.x1 + 0.08, Y + 3.2, z + 6.2, 0x2c3850);
-        builder.addBox(G.x1 - 0.04, Y + 4.8, z + 0.8, G.x1 + 0.08, Y + 7.6, z + 6.2, 0x2c3850);
-        // Vertical window mullion dividing each glazed bay.
-        builder.addBox(G.x1 + 0.02, Y + 4.8, z + 3.44, G.x1 + 0.11, Y + 7.6, z + 3.56, 0xd8d0c0);
-      }
-    }
+    const gal = makeGaleria(G);
+    place(gal.group, (G.x0 + G.x1) / 2, Y, (G.z0 + G.z1) / 2);
+    addPanes(gal.panes, (G.x0 + G.x1) / 2, (G.z0 + G.z1) / 2);
     addBox({ x0: G.x0, x1: G.x1 + 0.1, z0: G.z0, z1: G.z1, top: Y + 11.8, kind: 'building' });
     const galSign = new THREE.Mesh(
       new THREE.BoxGeometry(0.12, 1.1, 8.0),
       new THREE.MeshStandardMaterial({ map: signTexture('Galeria del Canal', 'Comerç · Cafès', '#ffb020', { aspect: 8.0 / 1.1 }), roughness: 0.65 }),
     );
-    place(galSign, G.x1 + 2.3, Y + 4.4, (G.z0 + G.z1) / 2);
+    place(galSign, G.x1 + 2.3, Y + 4.62, (G.z0 + G.z1) / 2);
   }
   for (const [tx, tz] of [[-184.5, 48.0], [-184.5, 76.0]] as [number, number][]) {
     place(makeCafeSet(0x1fc9b7), tx, Y, tz, r() * 3);
@@ -326,7 +320,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   for (const pz of [43, 55, 68, 82]) {
     const px = GORG_GALLERY.x1 + 2.6;
     builder.addBox(px - 0.42, Y, pz - 0.42, px + 0.42, Y + 0.52, pz + 0.42, 0xb86446);
-    builder.addBox(px - 0.34, Y + 0.48, pz - 0.34, px + 0.34, Y + 0.94, pz + 0.34, 0x4f7f44);
+    place(makeShrub(pz, 0.42, 0.4), px, Y + 0.72, pz);
   }
   for (const wz of [51, 72]) {
     const wx = GORG_GALLERY.x1 + 2.55;
@@ -348,7 +342,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     root.add(courtInner);
     // White painted court centerline, center square & key lane markings beneath both hoops.
     builder.addBox(-135.08, Y + 0.016, C.z0 + 1.8, -134.92, Y + 0.028, C.z1 - 1.8, 0xf4f1ea);
-    builder.addBox(-135.8, Y + 0.016, 63.2, -134.2, Y + 0.028, 64.8, 0xf4f1ea);
+    place(new THREE.Mesh(new THREE.RingGeometry(1.72, 1.88, 40).rotateX(-Math.PI / 2), M(0xf4f1ea, 0.8)), -135, Y + 0.03, 64);
     for (const [kx0, kx1] of [[C.x0 + 1.8, C.x0 + 5.2], [C.x1 - 5.2, C.x1 - 1.8]] as const) {
       builder.addBox(kx0, Y + 0.016, 61.9, kx1, Y + 0.028, 62.06, 0xf4f1ea);
       builder.addBox(kx0, Y + 0.016, 65.94, kx1, Y + 0.028, 66.1, 0xf4f1ea);
@@ -358,13 +352,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
 
     // Two hoops facing across the court along z = 64.
     for (const [hx, dir] of [[C.x0 + 1.2, 1], [C.x1 - 1.2, -1]] as const) {
-      builder.addBox(hx - 0.1, Y, 63.9, hx + 0.1, Y + 3.4, 64.1, 0x2a2f3d);
-      builder.addBox(Math.min(hx, hx + dir * 0.7), Y + 3.1, 63.92, Math.max(hx, hx + dir * 0.7), Y + 3.24, 64.08, 0x2a2f3d);
-      const bx = hx + dir * 0.72;
-      builder.addBox(bx - 0.04, Y + 2.75, 63.15, bx + 0.04, Y + 3.8, 64.85, 0xf4f1ea);
-      // Orange square hoop rim slightly inside court.
-      const rx = bx + dir * 0.35;
-      builder.addBox(rx - 0.25, Y + 3.0, 63.75, rx + 0.25, Y + 3.08, 64.25, 0xff6a1a);
+      place(makeHoop(), hx, Y, 64, dir > 0 ? 0 : Math.PI);
       addCircle(hx, 64, 0.25, Y + 3.5, 'hoop', true, true);
     }
     // Two courtside spectator benches along the south edge of Pista.
@@ -378,25 +366,15 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     yield;
 
     const P = GORG_PAVELLO;
-    builder.addBox(P.x0, Y, P.z0, P.x1, Y + 10.2, P.z1, 0xdce2e8);
-    builder.addBox(P.x0 - 0.4, Y + 10.2, P.z0 - 0.4, P.x1 + 0.4, Y + 11.4, P.z1 + 0.4, 0x3d73c7);
-    builder.addBox(P.x0 + 3, Y + 11.4, P.z0 + 2, P.x1 - 3, Y + 12.6, P.z1 - 2, 0x295090);
-    // Horizontal architectural sun-louvers across the upper south arena facade.
-    for (const fy of [6.0, 7.2, 8.4]) {
-      builder.addBox(P.x0 + 1.5, Y + fy, P.z0 - 0.24, P.x1 - 1.5, Y + fy + 0.16, P.z0 + 0.02, 0xb8c4d2);
-    }
-    builder.addBox(-142, Y, P.z0 - 1.8, -132, Y + 0.2, P.z0, 0xc9c2b2);
-    builder.addBox(-143, Y + 3.6, P.z0 - 2.0, -131, Y + 3.9, P.z0, 0x1fc9b7);
-    builder.addBox(-141, Y, P.z0 - 0.05, -133, Y + 3.5, P.z0 + 0.06, 0x2c3850);
-    for (const mx of [-139, -137, -135]) {
-      builder.addBox(mx - 0.06, Y + 0.2, P.z0 - 0.09, mx + 0.06, Y + 3.5, P.z0 + 0.04, 0xb8c4d2);
-    }
+    const pav = makePavello(P, 0);
+    place(pav.group, (P.x0 + P.x1) / 2, Y, (P.z0 + P.z1) / 2);
+    addPanes(pav.panes, (P.x0 + P.x1) / 2, (P.z0 + P.z1) / 2);
     addBox({ x0: P.x0, x1: P.x1, z0: P.z0, z1: P.z1, top: Y + 12.8, kind: 'building' });
     const pavSign = new THREE.Mesh(
       new THREE.BoxGeometry(6.4, 0.95, 0.1),
       new THREE.MeshStandardMaterial({ map: signTexture('Pavelló', 'Esports · Pista', '#3d73c7', { aspect: 6.4 / 0.95 }), roughness: 0.65 }),
     );
-    place(pavSign, -137, Y + 4.5, P.z0 - 2.08, Math.PI);
+    place(pavSign, -137, Y + 5.2, P.z0 - 2.1, Math.PI);
     // Bike rack and planters flanking the Pavelló plaza entrance.
     for (let i = 0; i < 4; i++) {
       const rx = -146.5 + i * 0.68;
@@ -404,7 +382,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     }
     for (const px of [-143.5, -130.5]) {
       builder.addBox(px - 0.45, Y, P.z0 - 1.4, px + 0.45, Y + 0.54, P.z0 - 0.5, 0xb86446);
-      builder.addBox(px - 0.35, Y + 0.5, P.z0 - 1.3, px + 0.35, Y + 0.96, P.z0 - 0.6, 0x4f7f44);
+      place(makeShrub(px > -137 ? 3 : 1, 0.42, 0.42), px, Y + 0.74, P.z0 - 0.95);
     }
   }
   yield;

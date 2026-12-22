@@ -7,7 +7,7 @@
 */
 import * as THREE from 'three';
 import { M, box, cyl, makeBench, makeFountain, makePalm, makePlaneTree } from './models';
-import { makeFlowerBed, makePlayTower, makeSpringRider, makeSwings } from './yardProps';
+import { makeFlowerBed, makePlayTower, makeSpringRider, makeSwings, makeDuck, makeReeds } from './yardProps';
 import { makeLanternPost } from './props';
 import { signTexture, asphaltTextures, grassTextures, concreteTexture } from './textures';
 import { grassTufts } from './foliage';
@@ -157,11 +157,19 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
         place(cyl(lr, lr, 0.025, i % 2 ? padM : padDark, 10), lx, Y - 0.23, lz);
         if (hasBloom) place(cyl(0.04, 0.11, 0.09, lotusM, 7), lx + 0.05, Y - 0.18, lz - 0.03);
       }
-      const rim = M(0xcfc3a8, 0.9);
+      for (const [rx, rz, n] of [[W.x0 + 1.1, W.z1 - 1.0, 26], [W.x1 - 1.0, W.z0 + 1.1, 30], [W.x1 - 1.4, W.z1 - 0.9, 18]] as const) place(makeReeds(n), rx, Y - 0.3, rz);
+      for (const [i, [dx, dz, ry]] of ([[-186.5, 199, 0.6], [-185.6, 199.8, 0.9], [-181, 203.5, 3.4]] as const).entries()) place(makeDuck(i !== 1), dx, Y - 0.24, dz, ry);
+      const rim = M(0xcfc3a8, 0.9), capM = M(0xdcd2ba, 0.85);
       for (const [x0, z0, x1, z1] of [[W.x0 - 0.4, W.z0 - 0.4, W.x1 + 0.4, W.z0], [W.x0 - 0.4, W.z1, W.x1 + 0.4, W.z1 + 0.4], [W.x0 - 0.4, W.z0, W.x0, W.z1], [W.x1, W.z0, W.x1 + 0.4, W.z1]]) {
-        const r = box(x1 - x0, 0.4, z1 - z0, rim);
-        r.position.set((x0 + x1) / 2, Y + 0.2, (z0 + z1) / 2);
+        const r = box(x1 - x0, 0.34, z1 - z0, rim);
+        r.position.set((x0 + x1) / 2, Y + 0.17, (z0 + z1) / 2);
         root.add(r);
+        // Capstones, one by one, wider than the wall they sit on.
+        const along = x1 - x0 > z1 - z0, len = Math.max(x1 - x0, z1 - z0), n = Math.round(len / 1.1);
+        for (let i = 0; i < n; i++) {
+          const t = (i + 0.5) / n;
+          place(box(along ? len / n - 0.03 : 0.56, 0.09, along ? 0.56 : len / n - 0.03, capM), along ? x0 + t * len : (x0 + x1) / 2, Y + 0.38, along ? (z0 + z1) / 2 : z0 + t * len);
+        }
         addBox({ x0, x1, z0, z1, top: Y + 0.45, kind: 'wall' });
       }
       addBox({ x0: W.x0, x1: W.x1, z0: W.z0, z1: W.z1, top: Y + 0.45, kind: 'water' });
