@@ -25,7 +25,7 @@ import { createBoothPanels } from './boothPanels';
 import { TelegraphPool, FeelState, inRing } from './telegraph';
 import {
   Leash, applyTug, capStretch, WhirlDetector, whirlBudget, type Obstacle,
-  YANK_TIME, YANK_SHORTEN, YANK_REACT, YANK_HUMAN_MASS, yankRest, yankReact,
+  YANK_TIME, YANK_SHORTEN, YANK_REACT, YANK_HUMAN_MASS, yankRest, yankReact, reelToward,
 } from './leash';
 import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube, loopRadius, slackLoop, slideTo, layRound, easeKinks } from './ropeTube';
 import { followRecenterRate, easeYawToward, easeBoom } from './camera';
@@ -270,7 +270,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const human = {
     x: startHuman.x, y: RAMBLA_Y, z: startHuman.z, vx: 0, vz: 0, heading: startHeading,
     state: 'walk' as 'walk' | 'phone' | 'selfie' | 'sit' | 'bench' | 'whirl' | 'stumble' | 'haul',
-    stateT: 0, eventT: rand(3.5, 6.5), reelT: rand(4, 8), pendingReel: 0, patience: 1, giveIn: 0, grace: 0,
+    stateT: 0, eventT: rand(3.5, 6.5), reelT: rand(4, 8), pendingReel: 0, reelTo: 0, patience: 1, giveIn: 0, grace: 0,
     ughSaid: false, phones: 3, stuck: 0, toldCold: false, seat: null as null | { x: number; z: number; heading: number }, seated: false, heyT: 0, fall: false, stumbleT: 0, haulT: 0, restBase: 5,
   };
   let whirl: null | { pole: Obstacle; theta: number; omega: number; swept: number; budget: number; dir: number; r: number; t: number; extra: number } = null;
@@ -1685,7 +1685,12 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       }
       if (human.pendingReel > 0) {
         human.pendingReel -= dt;
-        if (human.pendingReel <= 0) leash.rest = 2.5 + (rand(2.5, 6.3) - 2.5) * (0.55 + 0.45 * human.patience);
+        if (human.pendingReel <= 0) human.reelTo = 2.5 + (rand(2.5, 6.3) - 2.5) * (0.55 + 0.45 * human.patience);
+      }
+      // It runs there at a set speed: changed in one step, the whole rope flicks.
+      if (human.reelTo) {
+        leash.rest = reelToward(leash.rest, human.reelTo, dt);
+        if (leash.rest === human.reelTo) human.reelTo = 0;
       }
       const holdStill = (human.state === 'phone' && human.stateT > 0 && human.stateT < rand(1.5, 2.8)) ||
         (human.state === 'selfie' && human.stateT > 0 && human.stateT < 2.2) ||
@@ -1764,6 +1769,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
             human.state = 'haul'; human.haulT = 0.5;
             // Shorten the reel over YANK_TIME (physicsStep eases it), with a tug along the rope.
             yank = { t: 0, from: leash.rest, to: leash.rest * YANK_SHORTEN };
+            human.reelTo = 0;
             const { dog: dd } = leash.ends();
             dog.vx += dd.x * 3; dog.vz += dd.z * 3;
             shake = Math.max(shake, 0.12);

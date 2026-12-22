@@ -38,6 +38,7 @@ const smoothstep = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 /** How close (m, beyond its radius) a pole may come to the dog-hand line before the rope gets its whole reel back. */
 export const POLE_CLEARANCE = 0.8;
@@ -49,6 +50,9 @@ function nearSegment(o: { x: number; z: number }, a: { x: number; z: number }, b
   return Math.hypot(o.x - (a.x + ex * t), o.z - (a.z + ez * t)) < reach;
 }
 
+/** Seconds for the rope to take back its whole reel near a pole, or give it up. */
+const HANG_TIME = 0.3;
+
 export class Leash {
   readonly N = 24;
   pts: Pt[] = [];
@@ -56,6 +60,8 @@ export class Leash {
   private prevX = new Float64Array(this.N);
   private prevZ = new Float64Array(this.N);
   rest = 5; // current reel length (m)
+  /** 1 while the rope keeps only its chord on the ground, 0 with the whole reel there; eased between. */
+  private hang = 1;
   length = 0;
   stretch = 1;
   taut = 0;
@@ -113,6 +119,7 @@ export class Leash {
   /** Straight line from dog to hand (start, re-clip, reset). */
   reset(dog: { x: number; z: number }, hand: { x: number; z: number }) {
     this.pts = [];
+    this.hang = 1;
     for (let i = 0; i < this.N; i++) {
       const t = i / (this.N - 1);
       const x = dog.x + (hand.x - dog.x) * t;
@@ -133,7 +140,9 @@ export class Leash {
     const chord = Math.hypot(hand.x - dog.x, hand.z - dog.z);
     const free = !this.whirl && this.contacts === 0 && this.freeSlip <= 0
       && !obstacles.some((o) => nearSegment(o, dog, hand, o.r + POLE_CLEARANCE));
-    const seg = (free ? Math.min(this.rest, chord) : this.rest) / (N - 1);
+    // Eased, or the rope would flick to its new length in a single step.
+    this.hang = this.whirl || this.freeSlip > 0 ? 0 : clamp(this.hang + (free ? 1 : -1) * dt / HANG_TIME, 0, 1);
+    const seg = lerp(this.rest, Math.min(this.rest, chord), smoothstep(0, 1, this.hang)) / (N - 1);
     if (this.freeSlip > 0) this.freeSlip -= dt;
     const { prevX, prevZ } = this;
     for (let i = 0; i < N; i++) { prevX[i] = pts[i].x; prevZ[i] = pts[i].z; }
@@ -431,6 +440,14 @@ export const YANK_REACT = 0.65;
 export const YANK_HUMAN_MASS = 12;
 
 const easeOutSine = (u: number) => Math.sin((clamp(u, 0, 1) * Math.PI) / 2);
+
+/** How fast the human's reel runs in or out when they pick a new length (m/s). */
+export const REEL_SPEED = 4;
+
+/** The reel length one step later, on its way to `to`. */
+export function reelToward(rest: number, to: number, dt: number) {
+  return rest + clamp(to - rest, -REEL_SPEED * dt, REEL_SPEED * dt);
+}
 
 /** Reel length `t` seconds into a yank from `from` to `to`. */
 export function yankRest(from: number, to: number, t: number) {
