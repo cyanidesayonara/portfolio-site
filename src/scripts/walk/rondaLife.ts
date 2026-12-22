@@ -249,7 +249,7 @@ export function createRondaLife(ctx: RondaCtx) {
     const flightT = 0.85;
     fball.vx = dx / flightT;
     fball.vz = dz / flightT;
-    fball.vy = (1.8 - (fball.y - Y) + 0.5 * 12 * flightT * flightT) / flightT;
+    fball.vy = (1.0 - (fball.y - Y) + 0.5 * 12 * flightT * flightT) / flightT;
     fball.flying = true;
     audio.jump();
   };

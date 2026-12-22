@@ -2982,7 +2982,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       if (c) { p.x = c.x; p.z = c.z; }
     }
     // Out to the buoy line inside the swim zone; to the shallows elsewhere.
-    if (!onPier(p.x, p.z)) p.z = Math.max(p.z, p.x > SWIM.x0 && p.x < SWIM.x1 ? SWIM.z + 0.3 : -64);
+    // Swimming under the pier's deck is not being on it.
+    if (!onPier(p.x, p.z) || p.y < pierDeckY(p.z) - 0.9) p.z = Math.max(p.z, p.x > SWIM.x0 && p.x < SWIM.x1 ? SWIM.z + 0.3 : -64);
   };
 
   yield 'Paths for pedestrians';
