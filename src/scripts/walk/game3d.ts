@@ -13,6 +13,7 @@ import { WalkAudio, STEM_GROUPS } from './audio';
 import { Hud } from './hud';
 import { exemptPersonShadows, updatePersonShadows } from './personShadows';
 import { PEOPLE } from './models';
+import { FALL_TIME } from './fall';
 import { gatherBodies, pushOut, stepAside, touching } from './solid';
 import { updateDetailCull } from './detailCull';
 import { createPersonBlobs } from './personBlobs';
@@ -270,7 +271,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     x: startHuman.x, y: RAMBLA_Y, z: startHuman.z, vx: 0, vz: 0, heading: startHeading,
     state: 'walk' as 'walk' | 'phone' | 'selfie' | 'sit' | 'bench' | 'whirl' | 'stumble' | 'haul',
     stateT: 0, eventT: rand(3.5, 6.5), reelT: rand(4, 8), pendingReel: 0, patience: 1, giveIn: 0, grace: 0,
-    ughSaid: false, phones: 3, stuck: 0, toldCold: false, seat: null as null | { x: number; z: number; heading: number }, seated: false, heyT: 0, stumbleT: 0, haulT: 0, restBase: 5,
+    ughSaid: false, phones: 3, stuck: 0, toldCold: false, seat: null as null | { x: number; z: number; heading: number }, seated: false, heyT: 0, fall: false, stumbleT: 0, haulT: 0, restBase: 5,
   };
   let whirl: null | { pole: Obstacle; theta: number; omega: number; swept: number; budget: number; dir: number; r: number; t: number; extra: number } = null;
   const whirlDet = new WhirlDetector();
@@ -464,7 +465,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     for (let k = 0; k < n; k++) {
       const m = makePerson({
         top: pickOne(NPC_TOPS), hair: pickOne(NPC_HAIRS), skin: pickOne(NPC_SKINS),
-        hairStyle: pickOne(['short', 'ponytail', 'bun', 'bald', 'long']), prop: pickOne(['phone', 'coffee', 'bag', 'none']),
+        hairStyle: pickOne(['short', 'ponytail', 'short', 'bun', 'long', 'short', 'ponytail', 'bald', 'long']), prop: pickOne(['phone', 'coffee', 'bag', 'none']),
         height: rand(0.92, 1.06), trousers: pickOne([0x40455c, 0x2a2f3d, 0x6b5a48, 0x3d73c7]),
       });
       scene.add(collapseRig(m.group));
@@ -756,7 +757,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   // People who stay put: at the café terraces, on the sand and fishing off the pier.
   const loungers: { p: PersonModel; pose: 'sit' | 'lie' | 'fish' }[] = [];
   for (const seat of level.terraceSeats) {
-    const p = makePerson({ top: pickOne(NPC_TOPS), hair: pickOne(NPC_HAIRS), skin: pickOne(NPC_SKINS), hairStyle: pickOne(['short', 'ponytail', 'bun', 'long', 'bald']), prop: pickOne(['phone', 'coffee', 'none']) });
+    const p = makePerson({ top: pickOne(NPC_TOPS), hair: pickOne(NPC_HAIRS), skin: pickOne(NPC_SKINS), hairStyle: pickOne(['short', 'ponytail', 'short', 'bun', 'long', 'short', 'ponytail', 'bald', 'long']), prop: pickOne(['phone', 'coffee', 'none']) });
     loungers.push({ p, pose: 'sit' });
     p.animate(0, { speed: 0, pose: 'sit' });
     p.group.position.set(seat.x, GROUND_Y, seat.z);
@@ -1628,8 +1629,11 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       else { human.state = 'bench'; human.vx *= 0.8; human.vz *= 0.8; human.heading = bench.heading ?? 0; }
     } else if (human.state === 'stumble') {
       human.stumbleT -= dt;
-      human.vx *= 1 - dt * 1.4; human.vz *= 1 - dt * 1.4;
-      if (human.stumbleT <= 0) human.state = 'walk';
+      const drag = human.fall ? 3.2 : 1.4;
+      // Face first, whichever way they were going.
+      if (human.fall && Math.hypot(human.vx, human.vz) > 0.6) human.heading = angLerp(human.heading, Math.atan2(human.vz, human.vx), Math.min(1, dt * 12));
+      human.vx *= 1 - dt * drag; human.vz *= 1 - dt * drag;
+      if (human.stumbleT <= 0) { human.state = 'walk'; human.fall = false; }
       return;
     } else if (human.state === 'haul') {
       // The correction: they plant, turn to face Millie and take one short step back
@@ -2454,12 +2458,13 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       r.g.visible = Math.hypot(r.x - dog.x, r.z - dog.z) < 60;
       if (r.g.visible) {
         r.wheels.forEach((wh) => { wh.rotation.z -= r.speed * dt * 3; });
-        r.rider.animate(time, { speed: r.speed, pose: r.max === 5 ? 'scoot' : 'ride' });
+        r.rider.animate(time, { speed: Math.max(0, r.speed), pose: r.max === 5 ? 'scoot' : 'ride' });
       }
       // A fast rider who hits the human knocks them down.
       if (r.speed > 2 && touching(r.g, human, HUMAN_R + 0.02) && human.state !== 'stumble' && !whirl) {
-        human.state = 'stumble'; human.stumbleT = 1.2;
+        human.state = 'stumble'; human.stumbleT = FALL_TIME; human.fall = true;
         human.vx += r.dir * 3;
+        r.speed = -2.4; // the bike bounces back off them, clear of their legs
         human.phones = Math.max(0, human.phones - 1);
         humanSay('Ow! My phone!', 1.8, 'loud');
         hud.shout('PHONE CRACKED', 'bad');
@@ -2965,9 +2970,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     humanM.group.position.set(human.x, human.y, human.z);
     humanM.group.rotation.y = -human.heading;
     const hsp = Math.hypot(human.vx, human.vz);
+    if (human.state !== 'stumble') human.fall = false;
     const pose: Pose = human.state === 'whirl' ? 'whirl'
       : humanSwimming ? 'swim'
-      : human.state === 'stumble' ? 'stumble'
+      : human.state === 'stumble' ? (human.fall ? 'fall' : 'stumble')
       : human.state === 'haul' ? 'yank'
       : human.state === 'bench' || (human.state === 'sit' && human.seated) ? 'sit'
       : human.state === 'selfie' && human.stateT > 0 ? 'selfie'
@@ -2982,13 +2988,15 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     personBlobs.update(); // and the rest get one instanced blob each
     // Things too small on screen to see skip their draw call (detailCull.ts); a few frames apart is plenty.
     if (++detailCullFrame % 6 === 0) updateDetailCull(scene, camera, renderer.domElement.clientHeight || 600);
-    humanM.animate(time, { speed: hsp, pose, pull: humanPull, scared: !!chase });
+    humanM.animate(time, { speed: hsp, pose, pull: humanPull, scared: !!chase, fallT: FALL_TIME - human.stumbleT });
     humanShadow.visible = !humanSwimming;
     humanShadow.position.set(human.x, human.y + 0.03, human.z);
     const showDizzy = human.state === 'stumble' && human.stumbleT > 0;
     dizzyStars.visible = showDizzy;
     if (showDizzy) {
-      dizzyStars.position.set(human.x, human.y + 1.98 + Math.sin(time * 9) * 0.04, human.z);
+      // Round the head, wherever it is.
+      humanM.head.getWorldPosition(tmpV);
+      dizzyStars.position.set(tmpV.x, tmpV.y + 0.3 + Math.sin(time * 9) * 0.04, tmpV.z);
       dizzyStars.rotation.y = time * 6.5;
     }
 

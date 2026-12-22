@@ -168,7 +168,7 @@ export function createLife(ctx: LifeCtx) {
   };
   const anyone = (extra: Partial<Parameters<typeof makePerson>[0]> = {}) => person({
     top: pickOne(NPC_TOPS), hair: pickOne(NPC_HAIRS), skin: pickOne(NPC_SKINS),
-    hairStyle: pickOne(['short', 'ponytail', 'bun', 'bald', 'long']), prop: 'none',
+    hairStyle: pickOne(['short', 'ponytail', 'short', 'bun', 'long', 'short', 'ponytail', 'bald', 'long']), prop: 'none',
     height: rand(0.94, 1.05), trousers: pickOne([0x40455c, 0x2a2f3d, 0x6b5a48, 0x3d73c7]), ...extra,
   });
   const near = (x: number, z: number) => Math.hypot(x - dog.x, z - dog.z) < VIEW;
@@ -287,7 +287,7 @@ export function createLife(ctx: LifeCtx) {
   const SEATS = layout.seats;
   const chairM = M(0x8a5a3a, 0.8);
   const seniors = SEATS.map((s, k) => {
-    const p = anyone({ hair: pickOne([0x8a8a8a, 0xd8d8d8, 0xb0b0b0]), hairStyle: pickOne(['short', 'bun', 'bald']), top: pickOne([0x667a5c, 0x855c85, 0x4c6185, 0xc7bda8, 0x9e4c47]), height: 0.95 });
+    const p = anyone({ hair: pickOne([0x8a8a8a, 0xd8d8d8, 0xb0b0b0]), hairStyle: pickOne(['short', 'bun', 'short', 'long', 'bald']), top: pickOne([0x667a5c, 0x855c85, 0x4c6185, 0xc7bda8, 0x9e4c47]), height: 0.95 });
     const ry = s.face > 0 ? -Math.PI / 2 : Math.PI / 2; // facing +Z or −Z (heading → rotation.y = −heading)
     p.group.position.set(s.x, floorAt(s.x, s.z), s.z);
     p.group.rotation.y = ry;
@@ -325,7 +325,7 @@ export function createLife(ctx: LifeCtx) {
   ];
   const strollers = (layout.strollPaths ?? []).map((path, k) => {
     const old = k !== 1;
-    const look = () => ({ hairStyle: pickOne(old ? ['bald', 'bun', 'short'] as const : ['short', 'long', 'ponytail'] as const), height: rand(old ? 0.92 : 0.96, old ? 1.0 : 1.05), prop: 'none' as const });
+    const look = () => ({ hairStyle: pickOne(old ? ['bald', 'bun', 'short', 'short', 'bun'] as const : ['short', 'long', 'ponytail'] as const), height: rand(old ? 0.92 : 0.96, old ? 1.0 : 1.05), prop: 'none' as const });
     const pair = [anyone(look()), anyone(look())];
     const i = 1 + (k % Math.max(1, path.length - 1));
     const [x, z] = path[i - 1];
@@ -356,7 +356,7 @@ export function createLife(ctx: LifeCtx) {
   const streamGeo = new THREE.CylinderGeometry(0.04, 0.2, 2.1, 10, 1, true);
   const showerSpots = [...(ctx.showers ?? [])].sort((a, b) => Math.abs(a.x + 22) - Math.abs(b.x + 22)).slice(0, 2);
   const bathers = showerSpots.map((sh, k) => {
-    const p = anyone({ swim: true, top: pickOne([0xe5487a, 0x1fc9b7, 0xffb020, 0x3d73c7]), hairStyle: pickOne(['short', 'long', 'bald']) });
+    const p = anyone({ swim: true, top: pickOne([0xe5487a, 0x1fc9b7, 0xffb020, 0x3d73c7]), hairStyle: pickOne(['short', 'long', 'short', 'ponytail', 'bald']) });
     const stream = new THREE.Mesh(streamGeo, waterMat);
     stream.visible = false;
     scene.add(stream);

@@ -355,7 +355,8 @@ function hairPiece(b: BodySpec['build'], style: HairStyle, fine: boolean): Out {
     const nape = falls ? 0.4 : cut ? 0.125 : 0.115;
     // Over the forehead, down past the temples to the tops of the ears, then to the nape.
     const part = style === 'short' ? 0.012 * smooth(0.02, -0.05, z) : cut ? 0 : 0.006 * smooth(0.02, 0.0, Math.abs(z));
-    const line = 0.169 + part * 0.6 - 0.07 * smooth(0.5, 1.2, around) - nape * (falls ? smooth(1.2, 1.6, around) : smooth(1.6, 2.2, around));
+    // Loose hair falls from the part, so there the scalp's own edge sits back under the locks.
+    const line = 0.169 + (fine && falls ? 0.03 * smooth(0.75, 0.1, around) : 0) + part * 0.6 - 0.07 * smooth(0.5, 1.2, around) - nape * (falls ? smooth(1.2, 1.6, around) : smooth(1.6, 2.2, around));
     return (line - hy) * 0.8;
   };
   // Under the locks a fine head has only a thin base; a coarse one is all base.
