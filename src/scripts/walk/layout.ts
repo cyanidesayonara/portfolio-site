@@ -12,8 +12,10 @@ import { DirectBuilder } from './meshbuilder';
 import type { BoxCollider } from './level';
 import { corniceSpan, REVEAL_DEPTH, revealQuads } from './facadeTrim';
 import { patchSlats, terratMaterial } from './facadeShaders';
-import { emitGroundBay, noBack } from './shopfronts';
-import { spotHash, type Trade } from './shopTrades';
+import { emitGroundBay, emitWallAdvert, noBack } from './shopfronts';
+import { SIGN_LIST, NOTICES, spotHash, type Trade } from './shopTrades';
+import { MURALS, MURAL_H, PIECES, blockTop, sideWalls, windowY } from './sideWalls';
+import { emitArt } from './streetArt';
 
 export type Face = '+x' | '-x' | '+z' | '-z';
 export type FacadeStyle = 'catalan' | 'rambla' | 'industrial';
@@ -173,6 +175,8 @@ export interface BlockBuildCtx {
   darkWindowMat: THREE.Material;
   ironMat: THREE.Material;
   r: () => number;
+  /** How far this district's frame is shifted from the town's (hill.ts). */
+  dx?: number;
 }
 
 const tmpM = new THREE.Matrix4();
@@ -277,6 +281,58 @@ const persianaMats = [0x4a6b48, 0x9e5b3b, 0xc8a97e].map((c) => {
   return m;
 });
 const roofChimneyMat = M(0xb8967c, 0.9);
+const pipeGeo = new THREE.CylinderGeometry(0.055, 0.055, 1, 6, 1, true);
+const pipeMat = M(0x9c968a, 0.7, 0.2);
+
+/** The sides that are not street fronts: plain windows, drainpipes, side doors (sideWalls.ts). */
+function emitSides(b: BlockDef, ctx: BlockBuildCtx) {
+  const { groundY, inst, litWindowMat, darkWindowMat, dx = 0 } = ctx;
+  const y0 = groundY + (b.baseY ?? 0);
+  const all = SEAFRONT_LAYOUT.districts.flatMap((d) => d.blocks).map((o) => (dx ? { ...o, x0: o.x0 + dx, x1: o.x1 + dx } : o));
+  // On the hill the ground slopes along these walls, so nothing goes at street level there.
+  const { cells, pipes } = sideWalls(b, all, b.groundFloor && !dx);
+  const trim = M(new THREE.Color(parseHex(b.color)).multiplyScalar(0.84).getHex(), 0.9);
+  const place = (f: Face) => {
+    const along = f === '+z' || f === '-z', n = f === '+z' || f === '+x' ? 1 : -1, ry = faceRot(f);
+    const fixed = f === '+z' ? b.z1 : f === '-z' ? b.z0 : f === '+x' ? b.x1 : b.x0;
+    const P = (s: number, y: number, out: number): [number, number, number] =>
+      along ? [s, y, fixed + n * out] : [fixed + n * out, y, s];
+    return { P, ry, dir: along ? n : -n };
+  };
+  for (const c of cells) {
+    const { P, ry, dir } = place(c.face);
+    const { s, h, h2 } = c;
+    if (c.kind === 'mural') { emitArt(inst, 'mural', Math.floor(h * MURALS), P(s, y0 + 0.5 + MURAL_H / 2, 0.015), ry); continue; }
+    if (c.kind === 'piece') { emitArt(inst, 'piece', Math.floor(h2 * PIECES), P(s, y0 + 1.25, 0.015), ry, 0.9 + h * 0.5); continue; }
+    if (c.floor < 0) {
+      const [x, , z] = P(s, 0, 0);
+      emitGroundBay(inst, { kind: c.kind === 'door' ? 'door' : 'closed', bay: 0, seed: h, x, z, ry, pitch: Math.min(c.pitch, 3.6), noSign: true },
+        (off, y, out, sx = 1, sy = 1, sz = 1) => mtx(...P(s + off * dir, y0 + y, out), ry, sx, sy, sz));
+      continue;
+    }
+    const y = y0 + windowY(c.floor);
+    if (c.kind === 'advert') { emitWallAdvert(inst, Math.floor(h2 * (SIGN_LIST.length - NOTICES.length)), mtx, P(s, y, 0), ry); continue; }
+    const lit = h2 < 0.45, small = c.kind === 'small';
+    const [sx, sy] = small ? [0.55, 0.42] : [1, 0.8];
+    const wy = small ? y + 0.35 : y;
+    inst.add('reveal', revealGeo, trim, mtx(...P(s, wy, 0), ry, sx, sy, small ? 0.4 : 0.6), false);
+    inst.add(lit ? 'winL' : 'winD', winGeo, lit ? litWindowMat : darkWindowMat, mtx(...P(s, wy, 0.03), ry, sx, sy, 1), false);
+    if (small) continue;
+    inst.add('sill', sillGeo, sillMat, mtx(...P(s, wy - 0.95, 0.12), ry), false);
+    if (h < 0.18) {
+      const pi = Math.floor(h2 * persianaMats.length);
+      inst.add(`pers${pi}`, persianaGeo, persianaMats[pi], mtx(...P(s, wy + 0.36, 0.17), ry), false);
+    } else if (h > 0.74) {
+      inst.add('ac', acGeo, acMat, mtx(...P(s + 1.2, wy - 0.5, 0.16), ry), false);
+      inst.add('acG', acGrilleGeo, acGrilleMat, mtx(...P(s + 1.2, wy - 0.5, 0.30), ry), false);
+    }
+  }
+  const h = blockTop({ floors: b.floors });
+  for (const p of pipes) {
+    const { P, ry } = place(p.face);
+    inst.add('pipe', pipeGeo, pipeMat, mtx(...P(p.s, y0 + h / 2, 0.09), ry, 1, h, 1), false);
+  }
+}
 
 function emitFacade(b: BlockDef, h: number, ctx: BlockBuildCtx) {
   const { groundY, inst, litWindowMat, darkWindowMat, ironMat, r } = ctx;
@@ -371,7 +427,7 @@ function emitFacade(b: BlockDef, h: number, ctx: BlockBuildCtx) {
       const [x, , z] = P(s, 0, 0);
       emitGroundBay(inst, {
         kind: shop || main ? 'shop' : kind < 0.85 ? 'closed' : 'door',
-        bay: c, seed: spotHash(fixed, a0, 9), x, z, pitch,
+        bay: c, seed: spotHash(fixed, a0, 9), x, z, pitch, ry,
         fixed: main ? named.trade : undefined, taken: b.shops?.map((q) => q.trade), noSign: !!named,
         awning, blade: blade && !named,
       }, (off, y, out, sx = 1, sy = 1, sz = 1) => mtx(...P(s + off * (along ? n : -n), y0 + y, out), ry, sx, sy, sz));
@@ -391,6 +447,7 @@ export function* buildDistrictBlocksSteps(district: DistrictData, ctx: BlockBuil
     });
     boxes.push({ x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, top: y0 + h, kind: 'building', district: district.id });
     emitFacade(b, h, ctx);
+    emitSides(b, ctx);
     const bw = b.x1 - b.x0, bd = b.z1 - b.z0;
     if (bw >= 6 && bd >= 6) {
       const stacks = 1 + (ctx.r() < 0.45 ? 1 : 0);

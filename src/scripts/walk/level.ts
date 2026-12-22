@@ -41,6 +41,7 @@ import { GORG_CLAMP } from './gorgGeom';
 import { RONDA_CLAMP } from './rondaGeom';
 import { FABRICA, inFabricaPipica, makeFabricaDistrict } from './fabrica';
 import { FABRICA_BOUNDS, RAMBLA_EAST, clampFabrica } from './fabricaGeom';
+import { drawSelfieMural } from './streetArt';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, buildDistrictStandin } from './layout';
 import { makeBlocksDistrict } from './blocksDistrict';
 import { makeMetroEntrance } from './metro';
@@ -988,21 +989,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   sideSign('Fruiteria', 'Fruita i verdura', '#8bcb3c', -12, 50.15, 0);
   sideSign('Forn de pa', 'Pa · Coques · Galetes', '#ffb020', 12, 50.15, 0);
   // Monkey-selfie mural in side street B (a nod to the real one nearby).
-  const mural = new THREE.Mesh(new THREE.PlaneGeometry(10, 4), new THREE.MeshStandardMaterial({ map: paintTexture((g, w, h) => {
-    g.fillStyle = '#ffb020'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#1fc9b7'; g.fillRect(0, h * 0.62, w, h * 0.38);
-    g.fillStyle = '#6b4a2b';
-    g.beginPath(); g.ellipse(w * 0.45, h * 0.5, 40, 54, 0, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(w * 0.45, h * 0.24, 34, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#e8c79a';
-    g.beginPath(); g.ellipse(w * 0.45 + 6, h * 0.26, 20, 18, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#6b4a2b';
-    g.save(); g.translate(w * 0.6, h * 0.22); g.rotate(-0.6); g.fillRect(-8, 0, 16, 60); g.restore();
-    g.fillStyle = '#292933'; g.fillRect(w * 0.64, h * 0.08, 22, 38);
-    g.fillStyle = '#ccedff'; g.fillRect(w * 0.64 + 3, h * 0.08 + 4, 16, 28);
-    g.font = "800 30px 'Bricolage Grotesque Variable', system-ui, sans-serif";
-    g.fillStyle = '#0b1430'; g.fillText('SELFIE!', 20, 44);
-  }, 512, 205), roughness: 0.9 }));
+  const mural = new THREE.Mesh(new THREE.PlaneGeometry(10, 4), new THREE.MeshStandardMaterial({ map: paintTexture(drawSelfieMural, 1280, 512), roughness: 0.9 }));
   place(mural, 15, GROUND_Y + 3.0, 68.06, 0);
 
   yield 'Borders: works';
@@ -2592,6 +2579,14 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     { id: 'town', label: layoutById.get('town')!.label, bounds: layoutById.get('town')!.bounds, root: new THREE.Group(), floor: () => GROUND_Y, surface: () => 'paving', built: true, baked: false, state: 'live' },
   ];
   const districtAt = (x: number, z: number) => districts.find((d) => inBounds(d.bounds, x, z)) ?? districts[0];
+  /**
+    The district that owns a thing drawn at a spot. Signs and balconies stand a little outside
+    their building, so past the last resident district's edge the nearest one owns them.
+  */
+  const ownerAt = (x: number, z: number) => {
+    const gap = (d: District) => Math.hypot(Math.max(d.bounds.x0 - x, 0, x - d.bounds.x1), Math.max(d.bounds.z0 - z, 0, z - d.bounds.z1));
+    return districts.reduce((a, d) => (gap(d) < gap(a) ? d : a));
+  };
   const floor = (x: number, z: number, y: number) => districtAt(x, z).floor(x, z, y);
   const surface = (x: number, z: number, y: number) => districtAt(x, z).surface(x, z, y);
 
@@ -2609,7 +2604,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     if (import.meta.env.DEV && !districts.some((d) => inBounds(d.bounds, bc.x, bc.z))) {
       console.warn(`[walk] resident object "${o.name || o.type}" at (${bc.x.toFixed(1)}, ${bc.z.toFixed(1)}) lies outside the resident districts; it falls back to the seafront and hides with it.`);
     }
-    districtAt(bc.x, bc.z).root.add(o);
+    ownerAt(bc.x, bc.z).root.add(o);
   }
   for (const d of districts) { d.root.name = d.id; root.add(d.root); }
   root.add(horizon);
@@ -2619,7 +2614,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   while (!seaFlush.next().done) yield 'Buildings';
   const tSplit = performance.now();
   yield 'Instancing';
-  inst.build((x, z) => districtAt(x, z).root);
+  inst.build((x, z) => ownerAt(x, z).root);
   yield 'Horizon';
   // Districts bake later, in steps, nearest first (the Streamer); the horizon is small.
   for (const d of districts) {
