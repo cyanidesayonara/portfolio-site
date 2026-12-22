@@ -4,7 +4,6 @@ description: Four games, several coding agents and about 15 minutes a day to pla
 date: 2026-12-22
 tags: [ai, agents, workflow, tooling]
 project: path-of-leash-resistance
-draft: true
 ---
 
 Path of Leash Resistance started as one 2D game. There are four now: the original, a 3D sequel in Godot, a round-based spinoff for Roblox called Leash Party, and the 3D walk on this site. Coding agents do most of the typing, usually a different one in each repository, and they don't talk to each other.
@@ -27,7 +26,7 @@ What holds a project together is the part that works when an agent forgets to re
 - A bot plays all 55 walks of the original game and reports anyone stuck inside something solid.
 - In the sequel, a pull request has to show its spec, its tests and its proof, or say why one is missing.
 
-The new piece is a script that runs twice a day and reads all four repositories. It checks what a machine can check: whether a game still points at the shared rules, whether a copy has crept back in, who the commits are by, whether something I'm asked to play comes with instructions.
+The new piece is a script that reads all four repositories. It checks what a machine can check: whether a game still points at the shared rules, whether a copy has crept back in, who the commits are by, whether something I'm asked to play comes with instructions.
 
 The first run found four open pull requests, across three games, whose descriptions credited the tool that wrote them. That is against a rule every one of those games had in writing. It also accused a fifth commit, wrongly: the co-author it had caught was me.
 
@@ -45,4 +44,4 @@ A factory that made more of them would have made my problem worse. What I needed
 
 ## Is it a harness?
 
-I suppose so. It is some Markdown, a script of about 240 lines, and a scheduled job. If you are wondering whether you need one, these are the two questions I ended up using. Does it catch something that has really gone wrong? Does it save you time you don't have? If it does neither, it's another file for an agent to skip.
+I suppose so. It is some Markdown and a script of about 240 lines. If you are wondering whether you need one, these are the two questions I ended up using. Does it catch something that has really gone wrong? Does it save you time you don't have? If it does neither, it's another file for an agent to skip.
