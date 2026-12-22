@@ -7,11 +7,22 @@
 import * as THREE from 'three';
 import { M, box, cyl, rod, shadowed } from './models';
 import { slab } from './clutter';
+import { winGeo } from './layout';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const adder = (g: THREE.Object3D) => <T extends THREE.Object3D>(o: T, x: number, y: number, z: number) => { o.position.set(x, y, z); g.add(o); return o; };
 
+/** A window pane: its center in the building's frame, its turn, size, and whether it is lit at night. */
 export interface Pane { x: number; y: number; z: number; ry: number; w: number; h: number; lit: boolean }
+
+type Sink = { add(key: string, geo: THREE.BufferGeometry, mat: THREE.Material, m: THREE.Matrix4, cast?: boolean): void };
+/** Add a building's panes, the building standing at (x, y, z), to a district's instanced windows. */
+export function addPanes(inst: Sink, panes: readonly Pane[], x: number, y: number, z: number, lit: THREE.Material, dark: THREE.Material) {
+  for (const p of panes) {
+    const m = new THREE.Matrix4().makeRotationY(p.ry).scale(V(p.w / 1.1, p.h / 2, 1)).setPosition(x + p.x, y + p.y, z + p.z);
+    inst.add(p.lit ? 'winL' : 'winD', winGeo, p.lit ? lit : dark, m, false);
+  }
+}
 
 /** A footbridge along x, its deck top at y 0: steel girders with an arched soffit, open railings, oak handrails. */
 export function makeCanalBridge(len: number, width: number) {
@@ -58,7 +69,7 @@ export function makeQuayWall(z0: number, z1: number, s: number, waterY: number, 
 }
 
 /** A strip of glazing: panes between fins, framed top and bottom. Returns the panes in the building's frame. */
-function glazing(g: THREE.Object3D, o: { x: number; z: number; ry: number; len: number; y: number; h: number; n: number; seed: number; frame: THREE.Material }) {
+export function glazing(g: THREE.Object3D, o: { x: number; z: number; ry: number; len: number; y: number; h: number; n: number; seed: number; frame: THREE.Material }) {
   const c = Math.cos(o.ry), s = Math.sin(o.ry), panes: Pane[] = [], w = o.len / o.n;
   const bar = (bw: number, bh: number, bd: number, u: number, y: number, out: number) => { const m = box(bw, bh, bd, o.frame); m.position.set(o.x + u * c + out * s, y, o.z - u * s + out * c); m.rotation.y = o.ry; g.add(m); };
   bar(o.len + 0.1, 0.1, 0.16, 0, o.y - o.h / 2, 0.06);

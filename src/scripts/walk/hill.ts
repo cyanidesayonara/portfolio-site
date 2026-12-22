@@ -19,6 +19,7 @@ import { cypressGeometry, foliageMaterial, makeShrub } from './foliage';
 import { HeightGrid, stairFloor, addStairsToBuilder, type StairDef } from './terrain';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider, Surface } from './level';
+import { makeChurch } from './church';
 import { HILL_DX, shiftX } from './hillOffset';
 
 const BASE_Y = 0.12;
@@ -395,23 +396,9 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
   // Ochre nave and pale stone portal matched to the public look of the hilltop
   // parish church. No saints, reliefs, or town name on screen.
   const CH = HL.church;
-  const wallCol = 0xd2a66a, trimCol = 0xe8dfc8, roofCol = 0xb2563a, pale = 0xf2ebe0;
+  const wallCol = 0xd2a66a, trimCol = 0xe8dfc8, pale = 0xf2ebe0;
   // Main ochre nave.
   builder.addBox(CH.x0, TOP_Y, CH.z0, CH.x1, TOP_Y + 13.6, CH.z1, wallCol);
-  builder.addBox(CH.x0 - 0.25, TOP_Y + 13.6, CH.z0 - 0.25, CH.x1 + 0.25, TOP_Y + 14.2, CH.z1 + 0.25, trimCol);
-  builder.addBox(CH.x0 + 0.8, TOP_Y + 14.2, CH.z0 + 0.4, CH.x1 - 0.8, TOP_Y + 15.6, CH.z1 - 0.4, roofCol);
-  builder.addBox(CH.x0 + 3.2, TOP_Y + 15.6, CH.z0 + 0.8, CH.x1 - 3.2, TOP_Y + 16.8, CH.z1 - 0.8, roofCol);
-  // Corner pilasters & main portal facing -Z across the square. Pilasters stop at the nave
-  // front so their side faces never lie in the nave's side planes (coplanar faces z-fight).
-  for (const px of [CH.x0, -4.2, 3.6, CH.x1 - 0.6]) {
-    builder.addBox(px, TOP_Y, CH.z0 - 0.16, px + 0.6, TOP_Y + 13.6, CH.z0, trimCol);
-  }
-  // Pale stone portal frame (two jambs and a head) around the dark wooden door.
-  builder.addBox(-3.05, TOP_Y, CH.z0 - 0.22, -2.2, TOP_Y + 5.35, CH.z0 - 0.06, pale);
-  builder.addBox(2.2, TOP_Y, CH.z0 - 0.22, 3.05, TOP_Y + 5.35, CH.z0 - 0.06, pale);
-  builder.addBox(-2.2, TOP_Y + 4.4, CH.z0 - 0.22, 2.2, TOP_Y + 5.35, CH.z0 - 0.06, pale);
-  builder.addBox(-2.2, TOP_Y + 0.05, CH.z0 - 0.08, 2.2, TOP_Y + 4.4, CH.z0 + 0.04, 0x3f2b1d);
-  builder.addBox(-2.8, TOP_Y, CH.z0 - 0.65, 2.8, TOP_Y + 0.18, CH.z0, pale); // church stone threshold step
   // Sides and back: a stone plinth, buttresses, and tall round-headed windows between them.
   {
     const winM = M(0x26303f, 0.25, 0.1), frameM = M(pale, 0.9);
@@ -450,9 +437,6 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
       else windowAt(x, s, d * Math.PI / 2);
     });
   }
-  // Stone cross finial crowning the nave gable.
-  builder.addBox(-0.14, TOP_Y + 16.8, CH.z0 + 0.9, 0.14, TOP_Y + 18.4, CH.z0 + 1.18, trimCol);
-  builder.addBox(-0.55, TOP_Y + 17.65, CH.z0 + 0.92, 0.55, TOP_Y + 17.92, CH.z0 + 1.16, trimCol);
   // Old-town stone gate piers at the foot of the climb + terracotta planters along the terraces.
   for (const gx of [-4.25, 4.25]) {
     builder.addBox(gx - 0.35, BASE_Y, 177.2, gx + 0.35, BASE_Y + 2.1, 177.9, stone);
@@ -472,74 +456,16 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
   pot(4.9, TOP_Y, 218.5);
   pot(-3.2, TOP_Y, 231.4);
   pot(3.2, TOP_Y, 231.4);
-  // Rose window above the portal with radial stone tracery.
-  const roseTrimM = M(trimCol, 0.85);
-  const roseRing = cyl(1.65, 1.65, 0.2, roseTrimM, 20);
-  roseRing.rotation.x = Math.PI / 2;
-  place(roseRing, 0, TOP_Y + 9.4, CH.z0 - 0.1);
-  const roseGlass = cyl(1.3, 1.3, 0.24, M(0x3a528a, 0.35), 20);
-  roseGlass.rotation.x = Math.PI / 2;
-  place(roseGlass, 0, TOP_Y + 9.4, CH.z0 - 0.11);
-  const roseHub = cyl(0.32, 0.32, 0.28, roseTrimM, 12);
-  roseHub.rotation.x = Math.PI / 2;
-  place(roseHub, 0, TOP_Y + 9.4, CH.z0 - 0.12);
-  for (let i = 0; i < 6; i++) {
-    const spoke = box(2.55, 0.09, 0.08, roseTrimM);
-    spoke.rotation.z = (i / 6) * Math.PI;
-    place(spoke, 0, TOP_Y + 9.4, CH.z0 - 0.23);
-  }
   addBox({ x0: CH.x0, x1: CH.x1, z0: CH.z0, z1: CH.z1, top: TOP_Y + 17, kind: 'building' });
 
   // Bell tower (Campanar): square shaft, irregular octagon upper, tile cupola.
   // The shaft projects 0.3 m ahead of the nave front (CH.z0) so the two fronts are never
   // coplanar (they z-fought as ochre/cream stripes). Not 0.25: that is the nave trim's front.
-  const tx0 = 5.0, tx1 = 10.5, tz0 = 231.7, tz1 = 237.5, txMid = (tx0 + tx1) / 2, tzMid = (tz0 + tz1) / 2;
-  const towerStone = 0xdfd3ba;
-  builder.addBox(tx0, TOP_Y, tz0, tx1, TOP_Y + 19.0, tz1, towerStone);
-  builder.addBox(tx0 - 0.15, TOP_Y + 18.8, tz0 - 0.15, tx1 + 0.15, TOP_Y + 19.3, tz1 + 0.15, trimCol);
-  // Irregular octagon belfry (8-sided cylinder) with open arches and a balustrade.
-  const octBody = new THREE.Mesh(new THREE.CylinderGeometry(2.95, 3.15, 5.2, 8), M(towerStone, 0.9));
-  place(octBody, txMid, TOP_Y + 21.9, tzMid);
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-    const wx = txMid + Math.cos(a) * 2.85, wz = tzMid + Math.sin(a) * 2.85;
-    const opening = box(0.95, 2.4, 0.18, M(0x1d2433, 0.85));
-    place(opening, wx, TOP_Y + 21.6, wz, -a + Math.PI / 2);
-  }
-  builder.addBox(tx0 - 0.35, TOP_Y + 24.5, tz0 - 0.35, tx1 + 0.35, TOP_Y + 24.85, tz1 + 0.35, trimCol);
-  // Balustrade posts around the terrace.
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    const bx = txMid + Math.cos(a) * 3.35, bz = tzMid + Math.sin(a) * 3.35;
-    builder.addBox(bx - 0.08, TOP_Y + 24.85, bz - 0.08, bx + 0.08, TOP_Y + 25.55, bz + 0.08, pale);
-  }
-  builder.addBox(tx0 - 0.55, TOP_Y + 25.55, tz0 - 0.55, tx1 + 0.55, TOP_Y + 25.72, tz1 + 0.55, pale);
-  // Clock face on the south tower face with bronze bezel and iron hands.
-  const clockBezel = cyl(1.12, 1.12, 0.12, M(0x2a2f3d, 0.45, 0.55), 18);
-  clockBezel.rotation.x = Math.PI / 2;
-  place(clockBezel, txMid, TOP_Y + 16.0, tz0 - 0.06);
-  const clockDial = cyl(1.0, 1.0, 0.14, M(0xf4efe4, 0.7), 18);
-  clockDial.rotation.x = Math.PI / 2;
-  place(clockDial, txMid, TOP_Y + 16.0, tz0 - 0.09);
-  const clockHandM = M(0x1f2228, 0.4, 0.5);
-  const hrHand = box(0.08, 0.54, 0.04, clockHandM);
-  hrHand.rotation.z = 0.85;
-  place(hrHand, txMid - 0.18, TOP_Y + 16.14, tz0 - 0.18);
-  const minHand = box(0.06, 0.76, 0.04, clockHandM);
-  minHand.rotation.z = -0.55;
-  place(minHand, txMid + 0.18, TOP_Y + 16.24, tz0 - 0.18);
-  // Warm glow inside the belfry at night.
-  const belfryLamp = box(2.4, 2.6, 2.4, mats.lampGlass);
-  belfryLamp.userData.dynamic = true;
-  place(belfryLamp, txMid, TOP_Y + 21.4, tzMid);
-  // Small octagonal lantern + reddish glazed-tile cupola (reads from the beach).
-  const lantern = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.55, 2.2, 8), M(towerStone, 0.9));
-  place(lantern, txMid, TOP_Y + 26.85, tzMid);
-  const cupola = new THREE.Mesh(new THREE.SphereGeometry(1.85, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M(0xa33c2e, 0.55, 0.15));
-  place(cupola, txMid, TOP_Y + 27.95, tzMid);
-  const ironM = mats.iron;
-  place(box(0.1, 1.4, 0.1, ironM), txMid, TOP_Y + 29.3, tzMid);
-  place(box(0.85, 0.1, 0.1, ironM), txMid, TOP_Y + 29.7, tzMid);
+  const tx0 = 5.0, tx1 = 10.5, tz0 = 231.7, tz1 = 237.5;
+  place(makeChurch({
+    halfW: (CH.x1 - CH.x0) / 2, depth: CH.z1 - CH.z0, wallH: 13.6,
+    tx: (tx0 + tx1) / 2, tz: (tz0 + tz1) / 2 - CH.z0, tw: tx1 - tx0, td: tz1 - tz0, shaftH: 19,
+  }, mats.iron, mats.lampGlass), 0, TOP_Y, CH.z0);
   addBox({ x0: tx0, x1: tx1, z0: tz0, z1: tz1, top: TOP_Y + 30, kind: 'building' });
   yield;
 

@@ -15,10 +15,10 @@ import {
 import { makeLanternPost, makeFingerpost, makeDatePalm } from './props';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
-import { makeCanalBridge, makeGaleria, makeHoop, makePavello, makeQuayWall, type Pane } from './canalParts';
+import { addPanes, makeCanalBridge, makeGaleria, makeHoop, makePavello, makeQuayWall, type Pane } from './canalParts';
 import { makeRowboat } from './boats';
 import { makeShrub } from './foliage';
-import { SEAFRONT_LAYOUT, winGeo, type DistrictData, type InstanceSink } from './layout';
+import { SEAFRONT_LAYOUT, type DistrictData, type InstanceSink } from './layout';
 import { signTexture, grassTextures, plasterTextures } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
@@ -180,9 +180,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   const builder = new DirectBuilder(-160);
   const inst = env.newInstancer();
   const botY = GORG_WATER_Y - 1.1;
-  const addPanes = (panes: Pane[], x: number, z: number) => {
-    for (const p of panes) inst.add(p.lit ? 'winL' : 'winD', winGeo, p.lit ? mats.litWindow : mats.darkWindow, mtx(x + p.x, Y + p.y, z + p.z, p.ry, p.w / 1.1, p.h / 2), false);
-  };
+  const windows = (panes: Pane[], x: number, z: number) => addPanes(inst, panes, x, Y, z, mats.litWindow, mats.darkWindow);
 
   // ---- Paving, turquoise canal basin, masonry walls & twin timber bridges ----
   // East bank (-162..-104) & West bank (-220..-178), plus north canal cap (96..102) and the seam
@@ -304,7 +302,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     const G = GORG_GALLERY;
     const gal = makeGaleria(G);
     place(gal.group, (G.x0 + G.x1) / 2, Y, (G.z0 + G.z1) / 2);
-    addPanes(gal.panes, (G.x0 + G.x1) / 2, (G.z0 + G.z1) / 2);
+    windows(gal.panes, (G.x0 + G.x1) / 2, (G.z0 + G.z1) / 2);
     addBox({ x0: G.x0, x1: G.x1 + 0.1, z0: G.z0, z1: G.z1, top: Y + 11.8, kind: 'building' });
     const galSign = new THREE.Mesh(
       new THREE.BoxGeometry(0.12, 1.1, 8.0),
@@ -368,7 +366,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     const P = GORG_PAVELLO;
     const pav = makePavello(P, 0);
     place(pav.group, (P.x0 + P.x1) / 2, Y, (P.z0 + P.z1) / 2);
-    addPanes(pav.panes, (P.x0 + P.x1) / 2, (P.z0 + P.z1) / 2);
+    windows(pav.panes, (P.x0 + P.x1) / 2, (P.z0 + P.z1) / 2);
     addBox({ x0: P.x0, x1: P.x1, z0: P.z0, z1: P.z1, top: Y + 12.8, kind: 'building' });
     const pavSign = new THREE.Mesh(
       new THREE.BoxGeometry(6.4, 0.95, 0.1),

@@ -16,6 +16,9 @@ import { makeLetterSign, makePottedPalm } from './props';
 import { makeCar } from './rondaLife';
 import { asphaltTextures, grassTextures } from './textures';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
+import { addPanes } from './canalParts';
+import { makeMagicaFront } from './landmarkHouses';
+import { makeFarBlocks, type FarBlock } from './farBlocks';
 import type { District } from './world';
 
 let c31AsphaltMat: THREE.MeshStandardMaterial | undefined;
@@ -79,13 +82,13 @@ export function makeC31District(env: Omit<BlocksEnv, 'extra'>): District {
       // Beyond the motorway the town goes on inland (off the map): a row of plain blocks on a
       // street, so the edge of the world is a skyline rather than sky.
       root.add(env.ground(T.x0, T.x1, 290, 330, Y, M(0x9a958a, 0.95), 6));
+      const row: FarBlock[] = [];
       const far = [0xe3d6bd, 0xd9c7a6, 0xe8e2d4, 0xcdbf9f];
       for (let x = T.x0 + 2, i = 0; x < T.x1 - 10; x += 24, i++) {
         const h = 12 + ((i * 7) % 4) * 4;
-        const blk = box(20, h, 18, M(far[i % far.length], 0.9));
-        blk.position.set(x + 10, Y + h / 2, 306);
-        root.add(blk);
+        row.push({ x0: x, x1: x + 20 + (i % 3) * 1.5, z0: 297, z1: 315, y0: Y, h: 4.8 + Math.round((h - 4.8) / 3.05) * 3.05, color: far[i % far.length] });
       }
+      root.add(makeFarBlocks(row));
       const road = env.ground(T.x0, T.x1, T.z0, T.z1, T.floorY, asphalt, 6);
       road.userData.baked = true;
       root.add(road);
@@ -157,22 +160,22 @@ export function makeMagicaDistrict(env: Omit<BlocksEnv, 'extra'>): District {
     ...env,
     *extra(root) {
       const B = MAGICA;
-      const white = M(0xeceae4, 0.7), band = M(0x2c3850, 0.25, 0.4), red = M(0xd8342c, 0.6), conc = M(0xb9b4aa, 0.9);
+      const white = M(0xeceae4, 0.7), red = M(0xd8342c, 0.6), conc = M(0xb9b4aa, 0.9);
       // The forecourt toward Ronda i Parc, and the ground around the building.
       root.add(env.ground(252, 368, 284, 324, Y + 0.002, env.mats.panot, env.mats.panotTile));
-      // The building: a long white box with a dark glass band, a red entrance volume and a cinema block.
+      // The building: a long white box with a glazed front, a red entrance volume and a cinema block.
       const body = box(B.x1 - B.x0, B.height, B.z1 - B.z0, white);
       body.position.set((B.x0 + B.x1) / 2, Y + B.height / 2, (B.z0 + B.z1) / 2);
       root.add(body);
-      const glass = box(B.x1 - B.x0 + 0.2, 3, B.z1 - B.z0 + 0.2, band);
-      glass.position.set((B.x0 + B.x1) / 2, Y + 4.2, (B.z0 + B.z1) / 2);
-      root.add(glass);
       const entry = box(14, B.height + 3, 4, red);
       entry.position.set(300, Y + (B.height + 3) / 2, B.z0 - 1.5);
       root.add(entry);
-      const doors = box(8, 3.2, 0.1, band);
-      doors.position.set(300, Y + 1.6, B.z0 - 3.55);
-      root.add(doors);
+      const cx = (B.x0 + B.x1) / 2, front = makeMagicaFront(B.x1 - B.x0, B.height, 300 - cx);
+      front.group.position.set(cx, Y, B.z0);
+      root.add(front.group);
+      const inst = env.newInstancer();
+      addPanes(inst, front.panes, cx, Y, B.z0, env.mats.litWindow, env.mats.darkWindow);
+      inst.build(() => root);
       const cinema = box(18, B.height + 6, 18, conc);
       cinema.position.set(B.x1 - 10, Y + (B.height + 6) / 2, (B.z0 + B.z1) / 2 + 2);
       root.add(cinema);

@@ -175,7 +175,10 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
 
   // ---- Approach paving (south of trench) & park paving/grass pads ----
   root.add(env.ground(-220, -104, 108, T.z0, Y + 0.002, mats.panot, mats.panotTile));
-  root.add(env.ground(-220, -104, T.z1, 196, Y + 0.002, mats.panot, mats.panotTile));
+  // Paving round the lawn but not under it: a few millimeters apart, the two flickered from afar.
+  for (const [x0, x1, z0, z1] of [[-220, -218, T.z1, 196], [-112, -104, T.z1, 196], [-218, -112, 192, 196], [-218, -112, T.z1, T.z1 + 0.2]] as const) {
+    root.add(env.ground(x0, x1, z0, z1, Y + 0.002, mats.panot, mats.panotTile));
+  }
   // The strip east of the trench's end cap (T.x1..-104), which the trench cut-out above skips.
   root.add(env.ground(T.x1, -104, T.z0, T.z1, Y + 0.002, mats.panot, mats.panotTile));
   // Backdrop paving seen over the fences (local frame; world z is RONDA_DZ further inland): east

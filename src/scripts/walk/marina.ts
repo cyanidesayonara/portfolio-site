@@ -26,6 +26,8 @@ import {
   marinaFloor as marinaFloorLocal, marinaSurface as marinaSurfaceLocal, inMarinaPipica as inMarinaPipicaLocal,
 } from './marinaGeom';
 import { MARINA_DX, shiftX } from './marinaOffset';
+import { addPanes } from './canalParts';
+import { makeClubhouse } from './landmarkHouses';
 
 export { PONTOON_Y, BREAKWATER_Y };
 
@@ -239,50 +241,17 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
 
   // ---- Capitania (yacht club), terrace, benches, fountains ----
   const CX0 = -140, CX1 = -118, CZ0 = -6, CZ1 = 3.5;
-  builder.addBox(CX0, Y, CZ0, CX1, Y + 5.8, CZ1, 0xf2eee4);
-  builder.addBox(CX0 - 0.3, Y + 5.8, CZ0 - 0.3, CX1 + 0.3, Y + 6.4, CZ1 + 0.3, 0x284c75);
-  // Waterfront shaded colonnade over the Capitania facade.
-  builder.addBox(CX0, Y + 3.05, CZ0 - 1.6, CX1, Y + 3.35, CZ0, 0xf2eee4);
-  builder.addBox(CX0, Y + 3.35, CZ0 - 1.62, CX1, Y + 3.52, CZ0 - 1.45, 0x284c75);
-  for (const px of [-139.2, -133, -125, -118.8]) builder.addBox(px - 0.14, Y, CZ0 - 1.45, px + 0.14, Y + 3.05, CZ0 - 1.15, 0xe0dad0);
-  for (let x = CX0 + 2.2; x < CX1 - 1.5; x += 3.6) {
-    builder.addBox(x, Y + 3.6, CZ0 - 0.06, x + 2.2, Y + 5.2, CZ0 + 0.02, 0x2c3850);
-    builder.addBox(x - 0.1, Y + 3.48, CZ0 - 0.14, x + 2.3, Y + 3.6, CZ0 + 0.02, 0xe0dad0);
-    builder.addBox(x + 0.15, Y + 0.8, CZ0 - 0.06, x + 1.9, Y + 2.6, CZ0 + 0.02, 0x2c3850);
-  }
-  // The street side and the ends: a plinth, framed windows and the back door.
-  builder.addBox(CX0 - 0.06, Y, CZ0, CX1 + 0.06, Y + 0.7, CZ1 + 0.06, 0xcfc6b4);
-  builder.addBox(CX0 - 0.05, Y + 3.1, CZ0, CX1 + 0.05, Y + 3.3, CZ1 + 0.05, 0x284c75);
-  for (let x = CX0 + 1.6; x < CX1 - 2; x += 3.4) for (const [y0, y1] of [[1.1, 2.7], [3.9, 5.2]] as const) {
-    if (y0 < 2 && Math.abs(x + 1 - (CX0 + CX1) / 2) < 1.8) continue;
-    builder.addBox(x - 0.12, Y + y0 - 0.12, CZ1, x + 2.12, Y + y1 + 0.12, CZ1 + 0.05, 0xe0dad0);
-    builder.addBox(x, Y + y0, CZ1, x + 2, Y + y1, CZ1 + 0.08, 0x2c3850);
-    for (const m of [0.66, 1.33]) builder.addBox(x + m - 0.03, Y + y0, CZ1, x + m + 0.03, Y + y1, CZ1 + 0.1, 0xe0dad0);
-  }
-  for (const [x, s] of [[CX0, -1], [CX1, 1]] as const) for (const z of [-4.4, -1.4, 1.4]) for (const [y0, y1] of [[1.1, 2.7], [3.9, 5.2]] as const) {
-    builder.addBox(Math.min(x, x + s * 0.05), Y + y0 - 0.12, z - 0.12, Math.max(x, x + s * 0.05), Y + y1 + 0.12, z + 1.72, 0xe0dad0);
-    builder.addBox(Math.min(x, x + s * 0.08), Y + y0, z, Math.max(x, x + s * 0.08), Y + y1, z + 1.6, 0x2c3850);
-  }
   {
-    const dx = (CX0 + CX1) / 2;
-    builder.addBox(dx - 1.1, Y, CZ1, dx + 1.1, Y + 2.7, CZ1 + 0.1, 0xe0dad0);
-    builder.addBox(dx - 0.95, Y, CZ1, dx + 0.95, Y + 2.55, CZ1 + 0.13, 0x284c75);
-  }
-  // Rooftop maritime signal mast with a blue-and-white club pennant.
-  {
-    const mx = (CX0 + CX1) / 2;
-    const mz = (CZ0 + CZ1) / 2 - 1.5;
-    builder.addBox(mx - 0.05, Y + 6.4, mz - 0.05, mx + 0.05, Y + 10.2, mz + 0.05, 0xf2eee4);
-    builder.addBox(mx - 0.9, Y + 8.9, mz - 0.03, mx + 0.9, Y + 8.97, mz + 0.03, 0xf2eee4);
-    builder.addBox(mx + 0.05, Y + 9.45, mz - 0.02, mx + 1.15, Y + 10.05, mz + 0.02, 0x284c75);
-    builder.addBox(mx + 0.35, Y + 9.65, mz - 0.03, mx + 0.85, Y + 9.85, mz + 0.03, 0xf2eee4);
+    const club = makeClubhouse(CX1 - CX0, CZ1 - CZ0);
+    place(club.group, (CX0 + CX1) / 2, Y, (CZ0 + CZ1) / 2);
+    addPanes(inst, club.panes, (CX0 + CX1) / 2, Y, (CZ0 + CZ1) / 2, mats.litWindow, mats.darkWindow);
   }
   addBox({ x0: CX0, x1: CX1, z0: CZ0, z1: CZ1, top: Y + 6.6, kind: 'building' });
   const capSign = new THREE.Mesh(
     new THREE.BoxGeometry(5.6, 0.8, 0.1),
     new THREE.MeshStandardMaterial({ map: signTexture('PORT · CAPITANIA', 'Nàutic', '#3d73c7', { aspect: 5.6 / 0.8 }), roughness: 0.6 }),
   );
-  place(capSign, (CX0 + CX1) / 2, Y + 3.85, CZ0 - 1.65);
+  place(capSign, (CX0 + CX1) / 2, Y + 3.88, CZ0 - 1.95);
 
   for (const [tx, tz] of [[-114.6, -7.2], [-109.2, -7.2]] as [number, number][]) {
     place(makeCafeSet(0x284c75), tx, Y, tz, r() * 3);
