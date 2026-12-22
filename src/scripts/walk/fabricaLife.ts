@@ -219,7 +219,7 @@ export function createFabricaLife(ctx: FabricaCtx) {
 
   const PP = L.pipica;
   const playmateM = makeDog({
-    fur: 0xf4efe2, dark: 0x2a2624, muzzle: 0xf4efe2, paws: 0xf4efe2, collar: 0xd98c2b, scale: 0.62, ears: 'drop',
+    breed: 'fluffy', fur: 0xf4efe2, dark: 0x2a2624, muzzle: 0xf4efe2, paws: 0xf4efe2, collar: 0xd98c2b, scale: 0.62,
   });
   add(collapseRig(playmateM.group));
   const playmate = { x: (PP.x0 + PP.x1) / 2, z: (PP.z0 + PP.z1) / 2, tx: PP.x1 - 3, tz: PP.z0 + 3, heading: 0, t: 1.0 };

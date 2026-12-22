@@ -254,7 +254,7 @@ export function createHillLife(ctx: HillCtx) {
 
   // ---- Free dog in the third pipicà ----
   const parkDogM = makeDog({
-    fur: 0xd8a866, dark: 0x8a5a2a, muzzle: 0xf4e4c8, paws: 0xf4efe2, collar: 0xe5487a, scale: 0.78, ears: 'drop',
+    breed: 'podenc', fur: 0xd8a866, dark: 0x8a5a2a, muzzle: 0xf4e4c8, paws: 0xf4efe2, collar: 0xe5487a, scale: 0.78,
   });
   add(collapseRig(parkDogM.group));
   const PP = L.pipica;

@@ -179,7 +179,7 @@ export function createSantPauLife(ctx: SantPauCtx) {
   cart.position.set(L.esmolet.x + 1.1, Y, L.esmolet.z);
 
   const PP = L.pipica;
-  const playmateM = makeDog({ fur: 0x2a2624, dark: 0x1a1816, muzzle: 0xc98b4a, paws: 0xc98b4a, collar: 0x1fc9b7, scale: 0.7, ears: 'prick' });
+  const playmateM = makeDog({ breed: 'terrier', fur: 0x2a2624, dark: 0x1a1816, muzzle: 0xc98b4a, paws: 0xc98b4a, collar: 0x1fc9b7, scale: 0.7 });
   add(collapseRig(playmateM.group));
   const playmate = { x: (PP.x0 + PP.x1) / 2, z: (PP.z0 + PP.z1) / 2, tx: PP.x0 + 3, tz: PP.z0 + 3, heading: 0, t: 1.0 };
 

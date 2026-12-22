@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
 import { makeDog, makePerson, NPC_HAIRS, NPC_SKINS, NPC_TOPS, M, type DogLook } from './models';
-import { bakeRigSnapshot, collapseRig } from './bake';
+import { collapseRig } from './bake';
 import { makeSkateboard } from './props';
 
 const VIEW = 48;
@@ -126,6 +126,8 @@ export interface LifeCtx {
   onFriend: (name: string) => void;
 }
 
+const collarAt = new THREE.Vector3();
+
 interface Pather { x: number; z: number; heading: number; path: [number, number][]; i: number; dir: number; speed: number; pause: number }
 
 /** Walk a path back and forth; returns the speed actually moved. */
@@ -175,10 +177,10 @@ export function createLife(ctx: LifeCtx) {
 
   // ---- Dog walkers ------------------------------------------------------------------------
   const DOGS: { name: string; look: DogLook; path: Path }[] = [
-    { name: 'Coco', look: { fur: 0xc98b4a, dark: 0x8a5a2a, muzzle: 0xe8c79a, paws: 0xf4efe2, collar: 0x1fc9b7, scale: 0.8, ears: 'prick' }, path: layout.dogPaths[0] },
-    { name: 'Lola', look: { fur: 0xf4f1ea, dark: 0xd8cfc0, muzzle: 0xf4f1ea, paws: 0xf4f1ea, collar: 0xe5487a, scale: 0.62, ears: 'drop' }, path: layout.dogPaths[1] },
-    { name: 'Rocky', look: { fur: 0x5b4636, dark: 0x2a1f18, muzzle: 0x8a6e58, paws: 0x2a1f18, collar: 0xffb020, scale: 1.1, ears: 'drop' }, path: layout.dogPaths[2] },
-    { name: 'Bimba', look: { fur: 0x9a9a9a, dark: 0x5a5a5a, muzzle: 0xd8d8d8, paws: 0xf0f0f0, collar: 0x3d73c7, scale: 0.72, ears: 'prick' }, path: layout.dogPaths[3] },
+    { name: 'Coco', look: { breed: 'corgi', fur: 0xc8803a, dark: 0x8a5226, muzzle: 0xf4efe2, paws: 0xf4efe2, chest: 0xf4efe2, collar: 0x1fc9b7, scale: 0.86 }, path: layout.dogPaths[0] },
+    { name: 'Lola', look: { breed: 'fluffy', fur: 0xf4f1ea, dark: 0xe8e0d2, muzzle: 0xf4f1ea, paws: 0xf4f1ea, collar: 0xe5487a, scale: 0.72 }, path: layout.dogPaths[1] },
+    { name: 'Rocky', look: { breed: 'lab', fur: 0x4a2f1e, dark: 0x2a1a12, muzzle: 0x6a4a34, paws: 0x3a2418, collar: 0xffb020, scale: 1.1 }, path: layout.dogPaths[2] },
+    { name: 'Bimba', look: { breed: 'galgo', fur: 0xb39a78, dark: 0x5a4632, muzzle: 0xd8c8ac, paws: 0xe6dccb, collar: 0x3d73c7, scale: 1.05 }, path: layout.dogPaths[3] },
   ];
   const walkers = DOGS.map((def, k) => {
     const p = anyone({ prop: Math.random() < 0.4 ? 'phone' : 'none', leash: true });
@@ -246,7 +248,7 @@ export function createLife(ctx: LifeCtx) {
   const WATER_Y = layout.waterY;
   const SW = layout.swimArea;
   const capCols = [0xe5487a, 0xffb020, 0xf4f1ea, 0x3d73c7, 0x1fc9b7];
-  const capGeo = new THREE.SphereGeometry(0.128, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  const capGeo = new THREE.SphereGeometry(0.1, 14, 8, 0, Math.PI * 2, 0, 1.75);
   const swimmers = Array.from({ length: 6 }, (_, k) => {
     const p = makePerson({
       shorts: true,
@@ -258,7 +260,9 @@ export function createLife(ctx: LifeCtx) {
       height: rand(0.94, 1.04),
     });
     const cap = new THREE.Mesh(capGeo, M(capCols[k % capCols.length], 0.5));
-    cap.position.y = 0.06;
+    cap.scale.set(1.13, 1, 0.93);
+    cap.position.set(-0.016, 0.113, 0);
+    cap.rotation.z = 0.3;
     p.head.add(cap);
     scene.add(collapseRig(p.group));
     return { p, x: rand(SW.x0 + 5, SW.x1 - 5), z: rand(SW.z0, SW.z1), dir: Math.random() < 0.5 ? 1 : -1, speed: rand(0.3, 0.6), seed: rand(0, 6) };
@@ -308,16 +312,7 @@ export function createLife(ctx: LifeCtx) {
     const p = anyone({ prop: pickOne(['phone', 'coffee', 'none', 'none']) });
     p.group.position.set(b.x, floorAt(b.x, b.z) + 0.02, b.z);
     p.group.rotation.y = Math.PI / 2; // heading -z
-    // A sitter only moves their head, so the rest of them is baked once, seated, into one or
-    // two meshes (that still cast a shadow) instead of a dozen limbs: about 9 draw calls less each.
     p.animate(0, { speed: 0, pose: 'sit' });
-    p.head.visible = false;
-    const body = bakeRigSnapshot(p.group);
-    p.head.visible = true;
-    const underHead = (o: THREE.Object3D) => { for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q === p.head) return true; return false; };
-    p.group.traverse((o) => { if ((o as THREE.Mesh).isMesh && !underHead(o)) o.visible = false; });
-    body.children.forEach((m) => { m.castShadow = true; });
-    p.group.add(body);
     return { p, b, id: `bs${k}`, saidT: rand(0, 6), look: 0 };
   });
 
@@ -461,16 +456,18 @@ export function createLife(ctx: LifeCtx) {
         const dfy = floorAt(dw.dx, dw.dz);
         dw.d.group.position.set(dw.dx, dfy, dw.dz);
         dw.d.group.rotation.y = -dw.dh;
-        dw.d.animate(time * 1.1 + dw.seed, { speed: dw.dsp, dig: false, peeing: false, wag: curious ? 1 : 0.5, air: false });
+        dw.d.animate(time, { speed: dw.dsp, wag: curious ? 1 : 0.5, barkT: Math.max(0, dw.barkT) });
         // Leash: hand to collar with a little sag.
         const arr = (dw.line.geometry.attributes.position as THREE.BufferAttribute).array as Float32Array;
-        const cx = dw.dx + Math.cos(dw.dh) * 0.28 * dw.look.scale, cz = dw.dz + Math.sin(dw.dh) * 0.28 * dw.look.scale;
-        const hy = fy + 0.95, cy = dfy + 0.5 * dw.look.scale;
+        const { x: cx, y: cy, z: cz } = dw.d.collarAnchor.getWorldPosition(collarAt);
+        const hy = fy + 0.95;
         const slack = clamp(1 - Math.hypot(cx - hand.x, cz - hand.z) / 2.4, 0, 1) * 0.45;
         for (let s = 0; s < 8; s++) {
           const t = s / 7;
           arr[s * 3] = hand.x + (cx - hand.x) * t;
-          arr[s * 3 + 1] = hy + (cy - hy) * t - Math.sin(t * Math.PI) * slack;
+          // It may sag beside the dog, but not down through its back.
+          const off = Math.hypot(cx - hand.x, cz - hand.z) * (1 - t);
+          arr[s * 3 + 1] = Math.max(hy + (cy - hy) * t - Math.sin(t * Math.PI) * slack, cy + 0.02 * Math.min(1, off * 8) - Math.max(0, off - 0.45));
           arr[s * 3 + 2] = hand.z + (cz - hand.z) * t;
         }
         dw.line.geometry.attributes.position.needsUpdate = true;

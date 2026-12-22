@@ -6,11 +6,12 @@
 import * as THREE from 'three';
 import { barkTextures, palmTrunkTexture, herasMeshTexture, rng } from './textures';
 import { sampleGaitSpeed, gaitSpeed } from './gaitLogic';
-import { collapseRig } from './bake';
+import { collapseRig, vcMaterial } from './bake';
+import { surfaceGeometry } from './bodyGeometry';
+import { BIND_ARM, BIND_LEG, FACE_FROM, PARTS, PART_SURFACE, hasBody, humanBody, keepBody, packFace, specKey, type BodySpec, type HumanBody } from './humans';
+import { buildAnimal, type AnimalLook, type AnimalModel } from './animals';
 import { canopyGeometry, foliageMaterial, foliageUniforms, frondGeometry } from './foliage';
 import { trackPersonShadows } from './personShadows';
-import { densify, loftGeometry, shellGeometry, spineRings, stackRings } from './loft';
-import { surface } from './characterShaders';
 
 // ---- Shared materials & primitives -------------------------------------------------
 const matCache = new Map<string, THREE.MeshStandardMaterial>();
@@ -90,270 +91,22 @@ export function blobShadow(r: number) {
   return m;
 }
 
-// ---- Dogs ---------------------------------------------------------------------------
-export interface DogLook {
-  fur: number;
-  dark: number;
-  muzzle: number;
-  paws: number;
-  collar: number;
-  scale: number;
-  ears: 'drop' | 'prick';
-  chest?: number;
-}
-export const MILLIE: DogLook = { fur: 0x242124, dark: 0x141417, muzzle: 0x6e6a66, paws: 0xc7c2ba, collar: 0xb82924, scale: 1, ears: 'drop', chest: 0x3a3638 };
+// ---- Dogs and cats --------------------------------------------------------------------
+/** A dog's or a cat's looks; the breed sets its build and coat (animals.ts). */
+export type DogLook = AnimalLook;
+export type DogModel = AnimalModel;
+export const MILLIE: DogLook = { breed: 'millie', fur: 0x111013, dark: 0x17161a, muzzle: 0x93623d, paws: 0xe9e4da, collar: 0xa51a20, harness: 0x9e141e, eyes: 0x5e2f10, scale: 1 };
+export const TOFU: AnimalLook = { breed: 'tofu', fur: 0xf6f2ec, dark: 0x857c78, muzzle: 0xffffff, paws: 0xffffff, collar: 0xd4207a, harness: 0xd4207a, eyes: 0xa8ac52, scale: 0.6 };
 
-export interface DogModel {
-  group: THREE.Group;
-  body: THREE.Group;
-  head: THREE.Group;
-  legs: THREE.Group[];
-  tail: THREE.Group;
-  ears: THREE.Object3D[];
-  collarAnchor: THREE.Object3D;
-  /** `yank` 0-1: how hard a leash correction is jerking her back (head up, braced, squashed). */
-  animate: (t: number, s: { speed: number; dig: boolean; peeing: boolean; wag: number; air: boolean; swim?: boolean; turn?: number; barkT?: number; landT?: number; wet?: number; yank?: number; rest?: 0 | 1 | 2 }) => void;
-}
-
-export function makeDog(look: DogLook = MILLIE): DogModel {
-  // Coat, muzzle and paws shade as fur; nose and collar as leather (characterShaders.ts).
-  const fur = M(look.fur, 0.75, 0, surface('fur')), dark = M(look.dark, 0.8, 0, surface('fur'));
-  const muzzle = M(look.muzzle, 0.8, 0, surface('fur')), paws = M(look.paws, 0.85, 0, surface('fur'));
-  const group = new THREE.Group();
-  const body = new THREE.Group();
-  group.add(body);
-
-  // One lofted body from rump to the back of the skull: a rounded rump, a tucked waist,
-  // a deep chest and a neck that rises into the head. [x, y, half-height, half-width].
-  const torso = new THREE.Mesh(G('dogBody', () => loftGeometry(spineRings([
-    [-0.377, 0.472, 0.021, 0.024],
-    [-0.349, 0.483, 0.080, 0.080],
-    [-0.288, 0.477, 0.122, 0.117],
-    [-0.205, 0.473, 0.134, 0.127],
-    [-0.093, 0.470, 0.109, 0.108],
-    [0.020, 0.462, 0.130, 0.122],
-    [0.130, 0.455, 0.155, 0.132],
-    [0.220, 0.483, 0.139, 0.113],
-    [0.280, 0.549, 0.092, 0.085],
-    [0.320, 0.617, 0.074, 0.073],
-    [0.355, 0.671, 0.059, 0.061],
-  ]), 18)), fur);
-  body.add(torso);
-  if (look.chest !== undefined) {
-    // A lighter breast patch, just proud of the chest.
-    const bib = sphere(0.1, M(look.chest, 0.8, 0, surface('fur')), 12, 8);
-    bib.scale.set(0.55, 1.1, 0.95);
-    bib.position.set(0.245, 0.45, 0);
-    body.add(bib);
-  }
-
-  const head = new THREE.Group();
-  head.position.set(0.36, 0.68, 0);
-  body.add(head);
-  // A lofted skull with a stop, and a muzzle that narrows toward the nose.
-  const skull = new THREE.Mesh(G('dogSkull', () => loftGeometry(spineRings([
-    [-0.14, 0.012, 0.03, 0.03],
-    [-0.115, 0.016, 0.09, 0.088],
-    [-0.055, 0.02, 0.118, 0.112],
-    [0.015, 0.012, 0.108, 0.102],
-    [0.07, -0.01, 0.082, 0.082],
-    [0.1, -0.025, 0.055, 0.06],
-  ]), 16)), fur);
-  head.add(skull);
-  const snout = new THREE.Mesh(G('dogMuzzle', () => loftGeometry(spineRings([
-    [0.045, -0.03, 0.066, 0.07],
-    [0.1, -0.036, 0.058, 0.058],
-    [0.15, -0.036, 0.049, 0.045],
-    [0.185, -0.037, 0.041, 0.037],
-    [0.21, -0.04, 0.025, 0.023],
-  ]), 14)), muzzle);
-  head.add(snout);
-  const nose = sphere(0.028, M(0x0c0c0e, 0.4, 0, surface('leather')));
-  nose.scale.set(0.9, 0.8, 1.1);
-  nose.position.set(0.214, -0.022, 0);
-  head.add(nose);
-  for (const s of [-1, 1]) {
-    const eye = sphere(0.018, M(0x0a0a0a, 0.2, 0, surface('eye')));
-    eye.position.set(0.078, 0.034, s * 0.064);
-    head.add(eye);
-    const glint = sphere(0.0055, M(0xffffff, 0.2));
-    glint.position.set(0.091, 0.044, s * 0.074);
-    head.add(glint);
-  }
-  const ears: THREE.Object3D[] = [];
-  for (const s of [-1, 1]) {
-    const pivot = new THREE.Group();
-    pivot.position.set(-0.02, 0.08, s * 0.085);
-    const ear = sphere(0.07, dark);
-    if (look.ears === 'drop') {
-      ear.scale.set(0.75, 1.3, 0.3);
-      ear.position.set(0, -0.07, s * 0.022);
-      pivot.rotation.x = s * 0.35;
-    } else {
-      ear.scale.set(0.6, 1.2, 0.3);
-      ear.position.set(0, 0.07, 0);
-      pivot.rotation.x = -s * 0.25;
-    }
-    pivot.add(ear);
-    head.add(pivot);
-    ears.push(pivot);
-  }
-
-  // Collar with a tag.
-  const collar = new THREE.Mesh(G('collar', () => new THREE.TorusGeometry(0.092, 0.02, 6, 18)), M(look.collar, 0.5, 0, surface('leather')));
-  collar.position.set(0.3, 0.575, 0);
-  collar.rotation.y = Math.PI / 2;
-  collar.rotation.x = 0.7;
-  body.add(collar);
-  const tag = sphere(0.025, M(0xd8b04a, 0.3, 0.7));
-  tag.position.set(0.355, 0.49, 0);
-  body.add(tag);
-  const collarAnchor = new THREE.Object3D();
-  collarAnchor.position.set(0.3, 0.55, 0);
-  body.add(collarAnchor);
-
-  // Legs: lofted and tapered, with a muscled upper leg (a broad thigh behind), a slim
-  // forearm or hock, and a paw. Front legs bend at an elbow, hind legs at a hock.
-  const frontLeg = G('dogLegF', () => loftGeometry(spineRings([
-    [0.005, 0.07, 0.045, 0.04],
-    [0.0, 0.02, 0.066, 0.056],
-    [-0.008, -0.08, 0.052, 0.046],
-    [-0.015, -0.17, 0.04, 0.037],
-    [-0.004, -0.25, 0.033, 0.031],
-    [0.012, -0.3, 0.031, 0.029],
-    [0.02, -0.325, 0.02, 0.02],
-  ]), 12));
-  const hindLeg = G('dogLegH', () => loftGeometry(spineRings([
-    [0.0, 0.09, 0.06, 0.05],
-    [0.015, 0.03, 0.095, 0.064],
-    [-0.005, -0.07, 0.074, 0.052],
-    [-0.045, -0.19, 0.04, 0.036],
-    [-0.02, -0.26, 0.032, 0.031],
-    [0.01, -0.3, 0.031, 0.029],
-    [0.018, -0.325, 0.02, 0.02],
-  ]), 12));
-  const legs: THREE.Group[] = [];
-  for (const [lx, lz] of [[0.18, -0.09], [0.18, 0.09], [-0.22, -0.09], [-0.22, 0.09]]) {
-    const pivot = new THREE.Group();
-    pivot.position.set(lx, 0.38, lz);
-    pivot.add(new THREE.Mesh(lx > 0 ? frontLeg : hindLeg, fur));
-    const paw = sphere(0.05, paws, 12, 8);
-    paw.scale.set(1.5, 0.62, 1.05);
-    paw.position.set(0.032, -0.345, 0);
-    pivot.add(paw);
-    body.add(pivot);
-    legs.push(pivot);
-  }
-
-  const tail = new THREE.Group();
-  tail.position.set(-0.34, 0.52, 0);
-  const tailSegs: THREE.Group[] = [];
-  let parent: THREE.Object3D = tail;
-  for (let i = 0; i < 3; i++) {
-    const seg = new THREE.Group();
-    seg.position.x = i === 0 ? 0 : -0.09;
-    seg.rotation.z = i === 0 ? 0.9 : 0.25;
-    const m = capsule(0.035 - i * 0.006, 0.07, fur);
-    m.rotation.z = Math.PI / 2;
-    m.position.x = -0.045;
-    seg.add(m);
-    parent.add(seg);
-    tailSegs.push(seg);
-    parent = seg;
-  }
-  body.add(tail);
-
-  group.scale.setScalar(look.scale);
-  shadowed(group);
-
-  // Gait and wag phases are accumulated, so speed/wag changes never make them jump.
-  let lastT = Number.NaN, gait = Math.random() * 6, wagP = 0;
-  // Resting: how far into a sit and a lie-down (0..1 each), eased so she settles and springs up.
-  let sitK = 0, lieK = 0;
-  const animate: DogModel['animate'] = (t, s) => {
-    const dtA = Number.isFinite(lastT) ? Math.max(0, Math.min(0.1, t - lastT)) : 0;
-    lastT = t;
-    const moving = s.speed > 0.15;
-    const rest = moving || s.swim || s.air || s.dig || s.peeing ? 0 : (s.rest ?? 0);
-    // Settle slowly, get up quickly.
-    const ease = (k: number, want: number) => k + (want - k) * Math.min(1, dtA * (want > k ? 3.2 : 9));
-    lieK = ease(lieK, rest === 2 ? 1 : 0);
-    sitK = ease(sitK, rest === 1 ? 1 : rest === 2 && lieK < 0.5 ? 1 : 0);
-    gait += dtA * (s.swim ? Math.max(4.5, 4 + Math.min(s.speed, 6) * 2.4) : 4 + Math.min(s.speed, 6) * 2.4);
-    wagP += dtA * (6 + s.wag * 12);
-    const amp = Math.min(0.75, s.speed * 0.16);
-    const damp = dtA > 0 ? Math.min(1, dtA * 16) : 1;
-    // A trot (diagonal pairs) that turns into a gallop (front pair, back pair) at speed.
-    const gallop = s.speed > 4.3;
-    legs.forEach((leg, i) => {
-      let targetZ = 0;
-      if (s.swim) {
-        // Doggy paddle: quick alternating strokes, chin up, tail out behind.
-        targetZ = Math.sin(gait * 1.6 + (i % 2 ? Math.PI : 0) + (i < 2 ? 0 : 0.8)) * (0.45 + Math.min(0.3, s.speed * 0.12));
-      } else if (s.air) {
-        targetZ = i < 2 ? -0.6 : 0.7;
-      } else if (moving) {
-        const phase = gallop ? (i < 2 ? i * 0.35 : Math.PI + (i - 2) * 0.35) : i === 0 || i === 3 ? 0 : Math.PI;
-        targetZ = Math.sin(gait + phase) * amp * (gallop ? 1.25 : 1);
-      }
-      leg.rotation.z += (targetZ - leg.rotation.z) * damp;
-    });
-    if (s.peeing) legs[3].rotation.x = -1.0;
-    else legs[3].rotation.x = 0;
-    const barkAmt = Math.max(0, Math.min(1, (s.barkT ?? 0) / 0.24));
-    const landAmt = Math.max(0, Math.min(1, (s.landT ?? 0) / 0.22));
-    const turnAmt = Math.max(-1, Math.min(1, s.turn ?? 0));
-    const shiver = (s.wet ?? 0) > 0.7 && !moving && !s.swim ? Math.sin(t * 42) * 0.14 : 0;
-    const squashY = 1 - Math.sin(landAmt * Math.PI) * 0.14;
-    const squashXZ = 1 + Math.sin(landAmt * Math.PI) * 0.07;
-    const idleBreath = !moving && !s.swim && landAmt <= 0.01 ? Math.sin(t * 2.8) * 0.025 : 0;
-    body.scale.set(squashXZ, squashY + idleBreath, squashXZ);
-    body.position.y = s.swim ? Math.sin(t * 2.6) * 0.025 : moving ? Math.abs(Math.sin(gait)) * 0.03 * Math.min(1, s.speed / 3) : 0;
-    body.rotation.z = s.swim ? 0.16 + Math.sin(gait) * 0.03 : s.dig ? -0.22 : moving ? (gallop ? Math.sin(gait) * 0.09 : Math.sin(gait * 2) * 0.02) : 0;
-    body.rotation.x = (moving && !s.swim ? -turnAmt * 0.16 : 0) + shiver;
-    head.rotation.z = (s.swim ? 0.28 + Math.sin(t * 2.2) * 0.04 : s.dig ? -0.35 : Math.sin(t * 1.3) * 0.05) + barkAmt * 0.28;
-    head.rotation.y = Math.sin(t * 0.7) * 0.12;
-    tail.rotation.y = Math.sin(wagP) * (0.22 + s.wag * 0.28);
-    tail.rotation.z = s.swim ? -0.15 : s.dig ? -0.2 : 0.1 + s.wag * 0.2;
-    tailSegs.forEach((seg, i) => {
-      seg.rotation.y = Math.sin(wagP - i * 0.65) * (0.2 + s.wag * 0.22);
-    });
-    ears.forEach((e, i) => {
-      const side = i === 0 ? -1 : 1;
-      e.rotation.z = (moving ? Math.sin(gait + i) * 0.12 : 0) + barkAmt * 0.28;
-      e.rotation.x = (look.ears === 'drop' ? side * 0.35 : -side * 0.25) * (1 - barkAmt * 0.45);
-    });
-    // Leash correction: the head jerks up, the body squashes against the collar and sits
-    // back, and the front legs brace forward; the gait blends back in as it settles.
-    const yk = Math.max(0, Math.min(1, s.yank ?? 0));
-    if (yk > 0) {
-      body.scale.x *= 1 - 0.08 * yk;
-      body.scale.y *= 1 + 0.05 * yk;
-      body.rotation.z += 0.12 * yk;
-      head.rotation.z += 0.4 * yk;
-      legs.forEach((leg, i) => { leg.rotation.z += ((i < 2 ? 0.5 : 0.2) - leg.rotation.z) * yk; });
-    }
-    // Sitting: the body tips nose-up about the ground under her (the rump drops onto it), the
-    // front legs stay upright and the hind legs fold forward under her. Lying: she settles
-    // flat with both pairs of legs stretched forward, chin a little lower.
-    const sit = sitK * (1 - lieK), lie = lieK;
-    if (sit > 0.001 || lie > 0.001) {
-      const tip = 0.55 * sit;
-      body.rotation.z += tip;
-      body.position.y += -0.07 * sit - 0.27 * lie;
-      legs.forEach((leg, i) => {
-        const front = i < 2;
-        const sitZ = front ? -tip : 0.8;
-        const lieZ = front ? 1.45 : 1.3;
-        leg.rotation.z += (sitZ - leg.rotation.z) * sit;
-        leg.rotation.z += (lieZ - leg.rotation.z) * lie;
-      });
-      head.rotation.z += -tip * 0.6 - 0.12 * lie;
-      tail.rotation.z += (-0.9 - tail.rotation.z) * Math.max(sit, lie) * 0.8;
-    }
-  };
-
-  return { group, body, head, legs, tail, ears, collarAnchor, animate };
+/** A dog: Millie on the finest mesh, everyone else a little coarser. */
+export const makeDog = (look: DogLook = MILLIE): DogModel => buildAnimal(look, { M, sphere }, look.breed === 'millie');
+/** Tofu the cat, a dilute calico in a pink vest. */
+export const makeTofu = () => buildAnimal(TOFU, { M, sphere }, true);
+/** A stray cat, with no collar. */
+export function makeCat(color = 0xd98a3a) {
+  const dark = new THREE.Color(color).multiplyScalar(0.42).getHex();
+  const pale = new THREE.Color(color).lerp(new THREE.Color(0xf4efe6), new THREE.Color(color).r < 0.1 ? 0.04 : 0.75).getHex();
+  return buildAnimal({ breed: 'cat', fur: color, dark, muzzle: pale, paws: pale, scale: 0.56 }, { M, sphere });
 }
 
 // ---- People -------------------------------------------------------------------------
@@ -369,8 +122,12 @@ export interface PersonLook {
   shorts?: boolean;
   /** Holds a dog's leash in the left hand (the left arm stays forward instead of swinging). */
   leash?: boolean;
+  /** Sleeve length; mixed through the crowd when left out. */
+  sleeves?: 'short' | 'long';
+  /** Build; taken from the hair style when left out. */
+  build?: 'f' | 'm';
 }
-export const HUMAN_LOOK: PersonLook = { top: 0xb85c70, trousers: 0x40455c, skin: 0xf2c49e, hair: 0x6b4026, hairStyle: 'ponytail', shoes: 0xf2ede0, height: 1, prop: 'phone', leash: true };
+export const HUMAN_LOOK: PersonLook = { sleeves: 'long', build: 'f', top: 0xb85c70, trousers: 0x40455c, skin: 0xf2c49e, hair: 0x6b4026, hairStyle: 'ponytail', shoes: 0xf2ede0, height: 1, prop: 'phone', leash: true };
 
 /** Where people glance when it is close by (Millie, in world coordinates); the game sets it each frame. */
 const attention = { x: 0, z: 0, on: false };
@@ -411,201 +168,154 @@ export interface PersonModel {
 export const PEOPLE: PersonModel[] = [];
 const CHEER_TIME = 1.6;
 
-/** A tapered limb segment (wider at the top), centered on its origin along y. */
-const limb = (rTop: number, rBottom: number, len: number, m: THREE.Material) =>
-  new THREE.Mesh(G(`limb${rTop},${rBottom},${len}`, () => new THREE.CylinderGeometry(rTop, rBottom, len, 14)), m);
-/** The person's torso: hips, a waist, the chest and shoulders, round to the neck (flattened front to back). */
-const torsoGeo = () => G('torsoLathe', () => new THREE.LatheGeometry([
-  // The hem hangs a little proud of the hips, so the shirt and trousers never cross.
-  new THREE.Vector2(0, -0.085), new THREE.Vector2(0.178, -0.085), new THREE.Vector2(0.172, -0.055), new THREE.Vector2(0.15, 0.08), new THREE.Vector2(0.175, 0.28),
-  new THREE.Vector2(0.2, 0.44), new THREE.Vector2(0.18, 0.55), new THREE.Vector2(0.07, 0.62), new THREE.Vector2(0, 0.62),
-], 20));
+/** Millie's human and people nearby get the fine mesh; it is swapped for a coarse one farther off. */
+const FINE_PX = 240, COARSE_PX = 200;
+/** Below this height on screen (CSS px), what people hold and wear is no longer drawn. */
+const DETAIL_PX = 40;
+const personShapes = new Map<string, THREE.BufferGeometry>();
 
-/** A person's head, [y, forward shift, half-depth, half-width] from the chin up. */
-const HEAD_RINGS = () => stackRings([
-  [-0.064, 0.045, 0.022, 0.026],
-  [-0.052, 0.038, 0.05, 0.048],
-  [-0.03, 0.026, 0.078, 0.072],
-  [0.0, 0.014, 0.1, 0.086],
-  [0.04, 0.003, 0.114, 0.095],
-  [0.09, -0.008, 0.12, 0.1],
-  [0.14, -0.018, 0.11, 0.092],
-  [0.18, -0.024, 0.08, 0.068],
-  [0.205, -0.026, 0.04, 0.034],
-  [0.213, -0.026, 0.01, 0.01],
-]);
-const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-/** Hair over HEAD_RINGS, from a hairline that runs from the forehead over the ears to the nape. */
-function hairGeometry(long: boolean) {
-  const rings = densify(HEAD_RINGS(), 2);
-  return shellGeometry(rings, 40, (x, y, z) => {
-    const around = Math.abs(Math.atan2(z, x + 0.01));
-    // Over the brow, down past the temples to the tops of the ears, then straight down to the nape.
-    const line = 0.13 - 0.045 * smooth(0.55, 1.35, around) - (long ? 0.22 : 0.15) * smooth(1.5, 2.15, around);
-    return smooth(line - 0.02, line + 0.02, y);
-  }, 1.075, 0.93);
+/** The shared shape for a build and clothes, without colors. */
+function personShape(spec: BodySpec, fine: boolean) {
+  const key = specKey(spec, fine);
+  let g = personShapes.get(key);
+  if (!g) {
+    const b = humanBody(spec, fine);
+    g = surfaceGeometry(b);
+    const uv = new Float32Array(b.part.length * 2);
+    for (let i = 0; i < b.part.length; i++) uv[i * 2] = PART_SURFACE[b.part[i]];
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.userData.part = b.part;
+    personShapes.set(key, g);
+  }
+  return g;
+}
+
+/** That shape in one person's colors (indexed by PARTS). */
+function personGeometry(spec: BodySpec, fine: boolean, palette: THREE.Color[], face: number) {
+  const shape = personShape(spec, fine), part = shape.userData.part as Uint8Array;
+  const g = new THREE.BufferGeometry();
+  for (const [k, a] of Object.entries(shape.attributes)) g.setAttribute(k, a as THREE.BufferAttribute);
+  g.setIndex(shape.index);
+  const col = new Uint16Array(part.length * 3);
+  for (let i = 0; i < part.length; i++) {
+    const c = palette[part[i]];
+    col[i * 3] = c.r * 65535; col[i * 3 + 1] = c.g * 65535; col[i * 3 + 2] = c.b * 65535;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
+  const uv = (shape.attributes.uv.array as Float32Array).slice(), pos = shape.attributes.position.array;
+  for (let i = 0; i < part.length; i++) if (part[i] === PARTS.skin && pos[i * 3 + 1] > FACE_FROM) uv[i * 2 + 1] = face;
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 1.25);
+  return g;
+}
+
+/** Shaping a fine body takes a moment, so the game has a worker do it; until it is ready people keep the coarse one. */
+let shaper: Worker | null = null;
+const asked = new Set<string>();
+export function setBodyWorker(w: Worker | null) {
+  shaper = w;
+  if (!w) return;
+  w.onmessage = (e: MessageEvent<{ key: string; body: HumanBody }>) => keepBody(e.data.key, e.data.body);
+  // Without the worker, bodies are shaped here, one at a time.
+  w.onerror = () => { shaper = null; };
+}
+let fineAt = 0;
+function fineReady(spec: BodySpec) {
+  const key = specKey(spec, true);
+  if (personShapes.has(key)) return true;
+  if (shaper) {
+    if (hasBody(key)) return true;
+    if (!asked.has(key)) { asked.add(key); shaper.postMessage({ key, spec }); }
+    return false;
+  }
+  const now = performance.now();
+  if (now < fineAt) return false;
+  fineAt = now + 120;
+  return true;
 }
 
 export function makePerson(look: PersonLook): PersonModel {
-  // Each part names its surface, so the merged rig still shades skin, cloth, hair and
-  // shoes differently (characterShaders.ts).
-  const skinHex = look.skin ?? 0xf2c49e;
-  const skin = M(skinHex, 0.7, 0, surface('skin'));
-  const soleM = M(0x2a2a2e, 0.8);
-  const topM = M(look.top, 0.85, 0, surface('cloth'));
-  const legM = M(look.trousers ?? 0x40455c, 0.85, 0, surface('cloth'));
-  const hairM = M(look.hair ?? 0x6b4026, 0.9, 0, surface('hair'));
-  const shoeM = M(look.shoes ?? 0xf2ede0, 0.7, 0, surface('leather'));
+  // The joints; the body itself is one skin over them (humans.ts).
   const group = new THREE.Group();
-  const hips = new THREE.Group();
-  hips.position.y = 0.92;
-  group.add(hips);
-
-  const pelvis = sphere(0.15, legM);
-  pelvis.scale.set(0.8, 0.6, 1.1);
-  hips.add(pelvis);
-
-  const legs: THREE.Group[] = [];
-  const knees: THREE.Group[] = [];
+  const joint = (parent: THREE.Object3D, x: number, y: number, z: number) => {
+    const j = new THREE.Group();
+    j.position.set(x, y, z);
+    parent.add(j);
+    return j;
+  };
+  const hips = joint(group, 0, 0.92, 0);
+  const torso = joint(hips, 0, 0.08, 0);
+  const head = joint(torso, 0, 0.72, 0);
+  const legs: THREE.Group[] = [], knees: THREE.Group[] = [], feet: THREE.Group[] = [], arms: THREE.Group[] = [], fores: THREE.Group[] = [];
   for (const s of [-1, 1]) {
-    const pivot = new THREE.Group();
-    pivot.position.set(0, -0.02, s * 0.09);
-    const thigh = limb(0.075, 0.058, 0.44, look.shorts ? skin : legM);
-    thigh.position.y = -0.22;
-    pivot.add(thigh);
-    if (look.shorts) {
-      // A little wider than the thigh all round, so the hem never cuts through the skin.
-      const short = capsule(0.086, 0.16, legM, 14);
-      short.position.y = -0.1;
-      pivot.add(short);
-    }
-    const knee = new THREE.Group();
-    knee.position.y = -0.44;
-    const kneeCap = sphere(0.058, look.shorts ? skin : legM, 12, 8);
-    knee.add(kneeCap);
-    const shin = limb(0.058, 0.044, 0.4, look.shorts ? skin : legM);
-    shin.position.y = -0.2;
-    knee.add(shin);
-    // A shoe with a darker sole, longer toward the toe (+x).
-    const shoe = box(0.21, 0.075, 0.105, shoeM);
-    shoe.position.set(0.045, -0.408, 0);
-    knee.add(shoe);
-    const sole = box(0.23, 0.03, 0.115, soleM);
-    sole.position.set(0.045, -0.445, 0);
-    knee.add(sole);
-    pivot.add(knee);
-    hips.add(pivot);
+    const pivot = joint(hips, 0, -0.02, s * 0.09);
+    const knee = joint(pivot, 0, -0.44, 0);
     legs.push(pivot);
     knees.push(knee);
-  }
-
-  const torso = new THREE.Group();
-  torso.position.y = 0.08;
-  hips.add(torso);
-  const chest = new THREE.Mesh(torsoGeo(), topM);
-  chest.scale.set(0.68, 1, 1);
-  torso.add(chest);
-  for (const s of [-1, 1]) {
-    const shoulder = sphere(0.062, topM, 14, 10);
-    shoulder.position.set(0, 0.49, s * 0.19);
-    torso.add(shoulder);
-  }
-
-  const arms: THREE.Group[] = [];
-  for (const s of [-1, 1]) {
-    const pivot = new THREE.Group();
-    pivot.position.set(0, 0.5, s * 0.21);
-    const upper = limb(0.056, 0.046, 0.32, topM);
-    upper.position.y = -0.16;
-    pivot.add(upper);
-    const fore = new THREE.Group();
-    fore.position.y = -0.33;
-    const elbow = sphere(0.046, topM, 12, 8);
-    fore.add(elbow);
-    const lower = limb(0.044, 0.035, 0.24, skin);
-    lower.position.y = -0.13;
-    fore.add(lower);
-    // A mitten hand with a thumb.
-    const handM = sphere(0.05, skin, 10, 8);
-    handM.scale.set(0.62, 1.15, 0.95);
-    handM.position.y = -0.28;
-    fore.add(handM);
-    const thumb = sphere(0.02, skin, 6, 4);
-    thumb.position.set(0.03, -0.255, s * -0.03);
-    fore.add(thumb);
+    feet.push(joint(knee, 0, -0.4, 0));
+    const shoulder = joint(torso, 0, 0.5, s * 0.188);
+    const fore = joint(shoulder, 0, -0.33, 0);
     fore.name = 'fore';
-    pivot.add(fore);
-    torso.add(pivot);
-    arms.push(pivot);
+    arms.push(shoulder);
+    fores.push(fore);
   }
-  const hand = new THREE.Object3D();
-  hand.position.set(0, -0.28, 0);
-  (arms[0].getObjectByName('fore') as THREE.Group).add(hand);
+  const hand = joint(fores[0], 0, -0.28, 0);
   // When the current 'yank' pose started and was last drawn (its arm snap plays once).
   let yankT0 = 0, yankSeen = Number.NEGATIVE_INFINITY;
-
-  const head = new THREE.Group();
-  head.position.y = 0.72;
-  torso.add(head);
-  const neck = cyl(0.05, 0.055, 0.12, skin);
-  neck.position.y = -0.1;
-  head.add(neck);
-  // A lofted head: chin, jaw, cheeks and a skull deeper than it is wide, so the face has a
-  // profile instead of a ball.
-  const skull = new THREE.Mesh(G('personHead', () => loftGeometry(HEAD_RINGS(), 18)), skin);
-  head.add(skull);
-  let ponytail: THREE.Object3D | null = null;
   const style = look.hairStyle ?? 'short';
-  if (style !== 'bald') {
-    // Hair is a shell over the head that ends at a hairline: high on the forehead, above
-    // the ears, and at the nape (or past the shoulders for long hair).
-    const cap = new THREE.Mesh(G(`hair-${style === 'long' ? 'long' : 'short'}`, () => hairGeometry(style === 'long')), hairM);
-    head.add(cap);
-    if (style === 'long') {
-      const back = capsule(0.11, 0.18, hairM);
-      back.position.set(-0.07, -0.02, 0);
-      head.add(back);
-    }
-    if (style === 'ponytail' || style === 'bun') {
-      const pivot = new THREE.Group();
-      pivot.position.set(-0.12, 0.12, 0);
-      const tail = style === 'bun' ? sphere(0.06, hairM) : capsule(0.04, 0.16, hairM);
-      tail.position.set(-0.03, style === 'bun' ? 0.02 : -0.1, 0);
-      if (style !== 'bun') tail.rotation.z = -0.3;
-      pivot.add(tail);
-      head.add(pivot);
-      ponytail = pivot;
-    }
-  }
-  for (const s of [-1, 1]) {
-    // An almond of white with a dark iris in it, set into the face.
-    const white = sphere(0.016, M(0xe8e2d8, 0.4, 0, surface('eye')), 10, 8);
-    white.scale.set(0.45, 0.62, 1);
-    white.position.set(0.1, 0.08, s * 0.042);
-    head.add(white);
-    const eye = sphere(0.0095, M(0x1b1b1f, 0.3, 0, surface('eye')), 10, 8);
-    eye.position.set(0.1045, 0.08, s * 0.042);
-    head.add(eye);
-    const browM = box(0.012, 0.012, 0.042, hairM);
-    browM.position.set(0.104, 0.108, s * 0.044);
-    head.add(browM);
-    const ear = sphere(0.03, skin, 10, 8);
-    ear.scale.set(0.55, 1, 0.6);
-    ear.position.set(-0.01, 0.06, s * 0.1);
-    head.add(ear);
-  }
-  const nose = sphere(0.022, skin, 6, 4);
-  nose.scale.set(1, 1.2, 0.9);
-  nose.position.set(0.118, 0.05, 0);
-  head.add(nose);
-  // A closed mouth: a short line a shade darker than the skin.
-  const lips = box(0.008, 0.009, 0.042, M(new THREE.Color(skinHex).multiplyScalar(0.62).getHex(), 0.6, 0, surface('skin')));
-  lips.position.set(0.112, 0.006, 0);
-  head.add(lips);
+  const hairTie = joint(head, -0.12, 0.12, 0);
+  const ponytail: THREE.Object3D | null = style === 'ponytail' || style === 'bun' ? hairTie : null;
+
+  const height = look.height ?? 1;
+  const skinC = new THREE.Color(look.skin ?? 0xf2c49e), topC = new THREE.Color(look.top);
+  const palette: THREE.Color[] = [];
+  palette[PARTS.skin] = skinC;
+  palette[PARTS.top] = topC;
+  palette[PARTS.collar] = topC.clone().multiplyScalar(0.8);
+  palette[PARTS.trousers] = new THREE.Color(look.trousers ?? 0x40455c);
+  palette[PARTS.hair] = new THREE.Color(look.hair ?? 0x6b4026);
+  palette[PARTS.shoe] = new THREE.Color(look.shoes ?? 0xf2ede0);
+  palette[PARTS.sole] = new THREE.Color(look.shoes === undefined || look.shoes > 0x888888 ? 0xd9d5cb : 0x1c1c1f);
+  const spec: BodySpec = {
+    build: height < 0.8 ? 'k' : look.build ?? (style === 'short' || style === 'bald' ? 'm' : 'f'),
+    shorts: !!look.shorts,
+    longSleeves: look.sleeves ? look.sleeves === 'long' : !look.shorts && (look.top + (look.hair ?? 0)) % 5 < 2,
+    hair: style,
+    square: look !== HUMAN_LOOK && (look.top ^ (look.skin ?? 0)) % 3 === 0,
+  };
+  // Nobody's head has quite the same proportions.
+  const odd = (k: number) => (look === HUMAN_LOOK ? 0 : Math.sin((look.top % 977) * k + (look.hair ?? 0) % 611 + (look.height ?? 1) * 90));
+  head.scale.set(1 + 0.025 * odd(1.3), 1 + 0.035 * odd(2.1), 1 + 0.045 * odd(3.7));
+  const face = packFace(look.hair ?? 0x6b4026, (look.top >> 3) + (look.hair ?? 0), spec.build, style === 'bald');
+  // Bound with the arms and legs held out, the way the body is built.
+  arms.forEach((a, i) => { a.rotation.x = (i ? -1 : 1) * BIND_ARM; });
+  legs.forEach((l, i) => { l.rotation.x = (i ? -1 : 1) * BIND_LEG; feet[i].rotation.x = (i ? 1 : -1) * BIND_LEG; });
+  group.updateMatrixWorld(true);
+  const joints0 = [hips, torso, head, legs[0], knees[0], feet[0], legs[1], knees[1], feet[1], arms[0], fores[0], arms[1], fores[1], hairTie];
+  const lods: Partial<Record<'fine' | 'coarse', THREE.BufferGeometry>> = {};
+  const lod = (fine: boolean) => (lods[fine ? 'fine' : 'coarse'] ??= personGeometry(spec, fine, palette, face));
+  const body = new THREE.SkinnedMesh(lod(false), vcMaterial(THREE.FrontSide, false, false, true));
+  body.bind(new THREE.Skeleton(joints0 as unknown as THREE.Bone[]), new THREE.Matrix4());
+  body.boundingSphere = body.geometry.boundingSphere!.clone();
+  body.userData.dynamic = true;
+  group.add(body);
+  // The joints are bones now: no bake may drop them.
+  group.userData.dynamic = true;
+  for (const j of joints0) { j.userData.dynamic = true; j.rotation.set(0, 0, 0); }
+  // Detail by size on screen (detailCull.ts).
+  let details = true;
+  group.userData.detail = (px: number) => {
+    const isFine = body.geometry === lods.fine;
+    if (!isFine && px > FINE_PX && fineReady(spec)) body.geometry = lod(true);
+    else if (isFine && px < COARSE_PX) body.geometry = lod(false);
+    const want = px > DETAIL_PX;
+    if (want !== details) details = want;
+    return details;
+  };
 
   let phone: THREE.Mesh | null = null;
   let phoneScreen: THREE.MeshStandardMaterial | null = null;
-  const propHand = arms[1].getObjectByName('fore') as THREE.Group;
+  const propHand = fores[1];
   if (look.prop === 'phone') {
     phone = box(0.075, 0.14, 0.012, M(0x292933, 0.4));
     phoneScreen = new THREE.MeshStandardMaterial({ color: 0x0c1220, emissive: 0xccedff, emissiveIntensity: 0.6 });
@@ -878,6 +588,12 @@ export function makePerson(look: PersonLook): PersonModel {
       });
       hips.position.y = prevHipsY + (hips.position.y - prevHipsY) * k;
     }
+    // Feet: flat on the ground while they carry weight, toes trailing as they swing through.
+    legs.forEach((l, i) => {
+      const lean = hips.rotation.z + l.rotation.z + knees[i].rotation.z;
+      const flat = s.pose === 'swim' ? -1.1 : s.pose === 'lie' ? -0.35 : Math.max(-0.75, Math.min(0.6, -lean * (s.pose === 'ride' || s.pose === 'sit' ? 1 : 0.62)));
+      feet[i].rotation.z = flat;
+    });
   };
 
   trackPersonShadows(group);
@@ -955,9 +671,14 @@ export function makeBike(style: BikeStyle, rider: PersonModel) {
   // Helmet for most riders.
   const helmetCols = [0xeb4c38, 0xfad642, 0x428fdb];
   if (style !== 'bicing') {
-    const helmet = sphere(0.14, M(helmetCols[Math.floor(Math.random() * 3)], 0.5), 12, 8);
-    helmet.scale.set(1.15, 0.75, 1);
-    helmet.position.y = 0.13;
+    // A shell over the crown, tipped back off the brow.
+    const helmet = new THREE.Mesh(
+      G('helmet', () => new THREE.SphereGeometry(0.118, 18, 9, 0, Math.PI * 2, 0, 1.62)),
+      M(helmetCols[Math.floor(Math.random() * 3)], 0.4),
+    );
+    helmet.scale.set(1.17, 0.98, 1);
+    helmet.position.set(-0.014, 0.132, 0);
+    helmet.rotation.z = 0.13;
     rider.head.add(helmet);
   }
   group.add(rider.group);
@@ -1890,40 +1611,6 @@ export function makeDimoni() {
 }
 
 // ---- Quest props -------------------------------------------------------------------
-export function makeCat(color = 0xd98a3a) {
-  const g = new THREE.Group();
-  const fur = M(color, 0.8), dark = M(new THREE.Color(color).multiplyScalar(0.7).getHex(), 0.8);
-  const body = capsule(0.09, 0.22, fur);
-  body.rotation.z = Math.PI / 2;
-  body.position.y = 0.17;
-  g.add(body);
-  const head = sphere(0.09, fur);
-  head.position.set(0.2, 0.28, 0);
-  g.add(head);
-  for (const s of [-1, 1]) {
-    const ear = cyl(0, 0.04, 0.07, dark, 4);
-    ear.position.set(0.2, 0.38, s * 0.05);
-    g.add(ear);
-    const eye = sphere(0.014, M(0x8bcb3c, 0.3));
-    eye.position.set(0.28, 0.3, s * 0.035);
-    g.add(eye);
-  }
-  for (const [x, z] of [[0.12, -0.05], [0.12, 0.05], [-0.12, -0.05], [-0.12, 0.05]]) {
-    const l = capsule(0.025, 0.1, fur);
-    l.position.set(x, 0.07, z);
-    g.add(l);
-  }
-  const tail = new THREE.Group();
-  tail.position.set(-0.2, 0.2, 0);
-  const t = capsule(0.022, 0.24, dark);
-  t.position.y = 0.12;
-  t.rotation.z = 0.3;
-  tail.add(t);
-  g.add(tail);
-  shadowed(g);
-  return { group: g, tail };
-}
-
 export function makeFruitCrate() {
   const g = new THREE.Group();
   const wood = M(0xb08a5a, 0.85);

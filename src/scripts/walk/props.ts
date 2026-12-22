@@ -3,10 +3,10 @@
   the photo reference: cast-iron lanterns on the Rambla, spotlight masts on
   the seafront, square café umbrellas, tamarisks, the pier's legs and
   railings, the distillery chimney, the Tres Xemeneies on the horizon,
-  Tofu the cat (from Path of Leash Resistance), and correfoc devils.
+  and correfoc devils.
 */
 import * as THREE from 'three';
-import { M, box, cyl, capsule, rod, sphere, shadowed, makeCafeSet, makePerson, type PersonModel } from './models';
+import { M, box, cyl, rod, sphere, shadowed, makeCafeSet, makePerson, type PersonModel } from './models';
 import { rng, signTexture, palmTrunkTexture, brickTextures } from './textures';
 import { maskToRects } from './letterBlocks';
 import { foliageMaterial, frondGeometry, makeShrub } from './foliage';
@@ -312,91 +312,6 @@ export function railFenceGeometry(len: number) {
     parts.push(bar);
   }
   return parts;
-}
-
-// ---- Tofu ---------------------------------------------------------------------------
-/** Tofu (entities/tofu.gd): white, brown tabby cap and saddle, ringed tail, pink harness. */
-export function makeTofu() {
-  const g = new THREE.Group();
-  const base = M(0xf2ede3, 0.8), patch = M(0xa37547, 0.8), stripe = M(0x6b4a2b, 0.8);
-  const body = new THREE.Group();
-  g.add(body);
-  const torso = capsule(0.1, 0.24, base);
-  torso.rotation.z = Math.PI / 2;
-  torso.position.y = 0.2;
-  body.add(torso);
-  const saddle = sphere(0.105, patch);
-  saddle.scale.set(1.5, 0.6, 0.95);
-  saddle.position.set(-0.02, 0.27, 0);
-  body.add(saddle);
-  for (let i = 0; i < 3; i++) {
-    const s = box(0.03, 0.02, 0.2, stripe);
-    s.position.set(-0.08 + i * 0.07, 0.31, 0);
-    body.add(s);
-  }
-  const harness = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.016, 6, 16), M(0xed6b9e, 0.5));
-  harness.rotation.y = Math.PI / 2;
-  harness.position.set(0.08, 0.21, 0);
-  body.add(harness);
-  const head = new THREE.Group();
-  head.position.set(0.22, 0.31, 0);
-  body.add(head);
-  const skull = sphere(0.095, base);
-  head.add(skull);
-  const cap = sphere(0.097, patch);
-  cap.scale.set(0.9, 0.55, 1);
-  cap.position.set(-0.01, 0.04, 0);
-  head.add(cap);
-  const muzzle = sphere(0.045, M(0xfcfaf3, 0.8));
-  muzzle.position.set(0.08, -0.025, 0);
-  head.add(muzzle);
-  const nose = sphere(0.012, M(0xe58a9a, 0.5));
-  nose.position.set(0.12, -0.005, 0);
-  head.add(nose);
-  for (const s of [-1, 1]) {
-    const ear = cyl(0, 0.045, 0.08, patch, 4);
-    ear.position.set(0, 0.1, s * 0.055);
-    head.add(ear);
-    const eye = sphere(0.016, M(0xb8e04c, 0.25));
-    eye.position.set(0.075, 0.025, s * 0.04);
-    head.add(eye);
-  }
-  const legs: THREE.Group[] = [];
-  for (const [x, z] of [[0.12, -0.05], [0.12, 0.05], [-0.12, -0.05], [-0.12, 0.05]]) {
-    const p = new THREE.Group();
-    p.position.set(x, 0.17, z);
-    const l = capsule(0.026, 0.1, base);
-    l.position.y = -0.09;
-    p.add(l);
-    body.add(p);
-    legs.push(p);
-  }
-  // Ringed tail, curling up.
-  const tail = new THREE.Group();
-  tail.position.set(-0.2, 0.24, 0);
-  let parent: THREE.Object3D = tail;
-  for (let i = 0; i < 5; i++) {
-    const seg = new THREE.Group();
-    seg.position.x = i === 0 ? 0 : -0.06;
-    seg.rotation.z = i === 0 ? 0.9 : 0.22;
-    const m = capsule(0.022, 0.04, i % 2 ? stripe : patch);
-    m.rotation.z = Math.PI / 2;
-    m.position.x = -0.03;
-    seg.add(m);
-    parent.add(seg);
-    parent = seg;
-  }
-  body.add(tail);
-  shadowed(g);
-  const animate = (t: number, speed: number, alert: boolean) => {
-    const gait = t * (6 + speed * 3);
-    legs.forEach((l, i) => { l.rotation.z = speed > 0.1 ? Math.sin(gait + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.7 : 0; });
-    tail.rotation.y = Math.sin(t * (speed > 0.1 ? 10 : 3)) * 0.4;
-    tail.rotation.z = alert ? 0.5 : 0;
-    body.position.y = alert && speed < 0.1 ? 0.02 + Math.abs(Math.sin(t * 2)) * 0.01 : 0;
-    head.rotation.y = Math.sin(t * 0.8) * 0.3;
-  };
-  return { group: g, animate };
 }
 
 // ---- Correfoc -------------------------------------------------------------------------

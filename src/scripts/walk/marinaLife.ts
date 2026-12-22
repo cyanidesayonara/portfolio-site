@@ -259,7 +259,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
   // ---- Bimba, playful harbor pup inside the fourth pipicà ----
   const PP = L.pipica;
   const playmateM = makeDog({
-    fur: 0x6e4f38, dark: 0x422d1e, muzzle: 0xd9b896, paws: 0xf4efe2, collar: 0x1fc9b7, scale: 0.74, ears: 'prick',
+    breed: 'lab', fur: 0x6e4f38, dark: 0x422d1e, muzzle: 0xd9b896, paws: 0xf4efe2, collar: 0x1fc9b7, scale: 0.74,
   });
   add(collapseRig(playmateM.group));
   const playmate = {

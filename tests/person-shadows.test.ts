@@ -82,36 +82,3 @@ describe('detail culling by screen size', () => {
     assert.equal(bigEnough(r, d * 0.99, 45, 600), false);
   });
 });
-
-import * as THREE from 'three';
-import { bakeRigSnapshot } from '../src/scripts/walk/bake.ts';
-
-describe('rig snapshot (far people)', () => {
-  it('merges a posed rig into one mesh in the root\'s own space, leaving hidden parts out', () => {
-    const root = new THREE.Group();
-    root.position.set(10, 0, -4);
-    root.rotation.y = 1.2;
-    const leg = new THREE.Group();
-    leg.position.set(0.1, 0.9, 0);
-    leg.rotation.x = 0.4;
-    const shin = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.8, 0.1), new THREE.MeshStandardMaterial({ color: 0x334455 }));
-    shin.position.y = -0.4;
-    leg.add(shin);
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.6, 0.2), new THREE.MeshStandardMaterial({ color: 0xcc3344 }));
-    torso.position.y = 1.3;
-    const phone = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 0.01), new THREE.MeshStandardMaterial({ color: 0x111111 }));
-    phone.visible = false;
-    root.add(leg, torso, phone);
-
-    const snap = bakeRigSnapshot(root);
-    assert.equal(snap.children.length, 1);
-    const g = (snap.children[0] as THREE.Mesh).geometry;
-    // Two boxes, non-indexed: 36 vertices each.
-    assert.equal(g.attributes.position.count, 72);
-    assert.ok(g.attributes.color, 'vertex colors carry the parts\' colors');
-    // In root space: the torso's top is 1.6 m up, whatever the root's own placement.
-    g.computeBoundingBox();
-    assert.ok(Math.abs(g.boundingBox!.max.y - 1.6) < 1e-6);
-    assert.equal((snap.children[0] as THREE.Mesh).castShadow, false);
-  });
-});

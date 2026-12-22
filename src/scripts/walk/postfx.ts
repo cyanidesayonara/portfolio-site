@@ -24,6 +24,7 @@ import {
 import { N8AOPostPass } from 'n8ao';
 import type { SkyMode } from './theme';
 import { FrameBudget } from './frameBudget';
+import { setFurQuality } from './fur';
 
 /*
   three mixes the fog in after tone mapping. Through the composer that makes no difference (tone
@@ -130,6 +131,9 @@ interface TierSpec {
   bloom: boolean;
   fxaa: boolean;
 }
+
+/** How much of an animal's fur each tier draws (fur.ts). */
+const FUR_QUALITY: Record<FxTier, number> = { high: 1, medium: 0.8, low: 0.55, off: 0.4 };
 
 const TIER_SPEC: Record<FxTier, TierSpec> = {
   high: { pixelRatio: 1.75, msaa: 4, ao: 'Medium', aoHalfRes: false, bloom: true, fxaa: false },
@@ -266,6 +270,7 @@ export function createPostFx(
   opts: { tier?: FxTier; adaptive?: boolean; onTierChange?: (tier: FxTier) => void } = {},
 ): PostFx {
   let tier: FxTier = opts.tier ?? defaultTier();
+  setFurQuality(FUR_QUALITY[tier]);
   const adaptive = opts.adaptive ?? !new URLSearchParams(location.search).has('fx');
   let width = 1;
   let height = 1;
@@ -369,6 +374,7 @@ export function createPostFx(
     setTier(next) {
       if (next === tier && (composer || next === 'off')) return;
       tier = next;
+      setFurQuality(FUR_QUALITY[tier]);
       budget.reset();
       try {
         build();
@@ -376,6 +382,7 @@ export function createPostFx(
         // A driver that can't do half-float targets or MSAA still gets a picture.
         console.warn('Post-processing unavailable, rendering directly.', err);
         tier = 'off';
+        setFurQuality(FUR_QUALITY.off);
         build();
       }
       opts.onTierChange?.(tier);
