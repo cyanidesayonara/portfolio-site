@@ -222,7 +222,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const placeMarks: MapMarker[] = mapPlaceMarks(level.layout);
   const miradorPos = poiPos(level.layout, 'hill', 'mirador');
   const harborTagPos = poiPos(level.layout, 'marina', 'pipica4');
-  // Sunbathers, anglers and terrace regulars hold still, so they get baked into the scenery.
+  // Scenery that never moves, merged by material.
   const statics = new THREE.Group();
   scene.add(statics);
 
@@ -354,7 +354,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       let o: THREE.Object3D | null = p.group, shown = true;
       for (; o; o = o.parent) { if (!o.visible) { shown = false; break; } if (!o.parent && !(o as THREE.Scene).isScene) shown = false; }
       if (!shown) continue;
-      // Baked into static scenery (sunbathers, anglers on the pier): nothing left to animate.
+      // Baked into static scenery: nothing left to animate.
       let hasMesh = false;
       p.group.traverse((c) => { if ((c as THREE.Mesh).isMesh) hasMesh = true; });
       if (!hasMesh) continue;
@@ -742,13 +742,15 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     scene.add(collapseRig(p.group));
     return p;
   });
-  // People at the café terraces.
+  // People who stay put: at the café terraces, on the sand and fishing off the pier.
+  const loungers: { p: PersonModel; pose: 'sit' | 'lie' | 'fish' }[] = [];
   for (const seat of level.terraceSeats) {
     const p = makePerson({ top: pickOne(NPC_TOPS), hair: pickOne(NPC_HAIRS), skin: pickOne(NPC_SKINS), hairStyle: pickOne(['short', 'ponytail', 'bun', 'long', 'bald']), prop: pickOne(['phone', 'coffee', 'none']) });
+    loungers.push({ p, pose: 'sit' });
     p.animate(0, { speed: 0, pose: 'sit' });
     p.group.position.set(seat.x, GROUND_Y, seat.z);
     p.group.rotation.y = seat.ry;
-    statics.add(p.group);
+    scene.add(collapseRig(p.group));
   }
 
   // Chases (the real game's threat grid): La Neteja is slow and scares only
@@ -843,26 +845,28 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   // pack up when it rains, and at night.
   const beachers = new THREE.Group();
   beachers.add(level.beachTowels);
+  bakeStatic(beachers);
   scene.add(beachers);
   for (const s of level.sunbathers) {
-    const p = makePerson({ top: pickOne([0xe5487a, 0x1fc9b7, 0xffb020, 0x3d73c7]), skin: pickOne(NPC_SKINS), hair: pickOne(NPC_HAIRS), hairStyle: pickOne(['short', 'long', 'bun']), prop: 'none', shorts: true });
+    const p = makePerson({ top: pickOne([0xe5487a, 0x1fc9b7, 0xffb020, 0x3d73c7]), skin: pickOne(NPC_SKINS), hair: pickOne(NPC_HAIRS), hairStyle: pickOne(['short', 'long', 'bun']), prop: 'none', swim: true, trousers: pickOne([0x1b1b1f, 0x2a5aa8, 0xe5487a, 0x1fc9b7, 0xffb020]) });
+    loungers.push({ p, pose: 'lie' });
     p.animate(0, { speed: 0, pose: 'lie' });
-    p.group.position.set(s.x, level.floor(s.x, s.z, 0) + 0.02, s.z);
-    p.group.rotation.y = Math.PI / 2 + s.ry;
-    beachers.add(p.group);
+    p.group.position.set(s.x, level.floor(s.x, s.z, 0) + 0.03, s.z);
+    p.group.rotation.set(0, Math.PI / 2 + s.ry, s.tilt);
+    beachers.add(collapseRig(p.group));
   }
   for (const f of level.fishers) {
     const p = makePerson({ top: pickOne([0x667a5c, 0x4c6185, 0x6b5a48]), hair: 0x8a8a8a, hairStyle: pickOne(['short', 'bald']), prop: 'none' });
+    loungers.push({ p, pose: 'fish' });
     p.animate(0, { speed: 0, pose: 'fish' });
     p.group.position.set(f.x, level.floor(f.x, f.z, 3), f.z);
     p.group.rotation.y = f.ry;
     const rodM = makeFishingRod();
     rodM.position.set(0.3, 1.0, 0);
     p.group.add(rodM);
-    statics.add(p.group);
+    scene.add(collapseRig(p.group));
   }
   bakeStatic(statics);
-  bakeStatic(beachers);
   // Free dogs in the pipicà.
   const freeDogs = [
     { look: { breed: 'podenc' as const, fur: 0xb5642c, dark: 0x9a4e20, muzzle: 0xf4efe2, paws: 0xf4efe2, collar: 0x1fc9b7, scale: 0.92 } },
@@ -2393,6 +2397,12 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       w.m.group.position.set(w.x, level.floor(w.x, w.z, 0.5), w.z);
       w.m.group.rotation.y = angLerp(w.m.group.rotation.y, -head, Math.min(1, dt * 6));
       if (wVis) w.m.animate(time, { speed: speed > 0 && d > 0.3 ? speed : 0, pose: 'walk' });
+    }
+    for (const l of loungers) {
+      const at = l.p.group.position;
+      const d = Math.hypot(at.x - dog.x, at.z - dog.z);
+      l.p.group.visible = d < 75;
+      if (d < 45) l.p.animate(time, { speed: 0, pose: l.pose });
     }
     for (const r of riders) {
       const blocked = [dog, human].some((p) => Math.abs(p.z - r.z) < 1.0 && (p.x - r.x) * r.dir > 0 && (p.x - r.x) * r.dir < 5);

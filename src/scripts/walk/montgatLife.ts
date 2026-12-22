@@ -149,9 +149,12 @@ export function createMontgatLife(ctx: MontgatCtx) {
   umbrella.position.set(Q.sunbather.x - 1.2, Y(Q.sunbather), Q.sunbather.z - 0.3);
   const towel = add(makeTowel(0x1fc9b7));
   towel.position.set(Q.sunbather.x, Y(Q.sunbather) + 0.01, Q.sunbather.z);
-  const sunbather = person({ top: 0xe5487a, trousers: 0x1fc9b7, hair: 0x2a1d14, hairStyle: 'long', prop: 'none', shorts: true }, Q.sunbather, 0);
-  sunbather.group.position.y += 0.02;
-  sunbather.group.rotation.y = Math.PI / 2;
+  const sunbather = person({ top: 0xe5487a, trousers: 0x1fc9b7, hair: 0x2a1d14, hairStyle: 'long', prop: 'none', swim: true }, Q.sunbather, 0);
+  sunbather.group.position.y += 0.03;
+  // Along the slope of the sand, like the towel.
+  const { x: sunX, z: sunZ } = Q.sunbather;
+  towel.rotation.x = -Math.atan((Y({ x: sunX, z: sunZ + 0.8 }) - Y({ x: sunX, z: sunZ - 0.8 })) / 1.6);
+  sunbather.group.rotation.set(0, Math.PI / 2, towel.rotation.x);
   const flipM = add(makeFlipflop());
   const flip: P & { held: boolean; adrift: boolean } = { x: (Q.flipflop.x0 + Q.flipflop.x1) / 2, z: Q.flipflop.z, held: false, adrift: true };
 
@@ -174,7 +177,7 @@ export function createMontgatLife(ctx: MontgatCtx) {
     if (!near) return;
 
     kids.forEach((k, i) => k.animate(time + i, { speed: 0, pose: 'sit' }));
-    sunbather.animate(0, { speed: 0, pose: 'lie' });
+    sunbather.animate(time, { speed: 0, pose: 'lie' });
     anglers.forEach((a, i) => a.animate(time + i * 2, { speed: 0, pose: 'fish' }));
 
     // Quest 1: dig the moat round the sandcastle.

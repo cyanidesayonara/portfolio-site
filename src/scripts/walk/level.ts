@@ -2115,16 +2115,22 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   }
   const umbCols: [number, number][] = [[0xe5487a, 0xf4f1ea], [0xffb020, 0x1fc9b7], [0x3d73c7, 0xf4f1ea], [0x8bcb3c, 0xffb020], [0xd9705a, 0xf4f1ea]];
   const towels = [0xe5487a, 0x1fc9b7, 0xffb020, 0x3d73c7, 0x8bcb3c, 0xf4f1ea];
-  const sunbathers: { x: number; z: number; ry: number }[] = [];
+  const sunbathers: { x: number; z: number; ry: number; tilt: number }[] = [];
   // Towels go home with their owners (game3d.ts), so they stay out of the baked scenery.
   const beachTowels = new THREE.Group();
+  // Towels lie along the slope of the sand.
+  const sandTilt = (z: number) => -Math.atan((sandFloor(z + 0.8) - sandFloor(z - 0.8)) / 1.6);
   for (const [ux, uz] of [[-20, -34], [-14, -41], [6, -36], [16, -42], [36, -36], [48, -41], [-30, -44], [28, -48], [62, -44], [-70, -40], [-76, -30]]) {
     place(makeBeachUmbrella(...pick(umbCols)), ux, sandFloor(uz), uz);
     addCircle(ux, uz, 0.12, sandFloor(uz) + 2.1, 'umbrella', true, false);
     const tw = makeTowel(pick(towels));
     tw.position.set(ux + 1.2, sandFloor(uz) + 0.01, uz + 0.3);
+    tw.rotation.x = sandTilt(uz + 0.3);
     beachTowels.add(tw);
-    if (r() < 0.65) sunbathers.push({ x: ux + 1.2, z: uz + 0.3, ry: r() * 0.4 });
+    if (r() < 0.65) {
+      tw.rotation.y = r() * 0.4;
+      sunbathers.push({ x: ux + 1.2, z: uz + 0.3, ry: tw.rotation.y, tilt: tw.rotation.x });
+    }
   }
   // The Montgat end of the beach (x -196..-90). Deterministic (no r() calls) so the random
   // layout after this point is unchanged. The sandcastle (x -150), the quest sunbather
@@ -2189,8 +2195,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       addCircle(ux, uz, 0.12, sandFloor(uz) + 2.1, 'umbrella', true, false);
       const tw = makeTowel(towels[(k * 2 + 1) % towels.length]);
       tw.position.set(ux + 1.2, sandFloor(uz) + 0.01, uz + 0.3);
+      tw.rotation.x = sandTilt(uz + 0.3);
       beachTowels.add(tw);
-      if (k !== 2) sunbathers.push({ x: ux + 1.2, z: uz + 0.3, ry: 0.15 * k });
+      if (k !== 2) {
+        tw.rotation.y = 0.15 * k;
+        sunbathers.push({ x: ux + 1.2, z: uz + 0.3, ry: tw.rotation.y, tilt: tw.rotation.x });
+      }
     }
   }
   // El Dimoni on its woodpile, behind a crowd-control fence.
