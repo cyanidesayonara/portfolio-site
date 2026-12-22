@@ -242,6 +242,9 @@ export interface UiDictionary {
     camStreet: string;
     camFollow: string;
     camOverhead: string;
+    humanHim: string;
+    humanHer: string;
+    humanTitle: string;
     restart: string;
     screenAria: string;
     fillWindow: string;
@@ -626,6 +629,9 @@ export const UI: Record<Locale, UiDictionary> = {
       camStreet: 'Cam: Street',
       camFollow: 'Cam: Follow',
       camOverhead: 'Cam: Overhead',
+      humanHim: 'Human: Him',
+      humanHer: 'Human: Her',
+      humanTitle: "Switch Millie's human",
       restart: 'Restart',
       screenAria: 'Screen',
       fillWindow: 'Fill window',
@@ -1026,6 +1032,9 @@ export const UI: Record<Locale, UiDictionary> = {
       camStreet: 'Cám: Calle',
       camFollow: 'Cám: Seguir',
       camOverhead: 'Cám: Cenital',
+      humanHim: 'Humano: Él',
+      humanHer: 'Humana: Ella',
+      humanTitle: 'Cambiar de humano',
       restart: 'Reiniciar',
       screenAria: 'Pantalla',
       fillWindow: 'Llenar ventana',
@@ -1426,6 +1435,9 @@ export const UI: Record<Locale, UiDictionary> = {
       camStreet: 'Càm: Carrer',
       camFollow: 'Càm: Seguir',
       camOverhead: 'Càm: Zenital',
+      humanHim: 'Humà: Ell',
+      humanHer: 'Humana: Ella',
+      humanTitle: "Canvia d'humà",
       restart: 'Reinicia',
       screenAria: 'Pantalla',
       fillWindow: 'Omple finestra',

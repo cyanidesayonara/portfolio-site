@@ -10,7 +10,8 @@ import { ANKLE, SHIN, STAND, THIGH, footAt, hipAt, strideAt } from './gait';
 import { reachWith } from './limbs';
 import { collapseRig, vcMaterial } from './bake';
 import { addBody } from './solid';
-import { FaceMotion, HUMAN_FACE, faceFor, setShape } from './faces';
+import type { HumanId } from './humanChoice';
+import { FaceMotion, HUMAN_FACES, faceFor, setShape } from './faces';
 import { surfaceGeometry } from './bodyGeometry';
 import { HEAD_Y, SHOULDER, hairFlow, BIND_ARM, BIND_LEG, FACE_FROM, PARTS, PART_SURFACE, hasBody, humanBody, keepBody, packFace, specKey, type BodySpec, type HairStyle, type HumanBody } from './humans';
 import { buildAnimal, type AnimalLook, type AnimalModel } from './animals';
@@ -136,7 +137,11 @@ export interface PersonLook {
   /** Build; taken from the hair style when left out. */
   build?: 'f' | 'm';
 }
-export const HUMAN_LOOK: PersonLook = { sleeves: 'long', build: 'f', top: 0xb85c70, trousers: 0x40455c, skin: 0xf2c49e, hair: 0x6b4026, hairStyle: 'ponytail', shoes: 0xf2ede0, height: 1, prop: 'phone', leash: true };
+/** The two looks Millie's human comes in (humanChoice.ts); PoLR 1 has the same pair. */
+export const HUMAN_LOOKS: Record<HumanId, PersonLook> = {
+  him: { sleeves: 'short', build: 'm', top: 0x3d73c7, trousers: 0x40455c, skin: 0xf2c49e, hair: 0x6b4026, hairStyle: 'short', shoes: 0xf2ede0, height: 1, prop: 'phone', leash: true },
+  her: { sleeves: 'long', build: 'f', top: 0xb85c70, trousers: 0x40455c, skin: 0xf2c49e, hair: 0x6b4026, hairStyle: 'ponytail', shoes: 0xf2ede0, height: 1, prop: 'phone', leash: true },
+};
 
 /** Where people glance when it is close by (Millie, in world coordinates); the game sets it each frame. */
 const attention = { x: 0, z: 0, on: false };
@@ -289,6 +294,7 @@ function natural(look: PersonLook): PersonLook {
 
 export function makePerson(asked: PersonLook): PersonModel {
   const look = natural(asked);
+  const isHuman = look === HUMAN_LOOKS.him || look === HUMAN_LOOKS.her;
   // The joints; the body itself is one skin over them (humans.ts).
   const group = new THREE.Group();
   const joint = (parent: THREE.Object3D, x: number, y: number, z: number) => {
@@ -322,7 +328,7 @@ export function makePerson(asked: PersonLook): PersonModel {
 
   // A crowd of mixed cuts: a plain `short` or `long` becomes one of several.
   const pickCut = ((look.top % 991) * 7 + ((look.hair ?? 0) % 997) * 3 + ((look.skin ?? 0) % 983)) % 8;
-  const cut: HairStyle = look === HUMAN_LOOK ? style
+  const cut: HairStyle = isHuman ? style
     : style === 'short' ? (look.hat ? 'crop' : (['short', 'crop', 'curly', 'short', 'crop', 'short', 'curly', 'short'] as const)[pickCut])
     : style === 'long' && pickCut % 3 === 1 ? 'bob' : style;
 
@@ -343,7 +349,7 @@ export function makePerson(asked: PersonLook): PersonModel {
     longSleeves: look.sleeves ? look.sleeves === 'long' : !look.shorts && (look.top + (look.hair ?? 0)) % 5 < 2,
     hair: cut,
     ...(look.swim ? { swim: (look.top + (look.trousers ?? 0)) % 2 ? 'one' as const : 'two' as const, shorts: true, longSleeves: false } : {}),
-    square: look !== HUMAN_LOOK && (look.top ^ (look.skin ?? 0)) % 3 === 0,
+    square: !isHuman && (look.top ^ (look.skin ?? 0)) % 3 === 0,
   };
   const packed = packFace(look.hair ?? 0x6b4026, ((look.skin ?? 0xffffff) >> 16) < 0xd0 ? (look.top >> 3) % 3 : (look.top >> 3) + (look.hair ?? 0), spec.build, style === 'bald');
   // Bound with the arms and legs held out, the way the body is built.
@@ -359,12 +365,12 @@ export function makePerson(asked: PersonLook): PersonModel {
   const body = new THREE.SkinnedMesh(lod(false), vcMaterial(THREE.FrontSide, false, false, true));
   body.bind(new THREE.Skeleton(joints0 as unknown as THREE.Bone[]), new THREE.Matrix4());
   // Nobody has quite the same face, or the same proportions of the head.
-  const who = look === HUMAN_LOOK ? 0 : (look.top % 9973) + ((look.hair ?? 0) % 7919) * 3 + ((look.skin ?? 0) % 6151) * 5 + Math.round(height * 1000) * 7 + faceCount++ * 13;
-  const shape = look === HUMAN_LOOK ? HUMAN_FACE : faceFor(who, spec.build, look.hair ?? 0x6b4026, style === 'bald');
+  const who = isHuman ? 0 : (look.top % 9973) + ((look.hair ?? 0) % 7919) * 3 + ((look.skin ?? 0) % 6151) * 5 + Math.round(height * 1000) * 7 + faceCount++ * 13;
+  const shape = isHuman ? HUMAN_FACES[look === HUMAN_LOOKS.him ? 'him' : 'her'] : faceFor(who, spec.build, look.hair ?? 0x6b4026, style === 'bald');
   setShape(shapeA, shapeB, shape);
-  const odd = (k: number) => (look === HUMAN_LOOK ? 0 : Math.sin(who * k));
+  const odd = (k: number) => (isHuman ? 0 : Math.sin(who * k));
   head.scale.set(1 + 0.02 * odd(1.3), 1 + 0.03 * odd(2.1), 1 + 0.035 * odd(3.7));
-  if (look !== HUMAN_LOOK && spec.build !== 'k' && !look.swim) wearGlasses(head, who);
+  if (!isHuman && spec.build !== 'k' && !look.swim) wearGlasses(head, who);
   body.boundingSphere = body.geometry.boundingSphere!.clone();
   body.userData.dynamic = true;
   group.add(body);
@@ -768,8 +774,8 @@ export function makePerson(asked: PersonLook): PersonModel {
     }
     // The face: eyes lead the head, people brighten near Millie, and trouble shows.
     {
-      const m = group.matrixWorld.elements, d = attention.on && look !== HUMAN_LOOK ? Math.hypot(attention.x - m[12], attention.z - m[14]) : 99;
-      const screen = s.pose === 'phone' || (s.pose === 'selfie' ? false : look === HUMAN_LOOK && s.pose === 'walk' && !!phone);
+      const m = group.matrixWorld.elements, d = attention.on && !isHuman ? Math.hypot(attention.x - m[12], attention.z - m[14]) : 99;
+      const screen = s.pose === 'phone' || (s.pose === 'selfie' ? false : isHuman && s.pose === 'walk' && !!phone);
       const trouble = s.pose === 'yank' || s.pose === 'stumble' || s.pose === 'whirl' || !!s.scared;
       if (talkT > 0) talkT -= dtA;
       face.step({

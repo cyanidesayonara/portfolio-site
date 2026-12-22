@@ -32,7 +32,7 @@ import { buildLevelSteps, runSliced, LEVEL_STEPS, PIPICA, WATER_Y, RAMBLA_Y, GRO
 import { Streamer, type District } from './world';
 import {
   makeDog, makeTofu, makePerson, setBodyWorker, makeBike, makeSweeper, makeTrain, makeBird, makeBone, makeBall, makeFruitCrate, SAFETY_FLAG_MAT,
-  makeFishingRod, blobShadow, MILLIE, HUMAN_LOOK, NPC_TOPS, NPC_HAIRS, NPC_SKINS, M, sphere, setAttention,
+  makeFishingRod, blobShadow, MILLIE, HUMAN_LOOKS, NPC_TOPS, NPC_HAIRS, NPC_SKINS, M, sphere, setAttention,
   type DogModel, type PersonModel, type Pose, type BikeStyle,
 } from './models';
 import { makeDevil } from './props';
@@ -67,6 +67,7 @@ import { bakeStatic, collapseRig } from './bake';
 import { DirectBuilder } from './meshbuilder';
 import { applyNearFade, fadeUniforms } from './fade';
 import { SKY } from './theme';
+import { loadHuman, otherHuman, saveHuman, type HumanId } from './humanChoice';
 import { createTransitOverlay, playDepartureDoors } from './transit';
 import { createFullscreen } from './fullscreen';
 import { areaOfDistrict } from './progress';
@@ -244,12 +245,19 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   try {
     setBodyWorker(new Worker(new URL('./humans.worker.ts', import.meta.url), { type: 'module' }));
   } catch { setBodyWorker(null); }
-  const humanM: PersonModel = makePerson(HUMAN_LOOK);
-  exemptPersonShadows(humanM.group);
+  // Either human, built the first time they are picked; `humanM` is the one out for the walk.
+  let humanId = loadHuman();
+  const humans: Partial<Record<HumanId, PersonModel>> = {};
+  const humanOf = (id: HumanId) => (humans[id] ??= (() => {
+    const m = makePerson(HUMAN_LOOKS[id]);
+    exemptPersonShadows(m.group);
+    scene.add(collapseRig(m.group));
+    return m;
+  })());
+  let humanM: PersonModel = humanOf(humanId);
   let detailCullFrame = 0;
   const personBlobs = createPersonBlobs(scene);
   let humanPull = 0;
-  scene.add(collapseRig(humanM.group));
   const humanShadow = blobShadow(0.4);
   scene.add(humanShadow);
 
@@ -891,7 +899,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     litWindowMat: level.litWindowMat,
     underpassLight: level.underpassLight,
     wetMats: level.wetMats,
-    phoneScreen: humanM.phoneScreen,
+    get phoneScreen() { return humanM.phoneScreen; },
     riderLights: riders.map((r) => r.light),
   });
 
@@ -1190,6 +1198,21 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     if (camBtn) camBtn.textContent = camLabel(camMode);
   };
   camBtn?.addEventListener('click', cycleCam);
+  const humanBtn = q<HTMLButtonElement>('[data-human]');
+  const labelHuman = () => { if (humanBtn) humanBtn.textContent = (humanId === 'him' ? humanBtn.dataset.humanHim : humanBtn.dataset.humanHer) ?? humanBtn.textContent; };
+  labelHuman();
+  humanBtn?.addEventListener('click', () => {
+    const was = humanM;
+    humanId = otherHuman(humanId);
+    saveHuman(humanId);
+    humanM = humanOf(humanId);
+    was.group.visible = false;
+    humanM.group.visible = true;
+    humanM.group.position.copy(was.group.position);
+    humanM.group.rotation.copy(was.group.rotation);
+    if (humanM.phoneScreen && was.phoneScreen) humanM.phoneScreen.emissiveIntensity = was.phoneScreen.emissiveIntensity;
+    labelHuman();
+  });
   const setCamMode = (m: CamMode) => { if (camMode !== m) { camMode = m; if (camBtn) camBtn.textContent = camLabel(m); } };
 
   // Camera controls: wheel / − = zoom in any mode; drag / [ ] orbit (switching to follow).
@@ -3355,6 +3378,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     (window as unknown as Record<string, unknown>).__walk = {
       dog, human, leash, level, goals, quest, scene,
       get offLeash() { return offLeash; },
+      get humanId() { return humanId; },
+      get humanModel() { return humanM; },
       i18nMisses: gameTextMisses,
       get dogSwimming() { return dogSwimming; },
       get humanSwimming() { return humanSwimming; },
