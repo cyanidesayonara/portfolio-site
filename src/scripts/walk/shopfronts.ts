@@ -81,7 +81,7 @@ const iconAtlas = () => canvasTexture(512, 384, (g) => {
 });
 
 /** Varyings the parts share: the geometry's own uv, position and normal, plus the encoded number. */
-function partPatch(mat: THREE.MeshStandardMaterial, key: string, axis: 0 | 2, color: string, extra: [string, string][] = []) {
+export function partPatch(mat: THREE.MeshStandardMaterial, key: string, axis: 0 | 2, color: string, extra: [string, string][] = []) {
   patch(mat, `shop-${key}`, (s) => {
     s.uniforms.uShopLight = facadeUniforms.uShopLight;
     const vars = 'varying vec2 vPuv; varying vec3 vPpos; varying vec3 vPnor; varying float vPk; varying vec3 vPseed; varying float vPw;';
@@ -130,7 +130,7 @@ function atlasMaterial(key: string, texture: () => THREE.Texture, cols: number, 
   return mat;
 }
 
-function merge(parts: THREE.BufferGeometry[]) {
+export function merge(parts: THREE.BufferGeometry[]) {
   const pos: number[] = [], nor: number[] = [], uv: number[] = [];
   for (const p of parts) {
     const g = p.index ? p.toNonIndexed() : p;
@@ -156,7 +156,7 @@ export function noBack(g: THREE.BufferGeometry) {
   }
   return out;
 }
-const boxAt = (w: number, h: number, d: number, x: number, y: number, z: number, rx = 0) => {
+export const boxAt = (w: number, h: number, d: number, x: number, y: number, z: number, rx = 0) => {
   const g = new THREE.BoxGeometry(w, h, d);
   if (rx) g.rotateX(rx);
   return g.translate(x, y, z);

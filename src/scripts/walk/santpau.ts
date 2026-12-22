@@ -70,6 +70,8 @@ export function makeSantPauDistrict(env: SantPauEnv): District {
       };
       const S = SANTPAU_PLACETA;
       // The Placeta's paving, and sand in the pipicà.
+      // The passage through to the town's back streets.
+      root.add(env.ground(-126, -104, 77, 83, Y, env.mats.panot, env.mats.panotTile));
       root.add(env.ground(S.x0, S.x1, S.z0, S.z1, Y + 0.002, env.mats.panot, env.mats.panotTile));
       root.add(env.ground(PIP.x0, PIP.x1, PIP.z0, PIP.z1, Y + 0.008, env.sand, 4));
       yield;

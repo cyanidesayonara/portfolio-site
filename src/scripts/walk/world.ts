@@ -27,6 +27,8 @@ export interface District {
   baked: boolean;
   state: 'live' | 'standin';
   /** Cheap far-away look: merged blocks, landmarks. Lives outside `root`. */
+  /** Spots with no line of sight to this district, where it need not be drawn. */
+  outOfSight?: (x: number, z: number) => boolean;
   standin?: THREE.Object3D;
   /** Merge the district's static meshes, in steps. */
   bake?: () => Generator<void, unknown, void>;
@@ -118,9 +120,9 @@ export class Streamer {
         d.built = false; d.baked = false;
         this.stats.unloaded++;
       }
-      const show = d.state === 'live' && d.built;
+      const show = d.state === 'live' && d.built && !d.outOfSight?.(x, z);
       d.root.visible = show;
-      if (d.standin) d.standin.visible = !show;
+      if (d.standin) d.standin.visible = !(d.state === 'live' && d.built);
     }
     // Background work under the time budget.
     const t0 = performance.now();

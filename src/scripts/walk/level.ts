@@ -46,15 +46,15 @@ import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, buildDistrictStandin } from 
 import { makeBlocksDistrict } from './blocksDistrict';
 import { makeMetroEntrance } from './metro';
 import { PEP_VENTURA, clampPepVentura, inPepVentura, makePepVenturaDistrict } from './pepVentura';
-import { GORG_NORD, clampGorgNord, makeGorgNordDistrict } from './gorgNord';
+import { GN_STREET, GORG_NORD, clampGorgNord, makeGorgNordDistrict } from './gorgNord';
 import { makeC31District, makeMagicaDistrict } from './c31';
-import { CAN_SOLEI, clampCanSolei, inCanSolei, inSantPauPassage, makeCanSoleiDistrict } from './canSolei';
+import { CAN_SOLEI, clampCanSolei, clampSantPau, inCanSolei, makeCanSoleiDistrict } from './canSolei';
 import { apronHalfW, clampToRing, onApron, onPier as onPierAt, onPierDeck, onPierRing, pierDeckY as pierDeckYAt } from './pierGeom';
 import { ColliderGrid, inBounds, makeFollowerDistrict, type District } from './world';
 import {
   M, box, cyl, rod, sphere, shadowed,
   makeBench, makeBollard, makeBin, makeContainers, makeKiosk, makeBeachUmbrella, makeTowel,
-  makeLifeguardTower, makeHeras, makeCone, makeSkip, makeExcavator, makeFountain,
+  makeLifeguardTower, makeHeras, makeCone, makeSkip, makeExcavator, makeFountain, makePlaneTree,
   makeWaterBowl, makeHurdle, makeSandMound, makeMonkeyStatue, makeDimoni, makeCafeSet,
 } from './models';
 import {
@@ -116,6 +116,8 @@ const RAMPS = SEAFRONT_LAYOUT.ramps;
 const SHOWERS = RAMPS.filter((x) => x > -96 && x < 80).map((rx) => ({ x: rx - 3.4, z: -22.2 }));
 /** Sant Pau i Prim, the old streets on the Montgat side (blocksDistrict.ts), and where its streets end inland. */
 const SANTPAU_BOUNDS = SEAFRONT_LAYOUT.districts.find((d) => d.id === 'santpau')!.bounds;
+/** Far end of the yard behind the market square's houses (a gap at its corner leads on to Carrer Major). */
+const BACK_YARD_Z1 = 139;
 const SANTPAU_STREET_END = 125.6;
 const PIER = SEAFRONT_LAYOUT.pier;
 /** The pier's center line. */
@@ -326,6 +328,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Town: flagstones down Carrer del Mar, panots in the side streets.
   root.add(ground(-3.5, 3.5, 34, 101, GROUND_Y + 0.002, flagMat, flag.tileMeters));
   root.add(ground(-41, 41, 34, 101, GROUND_Y, panotMat, panot.tileMeters));
+  // Behind the town's houses: the back square (-x), and a yard only in view past the street ends (+x).
+  root.add(ground(-104, -41, 60, 101, GROUND_Y, panotMat, panot.tileMeters));
+  root.add(ground(41, 96, 60, 101, GROUND_Y, panotMat, panot.tileMeters));
   // A drainage line down the middle of Carrer del Mar.
   const drain = box(0.25, 0.01, 64, M(0x2a2b2e, 0.6, 0.4));
   drain.position.set(0, GROUND_Y + 0.008, 66);
@@ -380,13 +385,23 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   patchSea(waterMat);
   // The sea never dissolves near the camera (fade.ts): there is nothing under it to show.
   waterMat.userData.noFade = true;
+  // Sheltered water: the same material (and the same Color, which sky.ts sets) with less swell.
+  const calmWater = (swell: number) => {
+    const m = new THREE.MeshStandardMaterial({ roughness: 0.04, metalness: 0, envMapIntensity: 1.25, transparent: true });
+    m.color = waterMat.color;
+    Object.defineProperty(m, 'envMapIntensity', { get: () => waterMat.envMapIntensity });
+    m.userData.noFade = true;
+    patchSea(m, swell);
+    return m;
+  };
+  const harborMat = calmWater(0.35), canalMat = calmWater(0.12), pondMat = calmWater(0);
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1000), waterMat);
   sea.rotation.x = -Math.PI / 2;
   sea.position.set(0, WATER_Y, -540);
   sea.userData.always = true;
   root.add(sea);
   // Harbor basin water north of z -40 (kept separate from `sea` so there is no coplanar z-fighting).
-  const harborWater = new THREE.Mesh(new THREE.PlaneGeometry(HARBOR_WATER.x1 - HARBOR_WATER.x0, HARBOR_WATER.z1 - HARBOR_WATER.z0), waterMat);
+  const harborWater = new THREE.Mesh(new THREE.PlaneGeometry(HARBOR_WATER.x1 - HARBOR_WATER.x0, HARBOR_WATER.z1 - HARBOR_WATER.z0), harborMat);
   harborWater.rotation.x = -Math.PI / 2;
   harborWater.position.set((HARBOR_WATER.x0 + HARBOR_WATER.x1) / 2, WATER_Y, (HARBOR_WATER.z0 + HARBOR_WATER.z1) / 2);
   harborWater.userData.always = true;
@@ -966,6 +981,22 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Fanal-style lanterns along the side streets (whirlable).
   for (const [x, z] of [[-10, 50.4], [10, 55.6], [-24, 55.6], [24, 50.4], [-12, 73.6], [14, 68.4], [-26, 68.4], [-10, 86.4], [12, 91.6], [26, 86.4]]) {
     addLamp(makeLanternPost(), x, GROUND_Y, z);
+  }
+  // The back square: plane trees round the sides, benches facing in, a fountain in the middle.
+  {
+    const x0 = -94, step = 14, spotsX = [0, 1, 2, 3].map((i) => x0 + i * step);
+    for (const [i, x] of spotsX.entries()) for (const z of [67, 95]) {
+      const t = makePlaneTree(960 + i * 2 + (z > 80 ? 1 : 0));
+      place(t.group, x, GROUND_Y, z);
+      addCircle(x, z, t.radius, GROUND_Y + 4, 'tree', true, false);
+      if (i === 3) continue;
+      const bx = x + step / 2;
+      place(makeBench(), bx, GROUND_Y, z, z < 80 ? 0 : Math.PI);
+      boxes.push({ x0: bx - 0.95, x1: bx + 0.95, z0: z - 0.35, z1: z + 0.35, top: GROUND_Y + 0.5, kind: 'bench' });
+    }
+    place(makeFountain(), -73, GROUND_Y, 82);
+    addCircle(-73, 82, 0.25, GROUND_Y + 1.1, 'fountain', true, false);
+    for (const x of [-87, -59]) addLamp(makeLanternPost(), x, GROUND_Y, 81);
   }
   place(makeContainers(), 30, GROUND_Y, 73.2, Math.PI);
   boxes.push({ x0: 22.6, x1: 30.8, z0: 72.4, z1: 74, top: GROUND_Y + 1.6, kind: 'containers' });
@@ -2569,10 +2600,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const inCut = (x: number, z: number) => Math.abs(x) <= CUT.x && z < CUT.rambla0 && z > CUT.sea1;
   const BIG = 1e5;
   const layoutById = new Map(SEAFRONT_LAYOUT.districts.map((d) => [d.id, d]));
+  // The back square's houses hide the seafront and the Rambla completely (the camera hangs back up to 9 m).
+  const inBackSquare = (x: number, z: number) => x > -100 && x < -50 && z > 72 && z < 132;
   const districts: District[] = [
-    { id: 'seafront', label: layoutById.get('seafront')!.label, bounds: layoutById.get('seafront')!.bounds, root: new THREE.Group(), floor: seafrontFloor, surface: seafrontSurface, built: true, baked: false, state: 'live' },
+    { id: 'seafront', outOfSight: inBackSquare, label: layoutById.get('seafront')!.label, bounds: layoutById.get('seafront')!.bounds, root: new THREE.Group(), floor: seafrontFloor, surface: seafrontSurface, built: true, baked: false, state: 'live' },
     {
-      id: 'rambla', label: layoutById.get('rambla')!.label, bounds: layoutById.get('rambla')!.bounds, root: new THREE.Group(),
+      id: 'rambla', outOfSight: inBackSquare, label: layoutById.get('rambla')!.label, bounds: layoutById.get('rambla')!.bounds, root: new THREE.Group(),
       floor: (x, z, y) => patiFloor(x, z, y) ?? (inCut(x, z) ? cutY(z) : GROUND_Y),
       surface: (x, z, y) => (onPatiSteel(x, z, y) ? 'deck' : 'paving'), built: true, baked: false, state: 'live',
     },
@@ -2669,7 +2702,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     groundY: GROUND_Y, grid, layout: layoutById.get('marina')!, ground, newInstancer: () => new Instancer(), r,
     mats: {
       conc: concMat, concTile: conc.tileMeters, panot: panotMat, panotTile: panot.tileMeters,
-      deck: deckMat, sand: sandMat, water: waterMat,
+      deck: deckMat, sand: sandMat, water: canalMat,
       litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM, lampGlass: marinaGlass,
     },
   });
@@ -2685,7 +2718,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     groundY: GROUND_Y, grid, layout: layoutById.get('gorg')!, ground, newInstancer: () => new Instancer(), r,
     mats: {
       conc: concMat, concTile: conc.tileMeters, panot: panotMat, panotTile: panot.tileMeters,
-      deck: deckMat, sand: sandMat, water: waterMat,
+      deck: deckMat, sand: sandMat, water: canalMat,
       litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM, lampGlass: gorgGlass,
     },
   });
@@ -2701,7 +2734,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     groundY: GROUND_Y, grid, layout: layoutById.get('ronda')!, ground, newInstancer: () => new Instancer(), r,
     mats: {
       conc: concMat, concTile: conc.tileMeters, panot: panotMat, panotTile: panot.tileMeters,
-      deck: deckMat, sand: sandMat, water: waterMat,
+      deck: deckMat, sand: sandMat, water: canalMat,
       litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM, lampGlass: rondaGlass,
     },
   });
@@ -2755,7 +2788,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const canSolei = makeCanSoleiDistrict({
     groundY: GROUND_Y, grid, layout: layoutById.get('cansolei')!, ground, newInstancer: () => new Instancer(), r,
     mats: { panot: panotMat, panotTile: panot.tileMeters, wall: wallPlasterMat, litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM },
-    lampGlass: csGlass, water: waterMat,
+    lampGlass: csGlass, water: pondMat,
   });
   districts.push(canSolei);
   root.add(canSolei.root);
@@ -2849,6 +2882,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     // Rambla del Gorg, between Gorg and Ronda: up the rambla to the metro square and on. The
     // whole band is handled here (blocks and Gorg's fence keep walkers to the rambla anyway).
     if (p.x > GORG.minX - 0.4 && p.z > GORG_CLAMP.enterZ1 && p.z <= RONDA_CLAMP.enterZ0 + RONDA_DZ + 2) {
+      // Over Gorg's far edge beside the rambla: straight back, not along to its mouth.
+      if (p.z < GORG_CLAMP.enterZ1 + 1.5 && (p.x < GN_STREET.x0 - 1 || p.x > GN_STREET.x1 + 1)) { p.z = GORG_CLAMP.enterZ1; return; }
       const c = clampGorgNord(p.x, p.z);
       p.x = c.x; p.z = c.z;
       return;
@@ -2867,6 +2902,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     // La Fàbrica: the avenue and the chimney square inland of the Rambla's +x end.
     if (p.x > EDGE.clamp && p.x < FABRICA_BOUNDS.x1 && p.z > RAMBLA_EAST.z1) {
+      // Along the shopfronts before the avenue: straight back out of the wall.
+      if (p.x < FABRICA_BOUNDS.x0 + 14 && p.z < RAMBLA_EAST.z1 + 1) { p.z = RAMBLA_EAST.z1; return; }
       const c = clampFabrica(p.x, p.z);
       p.x = c.x; p.z = c.z;
       return;
@@ -2886,11 +2923,14 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       return;
     }
     if (p.x < SANTPAU_BOUNDS.x1 && p.z > 33.6 && p.z < HILL.z0) {
-      p.x = Math.max(SANTPAU_BOUNDS.x0 + 0.4, p.x);
-      p.z = Math.min(p.z, inSantPauPassage(p.x) ? SANTPAU_BOUNDS.z1 : SANTPAU_STREET_END);
+      const c = clampSantPau(p.x, p.z, SANTPAU_BOUNDS.x0 + 0.4, SANTPAU_STREET_END);
+      p.x = c.x; p.z = c.z;
       return;
     }
-    if (p.z > 34 && p.z < PLAZA.z0) { p.x = Math.max(-33.6, Math.min(33.6, p.x)); return; }
+    // The town's streets, and at their -x end the back square: houses close it off except for
+    // side street B, the passage to Sant Pau and the yard behind the market's houses.
+    if (p.z > 34 && p.z < PLAZA.z0) { p.x = Math.min(33.6, p.x); return; }
+    if (p.z >= PLAZA.z0 && p.z < BACK_YARD_Z1 && p.x < -41) { p.x = Math.max(p.z > 133 ? -103.6 : -69.6, p.x); return; }
     // Plaça de Pompeu Fabra, the metro square off Carrer Major's north side (it runs back past
     // the hill's edge, so this comes before both the plaza's and the hill's clamps).
     const MSQ = PLAZA.metroSquare;
@@ -2938,6 +2978,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     [[-30, 52.8], [-12, 53.2], [12, 52.8], [30, 53.2]],
     [[30, 70.8], [10, 71.2], [-10, 70.8], [-30, 71.2]],
     [[-30, 88.8], [0, 89.2], [30, 88.8]],
+    [[-38, 71.6], [-54, 72.4], [-80, 77.6], [-100, 79.2], [-112, 79.6]],
+    [[-55.8, 78], [-57, 100], [-55, 131]],
     [[-86, 24], [-40, 23.5], [0, 24.5], [40, 23.5], [62, 23.5], [66, 21.4], [76, 21.4], [86, 24]],
     [[86, 19], [30, 19.5], [6, 23.4], [-6, 23.4], [-30, 18.6], [-86, 19]],
     [[-86, 29], [-20, 28.4], [20, 29], [86, 28.5]],

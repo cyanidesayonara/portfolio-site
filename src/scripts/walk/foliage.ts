@@ -223,18 +223,18 @@ function grassTexture() {
   const W = 512, H = 256, c = canvas(W, H), g = c.getContext('2d')!;
   const r = rng(113);
   g.lineCap = 'round';
-  for (let i = 0; i < 170; i++) {
+  for (let i = 0; i < 120; i++) {
     const x = 10 + r() * (W - 20);
     const h = H * (0.35 + r() * 0.6);
     const bend = (r() - 0.5) * h * 0.6;
-    const dry = r() < 0.22;
-    const lig = 30 + r() * 14 + (dry ? 10 : 0);
-    const col = dry ? hsl(52 + r() * 10, 32, lig) : hsl(84 + r() * 14, 30 + r() * 12, lig);
+    const dry = r() < 0.06;
+    const lig = 34 + r() * 14 + (dry ? 8 : 0);
+    const col = dry ? hsl(52 + r() * 10, 32, lig) : hsl(98 + r() * 16, 34 + r() * 10, lig);
     // Each blade tapers: draw it as a few strokes of falling width.
     for (let k = 0; k < 3; k++) {
       const t0 = k / 3, t1 = (k + 1) / 3;
       g.strokeStyle = col;
-      g.lineWidth = 6 * (1 - t0 * 0.75);
+      g.lineWidth = 9 * (1 - t0 * 0.75);
       g.beginPath();
       g.moveTo(x + bend * t0 * t0, H - h * t0);
       g.lineTo(x + bend * t1 * t1, H - h * t1);
@@ -293,6 +293,8 @@ function patchFoliage(mat: THREE.MeshStandardMaterial, kind: FoliageKind) {
           diffuseColor.a *= 1.0 + lod * 0.28;
         }`,
       )
+      // Clear texels are black, and the filter mixes them into thin blades: undo their share.
+      .replace('#include <map_fragment>', `#include <map_fragment>\n${kind === 'grass' ? 'diffuseColor.rgb /= max(diffuseColor.a, 0.35);' : ''}`)
       // Two-sided cards keep the crown's outward normals on both faces.
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifndef FLAT_SHADED\nnormal = normalize(vNormal);\n#endif')
       .replace(
@@ -307,7 +309,7 @@ function patchFoliage(mat: THREE.MeshStandardMaterial, kind: FoliageKind) {
         #endif`,
       );
   };
-  mat.customProgramCacheKey = () => `foliage1-${kind}`;
+  mat.customProgramCacheKey = () => `foliage2-${kind}`;
   // Tree crowns open up in front of the camera (fade.ts), wider than a wall does; grass stays.
   if (kind === 'grass') mat.userData.noFade = true;
   else mat.userData.canopy = true;
@@ -342,7 +344,7 @@ export function grassTufts(seed: number, rects: readonly (readonly [number, numb
       const x = x0 + 0.4 + r() * (x1 - x0 - 0.8), z = z0 + 0.4 + r() * (z1 - z0 - 0.8);
       if (skip?.(x, z)) continue;
       const base = y(x, z) - 0.02;
-      const h = 0.14 + r() * 0.18, w = 0.35 + r() * 0.3;
+      const h = 0.1 + r() * 0.14, w = 0.24 + r() * 0.22;
       const yaw = r() * Math.PI;
       for (const a of [yaw, yaw + Math.PI / 2]) {
         const dx = Math.cos(a) * w / 2, dz = Math.sin(a) * w / 2;

@@ -19,7 +19,7 @@ export const DETAIL_MIN_PX = 4;
 const PERSON_R = 0.95;
 const HIDDEN_LAYER = 30;
 
-const sphere = new THREE.Sphere();
+const sphere = new THREE.Sphere(), group = new THREE.Sphere();
 const camPos = new THREE.Vector3();
 const tmp = new THREE.Vector3();
 
@@ -60,7 +60,15 @@ export function updateDetailCull(scene: THREE.Scene, camera: THREE.PerspectiveCa
       const geo = m.geometry;
       if (!geo.boundingSphere) geo.computeBoundingSphere();
       sphere.copy(geo.boundingSphere!).applyMatrix4(m.matrixWorld);
-      const drawn = bigEnough(sphere.radius, sphere.center.distanceTo(camPos), camera.fov, heightPx);
+      let dist = sphere.center.distanceTo(camPos);
+      // Instances: one item's size, at the distance of the nearest the group could have.
+      const im = o as THREE.InstancedMesh;
+      if (im.isInstancedMesh) {
+        if (!im.boundingSphere) im.computeBoundingSphere();
+        group.copy(im.boundingSphere!).applyMatrix4(im.matrixWorld);
+        dist = Math.max(0, group.center.distanceTo(camPos) - group.radius);
+      }
+      const drawn = bigEnough(sphere.radius, dist, camera.fov, heightPx);
       setDrawn(m, drawn);
       if (!drawn) culled++;
     }
