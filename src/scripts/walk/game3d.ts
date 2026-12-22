@@ -220,6 +220,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const cullUnseen = (behindBlocks: boolean, scenic = false) => {
     if (behindBlocks) occlusion.aim(camera.position, scenic ? null : fadeUniforms.uFadeB.value, blockShown);
     else occlusion.off();
+    // The sun's shadow box as it is now, not as last drawn: Millie may have jumped across town.
+    skySys.sun.updateMatrixWorld();
+    skySys.sun.shadow.updateMatrices(skySys.sun);
     return updateDetailCull(scene, camera, renderer.domElement.clientHeight || 600, occlusion, renderer.shadowMap.enabled ? skySys.sun.shadow.getFrustum() : null);
   };
   const culledFrom = new THREE.Vector3(Infinity, 0, 0);
@@ -3327,7 +3330,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     fadeUniforms.uFadeC.value.set(human.x, human.y, human.z);
     // Things too small on screen to see, or behind a block, skip their draw call (detailCull.ts). A few
     // frames apart is plenty, unless the camera has jumped or moves fast.
-    if (++detailCullFrame % 6 === 0 || camera.position.distanceToSquared(culledFrom) > 0.36) {
+    const camMoved = camera.position.distanceToSquared(culledFrom);
+    if (++detailCullFrame % 6 === 0 || camMoved > 0.36) {
+      // After a jump, look again next frame: the sun and the districts on show follow a frame behind.
+      if (camMoved > 9) detailCullFrame = 5;
       culledFrom.copy(camera.position);
       cullUnseen(cutAmount === 0 && !cutWant, scenic);
     }
