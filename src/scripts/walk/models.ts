@@ -297,13 +297,15 @@ function natural(look: PersonLook): PersonLook {
   return deep && fair && look.top % 7 ? { ...look, hair: skin < 0xa00000 ? 0x1c1512 : 0x3a2418 } : look;
 }
 
-/** Dye the waist of a body the color of a sash. */
-function sashed(geo: THREE.BufferGeometry, color?: number) {
+/** Dye the waist of a body the color of a sash, and the shirt's hem under it the color of the trousers (`below`). */
+function sashed(geo: THREE.BufferGeometry, color?: number, below = color) {
   if (color === undefined) return geo;
-  const pos = geo.attributes.position, col = geo.attributes.color, c = new THREE.Color(color);
+  const pos = geo.attributes.position, col = geo.attributes.color, c = new THREE.Color(color), hem = new THREE.Color(below);
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i);
-    if (y > 0.86 && y < 1.12 && Math.abs(pos.getZ(i)) < 0.24) col.setXYZ(i, c.r, c.g, c.b);
+    if (y < 0.82 || y > 1.12 || Math.abs(pos.getZ(i)) > 0.24) continue;
+    const to = y > 0.94 ? c : hem;
+    col.setXYZ(i, to.r, to.g, to.b);
   }
   return geo;
 }
@@ -377,7 +379,7 @@ export function makePerson(asked: PersonLook): PersonModel {
   group.updateMatrixWorld(true);
   const joints0 = [hips, torso, head, legs[0], knees[0], feet[0], legs[1], knees[1], feet[1], arms[0], fores[0], arms[1], fores[1], hairTie, mood, gaze, shapeA, shapeB];
   const lods: Partial<Record<'fine' | 'coarse', THREE.BufferGeometry>> = {};
-  const lod = (fine: boolean) => (lods[fine ? 'fine' : 'coarse'] ??= sashed(personGeometry(spec, fine, palette, packed), look.sash));
+  const lod = (fine: boolean) => (lods[fine ? 'fine' : 'coarse'] ??= sashed(personGeometry(spec, fine, palette, packed), look.sash, look.trousers));
   const body = new THREE.SkinnedMesh(lod(false), vcMaterial(THREE.FrontSide, false, false, true));
   body.bind(new THREE.Skeleton(joints0 as unknown as THREE.Bone[]), new THREE.Matrix4());
   // Nobody has quite the same face, or the same proportions of the head.
