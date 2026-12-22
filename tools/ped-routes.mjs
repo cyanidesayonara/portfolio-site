@@ -50,8 +50,8 @@ function route([part, parts, check]) {
     return null;
   };
   // A* on a grid along the leg, then straightened wherever the way is clear.
-  const find = (a, b) => {
-    const M = 16, x0 = Math.min(a[0], b[0]) - M, z0 = Math.min(a[1], b[1]) - M;
+  const find = (a, b, M = 16) => {
+    const x0 = Math.min(a[0], b[0]) - M, z0 = Math.min(a[1], b[1]) - M;
     const nx = Math.ceil((Math.abs(a[0] - b[0]) + 2 * M) / C), nz = Math.ceil((Math.abs(a[1] - b[1]) + 2 * M) / C);
     const pos = (i) => [x0 + (i % nx) * C, z0 + Math.floor(i / nx) * C], ok = new Map();
     const open = (i) => { let v = ok.get(i); if (v === undefined) { const [x, z] = pos(i); v = free(x, z); ok.set(i, v); } return v; };
@@ -109,7 +109,9 @@ function route([part, parts, check]) {
         if (j < n) q = nearestFree(q) ?? q;
         if (!clear(prev, q)) {
           changed = true;
-          const via = find(prev, q);
+          let via = find(prev, q);
+          // No way to this point (it may lie over water): look wider, for the leg's end itself.
+          if (!via) { q = b; j = n; via = find(prev, q, 32); }
           if (!via) bad.push(`no way ${prev.map(r2)} to ${q.map(r2)}`);
           else for (const v of via.slice(1, -1)) line.push([r2(v[0]), r2(v[1]), 1]);
         }
