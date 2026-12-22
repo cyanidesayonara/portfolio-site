@@ -242,7 +242,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   // few broken columns, seen over the railing from the street (the real town keeps its Roman
   // remains on view around the museum, at the foot of Dalt de la Vila).
   {
-    const R = { x0: -40, x1: -20, z0: 161.4, z1: 173 };
+    const R = { x0: -40, x1: -20, z0: 161, z1: 173 };
     const pitY = Y - 0.6;
     const digFloor = env.ground(R.x0, R.x1, R.z0, R.z1, pitY, getDigEarthMat(), 3);
     digFloor.userData.baked = true;

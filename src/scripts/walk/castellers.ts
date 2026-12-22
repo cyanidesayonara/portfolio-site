@@ -1,12 +1,11 @@
 /*
   The castellers' human tower in Plaça del Mercat: the colla builds it tier by tier while Millie is
   near (keep quiet), the enxaneta raises her hand at the top (bark to cheer), then it comes down
-  (castellersLogic.ts holds the rules). Five baked tiers plus the enxaneta's arm, in plazaLife's
-  visibility list, so a few draw calls in the plaça and none elsewhere.
+  (castellersLogic.ts holds the rules). Everyone is a real person (makePerson) posed
+  once and carried by their tier; plazaLife's visibility list hides them all outside the plaça.
 */
 import * as THREE from 'three';
-import { M, capsule, cyl, sphere, rod, shadowed } from './models';
-import { bakeStatic } from './bake';
+import { M, cyl, makePerson, sphere } from './models';
 import { CastellersState, CASTELLERS_POS, CASTELLERS_TIERS, CASTELLERS_NEAR } from './castellersLogic';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
@@ -27,50 +26,36 @@ export interface CastellersCtx {
   pos?: { x: number; z: number };
 }
 
-const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const HAIRS = [0x2a1d14, 0x6b4026, 0x1a1a1a, 0x5b3a29, 0x8a8a8a], SKINS = [0xf2c49e, 0xe0ac7e, 0xc68a5e, 0xf5d2b5];
 
-function makeCastellerFigure(scale: number, isEnxaneta = false) {
-  const g = new THREE.Group();
-  const shirt = M(0xc8322a, 0.72);
-  const pants = M(0xf4f1ea, 0.75);
-  const faixa = M(0x1b1d24, 0.8);
-  const skin = M(0xf0c29c, 0.75);
-
-  // Legs
-  for (const s of [-1, 1]) {
-    const leg = capsule(0.085, 0.56, pants, 8);
-    leg.position.set(0, 0.34, s * 0.11);
-    g.add(leg);
+/**
+  One of the colla: red shirt, white trousers and a black sash, holding on with straight arms.
+  `reach` is how high the arms point (0 level). Posed once; the tier they stand in does the moving.
+*/
+function makeCasteller(n: number, scale: number, reach: number, enxaneta = false) {
+  const p = makePerson({
+    top: 0xb3261e, trousers: 0xf4f1ea, shoes: 0xf4f1ea, sash: 0x1b1d24, sleeves: 'long', prop: 'none',
+    hair: HAIRS[n % HAIRS.length], skin: SKINS[(n * 3) % SKINS.length], build: n % 3 === 1 ? 'f' : 'm',
+    hairStyle: enxaneta ? 'short' : n % 3 === 1 ? 'bun' : 'short', hat: enxaneta, height: scale,
+  });
+  for (let i = 0; i < 30; i++) p.animate(i / 30, { speed: 0, pose: 'stand', busy: true });
+  p.arms.forEach((a, i) => {
+    a.rotation.set((i ? 1 : -1) * -0.32, 0, Math.PI / 2 + reach, 'YXZ');
+    a.getObjectByName('fore')?.rotation.set(0, 0, 0.12);
+  });
+  p.head.rotation.set(0, 0, reach > 0.3 ? 0.25 : -0.3);
+  if (enxaneta) {
+    const helmet = sphere(0.135, M(0xf2c230, 0.5), 18, 12);
+    helmet.scale.set(1.08, 0.86, 0.95);
+    helmet.position.set(-0.01, 0.13, 0);
+    helmet.castShadow = true;
+    p.head.add(helmet);
   }
-  // Waist sash (faixa) & shirt torso
-  const sash = cyl(0.17, 0.16, 0.18, faixa, 10);
-  sash.position.y = 0.72;
-  g.add(sash);
-  const torso = cyl(0.18, 0.16, 0.44, shirt, 10);
-  torso.position.y = 0.98;
-  g.add(torso);
-  // Head (+ the enxaneta's helmet; her raising arm is a separate group, see createCastellers)
-  const head = sphere(0.145, skin, 10, 8);
-  head.position.y = 1.32;
-  g.add(head);
-
-  if (isEnxaneta) {
-    const helmet = sphere(0.16, M(0xf2c230, 0.5), 10, 8);
-    helmet.scale.set(1, 0.75, 1);
-    helmet.position.y = 1.38;
-    g.add(helmet);
-    g.add(rod(V(0, 1.15, -0.16), V(0.06, 0.85, -0.22), 0.055, shirt, 6));
-  } else {
-    for (const s of [-1, 1]) {
-      g.add(rod(V(0, 1.14, s * 0.18), V(0.16, 1.48, s * 0.12), 0.055, shirt, 6));
-    }
-  }
-  g.scale.setScalar(scale);
-  return g;
+  return p;
 }
 
 const TIER_BASE_Y = [0, 1.35, 2.7, 3.98, 5.15];
-const ENX_SCALE = 0.74;
+const ENX_SCALE = 0.62;
 const ease = (k: number) => 1 - (1 - k) * (1 - k);
 
 /** Instantiates and drives the castell in Plaça del Mercat. */
@@ -82,44 +67,46 @@ export function createCastellers(ctx: CastellersCtx) {
   const root = ctx.addObject(new THREE.Group());
   root.position.set(pos.x, Y, pos.z);
 
-  const tierSpec: { count: number; radius: number; scale: number; enx?: boolean }[] = [
-    { count: 6, radius: 1.02, scale: 1.02 },
-    { count: 4, radius: 0.68, scale: 0.96 },
+  // Three to a floor, each standing on the shoulders below, then a pair, then the enxaneta; round
+  // the foot of the tower the pinya leans in with hands on the backs in front.
+  const tierSpec: { count: number; radius: number; scale: number }[] = [
+    { count: 3, radius: 0.44, scale: 0.92 },
     { count: 3, radius: 0.42, scale: 0.9 },
-    { count: 2, radius: 0.24, scale: 0.84 },
-    { count: 1, radius: 0, scale: ENX_SCALE, enx: true },
+    { count: 3, radius: 0.38, scale: 0.85 },
+    { count: 2, radius: 0.24, scale: 0.78 },
+    { count: 1, radius: 0, scale: ENX_SCALE },
   ];
+  const PINYA = 7;
+  let raising: THREE.Object3D | null = null, n = 0;
 
   const tiers: THREE.Group[] = tierSpec.map((spec, idx) => {
     const t = new THREE.Group();
     t.position.y = TIER_BASE_Y[idx];
+    const stand = (a: number, radius: number, scale: number, reach: number) => {
+      const p = makeCasteller(n++, scale, reach, idx === CASTELLERS_TIERS - 1);
+      p.group.position.set(Math.cos(a) * radius, 0, Math.sin(a) * radius);
+      p.group.rotation.y = Math.PI - a;
+      t.add(p.group);
+      return p;
+    };
     for (let k = 0; k < spec.count; k++) {
-      const a = (k / spec.count) * Math.PI * 2 + idx * 0.4;
-      const fig = makeCastellerFigure(spec.scale, !!spec.enx);
-      fig.position.set(Math.cos(a) * spec.radius, 0, Math.sin(a) * spec.radius);
-      fig.rotation.y = Math.PI - a;
-      t.add(fig);
+      const p = stand((k / spec.count) * Math.PI * 2 + (idx === 3 ? 0.5 : 0), spec.radius, spec.scale, idx === CASTELLERS_TIERS - 1 ? -0.5 : 0.05);
+      if (idx === CASTELLERS_TIERS - 1) raising = p.arms[1];
     }
     if (idx === 0) {
-      // Low safety mat ring at the base (the pinya's cushion), merged with tier 0.
-      const pad = cyl(1.45, 1.5, 0.07, M(0x40455c, 0.88), 18);
-      pad.position.y = 0.035;
+      for (let k = 0; k < PINYA; k++) stand(((k + 0.5) / PINYA) * Math.PI * 2, 1.08, 0.94 + (k % 3) * 0.03, 0.42).group.rotation.z = -0.07;
+      const pad = cyl(1.45, 1.5, 0.05, M(0x40455c, 0.88), 28);
+      pad.position.y = 0.012;
+      pad.receiveShadow = true;
       t.add(pad);
     }
-    shadowed(t);
-    bakeStatic(t, 0, false);
     root.add(t);
     return t;
   });
 
-  // The enxaneta's raising arm stays its own small group so it can go up for the aleta.
-  const aleta = new THREE.Group();
-  aleta.position.set(0, 1.15 * ENX_SCALE, 0.16 * ENX_SCALE);
-  const armM = M(0xc8322a, 0.72);
-  aleta.add(rod(V(0, 0, 0), V(0.08 * ENX_SCALE, 0.63 * ENX_SCALE, 0.06 * ENX_SCALE), 0.055 * ENX_SCALE, armM, 6));
-  aleta.add(sphere(0.06 * ENX_SCALE, M(0xf0c29c, 0.75), 8, 6).translateX(0.08 * ENX_SCALE).translateY(0.65 * ENX_SCALE).translateZ(0.06 * ENX_SCALE));
-  shadowed(aleta);
-  tiers[CASTELLERS_TIERS - 1].add(aleta);
+  /** The enxaneta's arm: holding on (0) to straight up (1) for the aleta, waving. */
+  const aleta = (lift: number, wave: number) => raising?.rotation.set(-0.2 + wave, 0, Math.PI / 2 - 0.5 + lift * 2.0, 'YXZ');
+  aleta(0, 0);
 
   let bargeCd = 0;
   let awarded = false;
@@ -204,7 +191,7 @@ export function createCastellers(ctx: CastellersCtx) {
         t.rotation.x = e * state.leanZ * 0.8;
         t.visible = (t.userData.up ?? false) || idx === 0;
       });
-      aleta.rotation.set(Math.PI, 0, 0);
+      aleta(0, 0);
       return;
     }
     if (state.state === 'rebuilding') {
@@ -237,9 +224,9 @@ export function createCastellers(ctx: CastellersCtx) {
     // The aleta: the enxaneta's hand goes up and waves; otherwise it holds on (arm down).
     if (state.state === 'aleta') {
       const lift = Math.min(1, state.timer / 0.25);
-      aleta.rotation.set(Math.PI * (1 - lift), 0, Math.sin(time * 9) * 0.25 * lift);
+      aleta(lift, Math.sin(time * 9) * 0.3 * lift);
     } else {
-      aleta.rotation.set(Math.PI, 0, 0);
+      aleta(0, 0);
     }
   };
 
