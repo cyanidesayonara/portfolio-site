@@ -10,7 +10,7 @@ import { ANKLE, SHIN, STAND, THIGH, footAt, hipAt, strideAt } from './gait';
 import { reachWith } from './limbs';
 import { collapseRig, vcMaterial } from './bake';
 import { surfaceGeometry } from './bodyGeometry';
-import { BIND_ARM, BIND_LEG, FACE_FROM, PARTS, PART_SURFACE, hasBody, humanBody, keepBody, packFace, specKey, type BodySpec, type HumanBody } from './humans';
+import { HEAD_Y, SHOULDER, hairFlow, BIND_ARM, BIND_LEG, FACE_FROM, PARTS, PART_SURFACE, hasBody, humanBody, keepBody, packFace, specKey, type BodySpec, type HairStyle, type HumanBody } from './humans';
 import { buildAnimal, type AnimalLook, type AnimalModel } from './animals';
 import { canopyGeometry, foliageMaterial, foliageUniforms, frondGeometry } from './foliage';
 import { trackPersonShadows } from './personShadows';
@@ -117,7 +117,9 @@ export interface PersonLook {
   trousers?: number;
   skin?: number;
   hair?: number;
-  hairStyle?: 'ponytail' | 'short' | 'bun' | 'bald' | 'long';
+  hairStyle?: HairStyle;
+  /** Something sits on the head, so the hair must lie flat. */
+  hat?: boolean;
   shoes?: number;
   height?: number;
   prop?: 'phone' | 'coffee' | 'bag' | 'none';
@@ -210,7 +212,11 @@ function personGeometry(spec: BodySpec, fine: boolean, palette: THREE.Color[], f
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
   const uv = (shape.attributes.uv.array as Float32Array).slice(), pos = shape.attributes.position.array;
-  for (let i = 0; i < part.length; i++) if (part[i] === PARTS.skin && pos[i * 3 + 1] > FACE_FROM) uv[i * 2 + 1] = face;
+  const flow = hairFlow(spec.hair);
+  for (let i = 0; i < part.length; i++) {
+    if (part[i] === PARTS.skin && pos[i * 3 + 1] > FACE_FROM) uv[i * 2 + 1] = face;
+    else if (part[i] === PARTS.hair) uv[i * 2 + 1] = flow;
+  }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 1.25);
   return g;
@@ -256,7 +262,7 @@ export function makePerson(look: PersonLook): PersonModel {
   };
   const hips = joint(group, 0, 0.92, 0);
   const torso = joint(hips, 0, 0.08, 0);
-  const head = joint(torso, 0, 0.72, 0);
+  const head = joint(torso, 0, HEAD_Y - 1, 0);
   const legs: THREE.Group[] = [], knees: THREE.Group[] = [], feet: THREE.Group[] = [], arms: THREE.Group[] = [], fores: THREE.Group[] = [];
   for (const s of [-1, 1]) {
     const pivot = joint(hips, 0, -0.02, s * 0.09);
@@ -264,7 +270,7 @@ export function makePerson(look: PersonLook): PersonModel {
     legs.push(pivot);
     knees.push(knee);
     feet.push(joint(knee, 0, -0.4, 0));
-    const shoulder = joint(torso, 0, 0.5, s * 0.188);
+    const shoulder = joint(torso, 0, 0.5, s * SHOULDER);
     const fore = joint(shoulder, 0, -0.33, 0);
     fore.name = 'fore';
     arms.push(shoulder);
@@ -276,6 +282,12 @@ export function makePerson(look: PersonLook): PersonModel {
   const style = look.hairStyle ?? 'short';
   const hairTie = joint(head, -0.12, 0.12, 0);
   const ponytail: THREE.Object3D | null = style === 'ponytail' || style === 'bun' ? hairTie : null;
+
+  // A crowd of mixed cuts: a plain `short` or `long` becomes one of several.
+  const pickCut = ((look.top % 991) * 7 + ((look.hair ?? 0) % 997) * 3 + ((look.skin ?? 0) % 983)) % 8;
+  const cut: HairStyle = look === HUMAN_LOOK ? style
+    : style === 'short' ? (look.hat ? 'crop' : (['short', 'crop', 'curly', 'short', 'crop', 'short', 'curly', 'short'] as const)[pickCut])
+    : style === 'long' && pickCut % 3 === 1 ? 'bob' : style;
 
   const height = look.height ?? 1;
   const skinC = new THREE.Color(look.skin ?? 0xf2c49e), topC = new THREE.Color(look.top);
@@ -292,7 +304,7 @@ export function makePerson(look: PersonLook): PersonModel {
     build: height < 0.8 ? 'k' : look.build ?? (style === 'short' || style === 'bald' ? 'm' : 'f'),
     shorts: !!look.shorts,
     longSleeves: look.sleeves ? look.sleeves === 'long' : !look.shorts && (look.top + (look.hair ?? 0)) % 5 < 2,
-    hair: style,
+    hair: cut,
     ...(look.swim ? { swim: (look.top + (look.trousers ?? 0)) % 2 ? 'one' as const : 'two' as const, shorts: true, longSleeves: false } : {}),
     square: look !== HUMAN_LOOK && (look.top ^ (look.skin ?? 0)) % 3 === 0,
   };
