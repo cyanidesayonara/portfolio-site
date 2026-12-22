@@ -9,7 +9,6 @@ import * as THREE from 'three';
 import { M, box, cyl, makeBench, makeFountain, makePalm, makePlaneTree } from './models';
 import { addPanes, type Pane } from './canalParts';
 import { makeFarmhouse, makeVilla } from './landmarkHouses';
-import { makeFarBlocks, type FarBlock } from './farBlocks';
 import { makeFlowerBed, makePlayTower, makeSpringRider, makeSwings, makeDuck, makeReeds } from './yardProps';
 import { makeLanternPost } from './props';
 import { signTexture, asphaltTextures, grassTextures, concreteTexture } from './textures';
@@ -281,21 +280,13 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
       }
       yield;
 
-      // Lamps, and a skyline of plain blocks beyond the map's Montgat edge.
+      // Lamps, (the blocks beyond the map's Montgat edge are in townEdges.ts).
       for (const [x, z] of [[-117, 190], [-117, 222], [-117, 246], [-160, 216], [-200, 216], [-200, 186]]) {
         const lamp = makeLanternPost();
         lamp.group.traverse((o) => { const m = o as THREE.Mesh; if (m.material === lamp.glass) m.material = env.lampGlass; });
         place(lamp.group, x, Y, z);
         addCircle(x, z, lamp.radius, Y + 9, 'lamp', true, true);
       }
-      const row: FarBlock[] = [];
-      const far = [0xe3d6bd, 0xd9c7a6, 0xe8e2d4, 0xcdbf9f];
-      root.add(env.ground(-262, P.x0, 30, 290, Y, M(0x9a958a, 0.95), 6));
-      for (let z = 34, i = 0; z < 286; z += 22, i++) {
-        const h = 10 + ((i * 5) % 4) * 4;
-        row.push({ x0: -251, x1: -233, z0: z, z1: z + 18 + (i % 3) * 1.8, y0: Y, h: 4.8 + Math.round((h - 4.8) / 3.05) * 3.05, color: far[i % far.length] });
-      }
-      root.add(makeFarBlocks(row));
     },
   });
 }

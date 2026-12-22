@@ -4,8 +4,8 @@
   and runaway delivery scooters on the overpass approaches.
 */
 import * as THREE from 'three';
+import { makeCar } from './vehicles';
 import { makePerson, makeDog, M, box, cyl, sphere, shadowed, type PersonModel } from './models';
-import { addBody } from './solid';
 import { collapseRig } from './bake';
 import { makeSkateboard } from './props';
 // Runs in Ronda's local frame (game3d.ts passes localFrame views): local anchors and predicates.
@@ -92,30 +92,6 @@ const angLerp = (a: number, b: number, t: number) => {
   while (d < -Math.PI) d += Math.PI * 2;
   return a + d * t;
 };
-
-export function makeCar(kind: 'car' | 'bus') {
-  const g = new THREE.Group();
-  const bodyM = M(kind === 'bus' ? 0xe8b42c : 0x3d73c7, 0.45);
-  const darkM = M(0x1a1e28, 0.3);
-  const wheelM = M(0x22262e, 0.8);
-  const len = kind === 'bus' ? 5.4 : 3.6;
-  addBody(g, { x0: 0.8 - len / 2, x1: len / 2 - 0.8, r: 0.8, top: kind === 'bus' ? 2.6 : 1.4 });
-  const h = kind === 'bus' ? 2.4 : 1.35;
-  const body = box(len, h, 1.7, bodyM);
-  body.position.y = h * 0.55;
-  const cabin = box(len * 0.55, h * 0.55, 1.65, darkM);
-  cabin.position.set(kind === 'bus' ? 0.4 : 0.55, h * 0.95, 0);
-  g.add(body, cabin);
-  for (const [wx, wz] of [[-len * 0.32, -0.7], [len * 0.32, -0.7], [-len * 0.32, 0.7], [len * 0.32, 0.7]] as const) {
-    const wh = cyl(0.28, 0.28, 0.18, wheelM, 8);
-    wh.rotation.z = Math.PI / 2;
-    wh.position.set(wx, 0.28, wz);
-    g.add(wh);
-  }
-  shadowed(g);
-  collapseRig(g);
-  return g;
-}
 
 function makeScooter() {
   const g = new THREE.Group();
@@ -237,8 +213,8 @@ export function createRondaLife(ctx: RondaCtx) {
 
   // ---- Props ----
   const traffic = new TrafficState(L.traffic);
-  const trafficMeshes = traffic.vehicles.map((v) => {
-    const m = makeCar(v.kind);
+  const trafficMeshes = traffic.vehicles.map((v, i) => {
+    const m = makeCar(v.kind, i);
     add(m);
     m.position.set(v.x, L.trenchY + 0.05, v.z);
     return m;
@@ -301,7 +277,7 @@ export function createRondaLife(ctx: RondaCtx) {
       const v = traffic.vehicles[i];
       const m = trafficMeshes[i];
       m.position.set(v.x, L.trenchY + 0.05, v.z);
-      m.rotation.y = v.dir > 0 ? -Math.PI / 2 : Math.PI / 2;
+      m.rotation.y = v.dir > 0 ? 0 : Math.PI;
     }
     trafficHonkCd -= dt;
     if (trafficHonkCd <= 0) {

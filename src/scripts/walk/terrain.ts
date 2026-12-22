@@ -3,6 +3,7 @@
   hillsides and terraces, plus stone stairways with cheek walls.
 */
 import * as THREE from 'three';
+import { M, box } from './models';
 import { DirectBuilder } from './meshbuilder';
 import type { BoxCollider } from './level';
 
@@ -138,6 +139,30 @@ export function stairFloor(s: StairDef, x: number, z: number): number | null {
 }
 
 /** Emit stone treads, solid risers and stepped cheek walls into a DirectBuilder. */
+
+/** A parapet along a slope that rises from y0 at z0 to y1 at z1: a straight sloping top with a coping, and a pier at each end. */
+export function slopedWall(o: { x0: number; x1: number; z0: number; z1: number; y0: number; y1: number; height: number; stone: number; coping: number }) {
+  const g = new THREE.Group(), w = o.x1 - o.x0, cx = (o.x0 + o.x1) / 2, stone = M(o.stone, 0.9), cap = M(o.coping, 0.86);
+  const run = (bot0: number, bot1: number, top0: number, top1: number, wide: number, m: THREE.Material) => {
+    const s = new THREE.Shape([new THREE.Vector2(o.z0, bot0), new THREE.Vector2(o.z1, bot1), new THREE.Vector2(o.z1, top1), new THREE.Vector2(o.z0, top0)]);
+    const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: wide, bevelEnabled: false }).translate(0, 0, -wide / 2).rotateY(-Math.PI / 2), m);
+    mesh.position.x = cx;
+    g.add(mesh);
+  };
+  const h = o.height;
+  run(o.y0 - 0.5, o.y1 - 0.9, o.y0 + h, o.y1 + h, w, stone);
+  run(o.y0 + h, o.y1 + h, o.y0 + h + 0.1, o.y1 + h + 0.1, w + 0.12, cap);
+  for (const [z, y] of [[o.z0 + 0.2, o.y0], [o.z1 - 0.2, o.y1]] as const) {
+    for (const [ww, y0, y1, m] of [[w + 0.12, y - 0.5, y + h + 0.24, stone], [w + 0.26, y + h + 0.24, y + h + 0.38, cap]] as const) {
+      const b = box(ww, y1 - y0, ww, m);
+      b.position.set(cx, (y0 + y1) / 2, z);
+      g.add(b);
+    }
+  }
+  g.traverse((c) => { c.castShadow = true; c.receiveShadow = true; });
+  return g;
+}
+
 export function addStairsToBuilder(
   builder: DirectBuilder,
   s: StairDef,
@@ -157,19 +182,13 @@ export function addStairsToBuilder(
     builder.addBox(s.x0, yBot, z0, s.x1, yTop, z1, stepColor, { skipBottom: true });
   }
 
-  // Cheek walls: stepped low stone parapets along both edges of the stairway.
-  const tiers = Math.max(4, Math.round(s.steps / 3));
-  const tdz = (s.z1 - s.z0) / tiers;
-  const tdy = (s.y1 - s.y0) / tiers;
-  for (let i = 0; i < tiers; i++) {
-    const z0 = s.z0 + i * tdz;
-    const z1 = z0 + tdz;
-    const yTop = s.y0 + (i + 1) * tdy + wallH;
-    const yBot = Math.max(s.y0 - 0.5, s.y0 + i * tdy - 0.65);
-    builder.addBox(s.x0 - 0.35, yBot, z0, s.x0, yTop, z1, wallColor, { skipBottom: true });
-    builder.addBox(s.x1, yBot, z0, s.x1 + 0.35, yTop, z1, wallColor, { skipBottom: true });
+  // Cheek walls: low stone parapets that follow the slope along both edges.
+  const walls = new THREE.Group();
+  for (const [x0, x1] of [[s.x0 - 0.35, s.x0], [s.x1, s.x1 + 0.35]] as const) {
+    walls.add(slopedWall({ x0, x1, z0: s.z0, z1: s.z1, y0: s.y0, y1: s.y1, height: wallH + dy, stone: wallColor, coping: stepColor }));
   }
 
   addBox({ x0: s.x0 - 0.35, x1: s.x0, z0: s.z0, z1: s.z1, top: s.y1 + wallH + 0.8, kind: 'wall' });
   addBox({ x0: s.x1, x1: s.x1 + 0.35, z0: s.z0, z1: s.z1, top: s.y1 + wallH + 0.8, kind: 'wall' });
+  return walls;
 }
