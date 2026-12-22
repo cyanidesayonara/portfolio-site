@@ -9,6 +9,8 @@ import { sampleGaitSpeed, gaitSpeed, isLocoPose } from './gaitLogic';
 import { ANKLE, SHIN, STAND, THIGH, footAt, hipAt, strideAt } from './gait';
 import { reachWith } from './limbs';
 import { collapseRig, vcMaterial } from './bake';
+import { addBody } from './solid';
+import { FaceMotion, HUMAN_FACE, faceFor, setShape } from './faces';
 import { surfaceGeometry } from './bodyGeometry';
 import { HEAD_Y, SHOULDER, hairFlow, BIND_ARM, BIND_LEG, FACE_FROM, PARTS, PART_SURFACE, hasBody, humanBody, keepBody, packFace, specKey, type BodySpec, type HairStyle, type HumanBody } from './humans';
 import { buildAnimal, type AnimalLook, type AnimalModel } from './animals';
@@ -100,15 +102,16 @@ export type DogModel = AnimalModel;
 export const MILLIE: DogLook = { breed: 'millie', fur: 0x111013, dark: 0x17161a, muzzle: 0x93623d, paws: 0xe9e4da, collar: 0xa51a20, harness: 0x9e141e, eyes: 0x5e2f10, scale: 1 };
 export const TOFU: AnimalLook = { breed: 'tofu', fur: 0xf6f2ec, dark: 0x857c78, muzzle: 0xffffff, paws: 0xffffff, collar: 0xd4207a, harness: 0xd4207a, eyes: 0xa8ac52, scale: 0.6 };
 
+const solidAnimal = <T extends { group: THREE.Group }>(a: T): T => { addBody(a.group, { x0: -0.24, x1: 0.24, r: 0.15, top: 0.6, polite: true }); return a; };
 /** A dog: Millie on the finest mesh, everyone else a little coarser. */
-export const makeDog = (look: DogLook = MILLIE): DogModel => buildAnimal(look, { M, sphere }, look.breed === 'millie');
+export const makeDog = (look: DogLook = MILLIE): DogModel => solidAnimal(buildAnimal(look, { M, sphere }, look.breed === 'millie'));
 /** Tofu the cat, a dilute calico in a pink vest. */
-export const makeTofu = () => buildAnimal(TOFU, { M, sphere }, true);
+export const makeTofu = () => solidAnimal(buildAnimal(TOFU, { M, sphere }, true));
 /** A stray cat, with no collar. */
 export function makeCat(color = 0xd98a3a) {
   const dark = new THREE.Color(color).multiplyScalar(0.42).getHex();
   const pale = new THREE.Color(color).lerp(new THREE.Color(0xf4efe6), new THREE.Color(color).r < 0.1 ? 0.04 : 0.75).getHex();
-  return buildAnimal({ breed: 'cat', fur: color, dark, muzzle: pale, paws: pale, scale: 0.56 }, { M, sphere });
+  return solidAnimal(buildAnimal({ breed: 'cat', fur: color, dark, muzzle: pale, paws: pale, scale: 0.56 }, { M, sphere }));
 }
 
 // ---- People -------------------------------------------------------------------------
@@ -169,6 +172,8 @@ export interface PersonModel {
   animate: (t: number, s: { speed: number; pose: Pose; look?: number; pull?: number; scared?: boolean; busy?: boolean; kick?: number }) => void;
   /** A short cheer (arms up, two little hops; arms only when seated), played over the current pose. */
   cheer: () => void;
+  /** Move their mouth for a while (the bubble over their head says what). */
+  talk: (seconds: number) => void;
   /** Whether they are standing or sitting still (not walking). */
   still: () => boolean;
 }
@@ -251,7 +256,39 @@ function fineReady(spec: BodySpec) {
 const CRANK = 0.15;
 const smoothStep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export function makePerson(look: PersonLook): PersonModel {
+let faceCount = 0;
+/** Some people wear glasses, some sunglasses, most neither. */
+function wearGlasses(head: THREE.Object3D, who: number) {
+  const pick = (who * 0.61803) % 1;
+  if (pick > 0.3) return;
+  const sun = pick > 0.17, frame = M(sun ? 0x141416 : [0x2a2320, 0x6b4026, 0x8a8f98][who % 3], 0.4);
+  for (const s of [-1, 1]) {
+    const rim = new THREE.Mesh(G('rim', () => new THREE.TorusGeometry(0.0195, 0.0019, 5, 18)), frame);
+    rim.position.set(0.0985, 0.0745, s * 0.0325);
+    rim.rotation.y = Math.PI / 2 - s * 0.24;
+    rim.scale.set(1, 0.84, 1);
+    head.add(rim);
+    if (sun) {
+      const lens = new THREE.Mesh(G('lens', () => new THREE.CircleGeometry(0.0195, 18)), M(0x15171c, 0.12));
+      lens.position.copy(rim.position);
+      lens.rotation.copy(rim.rotation);
+      lens.scale.copy(rim.scale);
+      head.add(lens);
+    }
+    head.add(rod(V(0.0925, 0.08, s * 0.051), V(0.05, 0.079, s * 0.0815), 0.0016, frame), rod(V(0.05, 0.079, s * 0.0815), V(-0.012, 0.075, s * 0.091), 0.0016, frame));
+  }
+  head.add(rod(V(0.1055, 0.079, -0.0145), V(0.1055, 0.079, 0.0145), 0.0018, frame));
+}
+
+/** Colorings that go together: fair hair and pale eyes are rare on darker skin. */
+function natural(look: PersonLook): PersonLook {
+  const skin = look.skin ?? 0xf2c49e, hair = look.hair ?? 0x6b4026;
+  const deep = ((skin >> 16) & 255) < 0xd0, fair = ((hair >> 16) & 255) > 0x9a && ((hair >> 16) & 255) - (hair & 255) > 40;
+  return deep && fair && look.top % 7 ? { ...look, hair: skin < 0xa00000 ? 0x1c1512 : 0x3a2418 } : look;
+}
+
+export function makePerson(asked: PersonLook): PersonModel {
+  const look = natural(asked);
   // The joints; the body itself is one skin over them (humans.ts).
   const group = new THREE.Group();
   const joint = (parent: THREE.Object3D, x: number, y: number, z: number) => {
@@ -308,19 +345,26 @@ export function makePerson(look: PersonLook): PersonModel {
     ...(look.swim ? { swim: (look.top + (look.trousers ?? 0)) % 2 ? 'one' as const : 'two' as const, shorts: true, longSleeves: false } : {}),
     square: look !== HUMAN_LOOK && (look.top ^ (look.skin ?? 0)) % 3 === 0,
   };
-  // Nobody's head has quite the same proportions.
-  const odd = (k: number) => (look === HUMAN_LOOK ? 0 : Math.sin((look.top % 977) * k + (look.hair ?? 0) % 611 + (look.height ?? 1) * 90));
-  head.scale.set(1 + 0.025 * odd(1.3), 1 + 0.035 * odd(2.1), 1 + 0.045 * odd(3.7));
-  const face = packFace(look.hair ?? 0x6b4026, (look.top >> 3) + (look.hair ?? 0), spec.build, style === 'bald');
+  const packed = packFace(look.hair ?? 0x6b4026, ((look.skin ?? 0xffffff) >> 16) < 0xd0 ? (look.top >> 3) % 3 : (look.top >> 3) + (look.hair ?? 0), spec.build, style === 'bald');
   // Bound with the arms and legs held out, the way the body is built.
   arms.forEach((a, i) => { a.rotation.x = (i ? -1 : 1) * BIND_ARM; });
   legs.forEach((l, i) => { l.rotation.x = (i ? -1 : 1) * BIND_LEG; feet[i].rotation.x = (i ? 1 : -1) * BIND_LEG; });
   group.updateMatrixWorld(true);
-  const joints0 = [hips, torso, head, legs[0], knees[0], feet[0], legs[1], knees[1], feet[1], arms[0], fores[0], arms[1], fores[1], hairTie];
+  // Four spare bones on the head carry the face (faces.ts).
+  const [mood, gaze, shapeA, shapeB] = [0, 1, 2, 3].map(() => joint(head, 0, 0, 0));
+  group.updateMatrixWorld(true);
+  const joints0 = [hips, torso, head, legs[0], knees[0], feet[0], legs[1], knees[1], feet[1], arms[0], fores[0], arms[1], fores[1], hairTie, mood, gaze, shapeA, shapeB];
   const lods: Partial<Record<'fine' | 'coarse', THREE.BufferGeometry>> = {};
-  const lod = (fine: boolean) => (lods[fine ? 'fine' : 'coarse'] ??= personGeometry(spec, fine, palette, face));
+  const lod = (fine: boolean) => (lods[fine ? 'fine' : 'coarse'] ??= personGeometry(spec, fine, palette, packed));
   const body = new THREE.SkinnedMesh(lod(false), vcMaterial(THREE.FrontSide, false, false, true));
   body.bind(new THREE.Skeleton(joints0 as unknown as THREE.Bone[]), new THREE.Matrix4());
+  // Nobody has quite the same face, or the same proportions of the head.
+  const who = look === HUMAN_LOOK ? 0 : (look.top % 9973) + ((look.hair ?? 0) % 7919) * 3 + ((look.skin ?? 0) % 6151) * 5 + Math.round(height * 1000) * 7 + faceCount++ * 13;
+  const shape = look === HUMAN_LOOK ? HUMAN_FACE : faceFor(who, spec.build, look.hair ?? 0x6b4026, style === 'bald');
+  setShape(shapeA, shapeB, shape);
+  const odd = (k: number) => (look === HUMAN_LOOK ? 0 : Math.sin(who * k));
+  head.scale.set(1 + 0.02 * odd(1.3), 1 + 0.03 * odd(2.1), 1 + 0.035 * odd(3.7));
+  if (look !== HUMAN_LOOK && spec.build !== 'k' && !look.swim) wearGlasses(head, who);
   body.boundingSphere = body.geometry.boundingSphere!.clone();
   body.userData.dynamic = true;
   group.add(body);
@@ -383,6 +427,8 @@ export function makePerson(look: PersonLook): PersonModel {
   const joints: THREE.Object3D[] = [hips, torso, head, ...legs, ...knees, ...feet, ...arms, lf, rf];
   const prevRot = joints.map(() => new THREE.Quaternion());
   const prevHips = new THREE.Vector3(0, 0.92, 0);
+  const face = new FaceMotion();
+  let talkT = 0;
   let lastPose = '', blendT = 1;
   // Everyone has their own rhythm and way of moving.
   const seed = Math.random() * 100, lookSide = Math.random() < 0.5 ? -1 : 1;
@@ -439,6 +485,7 @@ export function makePerson(look: PersonLook): PersonModel {
     }
   };
 
+  const solid = addBody(group, { x0: 0, x1: 0, r: 0.2, top: 1.75, polite: true });
   const animate: PersonModel['animate'] = (t, s) => {
     const rawDt = t - lastT;
     const dtA = Number.isFinite(lastT) ? Math.max(0, Math.min(0.1, rawDt)) : 0;
@@ -459,6 +506,11 @@ export function makePerson(look: PersonLook): PersonModel {
     if (now !== lastPose) blendT = 0;
     lastPose = now;
     blendT += dtA;
+    // How they take up room (solid.ts): lying along the towel, knees out on a chair, or upright.
+    const lying = s.pose === 'lie' || s.pose === 'swim', sitting = s.pose === 'sit' || s.pose === 'fish';
+    solid.x0 = lying ? -0.7 : 0; solid.x1 = lying ? 0.7 : sitting ? 0.3 : 0;
+    solid.top = lying ? 0.45 : sitting ? 1.25 : 1.75;
+    solid.polite = s.pose === 'walk' || s.pose === 'stand' || s.pose === 'phone';
     if (phone) phone.visible = s.pose !== 'swim' && s.pose !== 'lie';
     for (const j of joints) j.rotation.set(0, 0, 0);
     hips.position.set(0, 0.92, 0);
@@ -714,6 +766,19 @@ export function makePerson(look: PersonLook): PersonModel {
       head.rotation.y = y - hips.rotation.y - torso.rotation.y + (s.pose === 'walk' ? 0 : y * 0.18);
       head.rotation.x += y * 0.06;
     }
+    // The face: eyes lead the head, people brighten near Millie, and trouble shows.
+    {
+      const m = group.matrixWorld.elements, d = attention.on && look !== HUMAN_LOOK ? Math.hypot(attention.x - m[12], attention.z - m[14]) : 99;
+      const screen = s.pose === 'phone' || (s.pose === 'selfie' ? false : look === HUMAN_LOOK && s.pose === 'walk' && !!phone);
+      const trouble = s.pose === 'yank' || s.pose === 'stumble' || s.pose === 'whirl' || !!s.scared;
+      if (talkT > 0) talkT -= dtA;
+      face.step({
+        dt: dtA, t: tt, yaw: screen ? 0 : yaw - headYaw, pitch: screen ? -0.75 : d < 4 ? -0.35 : 0,
+        smile: trouble ? -0.4 : cheerT > 0 || s.pose === 'selfie' ? 1 : d < 4.5 ? 0.75 : own(12.7) * 0.4 - 0.05,
+        surprise: trouble ? 1 : 0, talking: talkT > 0 || (way === 5 && Math.sin(tt * 0.9) > -0.3), asleep: s.pose === 'lie' && lieWay !== 2 && lieWay !== 3 && own(13.1) < 0.7,
+      });
+      face.write(mood, gaze);
+    }
     // Hair follows late.
     if (ponytail) {
       const c = cycle * Math.PI * 2, st = s.pose === 'ride' || s.pose === 'swim' ? 0 : Math.min(1, vs);
@@ -798,6 +863,7 @@ export function makePerson(look: PersonLook): PersonModel {
   const model: PersonModel = {
     group, hips, torso, head, legs, arms, hand, phone, phoneScreen, ponytail, animate,
     cheer: () => { cheerT = CHEER_TIME; },
+    talk: (seconds) => { talkT = Math.max(talkT, seconds); },
     still: () => vMeas < 0.3,
   };
   PEOPLE.push(model);
@@ -808,6 +874,7 @@ export function makePerson(look: PersonLook): PersonModel {
 export type BikeStyle = 'city' | 'bicing' | 'road' | 'scooter' | 'courier';
 export function makeBike(style: BikeStyle, rider: PersonModel) {
   const group = new THREE.Group();
+  addBody(group, { x0: -0.55, x1: 0.55, r: 0.24, top: 1.6 });
   const tyre = M(0x1b1b1f, 0.7);
   const frameCol = style === 'bicing' ? 0xededE8 : style === 'road' ? 0xe5487a : style === 'courier' ? 0x2a2f3d : style === 'scooter' ? 0x2a2f3d : 0x3d73c7;
   const frame = M(frameCol, 0.45, 0.3);

@@ -5,6 +5,7 @@
 */
 import * as THREE from 'three';
 import { makePerson, makeDog, M, box, cyl, sphere, shadowed, type PersonModel } from './models';
+import { addBody } from './solid';
 import { collapseRig } from './bake';
 import { makeSkateboard } from './props';
 // Runs in Ronda's local frame (game3d.ts passes localFrame views): local anchors and predicates.
@@ -98,6 +99,7 @@ export function makeCar(kind: 'car' | 'bus') {
   const darkM = M(0x1a1e28, 0.3);
   const wheelM = M(0x22262e, 0.8);
   const len = kind === 'bus' ? 5.4 : 3.6;
+  addBody(g, { x0: 0.8 - len / 2, x1: len / 2 - 0.8, r: 0.8, top: kind === 'bus' ? 2.6 : 1.4 });
   const h = kind === 'bus' ? 2.4 : 1.35;
   const body = box(len, h, 1.7, bodyM);
   body.position.y = h * 0.55;

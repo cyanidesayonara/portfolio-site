@@ -13,6 +13,7 @@ import { WalkAudio, STEM_GROUPS } from './audio';
 import { Hud } from './hud';
 import { exemptPersonShadows, updatePersonShadows } from './personShadows';
 import { PEOPLE } from './models';
+import { gatherBodies, pushOut, stepAside, touching } from './solid';
 import { updateDetailCull } from './detailCull';
 import { createPersonBlobs } from './personBlobs';
 import { createParticles } from './particles';
@@ -371,8 +372,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   };
   const addCombo = (name: string, pts: number) => {
     if (!combo) combo = { links: [], pts: 0, t: 4 };
+    // As in PoLR 2: a repeat in the same chain is worth half the last one.
+    const again = combo.links.filter((l) => l === name).length;
     combo.links.push(name);
-    combo.pts += pts;
+    combo.pts += Math.max(1, Math.round(pts / 2 ** again));
     combo.t = 4;
   };
 
@@ -948,6 +951,14 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     if (level.floor(p.x, z0, feetY) <= feetY + STEP_UP) { p.z = z0; return; }
     if (level.floor(x0, p.z, feetY) <= feetY + STEP_UP) { p.x = x0; return; }
     p.x = x0; p.z = z0;
+  };
+  // People, animals and vehicles are solid too (solid.ts), and so are the pair to each other.
+  const notHer = (o: THREE.Object3D) => o === dogM.group;
+  const notThem = (o: THREE.Object3D) => o === humanM.group || o === dogM.group;
+  /** Out of whoever is in the way, then out of any wall that put her in. */
+  const collideAll = (p: { x: number; z: number }, r: number, feetY: number) => {
+    const me = p === dog;
+    if (pushOut(p, r, feetY, me && !whirl && !human.seated ? notHer : notThem)) collide(p, r, feetY);
   };
   const nearbyPoles = (x: number, z: number, rad: number, y: number) =>
     level.grid.circlesNear(x, z, rad).filter((c) => c.obstacle && activeCircle(c, y) && Math.abs(c.x - x) < rad && Math.abs(c.z - z) < rad).map((c) => c.obstacle!);
@@ -1888,7 +1899,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     const dx0 = dog.x, dz0 = dog.z;
     dog.x += dog.vx * dt;
     dog.z += dog.vz * dt;
+    gatherBodies(scene, dog.x, dog.z);
     collide(dog, DOG_R, dog.y);
+    collideAll(dog, DOG_R, dog.y);
     level.clampBounds(dog);
     blockLedge(dog, dx0, dz0, dog.y);
     const g = dogFloor(dog.x, dog.z, dog.y);
@@ -1910,6 +1923,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       human.x += human.vx * dt;
       human.z += human.vz * dt;
       collide(human, HUMAN_R, human.y);
+      collideAll(human, HUMAN_R * 0.8, human.y);
       level.clampBounds(human);
       blockLedge(human, hx0, hz0, human.y);
       // Swimming: follow Millie out into deep water once past wading depth.
@@ -2420,12 +2434,14 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         r.rider.animate(time, { speed: r.speed, pose: r.max === 5 ? 'scoot' : 'ride' });
       }
       // A fast rider who hits the human knocks them down.
-      if (r.speed > 2 && Math.hypot(r.x - human.x, r.z - human.z) < 0.7 && human.state !== 'stumble' && !whirl) {
+      if (r.speed > 2 && touching(r.g, human, HUMAN_R + 0.02) && human.state !== 'stumble' && !whirl) {
         human.state = 'stumble'; human.stumbleT = 1.2;
         human.vx += r.dir * 3;
         human.phones = Math.max(0, human.phones - 1);
         humanSay('Ow! My phone!', 1.8, 'loud');
         hud.shout('PHONE CRACKED', 'bad');
+        // The open chain goes with it.
+        combo = null;
         audio.stumble();
         if (human.phones === 0) setTimeout(() => { human.phones = 3; hud.toast('New phone', 'Your human bought a new phone. Again.', '#1fc9b7'); }, 2500);
       }
@@ -2936,6 +2952,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     // How hard Millie is towing them, toward where they're heading (not when they're the ones hauling).
     const towing = human.state === 'haul' ? 0 : clamp((lastTension - 2) / 14, 0, 1) * clamp(Math.cos(Math.atan2(dog.z - human.z, dog.x - human.x) - human.heading) + 0.3, 0, 1);
     humanPull += (towing - humanPull) * Math.min(1, dt * 6);
+    // Whoever walks into the pair goes round them.
+    stepAside([{ x: dog.x, z: dog.z, y: dog.y, r: DOG_R }, { x: human.x, z: human.z, y: human.y, r: 0.24 }], notThem);
     setAttention(dog.x, dog.z); // people nearby glance at Millie
     updatePersonShadows(dog.x, dog.z); // only people near Millie draw shadows (personShadows.ts)
     personBlobs.update(); // and the rest get one instanced blob each
@@ -3046,6 +3064,11 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     };
     const place = (id: string, x: number, y: number, z: number) => {
       if (!hud.hasBubble(id)) return;
+      // Whoever the bubble belongs to moves their mouth.
+      if (id !== 'dog' && !id.includes('tofu')) for (const q of PEOPLE) {
+        const e = q.head.matrixWorld.elements;
+        if (Math.abs(e[12] - x) < 0.6 && Math.abs(e[14] - z) < 0.6 && Math.abs(e[13] - y) < 0.9 && q.group.visible) { q.talk(0.15); break; }
+      }
       const p = proj(x, y, z);
       hud.placeBubble(id, p.x, p.y, p.vis);
     };

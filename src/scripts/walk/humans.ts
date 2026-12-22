@@ -152,16 +152,14 @@ function armPrims(side: number, b: BodySpec['build'], fine: boolean): Prim[] {
     prim(l, arm(side, 0.004, 0.42), arm(side, 0.004, 0.565), 0.037 * t, 0.0235 * t, 0.03),
   ];
   const wrist = 0.575;
-  if (!fine) {
-    q.push(prim(l, arm(side, 0.004, wrist), arm(side, 0.01, wrist + 0.1), 0.029, 0.027, 0.03));
-    return q;
-  }
+  // From farther off the fingers are a touch thicker and stand apart, so they still read as fingers.
+  const wide = fine ? 1 : 1.16, thick = fine ? 1 : 1.12;
   // A palm, four fingers a little curled, and a thumb.
   for (const x of [-0.018, 0.002, 0.022]) q.push(prim(l, arm(side, x * 0.6 + 0.004, wrist + 0.01), arm(side, x + 0.004, wrist + 0.062), 0.0165, 0.0145, 0.014));
   for (let i = 0; i < 4; i++) {
-    const x = -0.024 + i * 0.0185, len = [0.052, 0.064, 0.068, 0.06][i];
-    q.push(prim(l, arm(side, x + 0.004, wrist + 0.066), arm(side, x + 0.006, wrist + 0.066 + len * 0.55, -0.006), 0.0092, 0.0084, 0.003));
-    q.push(prim(l, arm(side, x + 0.006, wrist + 0.066 + len * 0.55, -0.006), arm(side, x + 0.006, wrist + 0.066 + len * 0.94, -0.026), 0.0084, 0.0074, 0.003));
+    const x = (-0.024 + i * 0.0185) * wide, len = [0.052, 0.064, 0.068, 0.06][i];
+    q.push(prim(l, arm(side, x + 0.004, wrist + 0.066), arm(side, x + 0.006, wrist + 0.066 + len * 0.55, -0.006), 0.0092 * thick, 0.0084 * thick, 0.003));
+    q.push(prim(l, arm(side, x + 0.006, wrist + 0.066 + len * 0.55, -0.006), arm(side, x + 0.006, wrist + 0.066 + len * 0.94, -0.026), 0.0084 * thick, 0.0074 * thick, 0.003));
   }
   q.push(prim(l, arm(side, 0.02, wrist + 0.012), arm(side, 0.043, wrist + 0.045, -0.01), 0.013, 0.0108, 0.012));
   q.push(prim(l, arm(side, 0.043, wrist + 0.045, -0.01), arm(side, 0.05, wrist + 0.078, -0.016), 0.0106, 0.0085, 0.006));
@@ -501,9 +499,9 @@ function shirtPiece(b: BodySpec['build'], longSleeves: boolean, fine: boolean): 
 
 /** Where the arm ends and the hand, which is shaped on a finer grid, begins. */
 const HAND = 0.562;
-const handPiece = (b: BodySpec['build']): Out => [-1, 1].map((side) => ({
-  s: buildSurface(armPrims(side, b, true).filter((q) => Math.min(q.ra, q.rb) < 0.03), {
-    step: 0.0062, blend: 0.02, keep: (x, y, z) => alongLimb(armPivot(side), side, BIND_ARM, x, y, z).down > HAND - 0.004,
+const handPiece = (b: BodySpec['build'], fine: boolean): Out => [-1, 1].map((side) => ({
+  s: buildSurface(armPrims(side, b, fine).filter((q) => Math.min(q.ra, q.rb) < 0.03), {
+    step: fine ? 0.0062 : 0.0098, blend: 0.02, keep: (x, y, z) => alongLimb(armPivot(side), side, BIND_ARM, x, y, z).down > HAND - 0.004,
   }),
   part: () => PARTS.foot,
 }));
@@ -513,11 +511,11 @@ function armPiece(b: BodySpec['build'], longSleeves: boolean, fine: boolean): Ou
   const arms: Out = [-1, 1].map((side) => ({
     s: buildSurface(armPrims(side, b, fine), {
       step: fine ? 0.0118 : 0.024, blend: 0.02,
-      keep: (x, y, z) => { const d = alongLimb(armPivot(side), side, BIND_ARM, x, y, z).down; return d > from && (!fine || d < HAND); },
+      keep: (x, y, z) => { const d = alongLimb(armPivot(side), side, BIND_ARM, x, y, z).down; return d > from && d < HAND; },
     }),
     part: () => PARTS.skin,
   }));
-  return fine ? [...arms, ...piece(`hands|${b}`, () => handPiece(b))] : arms;
+  return [...arms, ...piece(`hands|${b}|${fine}`, () => handPiece(b, fine))];
 }
 
 function legPiece(b: BodySpec['build'], shorts: boolean, fine: boolean): Out {
@@ -570,12 +568,12 @@ function swimPiece(b: BodySpec['build'], cut: 'one' | 'two', fine: boolean): Out
   const out: Out = [{
     s: buildSurface([...whole, ...feet], {
       step: fine ? 0.0128 : 0.027, blend: 0.036,
-      ...(fine ? { keep: (x: number, y: number, z: number) => alongLimb(armPivot(Math.sign(z) || 1), Math.sign(z) || 1, BIND_ARM, x, y, z).down < HAND || Math.abs(z) < 0.25 } : {}),
+      keep: (x: number, y: number, z: number) => alongLimb(armPivot(Math.sign(z) || 1), Math.sign(z) || 1, BIND_ARM, x, y, z).down < HAND || Math.abs(z) < 0.25,
       region: (_x, y) => Math.max(y - 1.582, 0.002 - y),
     }),
     part: (_x, y) => (y < 0.09 ? PARTS.foot : PARTS.skin),
   }];
-  if (fine) out.push(...piece(`hands|${b}`, () => handPiece(b)));
+  out.push(...piece(`hands|${b}|${fine}`, () => handPiece(b, fine)));
   if (!f) {
     // Trunks, a little loose at the leg.
     const cloth = [...torsoPrims(b).filter((q) => q.bone === J.hips), prim(J.hips, [0, 1.0, 0], [0, 0.95, 0], 0.103, 0.112, 0.05, 1.24),
