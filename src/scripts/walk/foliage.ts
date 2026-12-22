@@ -308,8 +308,9 @@ function patchFoliage(mat: THREE.MeshStandardMaterial, kind: FoliageKind) {
       );
   };
   mat.customProgramCacheKey = () => `foliage1-${kind}`;
-  // Walkers pass under the canopy: it never needs to dissolve (fade.ts).
-  mat.userData.noFade = true;
+  // Tree crowns open up in front of the camera (fade.ts), wider than a wall does; grass stays.
+  if (kind === 'grass') mat.userData.noFade = true;
+  else mat.userData.canopy = true;
 }
 
 const matCache = new Map<FoliageKind, THREE.MeshStandardMaterial>();

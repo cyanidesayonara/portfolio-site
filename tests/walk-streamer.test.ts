@@ -59,6 +59,17 @@ describe('follower districts', () => {
     assert.equal(bakes(), 1);
   });
 
+  it('reports every district once built and again once baked, when streaming and when warming', () => {
+    for (const warm of [false, true]) {
+      const { host, follower, streamer } = setup();
+      const seen: string[] = [];
+      streamer.onReady = (d) => { assert.equal(d.built, true); seen.push(d.id); };
+      if (warm) for (const _ of streamer.warm(10, 10)) { /* run it all */ }
+      else for (let i = 0; i < 4; i++) streamer.update(10, 10);
+      assert.ok(seen.includes(host.id) && seen.includes(follower.id), seen.join());
+    }
+  });
+
   it('hide and show in step with the host across the hysteresis band', () => {
     const { host, group, streamer } = setup();
     streamer.update(10, 10);

@@ -74,6 +74,8 @@ export class Streamer {
   far = 100;
   unloadAt = 170;
   budgetMs = 4;
+  /** Called whenever a district has been built or merged, before it is next drawn: its materials may be new. */
+  onReady?: (d: District) => void;
   private job: null | { d: District; g: Generator<void, unknown, void>; kind: 'build' | 'bake' } = null;
   /** Work log for the perf readout and tests. */
   readonly stats = { built: 0, baked: 0, unloaded: 0, lastSliceMs: 0, maxSliceMs: 0, maxStepMs: 0, maxStepKind: '' };
@@ -101,6 +103,7 @@ export class Streamer {
   private finish(job: NonNullable<Streamer['job']>) {
     if (job.kind === 'build') { job.d.built = true; this.stats.built++; if (!job.d.bake) job.d.baked = true; }
     else { job.d.baked = true; this.stats.baked++; }
+    this.onReady?.(job.d);
   }
 
   /** Call every frame with Millie's position. */
@@ -149,6 +152,7 @@ export class Streamer {
       if (!d.built && d.build) { const g = d.build(); while (!g.next().done) yield done / todo.length; d.built = true; this.stats.built++; }
       if (!d.baked && d.bake) { const g = d.bake(); while (!g.next().done) yield done / todo.length; this.stats.baked++; }
       d.baked = true;
+      this.onReady?.(d);
       done++;
       yield done / todo.length;
     }

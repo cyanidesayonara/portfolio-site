@@ -211,6 +211,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const startHuman = viaTrain ? { x: level.station.x - 1.8, z: 22.0 } : viaMetro ? metroIn.human : level.start.human;
   const startHeading = viaTrain ? Math.PI : viaMetro ? metroIn.heading : -Math.PI / 2;
   const streamer = new Streamer(level.districts, level.grid);
+  // The rest of the scene gets this once at the end of loading; districts keep arriving after that.
+  streamer.onReady = (d) => applyNearFade(d.root);
   await runSliced(streamer.warm(startDog.x, startDog.z), (f) => {
     transit.setProgress(70 + (f ?? 0) * 30);
   }, 14);
@@ -3170,7 +3172,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   let followYaw = -Math.PI / 2;
   // Smoothed camera distances: walls that come between the camera and Millie turn see-through,
   // so the camera can ease in and out instead of snapping (camera.ts easeBoom).
-  let followBack = 6.5, streetBack = 10.5, streetLift = 0;
+  let followBack = 6.5, streetBack = 8.8, streetLift = 0;
+  // The house front the street camera is behind, if any, and how far it is cut away (fade.ts).
+  let cutZ = 0, cutAmount = 0;
 
   const frameBooth = (sx: number, sy: number, sz: number, spanW: number, minBack = 5.8) => {
     const vw = host.clientWidth || 1;
@@ -3191,7 +3195,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
 
   const updateCamera = (dt: number, inTunnel: boolean) => {
     camTargetV.set(dog.x, dog.y, dog.z);
-    let rate = 4;
+    let rate = 4, cutWant = 0;
     if (panels.coriolisFocus) {
       rate = frameBooth(level.coriolis.x, level.coriolis.y, level.coriolis.z, 4.7, 6.4);
     } else if (panels.catFocus) {
@@ -3238,19 +3242,26 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       // Out in the open by the sea the camera sits lower and looks flatter, so the horizon and
       // the sky are in the picture; in the streets it keeps its higher view down between the walls.
       const seaward = (1 - THREE.MathUtils.smoothstep(dog.z, 4, 16)) * (1 - tunnelT);
-      let height = lerp(lerp(8.2, 6.3, seaward) * portrait * camZoom, 2.0, tunnelT);
-      let back = lerp(10.5 * portrait * camZoom, 6.0, tunnelT);
+      let height = lerp(lerp(5.4, 4.4, seaward) * portrait * camZoom, 2.0, tunnelT);
+      let back = lerp(lerp(8.8, 8.4, seaward) * portrait * camZoom, 6.0, tunnelT);
       // Narrow streets: pull in toward Millie and climb so walls never block the view (eased).
       const fullBack = back;
       let lift = 0;
       if (tunnelT < 0.2) {
         for (let k = 0.5; k <= back; k += 0.5) {
           const pz = dog.z + k;
-          if (level.grid.boxesNear(dog.x, pz, 1).some((b) => b.kind === 'building' && b.top > dog.y + 4 && dog.x > b.x0 - 1 && dog.x < b.x1 + 1 && pz > b.z0 - 0.8 && pz < b.z1 + 0.8)) {
+          const wall = level.grid.boxesNear(dog.x, pz, 1).find((b) => b.kind === 'building' && b.top > dog.y + 4 && dog.x > b.x0 - 1 && dog.x < b.x1 + 1 && pz > b.z0 - 0.8 && pz < b.z1 + 0.8);
+          if (wall) {
             // Walls in between turn see-through (fade.ts), so only ease in a little.
-            const clear = Math.max(6.5, k - 0.8);
-            lift = Math.min(2.5, (back - clear) * 0.6);
+            const clear = Math.max(5.5, k - 0.8);
+            lift = Math.min(1.6, (back - clear) * 0.5);
             back = clear;
+            // Behind that wall anyway: cut its front away. Only a wall Millie has her back to, not one
+            // beside her, and a new one only once the last is whole again.
+            if (wall.z0 > dog.z - 0.2 && dog.x > wall.x0 - 0.3 && dog.x < wall.x1 + 0.3 && dog.z + clear > wall.z0 - 0.6) {
+              if (cutAmount < 0.05 || camSnap) cutZ = wall.z0;
+              if (Math.abs(cutZ - wall.z0) < 0.5) cutWant = 1;
+            }
             break;
           }
         }
@@ -3261,7 +3272,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       height += streetLift;
       // In the tunnel, sit a little to the side so the human doesn't fill the frame.
       camWantPos.set(dog.x + tunnelT * 1.1, dog.y + height, dog.z + back);
-      camWantLook.set(dog.x, dog.y + lerp(lerp(0.6, 1, seaward), 1.1, tunnelT), dog.z - lerp(lerp(2.6, 5.4, seaward), 9, tunnelT));
+      camWantLook.set(dog.x, dog.y + lerp(lerp(0.6, 0.8, seaward), 1.1, tunnelT), dog.z - lerp(lerp(3.2, 4.2, seaward), 9, tunnelT));
       if (dog.z < -10 && dog.y > 1.5) camWantPos.y += 1; // on the pier
       if (tunnelT < 0.2) camWantPos.y = Math.max(camWantPos.y, level.floor(camWantPos.x, camWantPos.z, dog.y + 12) + 3.0);
       if (camKick > 0) { camWantPos.y += camKick * 4; camWantPos.z += camKick * 5; camKick = Math.max(0, camKick - dt * 1.6); }
@@ -3269,6 +3280,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     if (!moveHeld || camSnap || camMode !== 'follow') controlYaw = camYaw;
     // A turn the player makes on purpose (drag, [ ]) carries the controls along quickly.
     else controlYaw = easeYawToward(controlYaw, camYaw, camHandsOff > 0 ? dt * 6 : dt);
+    cutAmount = camSnap ? cutWant : clamp(cutAmount + (cutWant ? dt : -dt) * 4, 0, 1);
+    fadeUniforms.uFadeCut.value.set(cutZ, dog.y, cutAmount);
     const k = camSnap ? 1 : 1 - Math.exp(-dt * rate);
     camSnap = false;
     camPos.lerp(camWantPos, k);
