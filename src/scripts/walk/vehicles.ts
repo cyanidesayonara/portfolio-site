@@ -4,6 +4,8 @@
 */
 import * as THREE from 'three';
 import { M, box, cyl, rod, shadowed, sphere } from './models';
+import { addBody } from './solid';
+import { collapseRig } from './bake';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** The glass of trams and trains; game3d.ts turns the lights on inside after dark. */
@@ -138,4 +140,70 @@ export function makeTrain(cars = 3) {
   }
   shadowed(group);
   return { group, length: cars * (carLen + 0.5), doors };
+}
+
+const PAINTS = [0xf2f1ec, 0x8d949b, 0x2b3036, 0xb23a33, 0x2f5d8c, 0xc9c4b8, 0x4f6f5a, 0xd9a53a];
+
+/** A slab of the outline (x, y), `w` wide across z with softened edges. */
+function pressed(pts: THREE.Shape, w: number, edge: number, m: THREE.Material) {
+  return new THREE.Mesh(new THREE.ExtrudeGeometry(pts, { depth: w - edge * 2, bevelEnabled: true, bevelThickness: edge, bevelSize: edge, bevelSegments: 2, curveSegments: 8 }).translate(0, 0, -w / 2 + edge), m);
+}
+const outline = (pts: [number, number][]) => new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+
+/** A road car or a town bus, driving toward +x, standing on y 0. `paint` picks a car's color;
+    `solid` is off for scenery nobody can reach. */
+export function makeCar(kind: 'car' | 'bus', paint = 0, solid = true) {
+  const g = new THREE.Group(), bus = kind === 'bus';
+  const put = <T extends THREE.Object3D>(o: T, x: number, y: number, z: number) => { o.position.set(x, y, z); g.add(o); return o; };
+  const body = M(bus ? 0xc8322b : PAINTS[Math.abs(paint) % PAINTS.length], 0.35, 0.15), glass = M(0x1c2630, 0.12, 0.35), dark = M(0x1a1c20, 0.8), rim = M(0xb4bac0, 0.35, 0.7), clear = M(0xf4f3ea, 0.25), red = M(0xb3201c, 0.35), white = M(0xf2efe6, 0.45);
+  const len = bus ? 8.4 : 4.1, wide = bus ? 2.2 : 1.72, R = bus ? 0.44 : 0.32, axle = bus ? [-2.5, 2.4] : [-1.28, 1.27];
+  if (solid) addBody(g, { x0: wide / 2 - len / 2, x1: len / 2 - wide / 2, r: wide / 2, top: bus ? 2.9 : 1.4 });
+  const L = len / 2, sill = bus ? 0.32 : 0.2;
+  // The side of the body, with the wheel arches cut out of its lower edge.
+  const side = new THREE.Shape();
+  if (bus) { side.moveTo(-L + 0.05, sill); side.lineTo(-L, 0.7); side.lineTo(-L + 0.06, 2.75); side.lineTo(-L + 0.2, 2.9); side.lineTo(L - 0.35, 2.9); side.lineTo(L - 0.12, 2.7); side.lineTo(L, 1.2); side.lineTo(L - 0.03, sill); }
+  else { side.moveTo(-L + 0.1, sill + 0.05); side.lineTo(-L, 0.45); side.lineTo(-L + 0.05, 0.8); side.quadraticCurveTo(-L + 0.1, 0.93, -L + 0.35, 0.94); side.lineTo(0.75, 0.9); side.quadraticCurveTo(1.7, 0.84, L - 0.12, 0.66); side.quadraticCurveTo(L + 0.02, 0.6, L, 0.42); side.lineTo(L - 0.08, sill + 0.02); }
+  for (const a of [axle[1], axle[0]]) { side.lineTo(a + R + 0.07, sill); side.absarc(a, R, R + 0.07, 0, Math.PI, false); side.lineTo(a - R - 0.07, sill); }
+  g.add(pressed(side, wide, bus ? 0.08 : 0.07, body));
+  put(box(len - 0.5, 0.2, wide - 0.35, dark), 0, sill + 0.12, 0);
+  for (const a of axle) {
+    put(box(R * 2 + 0.2, R * 1.5, wide - 0.5, dark), a, R + 0.05, 0);
+    for (const s of [-1, 1]) {
+      put(cyl(R, R, 0.2, dark, 18), a, R, s * (wide / 2 - 0.12)).rotation.x = Math.PI / 2;
+      put(cyl(R * 0.62, R * 0.62, 0.215, rim, 14), a, R, s * (wide / 2 - 0.12)).rotation.x = Math.PI / 2;
+      put(cyl(R * 0.2, R * 0.2, 0.225, dark, 8), a, R, s * (wide / 2 - 0.12)).rotation.x = Math.PI / 2;
+    }
+  }
+  if (bus) {
+    for (const s of [-1, 1]) {
+      const z = s * (wide / 2 + 0.005);
+      put(box(len - 1.0, 1.0, 0.03, glass), -0.1, 2.0, z); put(box(len - 0.3, 0.16, 0.03, white), 0, 1.15, z);
+      for (let x = -3.1; x < 3.4; x += 1.3) put(box(0.07, 1.0, 0.05, body), x, 2.0, z);
+    }
+    // Doors on the curb side.
+    for (const x of [3.2, 0]) { put(box(1.1, 2.0, 0.04, glass), x, 1.45, wide / 2 + 0.01); put(box(0.05, 2.0, 0.06, body), x, 1.45, wide / 2 + 0.012); }
+    const ws = put(box(0.05, 1.35, wide - 0.25, glass), L - 0.035, 1.95, 0); ws.rotation.z = 0.075;
+    put(box(0.06, 0.24, 1.3, dark), L - 0.13, 2.74, 0); put(box(0.05, 0.9, wide - 0.5, glass), -L + 0.02, 2.05, 0);
+    put(box(2.4, 0.22, 1.4, white), -0.6, 2.98, 0);
+  } else {
+    // The cabin: glass all round, with a painted roof and pillars.
+    g.add(pressed(outline([[-1.72, 0.9], [-1.35, 1.36], [0.05, 1.4], [0.92, 0.9]]), wide - 0.24, 0.05, glass));
+    g.add(pressed(outline([[-1.42, 1.36], [-1.3, 1.44], [-0.5, 1.48], [0.05, 1.44], [0.12, 1.38]]), wide - 0.26, 0.04, body));
+    for (const s of [-1, 1]) for (const [xa, ya, xb, yb, t] of [[0.95, 0.9, 0.08, 1.41, 0.07], [-0.42, 0.9, -0.42, 1.42, 0.08], [-1.68, 0.9, -1.34, 1.4, 0.14]] as const) {
+      const p = put(box(Math.hypot(xb - xa, yb - ya), t, 0.04, body), (xa + xb) / 2, (ya + yb) / 2, s * (wide / 2 - 0.105)); p.rotation.z = Math.atan2(yb - ya, xb - xa);
+    }
+    for (const s of [-1, 1]) {
+      const z = s * (wide / 2 + 0.002);
+      for (const x of [0.72, -0.42]) put(box(0.015, 0.52, 0.01, dark), x, 0.62, z);
+      for (const x of [-0.24, -1.0]) put(box(0.16, 0.03, 0.03, dark), x, 0.78, z);
+      put(box(0.14, 0.12, 0.2, body), 0.74, 0.98, s * (wide / 2 + 0.06));
+    }
+  }
+  const hy = bus ? 0.75 : 0.6;
+  for (const s of [-1, 1]) { put(box(0.1, 0.13, 0.36, clear), L - (bus ? 0.0 : 0.04), hy, s * (wide / 2 - 0.3)); put(box(0.08, bus ? 0.3 : 0.16, 0.26, red), -L + 0.01, bus ? 0.95 : 0.74, s * (wide / 2 - 0.22)); }
+  put(box(0.06, 0.16, wide * 0.42, dark), L - 0.01, hy - 0.17, 0);
+  for (const x of [L + 0.03, -L - 0.03]) put(box(0.02, 0.1, 0.46, white), x, 0.42, 0);
+  shadowed(g);
+  collapseRig(g);
+  return g;
 }

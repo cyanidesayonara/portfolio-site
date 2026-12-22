@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { M, box, cyl } from './models';
 import { makeLetterSign, makePottedPalm } from './props';
-import { makeCar } from './rondaLife';
+import { makeCar } from './vehicles';
 import { asphaltTextures, grassTextures } from './textures';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import { addPanes } from './canalParts';
@@ -142,9 +142,9 @@ export function makeC31District(env: Omit<BlocksEnv, 'extra'>): District {
         [0, 1, 14, 'car'], [0, 1, 12.5, 'car'], [1, 1, 10, 'bus'], [2, -1, 13, 'car'], [2, -1, 11.5, 'car'], [3, -1, 9.5, 'bus'], [1, 1, 12, 'car'], [3, -1, 13.5, 'car'],
       ];
       plan.forEach(([lane, dir, speed, kind], i) => {
-        const mesh = makeCar(kind);
+        const mesh = makeCar(kind, i);
         mesh.userData.dynamic = true;
-        mesh.rotation.y = dir > 0 ? -Math.PI / 2 : Math.PI / 2;
+        mesh.rotation.y = dir > 0 ? 0 : Math.PI;
         root.add(mesh);
         const x = T.x0 + 8 + ((i * 47) % (T.x1 - T.x0 - 16));
         cars.push({ mesh, x, z: T.lanes[lane], dir, speed });

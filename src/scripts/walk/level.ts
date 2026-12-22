@@ -42,6 +42,7 @@ import { RONDA_CLAMP } from './rondaGeom';
 import { FABRICA, inFabricaPipica, makeFabricaDistrict } from './fabrica';
 import { FABRICA_BOUNDS, RAMBLA_EAST, clampFabrica } from './fabricaGeom';
 import { drawSelfieMural } from './streetArt';
+import { makeTownEdge } from './townEdges';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, buildDistrictStandin, winGeo } from './layout';
 import { makeBlocksDistrict } from './blocksDistrict';
 import { makeMetroEntrance } from './metro';
@@ -1236,12 +1237,15 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const ballast = box(EDGE.trackE - EDGE.trackW, 0.18, 9.4, ballastMat);
   ballast.position.set((EDGE.trackE + EDGE.trackW) / 2, GROUND_Y + 0.05, TRAIN_Z);
   ballast.receiveShadow = true;
+  // The whole line belongs to the railway's own district: with the Rambla's, it vanished from the port's far end.
+  ballast.userData.owner = 'railway';
   root.add(ballast);
   for (const tz of [TRAIN_Z - 1.6, TRAIN_Z + 1.6]) {
     for (let x = EDGE.trackW + 2; x < EDGE.trackE - 2; x += 0.75) inst.add('sleeper', () => new THREE.BoxGeometry(0.24, 0.1, 2.5), () => M(0x7a7368, 0.9), mtx(x, GROUND_Y + 0.18, tz), false);
     for (const dz of [-0.72, 0.72]) {
       const rail = box(EDGE.trackE - EDGE.trackW, 0.12, 0.08, M(0x9aa0a8, 0.3, 0.9));
       rail.position.set((EDGE.trackE + EDGE.trackW) / 2, GROUND_Y + 0.28, tz + dz);
+      rail.userData.owner = 'railway';
       root.add(rail);
     }
   }
@@ -1258,6 +1262,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   for (const tz of [TRAIN_Z - 1.6, TRAIN_Z + 1.6]) {
     const wire = box(EDGE.trackE - EDGE.trackW, 0.025, 0.025, M(0x3a3a40, 0.5, 0.6));
     wire.position.set((EDGE.trackE + EDGE.trackW) / 2, GROUND_Y + 5.8, tz);
+    wire.userData.owner = 'railway';
     root.add(wire);
   }
   // Fences: low curb with dark vertical bars, both sides, open only at the underpass cut.
@@ -2594,6 +2599,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       surface: (x, z, y) => (onPatiSteel(x, z, y) ? 'deck' : 'paving'), built: true, baked: false, state: 'live',
     },
     { id: 'town', label: layoutById.get('town')!.label, bounds: layoutById.get('town')!.bounds, root: new THREE.Group(), floor: () => GROUND_Y, surface: () => 'paving', built: true, baked: false, state: 'live' },
+    // The tracks past the Rambla's end, and the long rails themselves. After the others, so it owns only what they do not.
+    { id: 'railway', outOfSight: inBackSquare, label: 'La Rambla', bounds: { x0: EDGE.trackW, x1: EDGE.trackE, z0: 3.7, z1: 14.3 }, root: new THREE.Group(), floor: () => GROUND_Y, surface: () => 'paving', built: true, baked: false, state: 'live' },
   ];
   const districtAt = (x: number, z: number) => districts.find((d) => inBounds(d.bounds, x, z)) ?? districts[0];
   /**
@@ -2616,6 +2623,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   for (const o of [...root.children]) {
     // Lights stay always-on: hiding one would change the light count and recompile every material.
     if (o.userData.always || (o as THREE.Light).isLight) { horizon.add(o); continue; }
+    const owner = o.userData.owner && districts.find((d) => d.id === o.userData.owner);
+    if (owner) { owner.root.add(o); continue; }
     bb.setFromObject(o);
     if (bb.isEmpty()) bc.copy(o.position); else bb.getCenter(bc);
     if (import.meta.env.DEV && !districts.some((d) => inBounds(d.bounds, bc.x, bc.z))) {
@@ -2784,6 +2793,15 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   }
   for (const id of ['raval', 'collipujol', 'pepventuranord', 'casagemes']) {
     const d = makeBlocksDistrict({ groundY: GROUND_Y, grid, layout: layoutById.get(id)!, ground, newInstancer: () => new Instancer(), r, mats: blocksMats });
+    districts.push(d);
+    root.add(d.root);
+  }
+  // Past both ends of the map (townEdges.ts): the town, the beach and the railway run on into the haze.
+  for (const side of ['west', 'east'] as const) {
+    const d = makeTownEdge({
+      side, groundY: GROUND_Y, railEnd: side === 'west' ? EDGE.trackW : EDGE.trackE, ground,
+      paving: panotMat, pavingTile: panot.tileMeters, sand: sandMat, sandFloor, ballast: ballastMat, lampGlass: lampGlass[0],
+    });
     districts.push(d);
     root.add(d.root);
   }

@@ -16,7 +16,7 @@ import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
 import { signTexture, grassTextures, rng } from './textures';
 import { cypressGeometry, foliageMaterial, makeShrub } from './foliage';
-import { HeightGrid, stairFloor, addStairsToBuilder, type StairDef } from './terrain';
+import { HeightGrid, stairFloor, addStairsToBuilder, slopedWall, type StairDef } from './terrain';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider, Surface } from './level';
 import { makeChurch } from './church';
@@ -348,13 +348,7 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
   retainingWall(4.5, 24, 217.6, 218.0, MID_Y - 0.2, TOP_Y + 0.92, true);
   // Side curbs along the lower sloped street and upper west ramp.
   const curbWall = (x0: number, x1: number, z0: number, z1: number, y0: number, y1: number) => {
-    const segs = 6;
-    for (let i = 0; i < segs; i++) {
-      const sz0 = z0 + (i / segs) * (z1 - z0), sz1 = z0 + ((i + 1) / segs) * (z1 - z0);
-      const syBot = Math.max(y0 - 0.4, y0 + (i / segs) * (y1 - y0) - 0.5);
-      const syTop = y0 + ((i + 1) / segs) * (y1 - y0) + 0.8;
-      builder.addBox(x0, syBot, sz0, x1, syTop, sz1, stone, { skipBottom: true });
-    }
+    root.add(slopedWall({ x0, x1, z0, z1, y0, y1, height: 0.92, stone, coping }));
     addBox({ x0, x1, z0, z1, top: y1 + 1.6, kind: 'wall' });
   };
   curbWall(-4.35, -4.0, 178, 196, BASE_Y, MID_Y);
@@ -364,9 +358,9 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
   yield;
 
   // ---- Stone stairways ----
-  addStairsToBuilder(builder, STAIRS_E, addBox);
+  root.add(addStairsToBuilder(builder, STAIRS_E, addBox));
   yield;
-  addStairsToBuilder(builder, STAIRS_TOP, addBox);
+  root.add(addStairsToBuilder(builder, STAIRS_TOP, addBox));
   yield;
 
   // ---- Museu (mid-terrace east, base at MID_Y) ----

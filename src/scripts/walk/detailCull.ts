@@ -41,6 +41,7 @@ export function updateDetailCull(scene: THREE.Scene, camera: THREE.PerspectiveCa
   let culled = 0;
   const visit = (o: THREE.Object3D) => {
     if (!o.visible) return; // hidden by the game anyway; leave its layers alone
+    if (o.userData.noCull) return; // always drawn, with everything on it
     if (isTrackedPerson(o)) {
       o.getWorldPosition(tmp);
       tmp.y += 0.9;
@@ -56,7 +57,7 @@ export function updateDetailCull(scene: THREE.Scene, camera: THREE.PerspectiveCa
       return;
     }
     const m = o as THREE.Mesh;
-    if (m.isMesh && m.frustumCulled !== false && !m.userData.noCull) {
+    if (m.isMesh && m.frustumCulled !== false) {
       const geo = m.geometry;
       if (!geo.boundingSphere) geo.computeBoundingSphere();
       sphere.copy(geo.boundingSphere!).applyMatrix4(m.matrixWorld);

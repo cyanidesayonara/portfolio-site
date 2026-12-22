@@ -244,6 +244,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
 
   // ---- Characters ---------------------------------------------------------------------
   const dogM: DogModel = makeDog(MILLIE);
+  dogM.group.userData.noCull = true;
   scene.add(collapseRig(dogM.group));
   const dogShadow = blobShadow(0.45);
   scene.add(dogShadow);
