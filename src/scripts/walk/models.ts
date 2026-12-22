@@ -137,6 +137,8 @@ export interface PersonLook {
   sleeves?: 'short' | 'long';
   /** Build; taken from the hair style when left out. */
   build?: 'f' | 'm';
+  /** A sash wound round the waist (castellers), in this color. */
+  sash?: number;
 }
 /** The two looks Millie's human comes in (humanChoice.ts); PoLR 1 has the same pair. */
 export const HUMAN_LOOKS: Record<HumanId, PersonLook> = {
@@ -295,6 +297,17 @@ function natural(look: PersonLook): PersonLook {
   return deep && fair && look.top % 7 ? { ...look, hair: skin < 0xa00000 ? 0x1c1512 : 0x3a2418 } : look;
 }
 
+/** Dye the waist of a body the color of a sash. */
+function sashed(geo: THREE.BufferGeometry, color?: number) {
+  if (color === undefined) return geo;
+  const pos = geo.attributes.position, col = geo.attributes.color, c = new THREE.Color(color);
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    if (y > 0.86 && y < 1.12 && Math.abs(pos.getZ(i)) < 0.24) col.setXYZ(i, c.r, c.g, c.b);
+  }
+  return geo;
+}
+
 export function makePerson(asked: PersonLook): PersonModel {
   const look = natural(asked);
   const isHuman = look === HUMAN_LOOKS.him || look === HUMAN_LOOKS.her;
@@ -364,7 +377,7 @@ export function makePerson(asked: PersonLook): PersonModel {
   group.updateMatrixWorld(true);
   const joints0 = [hips, torso, head, legs[0], knees[0], feet[0], legs[1], knees[1], feet[1], arms[0], fores[0], arms[1], fores[1], hairTie, mood, gaze, shapeA, shapeB];
   const lods: Partial<Record<'fine' | 'coarse', THREE.BufferGeometry>> = {};
-  const lod = (fine: boolean) => (lods[fine ? 'fine' : 'coarse'] ??= personGeometry(spec, fine, palette, packed));
+  const lod = (fine: boolean) => (lods[fine ? 'fine' : 'coarse'] ??= sashed(personGeometry(spec, fine, palette, packed), look.sash));
   const body = new THREE.SkinnedMesh(lod(false), vcMaterial(THREE.FrontSide, false, false, true));
   body.bind(new THREE.Skeleton(joints0 as unknown as THREE.Bone[]), new THREE.Matrix4());
   // Nobody has quite the same face, or the same proportions of the head.
@@ -1768,92 +1781,6 @@ export function makeMonkeyStatue() {
 }
 
 /** El Dimoni: a big papier-mâché devil on a woodpile, ready for the Cremada. */
-export function makeDimoni() {
-  const g = new THREE.Group();
-  const red = M(0xc8322a, 0.6), dark = M(0x2a1a1a, 0.7), wood = M(0x8a6a4a, 0.9), gold = M(0xffb020, 0.4, 0.4);
-  // Woodpile.
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * Math.PI * 2;
-    const log = rod(V(Math.cos(a) * 1.8, 0, Math.sin(a) * 1.8), V(Math.cos(a) * 0.4, 1.4, Math.sin(a) * 0.4), 0.12, wood, 6);
-    g.add(log);
-  }
-  const figure = new THREE.Group();
-  figure.position.y = 1.3;
-  g.add(figure);
-  // A pear-shaped body: a big round belly narrowing to the shoulders.
-  const body = new THREE.Mesh(new THREE.LatheGeometry([
-    new THREE.Vector2(0, 0.2), new THREE.Vector2(0.55, 0.3), new THREE.Vector2(0.85, 0.9), new THREE.Vector2(0.82, 1.6),
-    new THREE.Vector2(0.62, 2.2), new THREE.Vector2(0.4, 2.55), new THREE.Vector2(0, 2.6),
-  ], 14), red);
-  figure.add(body);
-  const belly = sphere(0.55, M(0xe8a23a, 0.6));
-  belly.position.set(0.35, 1.2, 0);
-  belly.scale.set(0.6, 1, 1);
-  figure.add(belly);
-  const head = sphere(0.6, red);
-  head.position.y = 3.0;
-  figure.add(head);
-  for (const s of [-1, 1]) {
-    // Horns curving up and out from the head, in tapering segments.
-    let prev = V(0, 3.45, s * 0.32);
-    for (let i = 1; i <= 4; i++) {
-      const t = i / 4;
-      const p = V(-0.05 * t, 3.45 + Math.sin(t * 1.4) * 0.55, s * (0.32 + t * 0.42));
-      figure.add(rod(prev, p, 0.15 * (1 - t) + 0.03, gold, 8));
-      prev = p;
-    }
-    const eye = sphere(0.1, M(0xffffff, 0.3));
-    eye.position.set(0.5, 3.15, s * 0.2);
-    figure.add(eye);
-    const pupil = sphere(0.05, dark);
-    pupil.position.set(0.58, 3.15, s * 0.2);
-    figure.add(pupil);
-    const arm = rod(V(0, 2.1, s * 0.7), V(0.5, 2.9, s * 1.4), 0.17, red);
-    figure.add(arm);
-    // A clawed hand at the end of each arm (the right one grips the fork).
-    const hand = sphere(0.2, red, 10, 8);
-    hand.position.set(0.55, 2.95, s * 1.42);
-    figure.add(hand);
-    for (let c = -1; c <= 1; c++) {
-      const claw = cyl(0.0, 0.05, 0.18, dark, 6);
-      claw.position.set(0.72, 2.95 + c * 0.09, s * 1.42);
-      claw.rotation.z = -Math.PI / 2;
-      figure.add(claw);
-    }
-  }
-  // A wide grin with a row of teeth.
-  const grin = box(0.1, 0.16, 0.56, dark);
-  grin.position.set(0.55, 2.8, 0);
-  figure.add(grin);
-  for (let i = 0; i < 5; i++) {
-    const tooth = cyl(0.0, 0.045, 0.1, M(0xf4efe2, 0.5), 5);
-    tooth.position.set(0.6, 2.84, -0.2 + i * 0.1);
-    tooth.rotation.x = Math.PI;
-    figure.add(tooth);
-  }
-  // A tail curling out behind, ending in an arrowhead.
-  {
-    let prev = V(-0.75, 1.0, 0);
-    for (let i = 1; i <= 5; i++) {
-      const t = i / 5;
-      const p = V(-0.75 - t * 0.9, 1.0 + Math.sin(t * 2.6) * 0.7, Math.sin(t * 3.2) * 0.3);
-      figure.add(rod(prev, p, 0.07, red, 6));
-      prev = p;
-    }
-    const tip = cyl(0.0, 0.2, 0.32, dark, 4);
-    tip.position.copy(prev).add(V(-0.12, 0.08, 0));
-    tip.rotation.z = Math.PI / 2 + 0.4;
-    figure.add(tip);
-  }
-  // A pitchfork.
-  figure.add(rod(V(0.6, 0.4, 1.4), V(0.6, 4.2, 1.4), 0.05, dark));
-  for (const dz of [-0.2, 0, 0.2]) {
-    figure.add(rod(V(0.6, 4.0, 1.4 + dz), V(0.6, 4.5, 1.4 + dz), 0.03, dark));
-  }
-  shadowed(g);
-  return { group: g, figure };
-}
-
 // ---- Quest props -------------------------------------------------------------------
 export function makeFruitCrate() {
   const g = new THREE.Group();

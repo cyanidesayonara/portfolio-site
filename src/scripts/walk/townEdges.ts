@@ -99,6 +99,7 @@ export function makeTownEdge(env: EdgeEnv): District {
     const bed = box(rl, 0.18, 9.4, env.ballast), uv = bed.geometry.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * rl / 612);
     put(bed, rm, Y + 0.05, 9);
+    for (const z of [4.1, 13.9]) put(box(rl, 0.1, 0.7, M(0x8d877c, 0.95)), rm, Y - 0.06, z);
     const steel = M(0x9aa0a8, 0.3, 0.9), wire = M(0x3a3a40, 0.5, 0.6), mast = M(0x3a3f48, 0.5, 0.6), fence = M(0x1f2a24, 0.5, 0.5);
     for (const tz of [7.4, 10.6]) {
       for (const dz of [-0.72, 0.72]) put(box(rl, 0.12, 0.08, steel), rm, Y + 0.28, tz + dz);

@@ -42,6 +42,7 @@ import { RONDA_CLAMP } from './rondaGeom';
 import { FABRICA, inFabricaPipica, makeFabricaDistrict } from './fabrica';
 import { FABRICA_BOUNDS, RAMBLA_EAST, clampFabrica } from './fabricaGeom';
 import { drawSelfieMural } from './streetArt';
+import { makeDimoni } from './dimoni';
 import { makeTownEdge } from './townEdges';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, buildDistrictStandin, winGeo } from './layout';
 import { makeBlocksDistrict } from './blocksDistrict';
@@ -56,7 +57,7 @@ import {
   M, box, cyl, rod, sphere, shadowed,
   makeBench, makeBollard, makeBin, makeContainers, makeKiosk, makeBeachUmbrella, makeTowel,
   makeLifeguardTower, makeHeras, makeCone, makeFountain, makePlaneTree,
-  makeWaterBowl, makeHurdle, makeSandMound, makeMonkeyStatue, makeDimoni, makeCafeSet,
+  makeWaterBowl, makeHurdle, makeSandMound, makeMonkeyStatue, makeCafeSet,
 } from './models';
 import { makePlatformKit, makeStationHouse, STATION } from './stationHouse';
 import pedRoutes from './data/ped-routes.json';
@@ -337,7 +338,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   root.add(ground(-41, 41, 34, 101, GROUND_Y, panotMat, panot.tileMeters));
   // Behind the town's houses: the back square (-x), and a yard only in view past the street ends (+x).
   root.add(ground(-104, -41, 60, 101, GROUND_Y, panotMat, panot.tileMeters));
-  root.add(ground(41, 96, 60, 101, GROUND_Y, panotMat, panot.tileMeters));
+  root.add(ground(41, 98, 60, 104.3, GROUND_Y - 0.004, panotMat, panot.tileMeters));
   // A drainage line down the middle of Carrer del Mar.
   const drain = box(0.25, 0.01, 64, M(0x2a2b2e, 0.6, 0.4));
   drain.position.set(0, GROUND_Y + 0.008, 66);
@@ -1240,6 +1241,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // The whole line belongs to the railway's own district: with the Rambla's, it vanished from the port's far end.
   ballast.userData.owner = 'railway';
   root.add(ballast);
+  // Gravel out to the fences on both sides, clear of the underpass.
+  for (const [x0, x1] of [[EDGE.trackW, -CUT.x], [CUT.x, EDGE.trackE]]) for (const [z0, z1] of [[3.8, 4.5], [13.5, 14.2]]) {
+    const verge = ground(x0, x1, z0, z1, GROUND_Y - 0.03, M(0x8d877c, 0.95), 3);
+    verge.userData.owner = 'railway';
+    root.add(verge);
+  }
   for (const tz of [TRAIN_Z - 1.6, TRAIN_Z + 1.6]) {
     for (let x = EDGE.trackW + 2; x < EDGE.trackE - 2; x += 0.75) inst.add('sleeper', () => new THREE.BoxGeometry(0.24, 0.1, 2.5), () => M(0x7a7368, 0.9), mtx(x, GROUND_Y + 0.18, tz), false);
     for (const dz of [-0.72, 0.72]) {
