@@ -6,7 +6,7 @@
 */
 import * as THREE from 'three';
 import { M, cyl, makePerson, sphere } from './models';
-import { CastellersState, CASTELLERS_POS, CASTELLERS_TIERS, CASTELLERS_NEAR } from './castellersLogic';
+import { CastellersState, CASTELLERS_POS, CASTELLERS_TIERS } from './castellersLogic';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
 import type { FeelState } from './telegraph';
@@ -239,7 +239,7 @@ export function createCastellers(ctx: CastellersCtx) {
   };
 
   const prompt = (): string | null => {
-    if (state.state === 'aleta' && Math.hypot(ctx.dog.x - pos.x, ctx.dog.z - pos.z) < CASTELLERS_NEAR) {
+    if (state.canCheer(ctx.dog.x, ctx.dog.z)) {
       return 'Cheer the aleta!';
     }
     return null;

@@ -543,7 +543,7 @@ export function createPlazaLife(ctx: PlazaCtx) {
     if (dog.carrying) return null;
     if (!quests.paper && !paper.held && dist(dog, paper) < 1.0) return 'Pick up the newspaper';
     if (!fris.held && !fris.inHand && !fris.flight && dist(dog, fris) < 1.0) return 'Pick up the frisbee';
-    if (boti.onCounter && dist(dog, L.grab) < 1.4) return 'Snatch the botifarra';
+    if (boti.onCounter && ctx.chaseFree() && dist(dog, L.grab) < 1.4) return 'Snatch the botifarra';
     return null;
   };
 

@@ -814,8 +814,16 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   type ChaseKind = 'neteja' | 'correfoc' | 'gulls';
   let chase: null | { kind: ChaseKind; t: number; speed: number } = null;
   let chaseCooldown = 0;
+  // What each prompt offers and what the key then does go by the same check, so none is offered in vain.
+  const chaseReady = () => !(chase || chaseCooldown > 0 || offLeash || plaza.chasing() || marina.busy() || hill.busy() || gorg.busy() || ronda.busy() || fabrica.busy() || santpau.busy() || dimoniBoss.active);
+  const chaseNear = (kind: ChaseKind) => (kind === 'gulls' ? Math.hypot(dog.x - level.fishBucket.x, dog.z - level.fishBucket.z) < 5
+    : kind === 'neteja' ? Math.hypot(dog.x - sw.x, dog.z - sw.z) < 7
+      : Math.hypot(dog.x - cf.x, dog.z - level.correfoc.z) < 9);
+  const canCounterBark = () => chase?.kind === 'gulls' && gullThreat.active && gullThreat.t / gullThreat.dur > 0.42
+    && Math.hypot(dog.x - gullThreat.tx, dog.z - gullThreat.tz) < 5.5;
+  const canDig = (m: Level['mounds'][number]) => !m.dug && Math.hypot(m.x - dog.x, m.z - dog.z) < 1.6;
   const startChase = (kind: ChaseKind) => {
-    if (chase || chaseCooldown > 0 || offLeash || plaza.chasing() || marina.busy() || hill.busy() || gorg.busy() || ronda.busy() || fabrica.busy() || santpau.busy() || dimoniBoss.active) return;
+    if (!chaseReady()) return;
     chase = { kind, t: 0, speed: kind === 'neteja' ? 1.6 : 2.5 };
     if (kind === 'neteja') {
       hud.shout('LA NETEJA!', 'bad');
@@ -1123,7 +1131,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     pepVentura.bark();
     montgat.bark();
     strays.bark();
-    if (chase?.kind === 'gulls' && gullThreat.active && gullThreat.t / gullThreat.dur > 0.42 && Math.hypot(dog.x - gullThreat.tx, dog.z - gullThreat.tz) < 5.5) {
+    if (canCounterBark()) {
       gullThreat.active = false;
       gullThreat.cd = 0.7;
       gullThreat.dodged++;
@@ -1152,9 +1160,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     }
     dimoniBoss.bark();
     tabalers.bark();
-    if (!chase && Math.hypot(dog.x - level.fishBucket.x, dog.z - level.fishBucket.z) < 5) startChase('gulls');
-    if (!chase && Math.hypot(dog.x - sw.x, dog.z - sw.z) < 7) startChase('neteja');
-    if (!chase && Math.hypot(dog.x - cf.x, dog.z - level.correfoc.z) < 9) startChase('correfoc');
+    for (const kind of ['gulls', 'neteja', 'correfoc'] as const) if (chaseNear(kind)) startChase(kind);
     for (const w of walkers) {
       if (Math.hypot(w.x - dog.x, w.z - dog.z) < 3.5 && w.saidT <= 0) {
         hud.say(w.id, pickOne(['Ai!', 'Quin ensurt!', 'Hola, bonica!', 'Shh!']), 1.4);
@@ -2552,7 +2558,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       }
       for (let i = 0; i < level.mounds.length; i++) {
         const m = level.mounds[i];
-        if (!m.dug && Math.hypot(m.x - dog.x, m.z - dog.z) < 1.3) {
+        if (canDig(m)) {
           m.dug = true;
           m.loot.visible = true;
           (m.mesh as THREE.Mesh).scale.y = 0.12;
@@ -3230,7 +3236,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       }
       banner = banner ?? `${found.label} · ${found.kind}`;
     }
-    if (!panels.coriolisFocus && !panels.catFocus && !panels.podOpen && level.mounds.some((m) => !m.dug && Math.hypot(m.x - dog.x, m.z - dog.z) < 1.8)) prompts.push({ key: 'Space', label: 'Dig' });
+    if (!panels.coriolisFocus && !panels.catFocus && !panels.podOpen && level.mounds.some(canDig)) prompts.push({ key: 'Space', label: 'Dig' });
     if (!dog.carrying && ((!ball.held && Math.hypot(ball.x - dog.x, ball.z - dog.z) < 0.9) || (!questBall.done && Math.hypot(questBall.x - dog.x, questBall.z - dog.z) < 0.9))) prompts.push({ key: 'G', label: 'Pick up' });
     { const pl = plaza.prompt(); if (pl) prompts.push({ key: 'G', label: pl }); }
     { const bp = plaza.barkPrompt(); if (bp) prompts.push({ key: 'E', label: bp }); }
@@ -3250,10 +3256,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     if (dog.carrying) prompts.push({ key: 'G', label: 'Drop' });
     { const dp = dimoniBoss.prompt(); if (dp) prompts.push(dp); }
     { const tp = tabalers.prompt(); if (tp) prompts.push(tp); }
-    if (!chase && chaseCooldown <= 0 && Math.hypot(dog.x - level.fishBucket.x, dog.z - level.fishBucket.z) < 5) prompts.push({ key: 'E', label: 'Raid the fish bucket' });
-    if (chase?.kind === 'gulls' && gullThreat.active && gullThreat.t / gullThreat.dur > 0.35) prompts.push({ key: 'E', label: 'Counter-bark!' });
-    if (!chase && chaseCooldown <= 0 && Math.hypot(dog.x - sw.x, dog.z - sw.z) < 7) prompts.push({ key: 'E', label: 'Bark at La Neteja' });
-    if (!chase && chaseCooldown <= 0 && Math.hypot(dog.x - cf.x, dog.z - level.correfoc.z) < 9) prompts.push({ key: 'E', label: 'Bark at the devils' });
+    if (chaseReady() && chaseNear('gulls')) prompts.push({ key: 'E', label: 'Raid the fish bucket' });
+    if (canCounterBark()) prompts.push({ key: 'E', label: 'Counter-bark!' });
+    if (chaseReady() && chaseNear('neteja')) prompts.push({ key: 'E', label: 'Bark at La Neteja' });
+    if (chaseReady() && chaseNear('correfoc')) prompts.push({ key: 'E', label: 'Bark at the devils' });
     if (chase) banner = chase.kind === 'neteja' ? 'La Neteja is coming. Get clear!' : chase.kind === 'gulls' ? 'Gavines! Dodge the dive rings or bark [E] as they swoop!' : 'Correfoc! Run for the underpass!';
     else if (dimoniBoss.active) banner = 'El Dimoni Gegant: soak in the waves, then bark [E] near the bonfire!';
     else { const tb = marina.banner() ?? hill.banner() ?? gorg.banner() ?? ronda.banner() ?? fabrica.banner() ?? santpau.banner(); if (tb) banner = tb; }
