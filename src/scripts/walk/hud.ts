@@ -153,7 +153,9 @@ export class Hud {
       const meter = r.target && !r.done
         ? `<span class="gm"><i style="width:${Math.min(100, ((r.count ?? 0) / r.target) * 100)}%"></i></span><span class="gn">${r.count ?? 0}/${r.target}</span>`
         : '';
-      return `<li class="${r.done ? 'done' : ''}"><span class="tick">${r.done ? '✓' : ''}</span><span class="gl">${esc(t(r.label))}</span>${meter}</li>`;
+      // The key at the end, "(X)", means nothing on a touch screen: styled away there.
+      const label = esc(t(r.label)).replace(/ \([^()]+\)$/, '<span class="gk">$&</span>');
+      return `<li class="${r.done ? 'done' : ''}"><span class="tick">${r.done ? '✓' : ''}</span><span class="gl">${label}</span>${meter}</li>`;
     };
     if (!areas.length) {
       this.els.garea.textContent = '';

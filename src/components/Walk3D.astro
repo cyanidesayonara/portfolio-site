@@ -1134,7 +1134,6 @@ const fallbackLinks = [
   .coriolis-panel { width: min(350px, calc(100% - 24px)); }
   .cat-panel { width: min(380px, calc(100% - 24px)); }
   .pod-panel { width: min(390px, calc(100% - 24px)); }
-  .walk3d:global(.panel-open) .touch,
   /* The opening flight and the idle views (cinema.ts): the picture alone, with a place name. */
   .stage :global(.cinema-veil) {
     position: absolute;
@@ -1370,9 +1369,12 @@ const fallbackLinks = [
     .focus-hint { display: none; }
   }
   .walk3d:global(.has-touch) .touch { display: flex; }
+  .walk3d:global(.panel-open) .touch { display: none; }
   .walk3d:global(.has-touch) .stage :global(.prompts) { bottom: 124px; }
   .walk3d:global(.has-touch) .stage :global(.prompts .pi kbd) { display: none; }
-  .walk3d:global(.has-touch) .stage :global(.goals .gh kbd) { display: none; }
+  .walk3d:global(.has-touch) .stage :global(.goals .gh kbd),
+  .walk3d:global(.has-touch) .stage :global(.goals .gk),
+  .walk3d:global(.has-touch):has(:global(.goals.open)) .stage :global(.minimap:not(.big)) { display: none; }
   .walk3d:global(.has-touch) .stage :global(.minimap:not(.big)) { bottom: auto; top: 142px; }
   .walk3d:global(.has-touch) .focus-hint { display: none; }
   .stick {
@@ -1615,6 +1617,24 @@ const fallbackLinks = [
     .cat-controls { gap: 4px; }
     .cat-controls button,
     .pod-body :global(button) { padding: 4px 8px; font-size: 11px; }
+  }
+  /* The open goals list has a small touch screen to itself, and scrolls if it must. */
+  @media (max-width: 720px), (max-height: 520px) {
+    .walk3d:global(.has-touch):has(:global(.goals.open)) :is(.touch, .toolbar),
+    .walk3d:global(.has-touch):has(:global(.goals.open)) .stage :global(:is(.prompts, .banner, .toasts, .bubbles, .vitals)) { display: none; }
+    .walk3d:global(.has-touch) .stage :global(.goals.open) {
+      width: calc(100% - 16px);
+      max-height: calc(100% - 58px);
+      overflow: hidden auto;
+      overscroll-behavior: contain;
+      background: rgba(20, 32, 61, 0.94);
+    }
+    .walk3d:global(.has-touch) .stage :global(.greset) { min-height: 40px; }
+  }
+  @media (max-height: 520px) and (min-width: 600px) {
+    .walk3d:global(.has-touch) .stage :global(.goals.open ul) { display: block; columns: 2; column-gap: 28px; }
+    .walk3d:global(.has-touch) .stage :global(.goals.open li) { break-inside: avoid; }
+    .walk3d:global(.has-touch) .stage :global(.goals.open li.ah) { break-after: avoid; }
   }
   /* Finger-sized panel buttons wherever the drawers dock or the pointer is coarse. */
   @media (max-width: 720px), (max-height: 520px), (pointer: coarse) {
