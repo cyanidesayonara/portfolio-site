@@ -315,6 +315,7 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
     return n > 0.15 ? 0x8d866e : 0x7f7862;
   }, 4);
   root.add(terrain);
+  yield;
 
   // Base terrace, lower sloped street, mid terrace, upper ramp, square, pipicà sand.
   root.add(env.ground(-22, 22, 173, 178, BASE_Y + 0.002, mats.panot, mats.panotTile));
@@ -322,6 +323,7 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
   // moved to its real place with HILL_DX -62).
   root.add(env.ground(42, 56, 173, 254, BASE_Y + 0.002, mats.panot, mats.panotTile));
   root.add(env.ground(HL.climb.x0, HL.climb.x1, HL.climb.z0, HL.climb.z1, 0, mats.flag, mats.flagTile, 2, 18, (x, z) => hillFloorLocal(x, z) + 0.01));
+  yield;
   root.add(env.ground(-26, 26, 196, 204, MID_Y + 0.002, mats.panot, mats.panotTile));
   root.add(env.ground(HL.rampTop.x0, HL.rampTop.x1, HL.rampTop.z0, HL.rampTop.z1, 0, mats.flag, mats.flagTile, 2, 14, (x, z) => hillFloorLocal(x, z) + 0.01));
   root.add(env.ground(-24, 24, 218, 236, TOP_Y + 0.002, mats.flag, mats.flagTile));

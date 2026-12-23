@@ -47,6 +47,15 @@ describe('DigSpotsState (the sandcastle moat)', () => {
     d.dig(1.6, -0.8);
     assert.equal(d.done, true);
   });
+
+  it('digs wherever it says there is something to dig, the nearest spot first', () => {
+    const d = new DigSpotsState([{ x: 0, z: 0 }, { x: 2, z: 0 }]);
+    assert.equal(d.near(1.2, 0), 1);
+    for (let x = -2; x < 4; x += 0.1) {
+      const e = new DigSpotsState(d.spots);
+      assert.equal(e.near(x, 0), e.dig(x, 0));
+    }
+  });
 });
 
 describe('WaitingState (the commuter at the metro)', () => {

@@ -147,6 +147,7 @@ export function makeTownEdge(env: EdgeEnv): District {
       put(makePalm(7400 + i, 8 + r() * 2).group, near + s * (12 + i * 19), Y, seaEdge + 4);
       put(cyl(0.06, 0.09, 5, mast, 6), near + s * (21 + i * 19), Y + 2.5, seaEdge + 2); put(cyl(0.3, 0.2, 0.16, mast, 10), near + s * (21 + i * 19), Y + 5.05, seaEdge + 2);
       heads.push([near + s * (21 + i * 19), Y + 4.93, seaEdge + 2]);
+      if (i % 2) yield;
     }
     for (let i = 0; i < 9; i++) {
       const car = put(makeCar('car', i + (west ? 0 : 3), false), near + s * (16 + i * 7.5 + r() * 2), Y - 0.02, i % 3 === 1 ? 21.1 : 29.9);

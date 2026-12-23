@@ -232,6 +232,8 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   }
   canalRail(GORG_CANAL.x0, GORG_CANAL.z1 + 0.05, GORG_CANAL.x1, GORG_CANAL.z1 + 0.05);
 
+  yield;
+
   // Twin pedestrian timber bridges spanning the canal.
   for (const br of [GORG_CANAL.bridgeS, GORG_CANAL.bridgeN]) {
     root.add(env.ground(GORG_CANAL.x0 - 0.1, GORG_CANAL.x1 + 0.1, br.z0, br.z1, Y + 0.016, mats.deck, 3));
@@ -239,8 +241,8 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     for (const rz of [br.z0 + 0.08, br.z1 - 0.08]) {
       addBox({ x0: GORG_CANAL.x0, x1: GORG_CANAL.x1, z0: rz - 0.12, z1: rz + 0.12, top: Y + 1.5, kind: 'rail' });
     }
+    yield;
   }
-  yield;
 
   // ---- Grass-verge Tramway corridor & Parada Canal stop ----
   // Parada Canal is the western terminus: the line ends at a buffer stop just east of the canal

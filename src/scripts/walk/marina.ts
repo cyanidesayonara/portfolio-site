@@ -338,6 +338,7 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   for (const [i, [px, pz]] of palmRows.entries()) {
     place(makePottedPalm(7 + i), px, Y, pz, i * 1.3);
     addCircle(px, pz, 0.62, Y + 0.8, 'tree', true, false);
+    if (i % 2) yield;
   }
   {
     const TX0 = -203, TX1 = -195.5, TZ0 = -0.3, TZ1 = 3.5;
