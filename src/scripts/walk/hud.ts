@@ -7,6 +7,7 @@
 */
 
 import { t } from '../../i18n/game';
+import { esc, keycap, keyed } from './keycaps';
 
 export type Tone = 'plain' | 'good' | 'bad' | 'loud';
 
@@ -22,10 +23,6 @@ export interface GoalRow {
 
 /** Areas for grouping goals on the card (see progress.ts). */
 export interface GoalArea { id: string; label: string }
-
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-
-export const keycap = (k: string) => `<kbd class="kc${k.length > 2 ? ' wide' : ''}">${esc(k)}</kbd>`;
 
 const ICONS = {
   phone: '<svg viewBox="0 0 10 16" aria-hidden="true"><rect x="1" y="1" width="8" height="14" rx="2"/><rect x="2.6" y="3" width="4.8" height="8" rx="0.6" class="scr"/></svg>',
@@ -51,7 +48,7 @@ export class Hud {
   onResetProgress?: () => void;
   /** Renames the keys in prompts and banners while a gamepad is in use (gamepad.ts). */
   private keyName = (k: string) => k;
-  setKeyNames(name: ((k: string) => string) | null) { this.keyName = name ?? ((k) => k); this.lastPrompt = this.lastBanner = '\0'; }
+  setKeyNames(name: ((k: string) => string) | null) { this.keyName = name ?? ((k) => k); this.lastPrompt = this.lastBanner = this.lastBoss = '\0'; }
   private lastBanner = '';
   private lastPrompt = '';
   private lastBoss = '';
@@ -192,7 +189,7 @@ export class Hud {
     this.lastBanner = key;
     const b = this.els.banner;
     if (!text) { b.classList.remove('show'); return; }
-    this.els.btext.innerHTML = esc(t(text)).replace(/\[([^\]]+)\]/g, (_m, k) => keycap(this.keyName(k)));
+    this.els.btext.innerHTML = keyed(t(text), this.keyName);
     b.dataset.tone = tone;
     b.classList.add('show');
   }
@@ -210,7 +207,7 @@ export class Hud {
     const el = document.createElement('div');
     el.className = 'toast';
     el.style.setProperty('--ac', accent);
-    el.innerHTML = `<b>${esc(t(title))}</b><span>${esc(t(body))}</span>`;
+    el.innerHTML = `<b>${esc(t(title))}</b><span>${keyed(t(body), this.keyName)}</span>`;
     this.els.toasts.appendChild(el);
     this.toasts.push({ el, t: 0, ttl });
     while (this.toasts.length > 2) this.toasts.shift()!.el.remove();
@@ -251,7 +248,7 @@ export class Hud {
     this.els.bname.textContent = t(state.name);
     this.els.bphase.textContent = t(state.phase ?? '');
     this.els.bphase.hidden = !state.phase;
-    this.els.bsub.textContent = t(state.hint ?? '');
+    this.els.bsub.innerHTML = keyed(t(state.hint ?? ''), this.keyName);
     const pct = Math.max(0, Math.min(1, state.hp / Math.max(1, state.maxHp))) * 100;
     this.els.bfill.style.width = `${pct.toFixed(1)}%`;
   }
@@ -266,7 +263,7 @@ export class Hud {
       this.bubbles.set(id, b);
     }
     // Millie and her human speak the page's language; the townsfolk keep their Catalan.
-    b.el.textContent = id === 'human' || id === 'dog' ? t(text) : text;
+    b.el.innerHTML = keyed(id === 'human' || id === 'dog' ? t(text) : text, this.keyName);
     b.el.dataset.tone = tone;
     b.ttl = ttl;
     b.life = 0;
