@@ -1560,7 +1560,25 @@ const fallbackLinks = [
     .walk3d:global(.has-touch) .stage :global(.minimap:not(.big)) { width: 92px; height: 92px; top: 48px; bottom: auto; }
     .walk3d:global(.has-touch) .stage :global(.minimap:not(.big) .mm-key kbd) { display: none; }
     .walk3d:global(.has-touch) .touch { bottom: 10px; }
+    /* Between the joystick and the buttons, wrapping when it must. */
+    .walk3d:global(.has-touch) .stage :global(.shouts) { left: 128px; right: 152px; }
+    .walk3d:global(.has-touch) .stage :global(.shout) { font-size: 24px; line-height: 1.15; white-space: normal; text-align: center; text-wrap: balance; }
     .walk3d:global(.has-touch) .stage :global(.prompts) { bottom: 112px; }
+  }
+  /* The smallest phones sideways: banner and boss bar between the two cards, news below them. */
+  @media (max-height: 520px) and (max-width: 720px) and (orientation: landscape) {
+    .walk3d:global(.has-touch) .stage :global(:is(.banner, .bossbar)) {
+      left: 162px;
+      right: auto;
+      top: 8px;
+      bottom: auto;
+      transform: none;
+      width: calc(100% - 306px);
+      max-width: none;
+    }
+    .walk3d:global(.has-touch) .stage :global(.toasts) { left: auto; right: 108px; top: 88px; width: calc(100% - 276px); justify-items: end; }
+    .walk3d:global(.has-touch) .stage:has(:global(.bossbar:not([hidden]))) :global(.toasts) { top: 100px; }
+    .walk3d:global(.has-touch) .stage :global(.shout) { font-size: 20px; }
   }
   /* Sideways, the banner wraps between the two cards, and news stays clear of the map. */
   @media (max-height: 520px) and (min-width: 721px) {
