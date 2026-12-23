@@ -59,7 +59,7 @@ export class DigSpotsState {
   readonly reach: number;
   readonly dug: boolean[];
 
-  constructor(spots: readonly Spot[], reach = 0.9) {
+  constructor(spots: readonly Spot[], reach = 1.4) {
     this.spots = spots;
     this.reach = reach;
     this.dug = spots.map(() => false);
@@ -73,16 +73,21 @@ export class DigSpotsState {
     return this.dug.filter(Boolean).length;
   }
 
+  /** The nearest spot within reach of (x, z) still to be dug, or -1. The prompt goes by this too. */
+  near(x: number, z: number): number {
+    let best = -1, bestD = this.reach;
+    this.spots.forEach((s, i) => {
+      const d = Math.hypot(s.x - x, s.z - z);
+      if (!this.dug[i] && d <= bestD) { best = i; bestD = d; }
+    });
+    return best;
+  }
+
   /** Digging at (x, z): returns the index of a spot dug just now, or -1. */
   dig(x: number, z: number): number {
-    for (let i = 0; i < this.spots.length; i++) {
-      if (this.dug[i]) continue;
-      if (Math.hypot(this.spots[i].x - x, this.spots[i].z - z) <= this.reach) {
-        this.dug[i] = true;
-        return i;
-      }
-    }
-    return -1;
+    const i = this.near(x, z);
+    if (i >= 0) this.dug[i] = true;
+    return i;
   }
 
   finish(): void {

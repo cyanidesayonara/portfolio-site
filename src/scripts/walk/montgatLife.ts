@@ -278,7 +278,7 @@ export function createMontgatLife(ctx: MontgatCtx) {
     return null;
   };
 
-  const digPrompt = (): boolean => !quests.moat && Q.moat.some((s, i) => !moat.dug[i] && dist(dog, s) < 1.6);
+  const digPrompt = (): boolean => !quests.moat && moat.near(dog.x, dog.z) >= 0;
 
   const reset = () => {
     if (flip.held || !quests.flipflop) { flip.held = false; flip.adrift = !quests.flipflop; }
