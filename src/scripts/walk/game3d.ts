@@ -121,7 +121,7 @@ const STEP_UP = 0.35;
 const CLIMB = 0.75;
 const CLIMB_TIME = 0.9;
 /** How fast the human runs from the correfoc, and how fast it comes on: slower, since stepping out of its fire rings costs ground (m/s). */
-const CORREFOC_FLEE = 3.6, CORREFOC_RUN = 3.1;
+const CORREFOC_FLEE = 3.6, CORREFOC_RUN = 2.8;
 // Swimming: both characters float/swim once the water gets deep enough.
 const SWIM_DEPTH = 0.42, SWIM_SINK = 0.38;
 /** Seconds Millie stands still before she sits, and before she lies down. */
@@ -786,7 +786,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     return { ...b, id: `sg${i}`, x: level.fishBucket.x, y: 10, z: level.fishBucket.z, heading: 0 };
   });
   const gullThreat = { wave: 0, active: false, tx: 0, tz: 0, t: 0, dur: 1.3, dodged: 0, cd: 0, sx: 0, sz: 0 };
-  const correfocRing = { active: false, x: 0, z: 0, t: 0, dur: 1.1, cd: 1.0 };
+  const correfocRing = { active: false, x: 0, z: 0, t: 0, dur: 1.4, cd: 1.0, singed: false };
   const drummers = [0, 1].map((i) => {
     const p = makePerson({ top: 0x8a2f2c, trousers: 0x2a1a1a, hair: 0x1a1010, hairStyle: 'short', prop: 'none' });
     const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.5, 14), M(0xc9a26b, 0.6));
@@ -833,7 +833,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       hud.shout('CORREFOC!', 'loud');
       humanSay('Fire! Run!', 1.6, 'loud');
       hud.toast('Chase', 'Run for the underpass, both of you', '#ffb020');
-      correfocRing.active = false; correfocRing.cd = 0.9;
+      correfocRing.active = false; correfocRing.cd = 1.5; correfocRing.singed = false;
     }
     audio.hey();
   };
@@ -2928,15 +2928,22 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       if (correfocRing.active) {
         correfocRing.t += dt;
         const fill = correfocRing.t / correfocRing.dur;
-        telegraphs.ring(correfocRing.x, RAMBLA_Y + 0.04, correfocRing.z, 1.8, fill, 0xff6a1a);
+        telegraphs.ring(correfocRing.x, RAMBLA_Y + 0.04, correfocRing.z, 1.5, fill, 0xff6a1a);
         if (fill >= 1) {
           correfocRing.active = false;
           correfocRing.cd = 2.0;
           burst(correfocRing.x, RAMBLA_Y + 0.4, correfocRing.z, 0xff8a2a, 24, 3.2, 3.0, 0.6, 5);
           audio.firework({ x: correfocRing.x, z: correfocRing.z });
           feel.kick(0.28);
-          if (inRing(dog.x, dog.z, correfocRing.x, correfocRing.z, 1.7)) {
-            endChase(false);
+          if (inRing(dog.x, dog.z, correfocRing.x, correfocRing.z, 1.4)) {
+            // The first time they get away with a fright; the second is the end of it.
+            if (correfocRing.singed) endChase(false);
+            else {
+              correfocRing.singed = true;
+              hud.shout('SINGED!', 'bad');
+              hud.toast('Careful', 'Step out of the fire rings. The next one ends the chase.', '#ff6a1a');
+              audio.whine();
+            }
           } else if (Math.hypot(dog.x - correfocRing.x, dog.z - correfocRing.z) < 4.8) {
             hud.shout('DODGED! +2', 'good');
             addBones(2);

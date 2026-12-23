@@ -369,6 +369,8 @@ export const GAME_TEXT: Record<string, Entry> = {
   'SINGED!': ['¡CHAMUSCADA!', 'SOCARRADA!'],
   'COUNTER-BARK!': ['¡CONTRALADRIDO!', 'CONTRABORD!'],
   'BALL RETURNED': ['PELOTA DEVUELTA', 'PILOTA TORNADA'],
+  'Careful': ['Cuidado', 'Compte'],
+  'Step out of the fire rings. The next one ends the chase.': ['Sal de los círculos de fuego. El próximo acaba con la persecución.', 'Surt dels cercles de foc. El proper acaba amb la persecució.'],
   'YANKED BACK': ['¡TIRÓN!', 'ESTREBADA!'],
   'POLE SWING': ['GIRO EN EL POSTE', 'GIR AL PAL'],
   'FLING': ['LANZAMIENTO', 'LLANÇAMENT'],
