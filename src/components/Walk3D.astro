@@ -564,7 +564,7 @@ const fallbackLinks = [
     pointer-events: auto;
     cursor: pointer;
   }
-  .stage :global(.goals.open) { width: min(380px, calc(100% - 250px)); padding: 12px 14px; }
+  .stage :global(.goals.open) { z-index: 6; width: min(380px, calc(100% - 250px)); padding: 12px 14px; background: rgba(20, 32, 61, 0.94); }
   .stage :global(.goals .gh) {
     display: flex;
     align-items: center;
@@ -639,7 +639,7 @@ const fallbackLinks = [
   .stage :global(.greset) {
     position: absolute;
     right: 8px;
-    z-index: 3;
+    z-index: 6;
     min-height: 28px;
     padding: 4px 12px;
     border: 0;
@@ -737,12 +737,13 @@ const fallbackLinks = [
     position: absolute;
     z-index: 1;
     right: 8px;
-    top: 64px;
+    top: 84px;
     display: grid;
     gap: 8px;
     justify-items: end;
   }
-  .stage :global(.goals.open ~ .toasts) { top: auto; bottom: 64px; }
+  /* Beside the open goals list, not on it. */
+  .stage :global(.goals.open ~ .toasts) { right: 396px; top: 124px; }
 
   .stage :global(.loading) {
     position: absolute;
@@ -1515,7 +1516,7 @@ const fallbackLinks = [
     .stage:has(:global(.bossbar:not([hidden]))) :global(.shouts) { top: 64%; }
     .stage :global(.goals .gh) { font-size: 11px; }
     .stage :global(.goals .gh kbd) { display: none; }
-    .stage :global(.goals.open) { width: calc(100% - 16px); z-index: 2; }
+    .stage :global(.goals.open) { width: calc(100% - 16px); }
     .stage :global(.toasts) { left: 8px; right: auto; top: 208px; width: calc(100% - 116px); justify-items: start; }
     .stage :global(.toast) { min-width: 0; max-width: 100%; padding: 6px 10px 7px 11px; }
     .stage :global(.toast b) { font-size: 12.5px; }
@@ -1634,6 +1635,16 @@ const fallbackLinks = [
     .walk3d:has(:global(.goals.open)) .stage :global(.minimap:not(.big)) { display: none; }
   }
   /* The open goals list has a small touch screen to itself, and scrolls if it must. */
+  /* Narrower windows: the boss bar fits between the two cards, and news stays below it. */
+  @media (min-width: 721px) and (max-width: 1040px) and (min-height: 521px) {
+    .stage :global(.bossbar) { width: min(360px, calc(100% - 470px)); }
+    .stage :global(.toasts) { top: 118px; }
+  }
+  /* Tablets have the map under the goals card: news goes beside it. */
+  @media (min-width: 721px) and (min-height: 521px) {
+    .walk3d:global(.has-touch) .stage :global(.toasts) { right: 188px; top: 142px; }
+    .walk3d:global(.has-touch) .stage :global(.goals.open ~ .toasts) { right: 396px; }
+  }
   @media (max-width: 720px), (max-height: 520px) {
     .walk3d:global(.has-touch):has(:global(.goals.open)) :is(.touch, .toolbar),
     .walk3d:global(.has-touch):has(:global(.goals.open)) .stage :global(:is(.prompts, .banner, .toasts, .bubbles, .vitals)) { display: none; }
@@ -1642,7 +1653,6 @@ const fallbackLinks = [
       max-height: calc(100% - 58px);
       overflow: hidden auto;
       overscroll-behavior: contain;
-      background: rgba(20, 32, 61, 0.94);
     }
     .walk3d:global(.has-touch) .stage :global(.greset) { min-height: 40px; }
   }
