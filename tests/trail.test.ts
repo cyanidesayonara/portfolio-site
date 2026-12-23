@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Trail, clearLine } from '../src/scripts/walk/trail.ts';
+import { Trail, alongLeash, clearLine, wayRound } from '../src/scripts/walk/trail.ts';
 import type { Ground } from '../src/scripts/walk/pocket.ts';
 
 /** A stairwell: a wall along x = 0 from z -10 to 0, sunken on the far side of it. */
@@ -34,10 +34,55 @@ test('the human beside the stairwell goes back round to its mouth and down after
   assert.ok(steps < 400, `reached her in ${steps} steps`);
 });
 
+/** A pocket nothing of the trail can be seen from: walls at x = 0 and z = 0, a table across its top, another past its mouth. */
+const pocket: Ground = {
+  floor: () => 0,
+  collide: (p, r) => {
+    for (const [x0, x1, z0, z1] of [[-0.2, 0, -1, 1], [-5, 5, -0.4, -0.2], [-0.2, 1, 0.9, 1.3], [2.1, 2.5, -0.2, 1.3]]) {
+      const cx = Math.max(x0, Math.min(x1, p.x)), cz = Math.max(z0, Math.min(z1, p.z));
+      const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
+      if (d < r && d > 0) { p.x = cx + (dx / d) * r; p.z = cz + (dz / d) * r; }
+    }
+  },
+};
+
+test('the human in a pocket behind a table finds the way out of it to Millie', () => {
+  const human = { x: 0.4, y: 0, z: 0.4 }, millie = { x: -4, z: 1.8 }, trail = new Trail();
+  for (let x = 4; x >= -4; x -= 0.2) trail.add({ x, z: 1.8 });
+  assert.equal(clearLine(pocket, human, millie, 0.3), false);
+  assert.equal(trail.next(pocket, human, 0.3), null, 'none of her trail is in sight');
+  const way = wayRound(pocket, human, millie, 0.3);
+  assert.ok(way, 'there is a way');
+  let last = { x: human.x, z: human.z };
+  for (const p of way) {
+    const q = { ...p };
+    pocket.collide(q, 0.3, 0);
+    assert.deepEqual(q, p, 'every step of it is free');
+    assert.ok(Math.hypot(p.x - last.x, p.z - last.z) < 0.5);
+    last = p;
+  }
+  assert.ok(Math.hypot(last.x - millie.x, last.z - millie.z) < 0.8);
+});
+
+test('no way is made up when there is none', () => {
+  const sealed: Ground = { floor: () => 0, collide: (p, r) => { if (Math.abs(p.x - 2) < r + 0.1) p.x = p.x < 2 ? 1.9 - r : 2.1 + r; } };
+  assert.equal(wayRound(sealed, { x: 0, y: 0, z: 0 }, { x: 4, z: 0 }, 0.3), null);
+});
+
 test('a jump across the map starts a new trail, and an old one does not grow for ever', () => {
   const trail = new Trail();
   for (let x = 0; x < 200; x += 0.5) trail.add({ x, z: 0 });
   assert.ok(trail.points.length <= 48);
   trail.add({ x: 0, z: 100 });
   assert.deepEqual(trail.points, [{ x: 0, z: 100 }]);
+});
+
+test('a leash hooked round a pole is walked round the pole on the side it passes', () => {
+  const pole = { x: 0, z: 0, r: 0.15 };
+  // Millie at (-1, -1), the hand at (1, -1), and the leash up and over the pole between them.
+  const pts = [[-1, -1], [-0.6, -0.5], [-0.15, 0.1], [0, 0.17], [0.15, 0.1], [0.6, -0.5], [1, -1]].map(([x, z]) => ({ x, z }));
+  const near = alongLeash(pts, { x: 1, z: -1 }, [pole], 0.3);
+  assert.ok(near.z > -0.6 && near.x > 0, 'up along the leash first');
+  const over = alongLeash(pts, { x: 1, z: -1 }, [pole], 0.3, 1.5);
+  assert.ok(over.z >= 0.55, 'then over the far side of the pole, with room for the body');
 });

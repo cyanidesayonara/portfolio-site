@@ -24,7 +24,7 @@ import { createSkySystem } from './sky';
 import { createPostFx } from './postfx';
 import { createGoalSystem } from './goals';
 import { shutIn, wayOut } from './pocket';
-import { Trail, clearLine } from './trail';
+import { Trail, alongLeash, clearLine, wayRound } from './trail';
 import { createBoothPanels } from './boothPanels';
 import { TelegraphPool, FeelState, inRing } from './telegraph';
 import {
@@ -1026,7 +1026,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const nearbyPoles = (x: number, z: number, rad: number, y: number) =>
     level.grid.circlesNear(x, z, rad).filter((c) => c.obstacle && activeCircle(c, y) && Math.abs(c.x - x) < rad && Math.abs(c.z - z) < rad).map((c) => c.obstacle!);
 
-  const debug = { hops: 0, freed: 0, detour: null as unknown, trail: null as unknown };
+  const debug = { wayRound, hops: 0, freed: 0, detour: null as unknown, trail: null as unknown };
   // Leash corrections: warn once before the first, explain the first few.
   let patienceWarned = false;
   let corrections = 0;
@@ -1787,15 +1787,41 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const trail = new Trail();
   const detour = { in: 0, to: null as { x: number; z: number } | null, lost: false };
   debug.detour = detour; debug.trail = trail;
+  /** No trail in sight either: the way round to Millie, looked for at most once a second (less often while there is none) and then kept to. */
+  let way: { x: number; z: number }[] = [], wayIn = 0, noWay = 0;
+  const foundWay = (dt: number) => {
+    wayIn -= dt;
+    if (wayIn <= 0) {
+      way = wayRound(solids, human, dog, HUMAN_R) ?? [];
+      noWay = way.length ? 0 : Math.min(3, noWay + 1);
+      wayIn = 1 + noWay;
+    }
+    while (way.length > 1 && Math.hypot(way[0].x - human.x, way[0].z - human.z) < 0.25) way.shift();
+    return way[0] ?? null;
+  };
   const roundTo = (dt: number) => {
     detour.in -= dt;
     if (detour.in <= 0) {
       detour.in = 0.2;
       const clear = clearLine(solids, human, dog, HUMAN_R);
-      detour.to = clear || humanSwimming ? null : trail.next(solids, human, HUMAN_R);
+      detour.to = clear || humanSwimming ? null : trail.next(solids, human, HUMAN_R) ?? foundWay(0.2);
+      if (clear) way = [];
       detour.lost = !clear && !detour.to;
     }
     return detour.to;
+  };
+
+  /**
+   * Seconds Millie has been pulling on a leash that is hooked round something: the two of them are
+   * closer than the leash is long, so the human would think she is near enough and stand there.
+   */
+  let hooked = 0;
+  const HOOKED_WALK = 1, HOOKED_SLIP = 3.5;
+  const unhook = (dt: number, tension: number) => {
+    const caught = tension > 3 && leash.contacts > 0 && leash.length > Math.hypot(dog.x - human.x, dog.z - human.z) + 0.6;
+    hooked = caught ? hooked + dt : Math.max(0, hooked - dt * 2);
+    if (hooked > HOOKED_SLIP) { leash.freeSlip = 0.6; hooked = 0; } // no way round: they pass it round the pole
+    return caught && hooked > HOOKED_WALK ? alongLeash(leash.pts, human, ropeObs, HUMAN_R) : null;
   };
 
   const updateHuman = (dt: number, tension: number) => {
@@ -1892,12 +1918,13 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       // d is the distance to Millie; dx/dz point where to walk (via the footbridge's turns when
       // either of them is on it), scaled so dx / d stays a unit direction.
       const d = Math.hypot(dog.x - human.x, dog.z - human.z);
-      const wp = level.patiWaypoint(human, dog) ?? roundTo(dt);
+      const round = unhook(dt, tension);
+      const wp = level.patiWaypoint(human, dog) ?? round ?? roundTo(dt);
       const ax = (wp ? wp.x : dog.x) - human.x, az = (wp ? wp.z : dog.z) - human.z, al = Math.hypot(ax, az) || 1;
       const dx = (ax / al) * d, dz = (az / al) * d;
       const pulling = tension > 3;
       human.giveIn = clamp(human.giveIn + (pulling ? dt * 0.6 : -dt * 0.4), 0, 1);
-      if (!holdStill && d > 2.4) { wantX = dx / d; wantZ = dz / d; }
+      if (!holdStill && (d > 2.4 || round)) { wantX = dx / d; wantZ = dz / d; }
       if (human.state === 'sit' && human.seat && !human.seated && human.stateT > 0) {
         // Walk up to the bench, then sit down onto it facing out.
         const sx = human.seat.x - human.x, sz = human.seat.z - human.z, sd = Math.hypot(sx, sz);
@@ -1921,9 +1948,13 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       }
       if (chase?.kind === 'correfoc') {
         // Scared too: they bolt for the underpass.
-        const tx = 0, tz = 19;
+        // Not straight into the café tables: with something just ahead they go Millie's way.
+        const far = Math.hypot(human.x, 19 - human.z) || 1, look = Math.min(1, 3 / far);
+        const ahead = { x: human.x - human.x * look, z: human.z + (19 - human.z) * look };
+        const blocked = d > 1.2 && !clearLine(solids, human, ahead, HUMAN_R);
+        const tx = blocked ? human.x + dx : 0, tz = blocked ? human.z + dz : 19;
         const dd = Math.hypot(tx - human.x, tz - human.z) || 1;
-        wantX = (tx - human.x) / dd; wantZ = (tz - human.z) / dd; speed = dd > 1 ? CORREFOC_FLEE : 0;
+        wantX = (tx - human.x) / dd; wantZ = (tz - human.z) / dd; speed = dd > 1 || blocked ? CORREFOC_FLEE : 0;
       }
       if (detour.lost && humanLevelBlocked()) {
         const rampX = level.ramps.reduce((a, b) => (Math.abs(b - human.x) < Math.abs(a - human.x) ? b : a));
