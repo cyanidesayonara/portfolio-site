@@ -200,7 +200,9 @@ export function createPlazaLife(ctx: PlazaCtx) {
 
   // ---- The butcher and the chase -------------------------------------------------------
   const S = L.stall;
-  const exitPath: [number, number][] = [[S.x1 + 0.7, L.butcher.z], [S.x1 + 0.7, S.z0 - 0.9]];
+  // Out by the west end: crates and planters close the other one off.
+  const EXIT_X = S.x0 - 0.7;
+  const exitPath: [number, number][] = [[EXIT_X, L.butcher.z], [EXIT_X, S.z0 - 0.9]];
   const butcher = { x: L.butcher.x, z: L.butcher.z, heading: -Math.PI / 2, state: 'stall' as 'stall' | 'exit' | 'chase' | 'return', wp: 0, speed: 0, stuckT: 0 };
   let chase: null | { t: number; speed: number } = null;
   const endChase = (outcome: 'escaped' | 'caught' | 'dropped') => {
@@ -285,9 +287,11 @@ export function createPlazaLife(ctx: PlazaCtx) {
   const throwFrisbee = () => {
     const pp = L.pipica;
     let tx = 0, tz = 0;
-    for (let k = 0; k < 8; k++) {
+    for (let k = 0; k < 20; k++) {
       tx = rand(pp.x0 + 1.5, pp.x1 - 1.5); tz = rand(pp.z0 + 1.5, pp.z1 - 1.5);
-      if (Math.hypot(tx - L.regular.x, tz - L.regular.z) > 4) break;
+      const at = { x: tx, z: tz };
+      ctx.collide(at, 0.3, Y); // not in the agility gear, where Millie cannot get it
+      if (Math.hypot(at.x - tx, at.z - tz) < 0.01 && Math.hypot(tx - L.regular.x, tz - L.regular.z) > 4) break;
     }
     fris.inHand = false;
     fris.flight = { t: 0, dur: 1.1, x0: L.regular.x + 0.4, z0: L.regular.z, x1: tx, z1: tz };
@@ -436,6 +440,7 @@ export function createPlazaLife(ctx: PlazaCtx) {
         const [tx, tz] = exitPath[butcher.wp];
         butcher.speed = stepToward(butcher, tx, tz, chase.speed, dt);
         if (Math.hypot(tx - butcher.x, tz - butcher.z) < 0.3) { butcher.wp++; if (butcher.wp >= exitPath.length) butcher.state = 'chase'; }
+        if (chase.t > 25) endChase('escaped');
       } else if (butcher.state === 'chase') {
         const goal = boti.held ? dog : { x: boti.x, z: boti.z };
         const target = routeTo(butcher, goal);
@@ -450,13 +455,13 @@ export function createPlazaLife(ctx: PlazaCtx) {
       }
     } else if (butcher.state === 'return') {
       // Back round the front of the counter, along it, then in behind it to his spot.
-      const front = { x: S.x1 + 0.7, z: S.z0 - 1.2 };
-      const path: P[] = [front, { x: S.x1 + 0.7, z: L.butcher.z }, { x: L.butcher.x, z: L.butcher.z }];
+      const front = { x: EXIT_X, z: S.z0 - 1.2 };
+      const path: P[] = [front, { x: EXIT_X, z: L.butcher.z }, { x: L.butcher.x, z: L.butcher.z }];
       let tgt = path[Math.min(butcher.wp, path.length - 1)];
       if (butcher.wp === 0) {
         tgt = routeTo(butcher, front);
-        // Beside or behind the stall's west end: step out in front of it first.
-        if (butcher.z > S.z0 - 1.0 && butcher.x < S.x1 + 0.4) tgt = { x: butcher.x, z: front.z };
+        // Beside or behind the stall's east end: step out in front of it first.
+        if (butcher.z > S.z0 - 1.0 && butcher.x > S.x0 - 0.4) tgt = { x: butcher.x, z: front.z };
       }
       butcher.speed = stepToward(butcher, tgt.x, tgt.z, 1.6, dt);
       const atWp = Math.hypot(path[butcher.wp].x - butcher.x, path[butcher.wp].z - butcher.z) < 0.35;

@@ -24,6 +24,7 @@ import { createSkySystem } from './sky';
 import { createPostFx } from './postfx';
 import { createGoalSystem } from './goals';
 import { shutIn, wayOut } from './pocket';
+import { Trail, alongLeash, clearLine, wayRound } from './trail';
 import { createBoothPanels } from './boothPanels';
 import { TelegraphPool, FeelState, inRing } from './telegraph';
 import {
@@ -116,6 +117,11 @@ const WALK = 3.0, RUN = 5.6, HUMAN_WALK = 1.35;
 /** How long the human takes to sit down or stand up (s). */
 const SIT_TIME = 0.55;
 const STEP_UP = 0.35;
+/** The highest wall the human climbs when Millie is up on it (the seawall is 0.5 m), and how long that takes. */
+const CLIMB = 0.75;
+const CLIMB_TIME = 0.9;
+/** How fast the human runs from the correfoc, and how fast it comes on: slower, since stepping out of its fire rings costs ground (m/s). */
+const CORREFOC_FLEE = 3.6, CORREFOC_RUN = 3.1;
 // Swimming: both characters float/swim once the water gets deep enough.
 const SWIM_DEPTH = 0.42, SWIM_SINK = 0.38;
 /** Seconds Millie stands still before she sits, and before she lies down. */
@@ -299,7 +305,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     stateT: 0, eventT: rand(3.5, 6.5), reelT: rand(4, 8), pendingReel: 0, reelTo: 0, patience: 1, giveIn: 0, grace: 0,
     ughSaid: false, phones: 3, stuck: 0, toldCold: false, seat: null as null | { x: number; z: number; heading: number }, seated: false,
     /** Sitting down (or standing up, `up`): slides between the bench and the spot in front of it. */
-    slide: null as null | { x0: number; z0: number; h0: number; x: number; z: number; heading: number; t: number; up: boolean }, waits: false,
+    slide: null as null | { x0: number; z0: number; h0: number; x: number; z: number; heading: number; t: number; up: boolean; /** Up a low wall: from this height to that one. */ y0?: number; y1?: number }, waits: false,
     /** Stepping around something in the way: which side, and for how long yet. */
     around: 0, side: 1, heyT: 0, fall: false, stumbleT: 0, haulT: 0, restBase: 5,
   };
@@ -780,7 +786,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     return { ...b, id: `sg${i}`, x: level.fishBucket.x, y: 10, z: level.fishBucket.z, heading: 0 };
   });
   const gullThreat = { wave: 0, active: false, tx: 0, tz: 0, t: 0, dur: 0.85, dodged: 0, cd: 0, sx: 0, sz: 0 };
-  const correfocRing = { active: false, x: 0, z: 0, t: 0, dur: 0.85, cd: 1.0 };
+  const correfocRing = { active: false, x: 0, z: 0, t: 0, dur: 1.1, cd: 1.0 };
   const drummers = [0, 1].map((i) => {
     const p = makePerson({ top: 0x8a2f2c, trousers: 0x2a1a1a, hair: 0x1a1010, hairStyle: 'short', prop: 'none' });
     const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.5, 14), M(0xc9a26b, 0.6));
@@ -819,7 +825,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     } else if (kind === 'gulls') {
       hud.shout('GAVINES!', 'loud');
       humanSay('Watch out for the gulls!', 1.8, 'loud');
-      hud.toast('Gull swoop', 'Step out of the dive rings or bark [E] as they swoop, or duck under a pavilion.', '#ff8a2a');
+      hud.toast('Gull swoop', 'Step out of the dive rings or bark [E] as they swoop, or run back to the promenade.', '#ff8a2a');
       gullThreat.wave = 0; gullThreat.active = false; gullThreat.dodged = 0; gullThreat.cd = 0.2;
       audio.gull({ x: level.fishBucket.x, z: level.fishBucket.z });
       audio.flutter({ x: level.fishBucket.x, z: level.fishBucket.z });
@@ -1005,6 +1011,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     const f = level.floor(x, z, y);
     return f < WATER_Y - HUMAN_SWIM_DEPTH && level.surface(x, z, y) === 'water' ? WATER_Y - HUMAN_SWIM_SINK : f;
   };
+  const solids = { floor: level.floor, collide: (p: { x: number; z: number }, r: number, feetY: number) => collide(p, r, feetY) };
   const blockLedge = (p: { x: number; z: number }, x0: number, z0: number, feetY: number) => {
     if (level.floor(p.x, p.z, feetY) <= feetY + STEP_UP) return;
     if (level.floor(p.x, z0, feetY) <= feetY + STEP_UP) { p.z = z0; return; }
@@ -1022,7 +1029,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const nearbyPoles = (x: number, z: number, rad: number, y: number) =>
     level.grid.circlesNear(x, z, rad).filter((c) => c.obstacle && activeCircle(c, y) && Math.abs(c.x - x) < rad && Math.abs(c.z - z) < rad).map((c) => c.obstacle!);
 
-  const debug = { hops: 0, freed: 0 };
+  const debug = { wayRound, hops: 0, freed: 0, detour: null as unknown, trail: null as unknown };
   // Leash corrections: warn once before the first, explain the first few.
   let patienceWarned = false;
   let corrections = 0;
@@ -1779,7 +1786,75 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     human.seat = null;
   };
 
+  // Something solid between them: the point of her trail to walk to, looked up a few times a second.
+  const trail = new Trail();
+  const detour = { in: 0, to: null as { x: number; z: number } | null, lost: false };
+  debug.detour = detour; debug.trail = trail;
+  /** No trail in sight either: the way round to Millie, looked for at most once a second (less often while there is none) and then kept to. */
+  let way: { x: number; z: number }[] = [], wayIn = 0, noWay = 0;
+  const foundWay = (dt: number) => {
+    wayIn -= dt;
+    if (wayIn <= 0) {
+      way = wayRound(solids, human, dog, HUMAN_R, CLIMB) ?? [];
+      noWay = way.length ? 0 : Math.min(3, noWay + 1);
+      wayIn = 1 + noWay;
+    }
+    while (way.length > 1 && Math.hypot(way[0].x - human.x, way[0].z - human.z) < 0.25) way.shift();
+    return way[0] ?? null;
+  };
+  const roundTo = (dt: number) => {
+    detour.in -= dt;
+    if (detour.in <= 0) {
+      detour.in = 0.2;
+      const clear = clearLine(solids, human, dog, HUMAN_R);
+      // Once on a way round they keep to it: going by the trail again halfway only leads back.
+      if (clear || humanSwimming) { way = []; wayIn = 0; }
+      detour.to = clear || humanSwimming ? null : (way.length ? null : trail.next(solids, human, HUMAN_R)) ?? foundWay(0.2);
+      detour.lost = !clear && !detour.to;
+    }
+    return detour.to;
+  };
+
+  /** The way to Millie is up a low wall: climb it, as anyone would. */
+  let below = 0;
+  const climbUp = (dt: number, d: number) => {
+    const on = detour.to ?? dog, near = Math.hypot(on.x - human.x, on.z - human.z);
+    const want = !humanSwimming && dog.onGround && (detour.to ? near < 1.3 : detour.lost && d < 6);
+    below = want ? below + dt : 0;
+    if (below < 0.4) return;
+    const to = Math.atan2(on.z - human.z, on.x - human.x);
+    for (const turn of [0, 0.5, -0.5, 1, -1]) {
+      const a = to + turn, p = { x: human.x + Math.cos(a) * 0.8, z: human.z + Math.sin(a) * 0.8 };
+      const y = level.floor(p.x, p.z, human.y + CLIMB), rise = y - human.y, q = { ...p };
+      if (rise <= STEP_UP || rise > CLIMB) continue;
+      collide(q, HUMAN_R, y);
+      if (Math.hypot(q.x - p.x, q.z - p.z) > 0.05) continue;
+      human.slide = { x0: human.x, z0: human.z, h0: human.heading, ...p, heading: a, t: 0, up: true, y0: human.y, y1: y };
+      human.vx = human.vz = 0; human.stuck = 0; below = 0;
+      return;
+    }
+  };
+
+  /**
+   * Seconds Millie has been pulling on a leash that is hooked round something: the two of them are
+   * closer than the leash is long, so the human would think she is near enough and stand there.
+   */
+  let hooked = 0;
+  const HOOKED_WALK = 1, HOOKED_SLIP = 3.5;
+  /** Seconds left of passing the leash round what it is hooked on: it straightens as if nothing were there. */
+  let passing = 0;
+  const PASS_TIME = 0.4;
+  const unhook = (dt: number, tension: number) => {
+    const round = leash.contacts > 0 && leash.length > Math.hypot(dog.x - human.x, dog.z - human.z) + 0.6;
+    // The pull comes and goes as she tries this way and that; it only counts as over once the leash is free.
+    if (!round) hooked = Math.max(0, hooked - dt * 2);
+    else if (tension > 1.5) hooked += dt;
+    if (hooked > HOOKED_SLIP) { passing = PASS_TIME; hooked = 0; debug.freed++; } // no way round: they pass it round the pole
+    return round && hooked > HOOKED_WALK ? alongLeash(leash.pts, human, ropeObs, HUMAN_R) : null;
+  };
+
   const updateHuman = (dt: number, tension: number) => {
+    trail.add(dog);
     human.stateT += dt;
     if (!offLeash) human.waits = false;
     // Yanked, stumbling or off the leash: no longer sitting, whatever they were doing.
@@ -1872,12 +1947,13 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       // d is the distance to Millie; dx/dz point where to walk (via the footbridge's turns when
       // either of them is on it), scaled so dx / d stays a unit direction.
       const d = Math.hypot(dog.x - human.x, dog.z - human.z);
-      const wp = level.patiWaypoint(human, dog);
+      const round = unhook(dt, tension);
+      const wp = level.patiWaypoint(human, dog) ?? round ?? roundTo(dt);
       const ax = (wp ? wp.x : dog.x) - human.x, az = (wp ? wp.z : dog.z) - human.z, al = Math.hypot(ax, az) || 1;
       const dx = (ax / al) * d, dz = (az / al) * d;
       const pulling = tension > 3;
       human.giveIn = clamp(human.giveIn + (pulling ? dt * 0.6 : -dt * 0.4), 0, 1);
-      if (!holdStill && d > 2.4) { wantX = dx / d; wantZ = dz / d; }
+      if (!holdStill && (d > 2.4 || round)) { wantX = dx / d; wantZ = dz / d; }
       if (human.state === 'sit' && human.seat && !human.seated && human.stateT > 0) {
         // Walk up to the bench, then sit down onto it facing out.
         const sx = human.seat.x - human.x, sz = human.seat.z - human.z, sd = Math.hypot(sx, sz);
@@ -1901,19 +1977,26 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       }
       if (chase?.kind === 'correfoc') {
         // Scared too: they bolt for the underpass.
-        const tx = 0, tz = 19;
+        // Not straight into the café tables: with something just ahead they go Millie's way.
+        const far = Math.hypot(human.x, 19 - human.z) || 1, look = Math.min(1, 3 / far);
+        const ahead = { x: human.x - human.x * look, z: human.z + (19 - human.z) * look };
+        const blocked = d > 1.2 && !clearLine(solids, human, ahead, HUMAN_R);
+        const tx = blocked ? human.x + dx : 0, tz = blocked ? human.z + dz : 19;
         const dd = Math.hypot(tx - human.x, tz - human.z) || 1;
-        wantX = (tx - human.x) / dd; wantZ = (tz - human.z) / dd; speed = dd > 1 ? 3.2 : 0;
+        wantX = (tx - human.x) / dd; wantZ = (tz - human.z) / dd; speed = dd > 1 || blocked ? CORREFOC_FLEE : 0;
       }
-      if (humanLevelBlocked()) {
+      climbUp(dt, d);
+      if (detour.lost && humanLevelBlocked()) {
         const rampX = level.ramps.reduce((a, b) => (Math.abs(b - human.x) < Math.abs(a - human.x) ? b : a));
-        const tx = rampX, tz = human.z < -20 ? -22.4 : -18.4;
+        // To this side of the ramp first, then up or down it.
+        const up = human.z < -20, at = Math.hypot(rampX - human.x, (up ? -22.8 : -18.4) - human.z) < 0.9 || (Math.abs(rampX - human.x) < 1 && human.z > -22.8 && human.z < -18.4);
+        const tx = rampX, tz = up === at ? -18.4 : -22.8;
         const dd = Math.hypot(tx - human.x, tz - human.z) || 1;
         wantX = (tx - human.x) / dd; wantZ = (tz - human.z) / dd; speed = HUMAN_WALK * 1.2;
       }
       // Patience (no meter: you read it from what they say).
       const tPx = tension * 68;
-      if (tPx > 900) {
+      if (tPx > 900 && !detour.to) {
         const back = (human.vx * (dog.x - human.x) + human.vz * (dog.z - human.z)) < 0 ? 1.5 : 1;
         human.patience -= 0.14 * clamp(tPx / 900, 1, 2) * back * dt;
       } else if (leash.taut < 0.2) human.patience = Math.min(1, human.patience + 0.18 * dt);
@@ -2136,10 +2219,17 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const dogMass = dog.planted ? (surf === 'water' ? 9 : 14) : inp.mag > 0 ? 2 : 1;
       const humanMass = human.state === 'stumble' ? 8 : 4;
       const pullingAway = inp.mag > 0 && (inp.x * (dog.x - human.x) + inp.z * (dog.z - human.z)) > 0;
+      const hvx = human.vx, hvz = human.vz;
       tension = applyTug(leash, dog, human, {
         dogMass, humanMass, dogPulling: pullingAway, planted: dog.planted, dt,
         poles: nearbyPoles(human.x, human.z, 2, human.y),
       });
+      // Going round a wall, a pull brings them on along their own way, not into the wall.
+      if (tension && detour.to && human.state !== 'stumble' && human.state !== 'haul') {
+        const pull = Math.hypot(human.vx - hvx, human.vz - hvz);
+        const tx = detour.to.x - human.x, tz = detour.to.z - human.z, td = Math.hypot(tx, tz) || 1;
+        human.vx = hvx + (tx / td) * pull; human.vz = hvz + (tz / td) * pull;
+      }
     }
     lastTension = tension;
     updateWhirl(dt, tension);
@@ -2167,13 +2257,18 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     // Integrate the human (unless whirling, which sets the position directly).
     if (human.slide && !whirl) {
       const s = human.slide;
-      s.t = Math.min(1, s.t + dt / SIT_TIME);
-      const e = s.t * s.t * (3 - 2 * s.t);
+      const climb = s.y1 !== undefined && s.y0 !== undefined;
+      s.t = Math.min(1, s.t + dt / (climb ? CLIMB_TIME : SIT_TIME));
+      // Up first, then over, when it is a wall.
+      const e = climb ? THREE.MathUtils.smoothstep(s.t, 0.35, 1) : s.t * s.t * (3 - 2 * s.t);
       human.x = lerp(s.x0, s.x, e); human.z = lerp(s.z0, s.z, e); human.heading = angLerp(s.h0, s.heading, e);
       human.vx = human.vz = 0;
+      if (climb) human.y = lerp(s.y0!, s.y1!, THREE.MathUtils.smoothstep(s.t, 0, 0.65));
       if (s.t === 1) human.slide = null;
     }
-    if (human.seated || human.slide) {
+    if (human.slide?.y1 !== undefined) {
+      // On the wall: neither on the ground below nor on the one above.
+    } else if (human.seated || human.slide) {
       human.y = level.floor(human.x, human.z, human.y + 0.3);
     } else if (!whirl) {
       const hx0 = human.x, hz0 = human.z;
@@ -2217,12 +2312,13 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
 
     // Rope.
     if (!offLeash) {
-      const obs = nearbyPoles((dog.x + human.x) / 2, (dog.z + human.z) / 2, leash.rest + 2, Math.max(dog.y, human.y));
+      passing = Math.max(0, passing - dt);
+      const obs = passing > 0 ? [] : nearbyPoles((dog.x + human.x) / 2, (dog.z + human.z) / 2, leash.rest + 2, Math.max(dog.y, human.y));
       leash.step({ x: dog.x, z: dog.z }, handXZ(), obs, dt);
       ropeObs = obs;
       // During a yank the human braces, so the shortening reel moves Millie, not them.
       const dogX = dog.x, dogZ = dog.z, humanX = human.x, humanZ = human.z;
-      const over = capStretch(leash, dog, human, dog.planted ? 14 : 1, yank && yank.t < YANK_TIME ? YANK_HUMAN_MASS : 4, undefined, 0.12);
+      const over = capStretch(leash, dog, human, dog.planted ? 14 : 1, detour.to || (yank && yank.t < YANK_TIME) ? YANK_HUMAN_MASS : 4, undefined, 0.12);
       if (over > 0) {
         // The cap moves both ends; keep them out of walls afterwards.
         pulled(dog, dogX, dogZ, DOG_R, dog.y);
@@ -2247,8 +2343,13 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       audio.pickup();
     } else if (!inP && offLeash) {
       offLeash = false;
-      if (Math.hypot(dog.x - human.x, dog.z - human.z) > leash.rest * 1.1) {
+      // Clipped on at whatever length reaches her, then reeled in; only from far off do they turn up beside her.
+      const apart = Math.hypot(dog.x - human.x, dog.z - human.z);
+      if (apart > 10) {
         human.x = dog.x - 1.5; human.z = dog.z; human.y = level.floor(human.x, human.z, dog.y + 0.3);
+      } else if (apart > leash.rest) {
+        human.reelTo = leash.rest;
+        leash.rest = apart;
       }
       leash.reset(dog, handXZ());
       human.state = 'walk';
@@ -2820,21 +2921,21 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     // The correfoc: devils sweep west along the Rambla in a shower of sparks.
     if (chase?.kind === 'correfoc') {
       chase.t += dt;
-      chase.speed = Math.min(4.6, chase.speed + dt * 1.2);
+      chase.speed = Math.min(CORREFOC_RUN, chase.speed + dt * 1.2);
       cf.x -= chase.speed * dt;
       telegraphs.lane(cf.x + 1, level.correfoc.z, cf.x - 10, level.correfoc.z, GROUND_Y + 0.04, 6.2, 0.85, 0xff6a1a);
       telegraphs.beacon(0, GROUND_Y + 0.04, 20.5, 2.6, time, 0x5eea8c);
       if (correfocRing.active) {
         correfocRing.t += dt;
         const fill = correfocRing.t / correfocRing.dur;
-        telegraphs.ring(correfocRing.x, RAMBLA_Y + 0.04, correfocRing.z, 2.3, fill, 0xff6a1a);
+        telegraphs.ring(correfocRing.x, RAMBLA_Y + 0.04, correfocRing.z, 1.8, fill, 0xff6a1a);
         if (fill >= 1) {
           correfocRing.active = false;
-          correfocRing.cd = 1.35;
+          correfocRing.cd = 2.0;
           burst(correfocRing.x, RAMBLA_Y + 0.4, correfocRing.z, 0xff8a2a, 24, 3.2, 3.0, 0.6, 5);
           audio.firework({ x: correfocRing.x, z: correfocRing.z });
           feel.kick(0.28);
-          if (inRing(dog.x, dog.z, correfocRing.x, correfocRing.z, 2.2)) {
+          if (inRing(dog.x, dog.z, correfocRing.x, correfocRing.z, 1.7)) {
             endChase(false);
           } else if (Math.hypot(dog.x - correfocRing.x, dog.z - correfocRing.z) < 4.8) {
             hud.shout('DODGED! +2', 'good');
@@ -2861,7 +2962,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     // Gavines: swooping pier gulls telegraph dive rings and can be counter-barked mid-dive.
     if (chase?.kind === 'gulls') {
       chase.t += dt;
-      telegraphs.beacon(clamp(dog.x, -74, 54), GROUND_Y + 0.04, -15.5, 2.5, time, 0x5eea8c);
+      telegraphs.beacon(dog.x, GROUND_Y + 0.04, -15.5, 2.5, time, 0x5eea8c);
       if (dog.z > -16.8 && dog.z < -11 && human.z > -18) {
         endChase(true);
       } else if (chase.t > 22) {
@@ -2919,7 +3020,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
           gullThreat.wave++;
           gullThreat.active = true;
           gullThreat.t = 0;
-          gullThreat.tx = clamp(dog.x + dog.vx * 0.32, -82, 82);
+          gullThreat.tx = dog.x + dog.vx * 0.32;
           gullThreat.tz = clamp(dog.z + dog.vz * 0.32, -56, -12);
           const flankA = (gullThreat.wave * 2.2) % (Math.PI * 2);
           gullThreat.sx = gullThreat.tx + Math.cos(flankA) * 10;
@@ -3749,6 +3850,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       collide: (p: { x: number; z: number }, r: number, y: number) => collide(p, r, y),
       get sweeper() { return sw; },
       get correfocX() { return cf.x; },
+      correfocRing,
       buildMs, streamer, loadStats,
       /** A streamable test district far off the map (x 400–460), to exercise build/bake/unload. */
       addTestDistrict: () => {
