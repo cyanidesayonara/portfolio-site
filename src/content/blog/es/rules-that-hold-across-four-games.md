@@ -6,7 +6,7 @@ tags: [ai, agents, workflow, tooling]
 project: path-of-leash-resistance
 ---
 
-Path of Leash Resistance empezó siendo un juego en 2D. Ahora son cuatro: el original, una secuela en 3D hecha en Godot, un derivado por rondas para Roblox llamado Leash Party y el paseo en 3D de esta web. Casi todo lo teclean agentes de programación, normalmente uno distinto en cada repositorio, y no hablan entre ellos.
+Path of Leash Resistance empezó siendo un juego en 2D. Ahora son cuatro: el original, una secuela en 3D hecha en Godot, un derivado por rondas para Roblox llamado Leash Fiesta y el paseo en 3D de esta web. Casi todo lo teclean agentes de programación, normalmente uno distinto en cada repositorio, y no hablan entre ellos.
 
 Había estado leyendo sobre arneses de programación con IA y fábricas de software, y sospechaba que la mayoría se reduce a una carpeta de archivos Markdown con las preferencias de alguien. Le pregunté a uno de mis agentes si debería montarme una o si no había entendido nada. La respuesta fue que tenía razón a medias, y que la mitad equivocada era la interesante.
 

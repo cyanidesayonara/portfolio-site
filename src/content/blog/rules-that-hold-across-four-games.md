@@ -6,7 +6,7 @@ tags: [ai, agents, workflow, tooling]
 project: path-of-leash-resistance
 ---
 
-Path of Leash Resistance started as one 2D game. There are four now: the original, a 3D sequel in Godot, a round-based spinoff for Roblox called Leash Party, and the 3D walk on this site. Coding agents do most of the typing, usually a different one in each repository, and they don't talk to each other.
+Path of Leash Resistance started as one 2D game. There are four now: the original, a 3D sequel in Godot, a round-based spinoff for Roblox called Leash Fiesta, and the 3D walk on this site. Coding agents do most of the typing, usually a different one in each repository, and they don't talk to each other.
 
 I had been reading about AI coding harnesses and software factories, and my suspicion was that most of them come down to a folder of Markdown files with somebody's preferences in it. I asked one of my agents whether I should build one, or whether I had misunderstood the whole thing. The answer was that I was half right, and the wrong half was the interesting one.
 

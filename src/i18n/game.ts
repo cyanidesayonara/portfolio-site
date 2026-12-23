@@ -41,7 +41,7 @@ export const GAME_TEXT: Record<string, Entry> = {
   'Left stick to walk, R1 to run, ✕ to dig in, □ to bark, ○ to use': ['Joystick izquierdo para andar, R1 para correr, ✕ para clavar las patas, □ para ladrar, ○ para usar', 'Joystick esquerre per caminar, R1 per córrer, ✕ per clavar les potes, □ per bordar, ○ per fer servir'],
   'Left stick to walk, RB to run, A to dig in, X to bark, B to use': ['Joystick izquierdo para andar, RB para correr, A para clavar las patas, X para ladrar, B para usar', 'Joystick esquerre per caminar, RB per córrer, A per clavar les potes, X per bordar, B per fer servir'],
   'A Path of Leash Resistance game': ['Un juego de Path of Leash Resistance', 'Un joc de Path of Leash Resistance'],
-  'Read about Leash Party': ['Leer sobre Leash Party', 'Llegir sobre Leash Party'],
+  'Read about Leash Fiesta': ['Leer sobre Leash Fiesta', 'Llegir sobre Leash Fiesta'],
   // The card at the end of the walk (endingCard.ts).
   'Go home': ['Volver a casa', 'Tornar a casa'],
   'Best walk ever': ['El mejor paseo', 'El millor passeig'],
@@ -534,7 +534,8 @@ export const GAME_TEXT: Record<string, Entry> = {
   // ---- Minimap labels ----
   'How I build': ['Cómo construyo', 'Com construeixo'],
   'About': ['Sobre mí', 'Sobre mi'],
-  'Leash game': ['Juego de la correa', 'Joc de la corretja'],
+  'Arcade': ['Recreativos', 'Recreatius'],
+  'Coming next': ['Próximamente', 'Pròximament'],
   'Home': ['Casa', 'Casa'],
   'Lost ball': ['Pelota perdida', 'Pilota perduda'],
   'Bakery': ['Panadería', 'Forn'],

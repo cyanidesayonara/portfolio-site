@@ -61,6 +61,7 @@ import {
   makeWaterBowl, makeHurdle, makeSandMound, makeMonkeyStatue, makeCafeSet,
 } from './models';
 import { makePlatformKit, makeStationHouse, STATION } from './stationHouse';
+import { makeArcade, GAMES as ARCADE_GAMES, CAT_SCREEN } from './arcade';
 import pedRoutes from './data/ped-routes.json';
 import { makeExcavator, makeSkip } from './yardProps';
 import {
@@ -1796,7 +1797,6 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const pavilions = seafrontLayout.pavilions;
   const PZ0 = pavilions[0].z0, PZ1 = pavilions[0].z1;
   let catScreenMesh: THREE.Mesh | null = null;
-  let catScreenPos = { x: -58.2, y: GROUND_Y + 1.38, z: PZ1 + 0.13, w: 3.84, h: 2.4 };
   // The light pavilions are clad in horizontal timber boards on the sides and back, with a
   // plastered front around the shop window; all of them stand on a concrete plinth under a
   // metal-capped roof whose canopy has a timber soffit.
@@ -1809,6 +1809,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const plinthM = M(0x8d8a84, 0.9);
   const copingM = M(0x8a8d92, 0.5, 0.5);
   for (const p of pavilions) {
+    if (p.id === 'arcade') continue;
     const g = new THREE.Group();
     const accent = parseInt(p.color.slice(1), 16);
     const depth = PZ1 - PZ0;
@@ -1883,10 +1884,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       g.add(glass);
       const bTex = opts.boothScreens?.[p.id];
       if (bTex) {
-        const sw = p.id === 'stemma' ? 3.04 : p.id === 'eat-prey-nap' ? 3.84 : p.id === 'blog' ? 3.2 : 3.52;
+        const sw = p.id === 'stemma' ? 3.04 : p.id === 'blog' ? 3.2 : 3.52;
         const sh = sw / 1.6;
         const sx = p.id === 'stemma' ? -0.3 : -p.w * 0.12;
-        const sy = p.id === 'eat-prey-nap' ? 1.38 : 1.5;
+        const sy = 1.5;
         const sz = (PZ1 - PZ0) / 2 + 0.11;
         const scrFrame = box(sw + 0.16, sh + 0.16, 0.05, M(0x0b1224, 0.45, 0.35));
         scrFrame.position.set(sx, sy, sz - 0.025);
@@ -1895,10 +1896,6 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
         scr.position.set(sx, sy, sz + 0.01);
         scr.name = `booth-${p.id}`;
         g.add(scr);
-        if (p.id === 'eat-prey-nap') {
-          catScreenMesh = scr;
-          catScreenPos = { x: p.x + sx, y: GROUND_Y + sy, z: (PZ0 + PZ1) / 2 + sz + 0.01, w: sw, h: sh };
-        }
       }
       const door = box(1.2, 2.5, 0.06, M(accent, 0.55));
       door.position.set(p.w * 0.34, 1.3, (PZ1 - PZ0) / 2 + 0.04);
@@ -1918,12 +1915,27 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     boxes.push({ x0: p.x - p.w / 2, x1: p.x + p.w / 2, z0: PZ0, z1: PZ1, top: GROUND_Y + h, kind: 'building' });
     for (const sx of [-p.w / 2, p.w / 2]) addCircle(p.x + sx, PZ1 + 2.1, 0.06, GROUND_Y + h, 'post', true, true);
   }
+  // The arcade: every game in one place, open to the promenade (arcade.ts).
+  const arcade = pavilions.find((p) => p.id === 'arcade')!;
+  {
+    const built = makeArcade(arcade.w, opts.boothScreens ?? {});
+    place(built.group, arcade.x, GROUND_Y, PZ1);
+    catScreenMesh = built.catScreen;
+    // Solid from the cabinets back, but for the cat game's nook, which goes in deeper.
+    const ax0 = arcade.x - arcade.w / 2, ax1 = arcade.x + arcade.w / 2, top = GROUND_Y + 3.9, nook = arcade.x + CAT_SCREEN.x + CAT_SCREEN.w / 2 + 0.25;
+    boxes.push({ x0: ax0, x1: ax1, z0: PZ0, z1: PZ1 + CAT_SCREEN.z + 0.1, top, kind: 'building' });
+    boxes.push({ x0: nook, x1: ax1, z0: PZ1 + CAT_SCREEN.z - 0.5, z1: PZ1 + 0.05, top, kind: 'building' });
+    boxes.push({ x0: ax0, x1: ax0 + 0.27, z0: PZ1 + CAT_SCREEN.z - 0.5, z1: PZ1 + 0.02, top, kind: 'building' });
+    for (const sx of [-arcade.w / 2, arcade.w / 2]) addCircle(arcade.x + sx, PZ1 + 2.1, 0.07, GROUND_Y + 3.9, 'post', true, true);
+    for (const game of ARCADE_GAMES) stops0.push({ id: game.id, label: game.label, kind: game.kind, href: game.href, color: game.color, x: arcade.x + game.x, z: PZ1 + 1.2, r: game.wide ? 1.7 : 1.12 });
+  }
+  const gameX = (id: string) => arcade.x + ARCADE_GAMES.find((game) => game.id === id)!.x;
   // Start-view boardwalk life: festive bunting, planter pots, cafe sets, and parked bicycles.
-  root.add(makeBunting(new THREE.Vector3(-25, GROUND_Y + 3.85, PZ1 + 2.1), new THREE.Vector3(-19, GROUND_Y + 3.85, PZ1 + 2.1)));
+  root.add(makeBunting(new THREE.Vector3(-23.7, GROUND_Y + 3.85, PZ1 + 2.1), new THREE.Vector3(-19, GROUND_Y + 3.85, PZ1 + 2.1)));
   for (const [fx, fz, fc] of [
-    [-25.4, -10.2, 0xe5487a],
+    [-23.2, -10.2, 0xe5487a],
     [-18.6, -10.2, 0xffb020],
-    [-36.5, -10.2, 0xffb020],
+    [-39, -10.2, 0xffb020],
     [-9.5, -10.2, 0x1fc9b7],
   ] as [number, number, number][]) {
     place(makePlanterPot(fc), fx, GROUND_Y, fz, fx);
@@ -1934,7 +1946,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     cup.position.set(x, GROUND_Y + 0.85, z);
     root.add(cup);
   };
-  for (const [tx, tz, col] of [[-28.6, -8.8, 0xffb020], [-13.8, -8.8, 0x1fc9b7]] as [number, number, number][]) {
+  for (const [tx, tz, col] of [[-13.8, -8.8, 0x1fc9b7]] as [number, number, number][]) {
     place(makeCafeSet(col), tx, GROUND_Y, tz, tx);
     addCircle(tx, tz, 0.5, GROUND_Y + 0.8, 'table', false, false);
     addCup(tx + 0.1, tz - 0.06);
@@ -1961,19 +1973,17 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     aboard.add(front, back);
     place(shadowed(aboard), 24.4, GROUND_Y, PZ1 + 1.0, 0.25);
   }
-  const leashPav = pavilions.find((p) => p.id === 'leash')!;
-  // An advertising column between the first two pavilions: Leash Party, the Roblox spinoff.
+  // An advertising column between the first two pavilions: Leash Fiesta, the Roblox spinoff (its cabinet is in the arcade).
   const column = { x: -20.6, z: -8.6 };
   place(makePosterColumn(), column.x, GROUND_Y, column.z, -0.45);
   addCircle(column.x, column.z, 0.62, GROUND_Y + 3.4, 'pole', true, false);
-  stops0.push({ id: 'leash-party', label: 'Leash Party', kind: 'A Path of Leash Resistance game', href: '/blog/polr-roblox-porting-the-3d-rope-to-luau', color: '#bd4733', x: column.x, z: column.z + 1.3, r: 1.5 });
   // Blog: racks of magazines out front.
   place(makeKiosk(0xe5487a), 40, GROUND_Y, -10.6, 0);
   boxes.push({ x0: 38.7, x1: 41.3, z0: -11.5, z1: -9.7, top: GROUND_Y + 2.8, kind: 'kiosk' });
   // Eat Prey Nap: low straw-yellow play cushion outside for booth Tofu.
-  const eatPav = pavilions.find((p) => p.id === 'eat-prey-nap')!;
+  const catX = gameX('eat-prey-nap');
   const tofuPad = cyl(0.62, 0.68, 0.07, M(0xe3d39d, 0.9), 18);
-  tofuPad.position.set(eatPav.x - 1.2, GROUND_Y + 0.035, PZ1 + 1.1);
+  tofuPad.position.set(catX, GROUND_Y + 0.035, PZ1 + CAT_SCREEN.z + 0.85);
   root.add(tofuPad);
   // dopepod: warm studio monitor speaker & broadcast mic stand out front.
   const podPav = pavilions.find((p) => p.id === 'dopepod')!;
@@ -2558,7 +2568,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   yield 'Stops (doors of the pavilions)';
   // ---- Stops (doors of the pavilions) --------------------------------------------------
   const stops: Stop[] = [
-    ...pavilions.map((p) => ({
+    ...pavilions.filter((p) => p.id !== 'arcade').map((p) => ({
       id: p.id,
       label: p.title,
       kind: p.sub,
@@ -3065,9 +3075,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     beacon: beacon.lamp,
     coriolis: { x: wallX, y: wallY, z: wallZ, screen },
     stemma: { x: stem.x, z: PZ1 + 1.6 },
-    leash: { x: leashPav.x, z: PZ1 + 1.2 },
-    catScreen: { ...catScreenPos, mesh: catScreenMesh, viewX: eatPav.x - 1.2, viewZ: PZ1 + 1.6 },
-    boothTofuAnchor: { x: eatPav.x - 1.2, z: PZ1 + 1.1 },
+    arcade: { x: arcade.x, z: PZ1 - 2.8, games: new Set(ARCADE_GAMES.map((game) => game.id)) },
+    leash: { x: gameX('leash'), z: PZ1 + 1.2 },
+    catScreen: { x: catX, y: GROUND_Y + CAT_SCREEN.y, z: PZ1 + CAT_SCREEN.z + 0.09, w: CAT_SCREEN.w, h: CAT_SCREEN.h, mesh: catScreenMesh, viewX: catX, viewZ: PZ1 + 0.9 },
+    boothTofuAnchor: { x: catX, z: PZ1 + CAT_SCREEN.z + 0.85 },
     dopepod: { x: podPav.x, z: PZ1 + 1.6 },
     stemmaBars,
     stemmaCones,

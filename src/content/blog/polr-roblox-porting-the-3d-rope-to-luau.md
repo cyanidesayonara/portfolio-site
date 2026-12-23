@@ -48,4 +48,4 @@ We also brought over PoLR 2's automated stress tooling: a headless soak runner, 
 
 ## What comes next
 
-With the spike marked Go, the **Leash Party** prototype is time-boxed to four weeks: prove Tag is fun at two players, add a second round (**Fetch Frenzy**, digging up bones and balls to bring back to your human so the lobby works from 1 to 8 players), wire up a 3-minute round rotation with instant mid-round join, and see whether the party-game loop holds up. The Luau simulation and tests are on [GitHub](https://github.com/cyanidesayonara/polr-roblox).
+With the spike marked Go, the **Leash Fiesta** prototype is time-boxed to four weeks: prove Tag is fun at two players, add a second round (**Fetch Frenzy**, digging up bones and balls to bring back to your human so the lobby works from 1 to 8 players), wire up a 3-minute round rotation with instant mid-round join, and see whether the party-game loop holds up. The Luau simulation and tests are on [GitHub](https://github.com/cyanidesayonara/polr-roblox).
