@@ -23,7 +23,7 @@ export interface BoothPanelsOpts {
   podLabels: PodLabels;
   completeGoal: (id: string) => void;
   setSound: (on: boolean) => void;
-  onCatPounce: () => void;
+  onCatPounce: (u: number, v: number) => void;
   getTimeMs: () => number;
 }
 
@@ -130,10 +130,10 @@ export function createBoothPanels(opts: BoothPanelsOpts) {
 
   const triggerCatPounce = (u: number, v: number) => {
     const res = catSim.pawAt(u, v, false);
+    if (!catSim.getMouseState().watchOnly) opts.onCatPounce(u, v);
     if (res === 'catch') {
       audio.chime();
       hud.shout('CAUGHT!', 'good');
-      opts.onCatPounce();
     } else if (res === 'pin') {
       audio.click();
       hud.shout('PINNED!', 'plain');

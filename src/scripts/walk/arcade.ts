@@ -163,6 +163,17 @@ function clawMachine() {
   return g;
 }
 
+/** A round bed with a fat rim, for Tofu. */
+export function makeCatBed() {
+  const g = new THREE.Group();
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.085, 12, 28).rotateX(-Math.PI / 2).scale(1, 0.85, 1), M(0xcdb08c, 0.95));
+  rim.position.y = 0.07;
+  const pad = cyl(0.31, 0.31, 0.05, M(0xc4604a, 0.95), 28);
+  pad.position.y = 0.025;
+  g.add(rim, pad);
+  return shadowed(g, true, true);
+}
+
 export function makeArcade(width: number, live: Record<string, THREE.Texture>) {
   const g = new THREE.Group();
   const put = (o: THREE.Object3D, x: number, y: number, z: number) => { o.position.set(x, y, z); g.add(o); return o; };

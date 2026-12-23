@@ -61,7 +61,7 @@ import {
   makeWaterBowl, makeHurdle, makeSandMound, makeMonkeyStatue, makeCafeSet,
 } from './models';
 import { makePlatformKit, makeStationHouse, STATION } from './stationHouse';
-import { makeArcade, GAMES as ARCADE_GAMES, CAT_SCREEN } from './arcade';
+import { makeArcade, makeCatBed, GAMES as ARCADE_GAMES, CAT_SCREEN } from './arcade';
 import pedRoutes from './data/ped-routes.json';
 import { makeExcavator, makeSkip } from './yardProps';
 import {
@@ -1982,9 +1982,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   boxes.push({ x0: 38.7, x1: 41.3, z0: -11.5, z1: -9.7, top: GROUND_Y + 2.8, kind: 'kiosk' });
   // Eat Prey Nap: low straw-yellow play cushion outside for booth Tofu.
   const catX = gameX('eat-prey-nap');
-  const tofuPad = cyl(0.62, 0.68, 0.07, M(0xe3d39d, 0.9), 18);
-  tofuPad.position.set(catX, GROUND_Y + 0.035, PZ1 + CAT_SCREEN.z + 0.85);
-  root.add(tofuPad);
+  place(makeCatBed(), catX, GROUND_Y + 0.02, PZ1 + CAT_SCREEN.z + 0.85);
   // dopepod: warm studio monitor speaker & broadcast mic stand out front.
   const podPav = pavilions.find((p) => p.id === 'dopepod')!;
   const podSpk = box(0.58, 0.98, 0.48, M(0x161b29, 0.55));

@@ -36,8 +36,8 @@ const BUILDS: Record<Breed, Build> = {
   lab: { legs: 0.98, length: 1.04, girth: 1.2, head: 1.14, muzzle: 0.96, snout: 1.22, neck: 0.95, tail: 0.95, tailR: 1.25, bone: 1.25, ears: 'drop', coat: [0.008, 0.007, 0.005, 0.004, 0.012], carry: [0.1, 0.08] },
   terrier: { legs: 0.84, length: 0.9, girth: 1, head: 1.05, muzzle: 1, snout: 1.12, neck: 0.95, tail: 0.6, tailR: 0.9, bone: 1.1, ears: 'rose', coat: [0.014, 0.02, 0.018, 0.045, 0.016], carry: [1, 0.08] },
   // Cats have a body of their own (catPrims): short legs, a level back and a soft, round belly.
-  cat: { legs: 0.66, length: 1, girth: 0.92, head: 1.04, muzzle: 1, snout: 1, neck: 0.5, tail: 1.4, tailR: 1.15, bone: 1, ears: 'cat', coat: [0.013, 0.01, 0.009, 0.008, 0.02], carry: [0.25, 0.2], cat: true },
-  tofu: { legs: 0.63, length: 1, girth: 1.06, head: 1.06, muzzle: 1, snout: 1, neck: 0.5, tail: 1.4, tailR: 1.3, bone: 1.04, ears: 'cat', coat: [0.017, 0.012, 0.011, 0.009, 0.024], carry: [0.25, 0.2], cat: true },
+  cat: { legs: 0.68, length: 0.97, girth: 0.92, head: 1.16, muzzle: 1, snout: 1, neck: 0.5, tail: 1.4, tailR: 1.15, bone: 1, ears: 'cat', coat: [0.013, 0.01, 0.009, 0.008, 0.02], carry: [0.25, 0.2], cat: true },
+  tofu: { legs: 0.64, length: 0.95, girth: 1.09, head: 1.24, muzzle: 1, snout: 1, neck: 0.52, tail: 1.35, tailR: 1.4, bone: 1.04, ears: 'cat', coat: [0.024, 0.013, 0.015, 0.009, 0.034], carry: [0.25, 0.2], cat: true },
 };
 
 export interface AnimalLook {
@@ -67,8 +67,14 @@ export interface AnimalState {
   landT?: number;
   wet?: number;
   yank?: number;
-  /** 0 stand, 1 sit, 2 lie down. */
-  rest?: 0 | 1 | 2;
+  /** 0 stand, 1 sit, 2 lie down, 3 curl up asleep (cats). */
+  rest?: 0 | 1 | 2 | 3;
+  /** Crouched to spring, 0 to 1: chest down, haunches up and wiggling (cats). */
+  crouch?: number;
+  /** In the air: how steeply it climbs (radians), front paws reaching ahead (cats). */
+  leap?: number;
+  /** Turn of the head up or down toward something (radians, + is up). */
+  lookUp?: number;
   /** Turn of the head toward something (radians, + is to her left). */
   look?: number;
 }
@@ -92,13 +98,13 @@ function plan(b: Build) {
   // Front left and right, then hind (side -1 is her left).
   for (const side of [-1, 1]) legs.push({
     front: true, side,
-    hip: [X(0.165), Y(0.43), side * w * 0.9], mid: [X(0.165) - 0.05, Y(0.285), side * w * 1.05],
-    end: [X(0.165) - 0.012, Y(0.1), side * w * 0.95], paw: [X(0.165), 0.026, side * w * 0.95], toe: [X(0.165) + 0.045, 0.02, side * w],
+    hip: [X(0.165), Y(0.43), side * w * 0.9], mid: [X(0.165) - (b.cat ? 0.032 : 0.05), Y(0.285), side * w * 1.05],
+    end: [X(0.165) - 0.012, Y(0.1), side * w * 0.95], paw: [X(0.165), 0.026, side * w * 0.95], toe: [X(0.165) + (b.cat ? 0.03 : 0.045), 0.02, side * w],
   });
   for (const side of [-1, 1]) legs.push({
     front: false, side,
     hip: [X(-0.245), Y(0.46), side * w * 0.85], mid: [X(-0.245) + 0.065, Y(0.285), side * w * 1.12],
-    end: [X(-0.245) - 0.085, Y(0.15), side * w], paw: [X(-0.245) - 0.05, 0.026, side * w], toe: [X(-0.245) - 0.008, 0.02, side * w * 1.05],
+    end: [X(-0.245) - (b.cat ? 0.072 : 0.085), Y(0.15), side * w], paw: [X(-0.245) - 0.05, 0.026, side * w], toe: [X(-0.245) - (b.cat ? 0.018 : 0.008), 0.02, side * w * 1.05],
   });
   return { X, Y, body, front, rear, neck, head, tail, legs, tailSeg: 0.066 * b.tail };
 }
@@ -113,7 +119,7 @@ function primsFor(b: Build, p: Plan): Prim[] {
     add(B.front, [X(0.145), Y(0.452), 0], [X(0.01), Y(0.458), 0], 0.092 * g, 0.1 * g, 0.05, 0.94);
     add(B.body, [X(0.0), Y(0.458), 0], [X(-0.15), Y(0.456), 0], 0.101 * g, 0.104 * g, 0.08, 1.02);
     add(B.body, [X(-0.05), Y(0.418), 0], [X(-0.15), Y(0.42), 0], 0.084 * g, 0.082 * g, 0.06, 1.05);
-    add(B.rear, [X(-0.17), Y(0.458), 0], [X(-0.262), Y(0.448), 0], 0.1 * g, 0.082 * g, 0.07, 1.02);
+    add(B.rear, [X(-0.17), Y(0.458), 0], [X(-0.255), Y(0.45), 0], 0.104 * g, 0.094 * g, 0.07, 1.04);
     add(B.front, [X(0.2), Y(0.448), 0], [X(0.19), Y(0.47), 0], 0.064 * g, 0.066 * g, 0.05, 0.98);
     add(B.neck, [p.neck[0] - 0.02, p.neck[1] - 0.01, 0], [p.head[0] - 0.015, p.head[1] - 0.01, 0], 0.074, 0.06, 0.06, 1);
   } else {
@@ -131,14 +137,14 @@ function primsFor(b: Build, p: Plan): Prim[] {
     if (l.front) {
       add(B.front, [l.hip[0] - 0.02, l.hip[1] + 0.055, side * 0.045], [l.hip[0], l.hip[1] - 0.02, l.hip[2] * 0.95], 0.052 * g, 0.056 * g, 0.05);
       add(o, l.hip, l.mid, 0.05 * r, 0.036 * r, 0.04);
-      add(o + 1, l.mid, l.end, 0.034 * r, 0.0215 * r, 0.02);
-      add(o + 2, l.end, l.paw, 0.0225 * r, 0.022 * r, 0.012);
-      add(o + 3, l.paw, l.toe, 0.0265 * r, 0.0225 * r, 0.014, 1.15);
+      add(o + 1, l.mid, l.end, 0.034 * r, (b.cat ? 0.0255 : 0.0215) * r, 0.02);
+      add(o + 2, l.end, l.paw, (b.cat ? 0.0255 : 0.0225) * r, (b.cat ? 0.025 : 0.022) * r, 0.012);
+      add(o + 3, l.paw, l.toe, (b.cat ? 0.029 : 0.0265) * r, (b.cat ? 0.027 : 0.0225) * r, 0.014, 1.15);
     } else {
       add(o, l.hip, l.mid, 0.078 * (0.4 * g + 0.6 * r), 0.047 * r, 0.05, 0.82);
-      add(o + 1, l.mid, l.end, 0.045 * r, 0.02 * r, 0.03);
-      add(o + 2, l.end, l.paw, 0.0215 * r, 0.02 * r, 0.012);
-      add(o + 3, l.paw, l.toe, 0.0255 * r, 0.022 * r, 0.014, 1.15);
+      add(o + 1, l.mid, l.end, 0.045 * r, (b.cat ? 0.025 : 0.02) * r, 0.03);
+      add(o + 2, l.end, l.paw, (b.cat ? 0.0245 : 0.0215) * r, (b.cat ? 0.024 : 0.02) * r, 0.012);
+      add(o + 3, l.paw, l.toe, (b.cat ? 0.029 : 0.0255) * r, (b.cat ? 0.027 : 0.022) * r, 0.014, 1.15);
     }
   });
   for (let i = 0; i < TAILS; i++) {
@@ -152,15 +158,15 @@ type AddPrim = (bone: number, a: V3, c: V3, ra: number, rb: number, k?: number, 
 function headPrims(b: Build, p: Plan, add: AddPrim) {
   const h = b.head, H = (x: number, y: number, z = 0): V3 => [p.head[0] + x * h, p.head[1] + y * h, z * h];
   if (b.cat) {
-    // A wedge: wide and flat across the top, full cheeks, running in to a short, square muzzle.
+    // Broad and round, with full cheeks, set wide; a short, square muzzle under a small nose.
     for (const s of [-1, 1]) {
-      add(B.head, H(-0.03, 0.02, s * 0.026), H(0.022, 0.024, s * 0.024), 0.05 * h, 0.04 * h, 0.03);
-      add(B.head, H(-0.004, -0.012, s * 0.043), H(0.036, -0.012, s * 0.036), 0.034 * h, 0.028 * h, 0.03);
-      add(B.head, H(0.05, 0.04, s * 0.026), H(0.038, 0.044, s * 0.042), 0.015 * h, 0.014 * h, 0.022);
-      add(B.head, H(0.094, -0.014, s * 0.0125), H(0.08, -0.016, s * 0.021), 0.0165 * h, 0.0175 * h, 0.01);
+      add(B.head, H(-0.026, 0.022, s * 0.027), H(0.02, 0.026, s * 0.027), 0.051 * h, 0.043 * h, 0.03);
+      add(B.head, H(-0.008, -0.012, s * 0.047), H(0.03, -0.013, s * 0.042), 0.034 * h, 0.029 * h, 0.03);
+      add(B.head, H(0.045, 0.043, s * 0.026), H(0.034, 0.046, s * 0.044), 0.0155 * h, 0.014 * h, 0.022);
+      add(B.head, H(0.077, -0.015, s * 0.0135), H(0.064, -0.017, s * 0.024), 0.0175 * h, 0.0185 * h, 0.01);
     }
-    add(B.head, H(0.035, 0.028), H(0.1, 0.0025), 0.03 * h, 0.0125 * h, 0.024);
-    add(B.head, H(0.05, -0.03), H(0.086, -0.0325), 0.024 * h, 0.0125 * h, 0.014);
+    add(B.head, H(0.03, 0.03), H(0.082, 0.001), 0.031 * h, 0.0125 * h, 0.024);
+    add(B.head, H(0.04, -0.03), H(0.07, -0.034), 0.025 * h, 0.0135 * h, 0.014);
     return;
   }
   const mz = b.muzzle, sn = b.snout;
@@ -217,8 +223,11 @@ function coatAt(look: AnimalLook, b: Build, p: Plan, x: number, y: number, z: nu
       if (leg >= 0 && y < 0.05) col.set(look.paws);
     }
     if (isHead && !isEar) {
-      out.len *= 1 - 0.8 * smooth(0.03, 0.085, hx);
-      if (Math.hypot(hx - 0.069, hy - 0.019, Math.abs(hz) - 0.036) < 0.0175) { out.len = 0.001; col.multiplyScalar(0.45); }
+      out.len *= 1 - 0.8 * smooth(0.025, 0.072, hx);
+      // Dark rims round the eyes, drawn out toward the ears.
+      const e = Math.hypot(hx - 0.058, (hy - 0.019 - (Math.abs(hz) - 0.037) * 0.3) * 1.25, (Math.abs(hz) - 0.0385) * 0.86);
+      out.len = Math.min(out.len, 0.001 + 0.03 * smooth(0.019, 0.05, e));
+      col.lerp(C(0x2a1f1b), smooth(0.0245, 0.019, e) * 0.85);
     }
     return;
   }
@@ -294,31 +303,33 @@ function coatAt(look: AnimalLook, b: Build, p: Plan, x: number, y: number, z: nu
 
 /** Tofu: a dilute calico. White below, ginger-cream and soft gray in patches above, a ringed tail. */
 function tofuCoat(p: Plan, x: number, y: number, z: number, hx: number, hy: number, hz: number, bone: number, isHead: boolean, isEar: boolean, isTail: boolean, leg: number, ny: number, n1: number, n2: number, out: Spot) {
-  const white = 0xf6f2ec, ginger = C(0xd09a68), gray = C(0x857c78);
+  const white = 0xf6f2ec, ginger = C(0xc79058), gray = C(0x5f5654);
   const col = out.col.set(white);
   const w = (n2 - 0.5) * 0.018 + (n1 - 0.5) * 0.02;
-  if (isEar) { col.set(z < 0 ? 0xc99f7c : 0x978a83); return; }
+  if (isEar) { col.set(z < 0 ? 0x86705f : 0x655b58); return; }
   if (isHead) {
-    // A cream cap split by gray over the brows, a white blaze that widens over the muzzle.
-    const blaze = 0.007 + 0.055 * smooth(0.055, -0.005, hy) + (hx > 0.02 ? 0 : -0.02);
-    const cap = smooth(blaze - 0.004, blaze + 0.006, Math.abs(hz) + w * 0.5) * smooth(-0.03, -0.012, hy + w);
-    const patch = C(0xd8a97c);
-    const g = Math.max(smooth(0.03, 0.02, Math.abs(Math.abs(hz) - 0.022) + w) * smooth(0.055, 0.066, hy), hz > 0 ? smooth(0.03, 0.0, hx + w) * 0.75 : 0);
-    col.lerp(patch.lerp(gray, g), Math.max(cap, smooth(0.055, 0.03, hx) * smooth(0.055, 0.075, hy)));
+    // Gray over the crown, ginger round the eyes and temples, and a white blaze that comes down
+    // between the eyes and opens over the cheeks.
+    const az = Math.abs(hz);
+    const blaze = 0.005 * smooth(0.0, 0.03, hx) + 0.07 * smooth(0.03, -0.012, hy) * smooth(-0.02, 0.03, hx);
+    const cap = smooth(blaze - 0.003, blaze + 0.005, az + w * 0.35) * smooth(-0.036, -0.018, hy + w * 0.6);
+    const crown = smooth(0.056, 0.042, hx + w * 1.4) * smooth(0.034, 0.05, hy + w);
+    const cheek = smooth(0.012, -0.012, hx + w) * (hz > 0 ? 0.9 : 0.5);
+    col.lerp(ginger.lerp(C(0xd9a671), 0.35 * smooth(0.0, 0.05, hx)).lerp(gray, Math.max(crown, cheek)), Math.max(cap, crown * smooth(0.0, 0.006, az + w * 0.3)));
     return;
   }
   if (isTail) {
     const f = (p.tail[0] - x) / (p.tailSeg * TAILS);
-    col.copy(ginger).lerp(C(0x6f6460), smooth(0.35, 0.7, Math.sin(f * 27) * 0.5 + 0.5) * (0.35 + 0.6 * f));
+    col.copy(ginger).lerp(C(0x3f3836), Math.max(smooth(0.4, 0.75, Math.sin(f * 29 + n1) * 0.5 + 0.5) * (0.3 + 0.6 * f), smooth(0.88, 0.96, f)));
     return;
   }
-  // The saddle: ginger with gray bars across, down over the hips, ragged where it meets the white.
+  // The saddle: ginger with charcoal along the spine, over the hips to the thigh, ragged against the white.
   const back = p.Y(0.5);
-  const edge = back - 0.012 - 0.05 * smooth(p.X(-0.05), p.X(-0.25), x) + w * 2.4;
-  const saddle = smooth(edge - 0.01, edge + 0.012, y) * (bone === B.neck || x > p.X(0.17) ? smooth(0.1, 0.5, ny) * 0.9 : 1);
-  const bars = smooth(0.5, 0.78, Math.sin(x * 40 + n1 * 5 + Math.abs(z) * 14) * 0.5 + 0.5) * smooth(back + 0.01, back + 0.05, y);
-  const flank = leg >= 2 ? smooth(0.03, 0.0, Math.hypot(x - p.X(-0.2), (y - p.Y(0.33)) * 1.2) - 0.02 + w) : 0;
-  col.lerp(ginger.lerp(gray, bars * 0.9), saddle).lerp(gray, flank * 0.8);
+  const edge = back - 0.018 - 0.075 * smooth(p.X(0.0), p.X(-0.22), x) + w * 2.6;
+  const saddle = smooth(edge - 0.008, edge + 0.01, y) * (bone === B.neck || x > p.X(0.17) ? smooth(0.1, 0.5, ny) * 0.9 : 1);
+  const spine = smooth(0.34, 0.58, n1 * 0.75 + n2 * 0.3) * smooth(back - 0.02, back + 0.04, y) * (0.55 + 0.45 * smooth(p.X(-0.22), p.X(-0.02), x));
+  const flank = leg >= 2 ? smooth(0.03, 0.0, Math.hypot(x - p.X(-0.2), (y - p.Y(0.31)) * 1.1) - 0.018 + w) : 0;
+  col.lerp(ginger.lerp(C(0xdca873), 0.35 * n2).lerp(gray, spine), saddle).lerp(gray, flank * 0.85);
 }
 
 /** Which way the coat lies: back along the body and down, forward and down off the chin. */
@@ -411,15 +422,15 @@ function earSurface(b: Build, p: Plan, side: number): Surface {
   one, which makes the opening an almond. `eyes` sits at eye height on the head bone.
 */
 function catEyes(eyes: THREE.Group, prims: Prim[], p: Plan, h: number, iris: number, look: AnimalLook, { M, sphere }: Parts) {
-  const R = 0.0172 * h, eyeY = 0.019 * h, up = new THREE.Vector3(0, 1, 0);
-  const lidMat = M(new THREE.Color(look.breed === 'tofu' ? 0xb99f86 : look.fur).lerp(new THREE.Color(0x2a201a), 0.55).getHex(), 0.75);
+  const R = 0.0205 * h, eyeY = 0.019 * h, up = new THREE.Vector3(0, 1, 0);
+  const lidMat = M(new THREE.Color(look.breed === 'tofu' ? 0x9c7a5c : look.fur).lerp(new THREE.Color(0x2a201a), 0.72).getHex(), 0.75);
   const lid = (r: number, open: number) => new THREE.SphereGeometry(r, 18, 7, 0, Math.PI * 2, 0, open);
   for (const s of [-1, 1]) {
     const out = new THREE.Vector3(0.87, 0.1, s * 0.48).normalize();
     // Walk in to the skin, then sink most of the ball behind it.
-    const at = new THREE.Vector3(0.063 * h, 0, s * 0.0345 * h).addScaledVector(out, 0.05);
+    const at = new THREE.Vector3(0.052 * h, 0, s * 0.0375 * h).addScaledVector(out, 0.05);
     for (let k = 0; k < 16; k++) at.addScaledVector(out, -bodyDistance(prims, p.head[0] + at.x, p.head[1] + eyeY + at.y, at.z) * 0.9);
-    at.addScaledVector(out, -R * 0.74);
+    at.addScaledVector(out, -R * 0.8);
     const eye = new THREE.Group();
     eye.position.copy(at);
     eye.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), out);
@@ -428,14 +439,18 @@ function catEyes(eyes: THREE.Group, prims: Prim[], p: Plan, h: number, iris: num
     eye.add(ball);
     // A tall pupil lying on the ball, and a glint.
     const pupil = sphere(R * 0.5, M(0x050506, 0.1, 0, surface('eye')), 12, 10);
-    pupil.scale.set(0.3, 0.98, 0.46);
+    pupil.scale.set(0.3, 1.12, 0.62);
+    // The eyes sit turned out, but look ahead.
+    const gaze = new THREE.Group();
+    gaze.quaternion.setFromUnitVectors(out, new THREE.Vector3(0.95, 0.1, s * 0.27).normalize()).premultiply(eye.quaternion.clone().invert()).multiply(eye.quaternion);
     pupil.position.x = R * 0.885;
-    eye.add(pupil);
-    const glint = sphere(R * 0.09, M(0xffffff, 0.2), 6, 5);
+    gaze.add(pupil);
+    eye.add(gaze);
+    const glint = sphere(R * 0.15, M(0xffffff, 0.2), 6, 5);
     glint.position.set(R * 0.97, R * 0.27, s * -R * 0.16);
-    eye.add(glint);
+    gaze.add(glint);
     // Lids: caps just proud of the ball; the outer corner sits higher.
-    for (const [side, rim] of [[1, 1.2], [-1, 1.0]]) {
+    for (const [side, rim] of [[1, 1.13], [-1, 0.92]]) {
       const cap = new THREE.Mesh(lid(R * 1.05, rim), lidMat);
       cap.quaternion.setFromUnitVectors(up, new THREE.Vector3(-0.08, side, side * -s * 0.24).normalize());
       eye.add(cap);
@@ -570,7 +585,7 @@ function harnessRegion(b: Build, p: Plan) {
       // Round each front leg, from the shoulder down.
       const t = Math.max(0, Math.min(1, (leg.hip[1] - 0.012 - y) / (leg.hip[1] - leg.mid[1])));
       const hole = 0.07 - Math.hypot(x - (leg.hip[0] + (leg.mid[0] - leg.hip[0]) * t), Math.max(0, y - leg.hip[1] + 0.012), Math.max(0, 0.1 - Math.abs(z)) * 0.6);
-      return { d: Math.max(neckline, back, hole, p.Y(0.335) - y), strap: false };
+      return { d: Math.max(neckline, back, hole, p.Y(0.27) - y), strap: false };
     };
   }
   const x0 = p.X(0.0), x1 = p.X(0.155), low = p.Y(0.462);
@@ -680,7 +695,7 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
     eyes.add(glint);
   }
   const nose = sphere(b.cat ? 0.0085 * h : 0.0185 * h * Math.sqrt(b.snout), M(b.cat ? 0xd98f86 : 0x0b0b0d, 0.35, 0, surface('leather')), 14, 10);
-  if (b.cat) { nose.position.set(0.1115 * h, 0.0015 * h, 0); nose.scale.set(0.7, 0.75, 1.05); }
+  if (b.cat) { nose.position.set(0.0955 * h, 0.0005 * h, 0); nose.scale.set(0.7, 0.75, 1.05); }
   else {
     const nx = (0.06 + 0.105 * b.muzzle + 0.029 * b.snout) * h;
     nose.position.set(nx, 0.008 * h, 0);
@@ -695,20 +710,26 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
   if (b.cat) {
     // The mouth: a short line down from the nose, parting to either side.
     const line = M(0x8a5a52, 0.8);
-    const stroke = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => {
-      const a = new THREE.Vector3(x0, y0, z0).multiplyScalar(h), c = new THREE.Vector3(x1, y1, z1).multiplyScalar(h);
+    const near = primsFor(b, p).filter((q) => q.bone === B.head);
+    const onLip = (y: number, z: number) => {
+      let x = 0.13 * h;
+      for (let k = 0; k < 14; k++) x -= bodyDistance(near, p.head[0] + x, p.head[1] + y * h, z * h) * 0.9;
+      return new THREE.Vector3(x + 0.0006 * h, y * h, z * h);
+    };
+    const stroke = (y0: number, z0: number, y1: number, z1: number) => {
+      const a = onLip(y0, z0), c = onLip(y1, z1);
       const m = sphere(0.0011 * h, line, 6, 5);
       m.position.copy(a).add(c).multiplyScalar(0.5);
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.clone().sub(a).normalize());
-      m.scale.y = (a.distanceTo(c) / (0.0022 * h)) * 1.1;
+      m.scale.y = (a.distanceTo(c) / (0.0022 * h)) * 1.25;
       head.add(m);
     };
-    stroke(0.1125, -0.004, 0, 0.1105, -0.0155, 0);
-    for (const s of [-1, 1]) { stroke(0.1105, -0.0155, 0, 0.1085, -0.0215, s * 0.0075); stroke(0.1085, -0.0215, s * 0.0075, 0.1025, -0.0205, s * 0.0185); }
+    stroke(-0.006, 0, -0.0185, 0);
+    for (const s of [-1, 1]) { stroke(-0.0185, 0, -0.0238, s * 0.0065); stroke(-0.0238, s * 0.0065, -0.0243, s * 0.0135); stroke(-0.0243, s * 0.0135, -0.0205, s * 0.0215); stroke(-0.0205, s * 0.0215, -0.0145, s * 0.0275); }
     const wm = M(0xf4f1ea, 0.5);
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
       const w = new THREE.Mesh(whisker(), wm);
-      w.position.set(0.096 * h, (-0.009 - i * 0.004) * h, s * 0.024 * h);
+      w.position.set(0.079 * h, (-0.009 - i * 0.004) * h, s * 0.029 * h);
       w.rotation.set(0, s > 0 ? -2.05 + i * 0.12 : 2.05 - i * 0.12, 0.12 - i * 0.14);
       head.add(w);
     }
@@ -723,6 +744,13 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
     const tag = sphere(0.017, M(look.breed === 'millie' ? 0xf0cf1e : 0xd8b04a, 0.4, look.breed === 'millie' ? 0 : 0.7), 14, 8);
     tag.scale.set(0.25, 1.1, 1);
     tag.position.set(c.throat[0] + 0.012, c.throat[1] - 0.026, 0);
+    if (b.cat) {
+      // A cat's chest runs straight down from the collar: lay the tag on it.
+      const y = p.neck[1] + c.throat[1] - 0.02;
+      let x = p.neck[0] + c.throat[0] + 0.06;
+      for (let k = 0; k < 16; k++) x -= (bodyDistance(prims, x, y, 0) - 0.013) * 0.9;
+      tag.position.set(x - p.neck[0], y - p.neck[1], 0);
+    }
     neck.add(tag);
   }
   const collarAnchor = new THREE.Object3D();
@@ -779,7 +807,7 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
   const foot = legRest.map(() => ({ x: 0, y: 0, meta: 0, toe: 0, out: 0 }));
   const seed = Math.random() * 50;
   let lastT = Number.NaN, cycle = Math.random(), wagP = 0, swimP = 0;
-  let sitK = 0, lieK = 0, moveK = 0, airK = 0, swimK = 0, digK = 0, peeK = 0, turnK = 0, lookK = 0, vK = 0;
+  let sitK = 0, lieK = 0, curlK = 0, crouchK = 0, leapK = 0, upK = 0, moveK = 0, airK = 0, swimK = 0, digK = 0, peeK = 0, turnK = 0, lookK = 0, vK = 0;
   const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   const chance = (k: number) => { const n = Math.sin(k * 127.1 + seed * 31.7) * 43758.5453; return n - Math.floor(n); };
   // Loose parts trail behind the body on springs: the tail joint by joint, and the ears.
@@ -799,9 +827,13 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
     const v = s.speed / look.scale;
     const moving = s.speed > 0.12;
     const busy = moving || s.swim || s.air || s.dig || s.peeing;
-    const resting = busy ? 0 : (s.rest ?? 0);
+    const resting = busy || s.crouch ? 0 : Math.min(2, s.rest ?? 0);
     lieK = to(lieK, resting === 2 ? 1 : 0, resting === 2 ? 2.6 : 9);
     sitK = to(sitK, resting === 1 || (resting === 2 && lieK < 0.35) ? 1 : 0, resting ? 3.2 : 9);
+    curlK = to(curlK, !busy && !s.crouch && s.rest === 3 ? 1 : 0, s.rest === 3 ? 1.6 : 6);
+    crouchK = to(crouchK, busy ? 0 : (s.crouch ?? 0), 9);
+    leapK = to(leapK, s.air && s.leap !== undefined ? 1 : 0, 18);
+    upK = to(upK, Math.max(-0.7, Math.min(0.9, s.lookUp ?? 0)), 6);
     moveK = to(moveK, moving && !s.swim && !s.air ? 1 : 0, 12);
     airK = to(airK, s.air && !s.swim ? 1 : 0, 16);
     swimK = to(swimK, s.swim ? 1 : 0, 7);
@@ -818,7 +850,8 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
     const yk = Math.max(0, Math.min(1, s.yank ?? 0));
     const land = Math.sin(Math.max(0, Math.min(1, (s.landT ?? 0) / 0.22)) * Math.PI);
     const bark = Math.max(0, Math.min(1, (s.barkT ?? 0) / 0.24));
-    const sit = sitK * (1 - lieK), lie = lieK, still = 1 - Math.max(moveK, airK, swimK, digK);
+    const sit = sitK * (1 - lieK), lie = lieK, curl = curlK * lieK, still = 1 - Math.max(moveK, airK, swimK, digK);
+    const wiggle = crouchK * Math.sin(t * 15) * (0.35 + 0.65 * Math.max(0, Math.sin(t * 2.4 + 1)));
     const tau = Math.PI * 2, cy = cycle * tau;
     // How fast it is turning, and speeding up or braking.
     const yawNow = group.rotation.y;
@@ -829,7 +862,7 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
     // Left alone it looks about, sniffs the ground, stretches; a cat washes.
     idleT = busy ? 0 : idleT + dt;
     const turnOf = Math.floor((t + seed) / 5.5), whim = chance(turnOf), into = ((t + seed) / 5.5) % 1;
-    const spell = idleT > 2.5 && into > 0.1 && into < 0.72 && !s.look;
+    const spell = idleT > 2.5 && !s.crouch && s.rest !== 3 && into > 0.1 && into < 0.72 && !s.look;
     sniffK = to(sniffK, spell && !resting && !b.cat && whim < 0.26 ? 1 : 0, 4);
     bowK = to(bowK, spell && !resting && whim > 0.9 && into < 0.55 ? 1 : 0, 3.2);
     washK = to(washK, spell && b.cat && resting === 1 && whim > 0.55 ? 1 : 0, 4);
@@ -850,16 +883,18 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
     const bx = -0.02 * sit - yk * 0.05;
     let pitch = sitTip * sit + 0.02 * lie + moveK * st.gallop * Math.sin(cy + 2.2) * 0.12 + 0.12 * swimK - 0.24 * digK + 0.1 * yk + airK * 0.08;
     pitch += breath * 0.002 + rush * 0.09 * (1 - sit) * (1 - lie) - sniffK * 0.16 - bowK * 0.42;
+    by -= crouchK * 0.085; pitch -= crouchK * 0.17;
+    pitch += leapK * ((s.leap ?? 0) - pitch);
     by -= sniffK * 0.012 + bowK * 0.045 + Math.abs(rush) * 0.012;
     const roll = moveK * (1 - st.gallop) * Math.sin(cy + 0.5) * (b.cat ? 0.03 : 0.045), stand = still * (1 - sit) * (1 - lie);
     const body = bones[B.body], fr = bones[B.front], re = bones[B.rear];
-    body.position.set(bx - bowK * 0.05, by, roll * 0.14 + shiftK * 0.022 * stand);
-    body.rotation.set(-turnK * 0.14 * moveK + shiver + peeK * 0.1 + roll + shiftK * 0.05 * stand, shiftK * 0.05 * stand, pitch);
+    body.position.set(bx - bowK * 0.05, by, roll * 0.14 + shiftK * 0.022 * stand + wiggle * 0.012);
+    body.rotation.set(-turnK * 0.14 * moveK + shiver + peeK * 0.1 + roll + shiftK * 0.05 * stand, shiftK * 0.05 * stand + wiggle * 0.05, pitch);
     // The spine folds and stretches in a gallop, and curves into a turn.
     const flex = moveK * st.gallop * Math.sin(cy - 0.4) * (b.cat ? 0.36 : 0.24);
     const sway = moveK * (1 - st.gallop) * Math.sin(cy) * (b.cat ? 0.11 : 0.075);
-    fr.rotation.set(0, turnK * -0.16 * moveK + sway, -flex * 0.5 - 0.06 * sit);
-    re.rotation.set(0, turnK * 0.16 * moveK - sway + Math.sin(wagP) * 0.05 * s.wag * still, flex + (b.cat ? 0.2 : 0.08) * sit);
+    fr.rotation.set(0, turnK * -0.16 * moveK + sway + curl * 0.85, -flex * 0.5 - 0.06 * sit + leapK * 0.12);
+    re.rotation.set(0, turnK * 0.16 * moveK - sway + Math.sin(wagP) * 0.05 * s.wag * still * (1 - curl) + wiggle * 0.13 - curl * 0.95, flex + (b.cat ? 0.2 : 0.08) * sit);
     fr.scale.setScalar(1 + breath * 0.008);
 
     // ---- Paws, in the group's space ----
@@ -897,7 +932,17 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
         else blend(lie, p.X(0.2) + 0.235 * b.legs, py, -1.2, 0);
         if (hind) out += lie * 0.28;
       }
-      if (airK > 0.001) blend(airK, px + (hind ? -0.13 : 0.13), by - hipY + (hind ? 0.12 : 0.13), hind ? -0.9 : -0.5, -0.5);
+      if (curl > 0.001) {
+        // Paws folded in under the chest and the belly.
+        if (hind) blend(curl, p.X(-0.1), py + 0.012, 1.2, 0);
+        else blend(curl, p.X(0.13), py + 0.012, -1.45, -0.6);
+      }
+      if (crouchK > 0.001) x += crouchK * (hind ? 0.045 + wiggle * l.side * 0.012 : 0.035);
+      if (leapK > 0.001) {
+        // Front paws out ahead of the nose, hind legs trailing, all turned with the body.
+        const lx = hind ? px - 0.17 : px + 0.27, ly = hind ? 0.1 - hipY : -0.13, c = Math.cos(pitch), n = Math.sin(pitch);
+        blend(leapK, bx + lx * c - ly * n, by + lx * n + ly * c, pitch + (hind ? -1.1 : 0.9), pitch + (hind ? -1.2 : 0.75));
+      } else if (airK > 0.001) blend(airK, px + (hind ? -0.13 : 0.13), by - hipY + (hind ? 0.12 : 0.13), hind ? -0.9 : -0.5, -0.5);
       if (swimK > 0.001) {
         const a = swimP + (i % 2 ? Math.PI : 0) + (hind ? 0.9 : 0);
         blend(swimK, px + Math.cos(a) * 0.12 + (hind ? -0.05 : 0.06), by - hipY + 0.1 + Math.sin(a) * 0.075, -0.4 - Math.sin(a) * 0.5, -0.4);
@@ -925,24 +970,24 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
     // ---- Head and neck: steady while the body moves ----
     const nk = bones[B.neck], hd = bones[B.head];
     const nod = moveK * (1 - st.gallop) * Math.sin(cy * 2 + 0.7) * (b.cat ? 0.02 : 0.045);
-    const carry = 0.22 * swimK - 0.95 * digK - 0.12 * moveK * smooth(1.5, 4.5, vK) + 0.28 * bark + 0.35 * yk - 0.22 * lie - (b.cat ? 0.42 : 0.38) * sit - sniffK * (1.5 + Math.sin(t * 9) * 0.02) + bowK * 0.5 - washK * 0.5;
+    const carry = 0.22 * swimK - 0.95 * digK - 0.12 * moveK * smooth(1.5, 4.5, vK) + 0.28 * bark + 0.35 * yk - 0.22 * lie - (b.cat ? 0.42 : 0.38) * sit - sniffK * (1.5 + Math.sin(t * 9) * 0.02) + bowK * 0.5 - washK * 0.5 + upK * 0.55 + crouchK * 0.12 - curl * 0.2;
     const idle = still * (0.05 * Math.sin(t * 0.9 + seed) + 0.03 * Math.sin(t * 0.37 + seed * 2));
-    const glance = (still * gazeK * (1 - Math.max(sniffK, washK)) + lookK) * (1 - 0.4 * lie) + Math.max(-0.35, Math.min(0.35, yawRate * 0.07)) * moveK
+    const glance = (still * gazeK * (1 - Math.max(sniffK, washK)) + lookK) * (1 - 0.4 * lie) * (1 - curl) + Math.max(-0.35, Math.min(0.35, yawRate * 0.07)) * moveK
       + sniffK * Math.sin(t * 1.7) * 0.22;
-    nk.rotation.set(0, glance * 0.4 - turnK * 0.18, carry + idle + nod - pitch * 0.35 * (moveK + airK));
-    hd.rotation.set(still * Math.max(0, Math.sin(t * 0.31 + seed * 3) - 0.75) * 1.1, glance * 0.6, -carry * 0.45 - nod * 1.6 + 0.12 * bark - pitch * 0.45 * (moveK + airK) - 0.28 * sit + idle * 0.5 - washK * (0.45 + Math.sin(t * 5.2) * 0.12) + quick * Math.sin(t * 17) * 0.012);
+    nk.rotation.set(0, glance * 0.4 - turnK * 0.18 + curl * 0.75, carry + idle + nod - pitch * 0.35 * (moveK + airK));
+    hd.rotation.set(curl * -0.25 + still * (1 - curl) * Math.max(0, Math.sin(t * 0.31 + seed * 3) - 0.75) * 1.1, glance * 0.6 + curl * 0.55, -carry * 0.45 + upK * 0.6 - nod * 1.6 + 0.12 * bark - pitch * 0.45 * (moveK + airK) - 0.28 * sit + idle * 0.5 - washK * (0.45 + Math.sin(t * 5.2) * 0.12) + quick * Math.sin(t * 17) * 0.012);
     // A blink now and then; half closed when lying down for a while.
     const bl = (t * 0.27 + seed) % 1;
-    eyes.scale.y = bl < 0.03 ? 0.12 : 1 - 0.3 * lie;
+    eyes.scale.y = bl < 0.03 ? 0.12 : (1 - 0.3 * lie * (1 - Math.abs(upK) * 0.5)) * (1 - 0.92 * curl);
 
     // ---- Tail ----
-    const wag = Math.sin(wagP) * (0.1 + s.wag * 0.4) * (b.cat ? 0.35 : 1);
-    const lift = (b.carry[0] * (0.55 + 0.45 * s.wag) + 0.15 * moveK) * (1 - 0.9 * lie) * (1 - 0.6 * swimK) * (1 - st.gallop * 0.6 * moveK) + (b.cat ? 0.5 * moveK : 0);
+    const wag = Math.sin(wagP) * (0.1 + s.wag * 0.4) * (b.cat ? 0.35 : 1) * (1 - curl);
+    const lift = (b.carry[0] * (0.55 + 0.45 * s.wag) + 0.15 * moveK) * (1 - 0.9 * lie) * (1 - 0.6 * swimK) * (1 - st.gallop * 0.6 * moveK) + (b.cat ? 0.5 * moveK : 0) - crouchK * 0.15;
     // Each joint chases the one before it, so a wag or a turn runs down to the tip.
-    const swing = Math.max(-0.5, Math.min(0.5, -yawRate * 0.13)), tip = b.cat ? Math.pow(Math.max(0, Math.sin(t * 1.3 + seed)), 6) * Math.sin(t * 7) * 0.5 * (1 - moveK) : 0;
+    const swing = Math.max(-0.5, Math.min(0.5, -yawRate * 0.13)), tip = b.cat ? Math.pow(Math.max(0, Math.sin(t * 1.3 + seed)), 6) * Math.sin(t * 7) * 0.5 * (1 - moveK) * (1 - curl) + crouchK * Math.sin(t * 9) * 0.35 : 0;
     for (let i = 0; i < TAILS; i++) {
       const o = bones[B.tail + i], w = 17 - i * 1.4;
-      const side = i === 0 ? wag * (1 - 0.4 * sit) + swing : Math.sin(wagP - i * 0.55) * (0.05 + s.wag * 0.15) * (b.cat ? 0.6 : 1) + swing * 0.45 + (sit + lie) * (b.cat ? 0.36 : 0.12) + (i > 3 ? tip : 0);
+      const side = i === 0 ? wag * (1 - 0.4 * sit) + swing + (b.cat ? 0.75 * sit * (1 - crouchK) : 0) - curl * 1.05 : Math.sin(wagP - i * 0.55) * (0.05 + s.wag * 0.15) * (b.cat ? 0.6 : 1) + swing * 0.45 + (sit + lie) * (b.cat ? (i < 5 ? 0.46 : 0.2) : 0.12) * (1 - curl) - curl * 0.5 + (i > 3 ? tip : 0);
       const up = i === 0 ? -lift + sit * (b.cat ? -0.06 : 0.3) - pitch * 0.4 * moveK + pitch * sit * -0.72 + bowK * 0.1
         : -b.carry[1] * (1 - 0.95 * Math.max(sit, lie)) + moveK * Math.sin(cy * 2 - i * 0.6) * 0.03 - rush * 0.12;
       if (dt > 0) o.rotation.set(0, pull(tailYaw[i], side, w, 0.42, dt), pull(tailLift[i], up, w * 0.7, 0.5, dt));
@@ -955,7 +1000,7 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
       const flick = still * Math.max(0, Math.sin(t * 1.1 + seed + side * 2) - 0.985) * 18;
       const flop = b.ears === 'prick' || b.ears === 'cat' ? 0.3 : 1;
       const bob = moveK * Math.sin(cy * 2 + 1.1) * 0.13 * Math.min(1.6, vK * 0.5) * flop * 0.5 + Math.max(-0.12, Math.min(0.14, (bounce * 9 - earLag.x) * 0.5)) * flop;
-      const back = smooth(3, 5, vK) * moveK;
+      const back = Math.max(smooth(3, 5, vK) * moveK, leapK * 0.8);
       bones[root].rotation.set(side * (bob - bark * 0.3 - back * 0.1 + flick), side * back * 0.35, back * 0.35 + bob * 0.4);
       bones[root + 1].rotation.set(side * (bob * 1.3 - back * 0.35 * flop), 0, 0);
     }
