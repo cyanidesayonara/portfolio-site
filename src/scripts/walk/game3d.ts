@@ -15,6 +15,7 @@ import { exemptPersonShadows, updatePersonShadows } from './personShadows';
 import { PEOPLE } from './models';
 import { FALL_TIME } from './fall';
 import { gatherBodies, pushOut, stepAside, touching } from './solid';
+import { Squeeze } from './squeeze';
 import { updateDetailCull } from './detailCull';
 import { Occlusion, occludersFor } from './occlusion';
 import { SEAFRONT_LAYOUT, solidBlocks } from './layout';
@@ -1029,10 +1030,11 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   // People, animals and vehicles are solid too (solid.ts), and so are the pair to each other.
   const notHer = (o: THREE.Object3D) => o === dogM.group;
   const notThem = (o: THREE.Object3D) => o === humanM.group || o === dogM.group;
+  const squeeze = new Squeeze();
   /** Out of whoever is in the way, then out of any wall that put her in. */
   const collideAll = (p: { x: number; z: number }, r: number, feetY: number) => {
     const me = p === dog;
-    if (pushOut(p, r, feetY, me && !whirl && !human.seated && !human.slide ? notHer : notThem)) collide(p, r, feetY);
+    if (pushOut(p, r, feetY, me && !whirl && !human.seated && !human.slide && !squeeze.on ? notHer : notThem)) collide(p, r, feetY);
   };
   const nearbyPoles = (x: number, z: number, rad: number, y: number) =>
     level.grid.circlesNear(x, z, rad).filter((c) => c.obstacle && activeCircle(c, y) && Math.abs(c.x - x) < rad && Math.abs(c.z - z) < rad).map((c) => c.obstacle!);
@@ -2247,6 +2249,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     gatherBodies(scene, dog.x, dog.z);
     collide(dog, DOG_R, dog.y);
     collideAll(dog, DOG_R, dog.y);
+    squeeze.step(dt, moveHeld, touching(humanM.group, dog, DOG_R - 0.05), touching(humanM.group, dog, DOG_R));
     level.clampBounds(dog);
     blockLedge(dog, dx0, dz0, dog.y);
     const g = dogFloor(dog.x, dog.z, dog.y);
