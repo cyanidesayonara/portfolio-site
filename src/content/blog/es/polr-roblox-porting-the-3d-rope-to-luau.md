@@ -48,4 +48,4 @@ También trajimos las herramientas automáticas de estrés de PoLR 2: un corredo
 
 ## Qué viene después
 
-Con la prueba marcada como Go, el prototipo de **Leash Party** está acotado a cuatro semanas: comprobar que Tag es divertido a dos jugadores, añadir una segunda ronda (**Fetch Frenzy**, desenterrar huesos y pelotas para llevarlos a tu humano de modo que la sala funcione de 1 a 8 jugadores), montar una rotación de rondas de 3 minutos con entrada instantánea a mitad de ronda y ver si el bucle de juego festivo se sostiene. La simulación en Luau y las pruebas están en [GitHub](https://github.com/cyanidesayonara/polr-roblox).
+Con la prueba marcada como Go, el prototipo de **Leash Fiesta** está acotado a cuatro semanas: comprobar que Tag es divertido a dos jugadores, añadir una segunda ronda (**Fetch Frenzy**, desenterrar huesos y pelotas para llevarlos a tu humano de modo que la sala funcione de 1 a 8 jugadores), montar una rotación de rondas de 3 minutos con entrada instantánea a mitad de ronda y ver si el bucle de juego festivo se sostiene. La simulación en Luau y las pruebas están en [GitHub](https://github.com/cyanidesayonara/polr-roblox).

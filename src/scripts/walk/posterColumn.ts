@@ -1,4 +1,4 @@
-/* An advertising column on the promenade, with Leash Party's poster on it (a door to its post). */
+/* An advertising column on the promenade, with Leash Fiesta's poster on it. */
 import * as THREE from 'three';
 import { M, box, cyl, sphere, shadowed } from './models';
 
@@ -51,7 +51,7 @@ function posterTexture() {
       g.fillStyle = color; g.fillText(s, 0, y, 370);
     };
     g.save(); g.translate(256, 0); g.rotate(-0.07);
-    word('LEASH', 178, 158, RED); word('PARTY', 306, 132, INK);
+    word('LEASH', 178, 158, RED); word('FIESTA', 300, 118, INK);
     g.font = "700 25px 'Bricolage Grotesque Variable', 'Bricolage Grotesque', sans-serif"; g.fillStyle = INK;
     g.fillText('A Path of Leash Resistance game', 0, 358, 350);
     g.restore();

@@ -1769,7 +1769,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   // ---- Proximity helpers --------------------------------------------------------------
   const nearCoriolis = () => Math.hypot(dog.x - level.coriolis.x, dog.z - (level.coriolis.z + 2.5)) < 4.2;
   const nearStemma = () => Math.hypot(dog.x - level.stemma.x, dog.z - level.stemma.z) < 3.6;
-  const nearCatBooth = () => Math.hypot(dog.x - level.catScreen.viewX, dog.z - level.catScreen.viewZ) < 4.0;
+  const nearCatBooth = () => Math.hypot(dog.x - level.catScreen.viewX, dog.z - level.catScreen.viewZ) < 2.1;
   const nearPodBooth = () => Math.hypot(dog.x - level.dopepod.x, dog.z - level.dopepod.z) < 4.0;
 
   // ---- Human AI -----------------------------------------------------------------------
@@ -2675,7 +2675,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const dBooth = Math.hypot(dog.x - boothTofu.x, dog.z - boothTofu.z);
       const padBaseY = GROUND_Y + 0.06;
       const targetX = panels.catFocus
-        ? level.catScreen.x - 1.55
+        ? level.catScreen.x - 1.05
         : level.catScreen.x + ((ms.visible ? ms.u : 0.5 + Math.sin(time * 0.7) * 0.22) - 0.5) * level.catScreen.w * 0.65;
       const dxB = targetX - boothTofu.x;
       boothTofu.x += dxB * Math.min(1, dt * (ms.state === 'dart' ? 7 : 3.4));
@@ -3235,7 +3235,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
           if (id !== found!.station) prompts.push({ key: String(i + 1), label: `Metro to ${level.metros[id].label}` });
         });
       } else {
-        prompts.push({ key: 'Enter', label: found.id === 'station' ? 'Ride train to 2D street' : found.id === 'metro' ? 'Take the metro' : found.id === 'leash-party' ? 'Read about Leash Party' : `Visit ${found.label}` });
+        prompts.push({ key: 'Enter', label: found.id === 'station' ? 'Ride train to 2D street' : found.id === 'metro' ? 'Take the metro' : found.id === 'leash-party' ? 'Read about Leash Fiesta' : `Visit ${found.label}` });
       }
       banner = banner ?? `${found.label} · ${found.kind}`;
     }
@@ -3275,9 +3275,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     // Minimap (every other frame when small; it's a cheap 2D blit either way).
     mapFrame++;
     if (minimap.enlarged || mapFrame % 2 === 0) {
-      const marks: MapMarker[] = level.stops.filter((s) => s.id !== 'station').map((s) => ({ x: s.x, z: s.z - 4, color: s.color, label: s.label, short: s.id === 'leash' ? 'Leash game' : s.id === 'how' ? 'How I build' : undefined, kind: 'stop' as const }));
+      const marks: MapMarker[] = level.stops.filter((s) => s.id !== 'station' && !level.arcade.games.has(s.id)).map((s) => ({ x: s.x, z: s.z - 4, color: s.color, label: s.label, short: s.id === 'how' ? 'How I build' : undefined, kind: 'stop' as const }));
       marks.push(
         ...placeMarks,
+        { x: level.arcade.x, z: level.arcade.z, color: '#c9553f', label: 'Arcade', kind: 'stop' },
         { x: HILL.home.x, z: HILL.home.z, color: '#8bcb3c', label: 'Home', kind: 'stop' },
         { x: tabalers.state.x, z: tabalers.state.z, color: '#e5487a', label: 'Tabalers', kind: 'threat' },
       );
