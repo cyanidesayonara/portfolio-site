@@ -96,7 +96,7 @@ export function createStrays(ctx: StraysCtx) {
         // Watch Millie when she's around; bolt when she charges or gets too close.
         if (d < 8) c.heading = angLerp(c.heading, Math.atan2(dog.z - c.z, dog.x - c.x), dt * 2);
         if ((d < 3.4 && dogSpeed > 2.6) || d < 1.1) bolt(c);
-        c.m.animate(time, { speed: 0, wag: d < 8 ? 0.6 : 0.1, rest: d < 8 ? 1 : 2 });
+        c.m.animate(time, { speed: 0, wag: d < 8 ? 0.6 : 0.1, rest: d < 8 ? 1 : 3 });
         c.m.group.position.set(c.x, c.y, c.z);
         c.m.group.rotation.y = -c.heading;
       } else if (c.state === 'flee') {

@@ -27,6 +27,7 @@ import { createGoalSystem } from './goals';
 import { shutIn, wayOut } from './pocket';
 import { Trail, alongLeash, clearLine, wayRound } from './trail';
 import { createBoothPanels } from './boothPanels';
+import { ArcadeTofu } from './arcadeTofu';
 import { TelegraphPool, FeelState, inRing } from './telegraph';
 import {
   Leash, applyTug, capStretch, WhirlDetector, whirlBudget, type Obstacle,
@@ -465,22 +466,11 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   // Tofu (from the real game) has got out again: herd her home, spot by spot.
   const tofuM = makeTofu();
   scene.add(collapseRig(tofuM.group));
-  const tofu = { i: 0, x: Q.tofu.spots[0][0], z: Q.tofu.spots[0][1], darting: false, heading: 0, alert: 0, home: false };
-  // A second Tofu lounges by the Eat Prey Nap boardwalk booth, batting at the mouse on screen.
+  const tofu = { i: 0, x: Q.tofu.spots[0][0], z: Q.tofu.spots[0][1], darting: false, heading: 0, alert: 0, home: false, turning: false, look: 0 };
+  // A second Tofu at the arcade, in front of Eat Prey Nap (arcadeTofu.ts).
   const boothTofuM = makeTofu();
   scene.add(collapseRig(boothTofuM.group));
-  const boothTofu = {
-    x: level.boothTofuAnchor.x,
-    z: level.boothTofuAnchor.z,
-    jumpY: 0,
-    vy: 0,
-    heading: -Math.PI / 2,
-    pounceCooldown: 0.9,
-    swatted: false,
-    speed: 0,
-  };
-  boothTofuM.group.position.set(boothTofu.x, GROUND_Y, boothTofu.z);
-  boothTofuM.group.rotation.y = -boothTofu.heading;
+  const bubbleV = new THREE.Vector3();
   const raycaster = new THREE.Raycaster();
   const tapNdc = new THREE.Vector2();
   // Fruit crate outside the fruiteria.
@@ -1235,6 +1225,14 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       soundBtn.textContent = on ? (soundBtn.dataset.labelOn ?? 'Sound on') : (soundBtn.dataset.labelOff ?? 'Sound off');
     }
   };
+  const arcadeTofu = new ArcadeTofu({
+    model: boothTofuM, sim: catSim, screen: level.catScreen, home: level.boothTofuAnchor, floorY: GROUND_Y + 0.05,
+    onSwat: (caught) => {
+      const near = Math.hypot(dog.x - arcadeTofu.x, dog.z - arcadeTofu.z);
+      if (caught && near < 8) hud.say('booth-tofu', 'Gotcha!', 1.1, 'win');
+      if (near < 9 && Math.random() < 0.3) audio.meow({ x: arcadeTofu.x, z: arcadeTofu.z });
+    },
+  });
   const panels = createBoothPanels({
     root,
     host,
@@ -1246,7 +1244,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     podLabels,
     completeGoal,
     setSound,
-    onCatPounce: () => { boothTofu.vy = Math.max(boothTofu.vy, 2.8); },
+    onCatPounce: (u, v) => arcadeTofu.leapAt(u, v, true),
     getTimeMs: () => time * 1000,
   });
   soundBtn?.addEventListener('click', () => setSound(!audio.on));
@@ -2662,57 +2660,20 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
           tofu.heading = Math.atan2(dz, dx);
         }
       } else if (!tofu.home) {
-        tofu.heading = angLerp(tofu.heading, Math.atan2(dog.z - tofu.z, dog.x - tofu.x), dt * 3);
+        const off = Math.atan2(dog.z - tofu.z, dog.x - tofu.x) - tofu.heading, turn = Math.atan2(Math.sin(off), Math.cos(off));
+        if (Math.abs(turn) > 0.9) tofu.turning = true;
+        if (tofu.turning) { tofu.heading = angLerp(tofu.heading, tofu.heading + turn, dt * 5); tofu.turning = Math.abs(turn) > 0.15; }
+        tofu.look = d < 14 ? -turn : 0;
         if (d < 6 && !hud.hasBubble('tofu') && Math.random() < dt * 0.4) hud.say('tofu', pickOne(['Mrrp.', '…', 'Mew!']), 1.2);
       }
       tofuM.group.position.set(tofu.x, GROUND_Y, tofu.z);
       tofuM.group.rotation.y = -tofu.heading;
-      tofuM.animate(time, { speed: tofu.darting ? tsp : 0, wag: d < 6 ? 0.7 : 0.15, rest: tofu.home ? 2 : 1 });
+      tofuM.animate(time, { speed: tofu.darting ? tsp : 0, wag: d < 6 ? 0.7 : 0.15, rest: tofu.home ? 3 : 1, look: tofu.darting || tofu.home ? 0 : tofu.look, lookUp: 0.12 });
     }
-    // Booth Tofu outside Eat Prey Nap: tracks the mouse across the display and leaps to pounce.
+    arcadeTofu.update(time, dt, dog, panels.catFocus);
     {
-      const ms = catSim.getMouseState();
-      const dBooth = Math.hypot(dog.x - boothTofu.x, dog.z - boothTofu.z);
-      const padBaseY = GROUND_Y + 0.06;
-      const targetX = panels.catFocus
-        ? level.catScreen.x - 1.05
-        : level.catScreen.x + ((ms.visible ? ms.u : 0.5 + Math.sin(time * 0.7) * 0.22) - 0.5) * level.catScreen.w * 0.65;
-      const dxB = targetX - boothTofu.x;
-      boothTofu.x += dxB * Math.min(1, dt * (ms.state === 'dart' ? 7 : 3.4));
-      boothTofu.speed = Math.abs(dxB) * 2.5;
-      if (panels.catFocus) {
-        boothTofu.z = lerp(boothTofu.z, level.boothTofuAnchor.z + 0.35, Math.min(1, dt * 4));
-      } else {
-        boothTofu.z = lerp(boothTofu.z, level.boothTofuAnchor.z - (boothTofu.jumpY > 0 ? 0.22 : 0), Math.min(1, dt * 4));
-      }
-      const lookX = panels.catFocus ? level.catScreen.x : targetX;
-      boothTofu.heading = angLerp(boothTofu.heading, Math.atan2(level.catScreen.z - boothTofu.z, lookX - boothTofu.x), dt * 6);
-      boothTofu.pounceCooldown -= dt;
-      if (!panels.catFocus && boothTofu.jumpY <= 0 && boothTofu.pounceCooldown <= 0 && (ms.state === 'creep' || ms.state === 'freeze' || ms.state === 'dart')) {
-        boothTofu.vy = clamp(2.3 + (1 - ms.v) * 2.4, 2.3, 4.4);
-        boothTofu.pounceCooldown = 1.7 + Math.random() * 1.4;
-        boothTofu.swatted = false;
-      }
-      if (boothTofu.jumpY > 0 || boothTofu.vy > 0) {
-        boothTofu.jumpY += boothTofu.vy * dt;
-        boothTofu.vy -= 14 * dt;
-        if (!boothTofu.swatted && boothTofu.vy < 0.7 && boothTofu.jumpY > 0.22) {
-          boothTofu.swatted = true;
-          const res = catSim.pawAt(ms.u + (Math.random() - 0.5) * 0.14, ms.v + (Math.random() - 0.5) * 0.14, true);
-          if (res === 'catch' && dBooth < 8 && !hud.hasBubble('booth-tofu')) hud.say('booth-tofu', 'Gotcha!', 1.1, 'win');
-          if (dBooth < 9 && Math.random() < 0.35) audio.meow({ x: boothTofu.x, z: boothTofu.z });
-        }
-        if (boothTofu.jumpY <= 0) { boothTofu.jumpY = 0; boothTofu.vy = 0; }
-      }
-      if (!panels.catFocus && dBooth < 4.5 && !hud.hasBubble('booth-tofu') && Math.random() < dt * 0.35) {
-        hud.say('booth-tofu', pickOne(['Mrrp!', 'Pounce!', '…']), 1.1);
-      }
-      boothTofuM.group.position.set(boothTofu.x, padBaseY + boothTofu.jumpY, boothTofu.z);
-      boothTofuM.group.rotation.y = -boothTofu.heading;
-      boothTofuM.animate(time, {
-        speed: boothTofu.speed > 0.25 ? boothTofu.speed : 0, air: boothTofu.jumpY > 0.05,
-        wag: ms.state === 'creep' || ms.state === 'dart' ? 0.9 : 0.3, rest: panels.catFocus ? 0 : 1,
-      });
+      const near = Math.hypot(dog.x - arcadeTofu.x, dog.z - arcadeTofu.z);
+      if (!panels.catFocus && arcadeTofu.mode === 'watch' && near < 4.5 && !hud.hasBubble('booth-tofu') && Math.random() < dt * 0.2) hud.say('booth-tofu', pickOne(['Mrrp!', 'Pounce!', '…']), 1.1);
     }
     // The selfie mural: your human can't resist.
     if (!quest.selfie && Math.hypot(human.x - Q.mural.x, human.z - Q.mural.z) < 4 && human.state === 'walk' && !offLeash) {
@@ -3509,7 +3470,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     place('dog', dog.x, dog.y + 1.1, dog.z);
     place('kid', Q.kid.x, Q.kid.y + 1.4, Q.kid.z);
     place('tofu', tofu.x, GROUND_Y + 0.7, tofu.z);
-    place('booth-tofu', boothTofu.x, GROUND_Y + 0.72 + boothTofu.jumpY, boothTofu.z);
+    arcadeTofu.bubble(bubbleV);
+    place('booth-tofu', bubbleV.x, bubbleV.y, bubbleV.z);
     for (const dv of devils) place(dv.id, dv.x, GROUND_Y + 2.3, dv.z);
     for (const bd of beachDevils) place(bd.id, bd.x, level.floor(bd.x, bd.z, 0) + 2.3, bd.z);
     place('grocer', Q.grocer.x, RAMBLA_Y + 2.1, Q.grocer.z);
@@ -3848,7 +3810,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         get catFocus() { return panels.catFocus; },
         get podOpen() { return panels.podOpen; },
         get leashMirrorActive() { return leashMirrorOn; },
-        get boothTofu() { return { ...boothTofu }; },
+        tofu: arcadeTofu,
         cat: catSim,
         pod: podSim,
         open: (id: 'coriolis' | 'stemma' | 'eat-prey-nap' | 'dopepod' | null) => {
