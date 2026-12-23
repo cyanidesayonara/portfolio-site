@@ -92,6 +92,17 @@ describe('Plaça Castellers state machine', () => {
     assert.equal(t.lastResult, 'cheered');
   });
 
+  it('offers the cheer only while a bark would count as one', () => {
+    const t = new CastellersState();
+    const near = { x: CASTELLERS_POS.x + 2, z: CASTELLERS_POS.z };
+    assert.equal(t.canCheer(near.x, near.z), false);
+    for (let i = 0; i < 60 * 120 && t.state !== 'aleta'; i++) t.step(1 / 60, near);
+    assert.equal(t.canCheer(CASTELLERS_POS.x + CASTELLERS_NEAR + 1, CASTELLERS_POS.z), false);
+    assert.equal(t.canCheer(near.x, near.z), true);
+    assert.equal(t.bark(near.x, near.z), 'cheer');
+    assert.equal(t.canCheer(near.x, near.z), false);
+  });
+
   it('missing the aleta just lets the tower down, without the goal', () => {
     const t = new CastellersState();
     runUntil(t, () => t.state === 'aleta');

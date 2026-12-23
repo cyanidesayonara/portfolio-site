@@ -79,11 +79,16 @@ export class CastellersState {
     return 'wobble';
   }
 
+  /** Would a bark from here cheer the aleta? The prompt goes by this too. */
+  canCheer(fromX: number, fromZ: number): boolean {
+    return this.state === 'aleta' && !this.cheered && Math.hypot(fromX - this.pos.x, fromZ - this.pos.z) <= CASTELLERS_NEAR;
+  }
+
   /** Millie barks near the tower: a cheer in the aleta window, a nudge while it rises. */
   bark(fromX: number, fromZ: number): 'cheer' | 'wobble' | 'toppled' | 'ignored' {
     if (Math.hypot(fromX - this.pos.x, fromZ - this.pos.z) > CASTELLERS_NEAR) return 'ignored';
     if (this.state === 'aleta') {
-      if (this.cheered) return 'ignored';
+      if (!this.canCheer(fromX, fromZ)) return 'ignored';
       this.cheered = true;
       this.crownedOnce = true;
       this.lastResult = 'cheered';
