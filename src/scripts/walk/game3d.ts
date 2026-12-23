@@ -117,6 +117,9 @@ const WALK = 3.0, RUN = 5.6, HUMAN_WALK = 1.35;
 /** How long the human takes to sit down or stand up (s). */
 const SIT_TIME = 0.55;
 const STEP_UP = 0.35;
+/** The highest wall the human climbs when Millie is up on it (the seawall is 0.5 m), and how long that takes. */
+const CLIMB = 0.75;
+const CLIMB_TIME = 0.9;
 /** How fast the human runs from the correfoc, and how fast it comes on: slower, since stepping out of its fire rings costs ground (m/s). */
 const CORREFOC_FLEE = 3.6, CORREFOC_RUN = 3.1;
 // Swimming: both characters float/swim once the water gets deep enough.
@@ -302,7 +305,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     stateT: 0, eventT: rand(3.5, 6.5), reelT: rand(4, 8), pendingReel: 0, reelTo: 0, patience: 1, giveIn: 0, grace: 0,
     ughSaid: false, phones: 3, stuck: 0, toldCold: false, seat: null as null | { x: number; z: number; heading: number }, seated: false,
     /** Sitting down (or standing up, `up`): slides between the bench and the spot in front of it. */
-    slide: null as null | { x0: number; z0: number; h0: number; x: number; z: number; heading: number; t: number; up: boolean }, waits: false,
+    slide: null as null | { x0: number; z0: number; h0: number; x: number; z: number; heading: number; t: number; up: boolean; /** Up a low wall: from this height to that one. */ y0?: number; y1?: number }, waits: false,
     /** Stepping around something in the way: which side, and for how long yet. */
     around: 0, side: 1, heyT: 0, fall: false, stumbleT: 0, haulT: 0, restBase: 5,
   };
@@ -1792,7 +1795,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const foundWay = (dt: number) => {
     wayIn -= dt;
     if (wayIn <= 0) {
-      way = wayRound(solids, human, dog, HUMAN_R) ?? [];
+      way = wayRound(solids, human, dog, HUMAN_R, CLIMB) ?? [];
       noWay = way.length ? 0 : Math.min(3, noWay + 1);
       wayIn = 1 + noWay;
     }
@@ -1809,6 +1812,26 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       detour.lost = !clear && !detour.to;
     }
     return detour.to;
+  };
+
+  /** The way to Millie is up a low wall: climb it, as anyone would. */
+  let below = 0;
+  const climbUp = (dt: number, d: number) => {
+    const on = detour.to ?? dog, near = Math.hypot(on.x - human.x, on.z - human.z);
+    const want = !humanSwimming && dog.onGround && (detour.to ? near < 1.3 : detour.lost && d < 6);
+    below = want ? below + dt : 0;
+    if (below < 0.4) return;
+    const to = Math.atan2(on.z - human.z, on.x - human.x);
+    for (const turn of [0, 0.5, -0.5, 1, -1]) {
+      const a = to + turn, p = { x: human.x + Math.cos(a) * 0.8, z: human.z + Math.sin(a) * 0.8 };
+      const y = level.floor(p.x, p.z, human.y + CLIMB), rise = y - human.y, q = { ...p };
+      if (rise <= STEP_UP || rise > CLIMB) continue;
+      collide(q, HUMAN_R, y);
+      if (Math.hypot(q.x - p.x, q.z - p.z) > 0.05) continue;
+      human.slide = { x0: human.x, z0: human.z, h0: human.heading, ...p, heading: a, t: 0, up: true, y0: human.y, y1: y };
+      human.vx = human.vz = 0; human.stuck = 0; below = 0;
+      return;
+    }
   };
 
   /**
@@ -1956,6 +1979,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         const dd = Math.hypot(tx - human.x, tz - human.z) || 1;
         wantX = (tx - human.x) / dd; wantZ = (tz - human.z) / dd; speed = dd > 1 || blocked ? CORREFOC_FLEE : 0;
       }
+      climbUp(dt, d);
       if (detour.lost && humanLevelBlocked()) {
         const rampX = level.ramps.reduce((a, b) => (Math.abs(b - human.x) < Math.abs(a - human.x) ? b : a));
         // To this side of the ramp first, then up or down it.
@@ -2227,13 +2251,18 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     // Integrate the human (unless whirling, which sets the position directly).
     if (human.slide && !whirl) {
       const s = human.slide;
-      s.t = Math.min(1, s.t + dt / SIT_TIME);
-      const e = s.t * s.t * (3 - 2 * s.t);
+      const climb = s.y1 !== undefined && s.y0 !== undefined;
+      s.t = Math.min(1, s.t + dt / (climb ? CLIMB_TIME : SIT_TIME));
+      // Up first, then over, when it is a wall.
+      const e = climb ? THREE.MathUtils.smoothstep(s.t, 0.35, 1) : s.t * s.t * (3 - 2 * s.t);
       human.x = lerp(s.x0, s.x, e); human.z = lerp(s.z0, s.z, e); human.heading = angLerp(s.h0, s.heading, e);
       human.vx = human.vz = 0;
+      if (climb) human.y = lerp(s.y0!, s.y1!, THREE.MathUtils.smoothstep(s.t, 0, 0.65));
       if (s.t === 1) human.slide = null;
     }
-    if (human.seated || human.slide) {
+    if (human.slide?.y1 !== undefined) {
+      // On the wall: neither on the ground below nor on the one above.
+    } else if (human.seated || human.slide) {
       human.y = level.floor(human.x, human.z, human.y + 0.3);
     } else if (!whirl) {
       const hx0 = human.x, hz0 = human.z;

@@ -287,9 +287,11 @@ export function createPlazaLife(ctx: PlazaCtx) {
   const throwFrisbee = () => {
     const pp = L.pipica;
     let tx = 0, tz = 0;
-    for (let k = 0; k < 8; k++) {
+    for (let k = 0; k < 20; k++) {
       tx = rand(pp.x0 + 1.5, pp.x1 - 1.5); tz = rand(pp.z0 + 1.5, pp.z1 - 1.5);
-      if (Math.hypot(tx - L.regular.x, tz - L.regular.z) > 4) break;
+      const at = { x: tx, z: tz };
+      ctx.collide(at, 0.3, Y); // not in the agility gear, where Millie cannot get it
+      if (Math.hypot(at.x - tx, at.z - tz) < 0.01 && Math.hypot(tx - L.regular.x, tz - L.regular.z) > 4) break;
     }
     fris.inHand = false;
     fris.flight = { t: 0, dur: 1.1, x0: L.regular.x + 0.4, z0: L.regular.z, x1: tx, z1: tz };

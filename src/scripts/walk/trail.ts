@@ -53,9 +53,9 @@ export class Trail {
   }
 
   /**
-   * The newest point that can be walked straight to; at a tight corner, where none past it can,
-   * the one after the point they are at. A point on the other side of a table is not where they
-   * are: then the way is back to wherever the trail can be reached. Null when it cannot be.
+   * The newest point that can be walked straight to, further along than the one they are at (never
+   * back, or they dither at corners). Null when there is none: Millie fits through gaps that the
+   * human does not.
    */
   next(g: Ground, from: Spot & { y: number }, r: number): Spot | null {
     let at = -1, near = 0.8;
@@ -63,9 +63,8 @@ export class Trail {
       const d = Math.hypot(p.x - from.x, p.z - from.z);
       if (d <= near && clearLine(g, from, p, r)) { near = d; at = i; }
     });
-    const oldest = at < 0 ? 0 : at + 2;
-    for (let i = this.points.length - 1; i >= oldest; i--) if (clearLine(g, from, this.points[i], r)) return this.points[i];
-    return at < 0 ? null : this.points[Math.min(at + 1, this.points.length - 1)];
+    for (let i = this.points.length - 1; i > at; i--) if (clearLine(g, from, this.points[i], r)) return this.points[i];
+    return null;
   }
 }
 
@@ -78,9 +77,10 @@ const HASTE = 1.6;
 
 /**
  * The way on foot from one spot to within a step of another, round whatever is between them, or
- * null when there is none nearby. For when neither Millie nor her trail is in sight.
+ * null when there is none nearby. For when neither Millie nor her trail is in sight. `rise` is the
+ * highest ledge they can get up; a detour of a few meters is better than one.
  */
-export function wayRound(g: Ground, from: Spot & { y: number }, to: Spot, r: number): Spot[] | null {
+export function wayRound(g: Ground, from: Spot & { y: number }, to: Spot, r: number, rise = RISE): Spot[] | null {
   interface Node { i: number; j: number; y: number; cost: number; back: Node | null }
   const at = (n: { i: number; j: number }) => ({ x: from.x + n.i * CELL, z: from.z + n.j * CELL });
   const left = (n: { i: number; j: number }) => { const p = at(n); return Math.hypot(p.x - to.x, p.z - to.z); };
@@ -119,12 +119,14 @@ export function wayRound(g: Ground, from: Spot & { y: number }, to: Spot, r: num
       const next = { i: n.i + di, j: n.j + dj }, key = id(next.i, next.j);
       const cost = n.cost + CELL * Math.hypot(di, dj);
       if (solid.has(key) || cost >= (best.get(key) ?? REACH)) continue;
-      const p = at(next), y = g.floor(p.x, p.z, n.y + 0.3), q = { ...p };
-      if (Math.abs(y - n.y) > RISE) continue;
+      const p = at(next), y = g.floor(p.x, p.z, n.y + Math.max(0.3, rise)), q = { ...p };
+      if (Math.abs(y - n.y) > rise) continue;
       g.collide(q, r + 0.03, y);
       if (Math.hypot(q.x - p.x, q.z - p.z) > 0.02) { solid.add(key); continue; }
-      best.set(key, cost);
-      push({ n: { ...next, y, cost, back: n }, f: cost + left(next) * HASTE });
+      const real = cost + (Math.abs(y - n.y) > RISE ? 4 : 0);
+      if (real >= (best.get(key) ?? REACH)) continue;
+      best.set(key, real);
+      push({ n: { ...next, y, cost: real, back: n }, f: real + left(next) * HASTE });
     }
   }
   return null;

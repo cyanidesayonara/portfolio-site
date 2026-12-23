@@ -24,7 +24,7 @@ test('the human beside the stairwell goes back round to its mouth and down after
   const millie = { x: 2, z: -8 };
   let steps = 0;
   while (Math.hypot(millie.x - human.x, millie.z - human.z) > 1 && steps++ < 400) {
-    const to = clearLine(stairwell, human, millie, 0.3) ? millie : trail.next(stairwell, human, 0.3);
+    const to = clearLine(stairwell, human, millie, 0.3) ? millie : trail.next(stairwell, human, 0.3) ?? wayRound(stairwell, human, millie, 0.3)?.[0];
     assert.ok(to, 'there is always somewhere to go');
     const d = Math.hypot(to.x - human.x, to.z - human.z) || 1;
     human.x += ((to.x - human.x) / d) * 0.1; human.z += ((to.z - human.z) / d) * 0.1;
@@ -85,4 +85,23 @@ test('a leash hooked round a pole is walked round the pole on the side it passes
   assert.ok(near.z > -0.6 && near.x > 0, 'up along the leash first');
   const over = alongLeash(pts, { x: 1, z: -1 }, [pole], 0.3, 1.5);
   assert.ok(over.z >= 0.55, 'then over the far side of the pole, with room for the body');
+});
+
+test('a low wall is climbed only by someone who can, and only when going round is far', () => {
+  // The seawall along z = 0, half a meter high, with a ramp at x = 3 or none at all.
+  const wall = (ramp: number): Ground => ({ floor: (x, z) => (Math.abs(x - ramp) < 1 ? Math.max(0, Math.min(0.5, (z + 1.5) / 3)) : z > 0 ? 0.5 : 0), collide: () => {} });
+  const from = { x: 0, y: 0, z: -1 }, up = { x: 0, z: 2 };
+  assert.equal(wayRound(wall(99), from, up, 0.3), null);
+  const over = wayRound(wall(99), from, up, 0.3, 0.75);
+  assert.ok(over && over.length < 12, 'straight up it');
+  const round = wayRound(wall(2), from, up, 0.3, 0.75);
+  assert.ok(round?.some((p) => p.x > 0.9), 'by the ramp when that is close');
+});
+
+test('a gap only Millie fits through does not hold the human up', () => {
+  const gap: Ground = { floor: () => 0, collide: (p, r) => { if (Math.abs(p.x) < r && p.z < 3 && Math.abs(p.z) > 0.55 - r) p.x = p.x < 0 ? -r : r; } };
+  const trail = new Trail(), human = { x: -0.6, y: 0, z: 0 };
+  for (let x = -3; x <= 3; x += 0.2) trail.add({ x, z: 0 });
+  assert.equal(trail.next(gap, human, 0.6), null);
+  assert.ok(wayRound(gap, human, { x: 3, z: 0 }, 0.6), 'round the end of the wall');
 });
