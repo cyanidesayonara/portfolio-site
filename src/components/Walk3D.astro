@@ -1374,6 +1374,7 @@ const fallbackLinks = [
   .walk3d:global(.has-touch) .stage :global(.prompts .pi kbd) { display: none; }
   .walk3d:global(.has-touch) .stage :global(.goals .gh kbd),
   .walk3d:global(.has-touch) .stage :global(.goals .gk),
+  .walk3d:global(.has-touch) .stage :global(.minimap .mm-key kbd),
   .walk3d:global(.has-touch):has(:global(.goals.open)) .stage :global(.minimap:not(.big)) { display: none; }
   .walk3d:global(.has-touch) .stage :global(.minimap:not(.big)) { bottom: auto; top: 142px; }
   .walk3d:global(.has-touch) .focus-hint { display: none; }
@@ -1617,6 +1618,10 @@ const fallbackLinks = [
     .cat-controls { gap: 4px; }
     .cat-controls button,
     .pod-body :global(button) { padding: 4px 8px; font-size: 11px; }
+  }
+  /* On a short window the open list reaches down to the map. */
+  @media (max-height: 840px) {
+    .walk3d:has(:global(.goals.open)) .stage :global(.minimap:not(.big)) { display: none; }
   }
   /* The open goals list has a small touch screen to itself, and scrolls if it must. */
   @media (max-width: 720px), (max-height: 520px) {
