@@ -191,7 +191,7 @@ export function makeArcade(width: number, live: Record<string, THREE.Texture>) {
   const loop = new THREE.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => { const t = i / 39, a = t * Math.PI * 8; return new THREE.Vector3((t - 0.5) * (W - 2) + Math.sin(a) * 0.55, 3.2 + Math.cos(a) * 0.32, 0); }));
   put(new THREE.Mesh(new THREE.TubeGeometry(loop, 160, 0.035, 6), new THREE.MeshBasicMaterial({ color: 0xe5564a })), 0, 0, -3.34);
   // Striped fascia with a row of bulbs, on two posts.
-  const front = 2.16, stripes = 14, sw = (W + 0.62) / stripes;
+  const front = 2.24, stripes = 14, sw = (W + 0.62) / stripes;
   for (let i = 0; i < stripes; i++) put(box(sw, 0.55, 0.08, i % 2 ? cream : coral), -(W + 0.62) / 2 + sw * (i + 0.5), HEIGHT - 0.05, front);
   put(box(W + 0.66, 0.06, 0.12, saffron), 0, HEIGHT - 0.35, front);
   const bulb = new THREE.MeshBasicMaterial({ color: 0xffe6b0 }), bulbGeo = new THREE.SphereGeometry(0.055, 8, 6);
