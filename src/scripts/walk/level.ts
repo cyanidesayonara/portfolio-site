@@ -2950,7 +2950,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     // the hill's edge, so this comes before both the plaza's and the hill's clamps).
     const MSQ = PLAZA.metroSquare;
     if (p.x > MSQ.x0 - 1 && p.x < MSQ.x1 + 1 && p.z > PLAZA.street.z1 - 0.4 && p.z < MSQ.z1 + 0.4) {
-      p.x = Math.max(MSQ.x0 + 0.4, Math.min(MSQ.x1 - 0.4, p.x));
+      const x = Math.max(MSQ.x0 + 0.4, Math.min(MSQ.x1 - 0.4, p.x)), past = p.z - (PLAZA.street.z1 - 0.4);
+      // Past the wall beside the square's corner: back out to the street, not round the corner.
+      if (past < 1 && Math.abs(x - p.x) > past) { p.z -= past; return; }
+      p.x = x;
       p.z = Math.min(p.z, MSQ.z1 - 0.4);
       return;
     }

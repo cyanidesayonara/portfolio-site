@@ -785,7 +785,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     scene.add(b.group);
     return { ...b, id: `sg${i}`, x: level.fishBucket.x, y: 10, z: level.fishBucket.z, heading: 0 };
   });
-  const gullThreat = { wave: 0, active: false, tx: 0, tz: 0, t: 0, dur: 0.85, dodged: 0, cd: 0, sx: 0, sz: 0 };
+  const gullThreat = { wave: 0, active: false, tx: 0, tz: 0, t: 0, dur: 1.3, dodged: 0, cd: 0, sx: 0, sz: 0 };
   const correfocRing = { active: false, x: 0, z: 0, t: 0, dur: 1.1, cd: 1.0 };
   const drummers = [0, 1].map((i) => {
     const p = makePerson({ top: 0x8a2f2c, trousers: 0x2a1a1a, hair: 0x1a1010, hairStyle: 'short', prop: 'none' });
@@ -826,7 +826,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       hud.shout('GAVINES!', 'loud');
       humanSay('Watch out for the gulls!', 1.8, 'loud');
       hud.toast('Gull swoop', 'Step out of the dive rings or bark [E] as they swoop, or run back to the promenade.', '#ff8a2a');
-      gullThreat.wave = 0; gullThreat.active = false; gullThreat.dodged = 0; gullThreat.cd = 0.2;
+      gullThreat.wave = 0; gullThreat.active = false; gullThreat.dodged = 0; gullThreat.cd = 1.2; // time to read what this is
       audio.gull({ x: level.fishBucket.x, z: level.fishBucket.z });
       audio.flutter({ x: level.fishBucket.x, z: level.fishBucket.z });
     } else {
@@ -2971,7 +2971,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         gullThreat.t += dt;
         const fill = clamp(gullThreat.t / gullThreat.dur, 0, 1);
         const gy = level.floor(gullThreat.tx, gullThreat.tz, 0);
-        telegraphs.ring(gullThreat.tx, gy + 0.05, gullThreat.tz, 1.9, fill, 0xff5a36);
+        telegraphs.ring(gullThreat.tx, gy + 0.05, gullThreat.tz, 1.5, fill, 0xff5a36);
         const lead = swoopGulls[gullThreat.wave % swoopGulls.length];
         const diveArc = Math.sin(fill * Math.PI * 0.85);
         const px = lerp(gullThreat.sx, gullThreat.tx, fill);
@@ -2995,7 +2995,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
           gullThreat.active = false;
           gullThreat.cd = 0.85;
           burst(gullThreat.tx, gy + 0.3, gullThreat.tz, 0xcdb586, 14, 2.2, 2.0, 0.45, 4);
-          if (inRing(dog.x, dog.z, gullThreat.tx, gullThreat.tz, 1.85)) {
+          if (inRing(dog.x, dog.z, gullThreat.tx, gullThreat.tz, 1.4)) {
             endChase(false);
           } else {
             gullThreat.dodged++;
