@@ -1807,8 +1807,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     if (detour.in <= 0) {
       detour.in = 0.2;
       const clear = clearLine(solids, human, dog, HUMAN_R);
-      detour.to = clear || humanSwimming ? null : trail.next(solids, human, HUMAN_R) ?? foundWay(0.2);
-      if (clear) way = [];
+      // Once on a way round they keep to it: going by the trail again halfway only leads back.
+      if (clear || humanSwimming) { way = []; wayIn = 0; }
+      detour.to = clear || humanSwimming ? null : (way.length ? null : trail.next(solids, human, HUMAN_R)) ?? foundWay(0.2);
       detour.lost = !clear && !detour.to;
     }
     return detour.to;
@@ -1840,11 +1841,16 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
    */
   let hooked = 0;
   const HOOKED_WALK = 1, HOOKED_SLIP = 3.5;
+  /** Seconds left of passing the leash round what it is hooked on: it straightens as if nothing were there. */
+  let passing = 0;
+  const PASS_TIME = 0.4;
   const unhook = (dt: number, tension: number) => {
-    const caught = tension > 3 && leash.contacts > 0 && leash.length > Math.hypot(dog.x - human.x, dog.z - human.z) + 0.6;
-    hooked = caught ? hooked + dt : Math.max(0, hooked - dt * 2);
-    if (hooked > HOOKED_SLIP) { leash.freeSlip = 0.6; hooked = 0; } // no way round: they pass it round the pole
-    return caught && hooked > HOOKED_WALK ? alongLeash(leash.pts, human, ropeObs, HUMAN_R) : null;
+    const round = leash.contacts > 0 && leash.length > Math.hypot(dog.x - human.x, dog.z - human.z) + 0.6;
+    // The pull comes and goes as she tries this way and that; it only counts as over once the leash is free.
+    if (!round) hooked = Math.max(0, hooked - dt * 2);
+    else if (tension > 1.5) hooked += dt;
+    if (hooked > HOOKED_SLIP) { passing = PASS_TIME; hooked = 0; debug.freed++; } // no way round: they pass it round the pole
+    return round && hooked > HOOKED_WALK ? alongLeash(leash.pts, human, ropeObs, HUMAN_R) : null;
   };
 
   const updateHuman = (dt: number, tension: number) => {
@@ -2306,7 +2312,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
 
     // Rope.
     if (!offLeash) {
-      const obs = nearbyPoles((dog.x + human.x) / 2, (dog.z + human.z) / 2, leash.rest + 2, Math.max(dog.y, human.y));
+      passing = Math.max(0, passing - dt);
+      const obs = passing > 0 ? [] : nearbyPoles((dog.x + human.x) / 2, (dog.z + human.z) / 2, leash.rest + 2, Math.max(dog.y, human.y));
       leash.step({ x: dog.x, z: dog.z }, handXZ(), obs, dt);
       ropeObs = obs;
       // During a yank the human braces, so the shortening reel moves Millie, not them.
