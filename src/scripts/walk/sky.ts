@@ -611,15 +611,15 @@ export function createSkySystem(
     ).normalize();
     setEnv(mode, 1);
     // The sky-colored environment is the main fill; the hemisphere light only lifts the ground bounce.
-    scene.environmentIntensity = mode === 'day' ? 0.95 : mode === 'sunset' ? 0.8 : mode === 'rain' ? 0.78 : 0.55;
+    scene.environmentIntensity = mode === 'day' ? 0.9 : mode === 'sunset' ? 0.78 : mode === 'rain' ? 0.78 : 0.55;
     fog.color.setHex(s.fog);
     fog.near = s.fogNear;
     fog.far = s.fogFar;
     sun.color.setHex(s.sunColor);
     sun.intensity = s.sunIntensity;
-    rim.color.setHex(mode === 'night' ? 0x8bb6ff : mode === 'sunset' ? 0xffb47a : mode === 'rain' ? 0xc2d0de : 0xffe7c2);
-    // An unshadowed rim light fills shadows flatly, so keep it a subtle edge light.
-    rim.intensity = mode === 'day' ? 0.32 : mode === 'sunset' ? 0.5 : mode === 'rain' ? 0.45 : 0.4;
+    rim.color.setHex(mode === 'night' ? 0x8bb6ff : mode === 'sunset' ? 0x7c9ce0 : mode === 'rain' ? 0xc2d0de : 0xbcd4f2);
+    // An unshadowed rim light reaches into cast shadows, so keep it cool and gentle.
+    rim.intensity = mode === 'day' ? 0.26 : mode === 'sunset' ? 0.38 : mode === 'rain' ? 0.45 : 0.4;
     hemi.color.setHex(s.hemiSky);
     hemi.groundColor.setHex(s.hemiGround);
     eased.hemi = s.hemiIntensity;
