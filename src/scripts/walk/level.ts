@@ -69,7 +69,7 @@ import {
   makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makeBeachBar, makePottedPalm, railFenceGeometry, makeFingerpost, makePlanterPot, makeParkedBike,
 } from './props';
 import {
-  badalonaPaverTextures, sandTextures, deckTextures, plasterTextures, asphaltTextures, ballastTextures, grassTextures, lampHaloTexture, signTexture, rng,
+  panotTextures, sandTextures, deckTextures, plasterTextures, asphaltTextures, ballastTextures, grassTextures, lampHaloTexture, signTexture, rng,
   slabTexture, flagstoneTexture, concreteTexture, wallPanelTextures, tileFloorTextures, muralTexture, paintTexture,
 } from './textures';
 
@@ -287,12 +287,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     roughnessMap: flag.roughnessMap, roughness: 0.90,
   });
   yield 'Textures';
-  const panot = badalonaPaverTextures();
+  const panot = panotTextures();
   const panotMat = new THREE.MeshStandardMaterial({
-    map: panot.map, normalMap: panot.normalMap, normalScale: new THREE.Vector2(0.9, 0.9),
+    map: panot.map, normalMap: panot.normalMap, normalScale: new THREE.Vector2(0.95, 0.95),
     roughnessMap: panot.roughnessMap, roughness: 0.92,
-    // A touch darker than the texture: the bare pale pavers blew out to white in the sun.
-    color: 0xeeeae4,
+    // Slightly toned down so sunlit flowers stay warm stone instead of blowing out to white.
+    color: 0xf4f0e8,
   });
   yield 'Textures';
   const conc = concreteTexture();

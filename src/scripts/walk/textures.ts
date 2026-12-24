@@ -4,6 +4,7 @@
   all drawn here, the way Path of Leash Resistance draws everything in code.
 */
 import { sliced } from './slices.ts';
+import { panotHeight } from './panot.ts';
 import * as THREE from 'three';
 
 const canvas = (w: number, h = w) => {
@@ -87,83 +88,71 @@ const speckle = (g: CanvasRenderingContext2D, w: number, h: number, n: number, c
 };
 
 /*
-  Panot de flor: 20 cm tiles, four petal grooves on the diagonals around a
-  ringed button (geometry from world/panot.gd). One canvas holds 2×2 tiles,
-  so the texture repeats every 0.4 m. Returns a color map and a bump map.
+  Panot de flor: 2 x 2 flower tiles on one 512 canvas (panot.ts holds the pattern).
+  Real panots are 20 cm; these are drawn at 65 cm so the flowers still read from the
+  camera without shimmering. Each tile is a slightly different cement batch, the odd one
+  a replacement in a newer, paler mix, with grime settled in the grooves.
+  Returns color, normal and roughness maps like the other ground textures.
 */
-export function panotTextures(base = '#d8d0c0') {
-  const S = 512, T = 256;
-  const col = canvas(S), bump = canvas(S);
-  const g = col.getContext('2d')!, b = bump.getContext('2d')!;
+export function panotTextures(base = '#d4cec2') {
+  return memo(`panot:${base}`, () => {
+  const S = 512, T = S / 2;
+  const col = canvas(S), h = heightCanvas(S);
+  const g = col.getContext('2d')!, hg = h.getContext('2d')!;
   const r = rng(7);
+  const baseColor = new THREE.Color(base);
+  const img = g.createImageData(S, S), himg = hg.createImageData(S, S);
+  const d = img.data, hd = himg.data;
+  // One height lookup per tile pixel, shared by all four tiles.
+  const hTile = new Float32Array(T * T);
+  for (let y = 0; y < T; y++) {
+    for (let x = 0; x < T; x++) hTile[y * T + x] = panotHeight((x + 0.5) / T, (y + 0.5) / T, 1.25 / T);
+  }
+  const tone = new THREE.Color();
+  const rgb = { r: 0, g: 0, b: 0 };
   for (let ty = 0; ty < 2; ty++) {
     for (let tx = 0; tx < 2; tx++) {
-      const x0 = tx * T, y0 = ty * T, cx = x0 + T / 2, cy = y0 + T / 2;
-      // Each tile weathers a little differently.
-      const v = (r() - 0.5) * 14;
-      g.fillStyle = base;
-      g.fillRect(x0, y0, T, T);
-      g.fillStyle = v > 0 ? `rgba(255,252,244,${v / 90})` : `rgba(60,48,36,${-v / 90})`;
-      g.fillRect(x0, y0, T, T);
-      b.fillStyle = '#808080';
-      b.fillRect(x0, y0, T, T);
-      speckle(g, T, T, 900, ['rgba(80,70,58,0.10)', 'rgba(255,255,255,0.10)', 'rgba(40,34,28,0.07)'], 2.2, r);
-      g.save();
-      g.translate(x0, y0);
-      g.restore();
-
-      const R = 0.37 * T;
-      const groove = (draw: (ctx: CanvasRenderingContext2D) => void, w: number) => {
-        // Color: dark groove with a light lip offset toward the light.
-        g.lineWidth = w;
-        g.strokeStyle = 'rgba(40,30,22,0.20)';
-        g.beginPath(); draw(g); g.stroke();
-        g.save(); g.translate(-1.5, -1.5);
-        g.strokeStyle = 'rgba(255,250,240,0.22)';
-        g.lineWidth = w * 0.45;
-        g.beginPath(); draw(g); g.stroke();
-        g.restore();
-        b.lineWidth = w;
-        b.strokeStyle = '#3c3c3c';
-        b.beginPath(); draw(b); b.stroke();
-      };
-      const ringW = 0.115 * R * 0.8;
-      // Four petals on the diagonals.
-      for (let k = 0; k < 4; k++) {
-        const a = Math.PI / 4 + (k * Math.PI) / 2;
-        const px = cx + Math.cos(a) * 0.59 * R * 1.25;
-        const py = cy + Math.sin(a) * 0.59 * R * 1.25;
-        groove((ctx) => {
-          ctx.moveTo(px + 0.415 * R, py);
-          ctx.arc(px, py, 0.415 * R, 0, Math.PI * 2);
-        }, ringW);
+      const swapped = r() < 0.25;
+      tone.copy(baseColor).multiplyScalar(swapped ? 1.05 : 0.96 + r() * 0.07).offsetHSL((r() - 0.5) * 0.01, 0, 0);
+      tone.getRGB(rgb, THREE.SRGBColorSpace);
+      const br = rgb.r * 255, bgc = rgb.g * 255, bb = rgb.b * 255;
+      for (let y = 0; y < T; y++) {
+        for (let x = 0; x < T; x++) {
+          const hv = hTile[y * T + x];
+          // Grooves hold warm dust and shade; joints read darker still.
+          const k = 0.56 + 0.44 * hv;
+          const i = ((ty * T + y) * S + tx * T + x) * 4;
+          d[i] = Math.min(255, br * k + (1 - hv) * 4);
+          d[i + 1] = Math.min(255, bgc * k);
+          d[i + 2] = Math.max(0, bb * k - (1 - hv) * 5);
+          d[i + 3] = 255;
+          const hb = 36 + hv * 184;
+          hd[i] = hd[i + 1] = hd[i + 2] = hb;
+          hd[i + 3] = 255;
+        }
       }
-      // Ringed button in the middle.
-      groove((ctx) => {
-        ctx.moveTo(cx + 0.34 * R, cy);
-        ctx.arc(cx, cy, 0.34 * R, 0, Math.PI * 2);
-      }, ringW);
-      g.fillStyle = 'rgba(255,250,240,0.16)';
-      g.beginPath(); g.arc(cx - 2, cy - 2, 0.14 * R, 0, Math.PI * 2); g.fill();
-      b.fillStyle = '#a8a8a8';
-      b.beginPath(); b.arc(cx, cy, 0.14 * R, 0, Math.PI * 2); b.fill();
-      // Joints between tiles.
-      g.strokeStyle = 'rgba(70,58,46,0.38)';
-      g.lineWidth = 3;
-      g.strokeRect(x0 + 1.5, y0 + 1.5, T - 3, T - 3);
-      b.strokeStyle = '#202020';
-      b.lineWidth = 4;
-      b.strokeRect(x0 + 2, y0 + 2, T - 4, T - 4);
     }
   }
-  // Grime and gum spots.
-  for (let i = 0; i < 26; i++) {
-    g.fillStyle = `rgba(50,42,34,${0.04 + r() * 0.06})`;
-    g.beginPath(); g.arc(r() * S, r() * S, 4 + r() * 18, 0, Math.PI * 2); g.fill();
+  g.putImageData(img, 0, 0);
+  hg.putImageData(himg, 0, 0);
+  speckle(g, S, S, 4500, ['rgba(70,62,52,0.09)', 'rgba(255,252,244,0.10)', 'rgba(40,34,28,0.06)'], 1.4, r);
+  speckle(hg, S, S, 3000, ['rgba(120,120,120,0.18)', 'rgba(235,235,235,0.14)'], 1.3, r);
+  // Subtle pedestrian wear patches.
+  for (let i = 0; i < 12; i++) {
+    const wx = r() * S, wy = r() * S, rad = 8 + r() * 26;
+    const grd = g.createRadialGradient(wx, wy, 0, wx, wy, rad);
+    grd.addColorStop(0, r() > 0.45 ? 'rgba(60,50,40,0.06)' : 'rgba(255,252,246,0.06)');
+    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, S, S);
   }
-  const map = tex(col, 1);
-  const bumpMap = tex(bump, 1, false);
-  return { map, bumpMap, tileMeters: 0.4 };
+  return {
+    map: tex(col, 1),
+    normalMap: heightToNormalTexture(h, 2.8),
+    roughnessMap: roughnessFromHeight(h, 0.64, 0.96),
+    tileMeters: 1.3,
+  };
+  });
 }
 
 /** Convert a grayscale height canvas into a seamless wrapped tangent-space normal map. */
@@ -823,7 +812,7 @@ export function flagstoneTexture() {
   return memo('flagstone', () => {
   const S = 512, c = canvas(S), h = heightCanvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(37);
-  g.fillStyle = '#383a3f';
+  g.fillStyle = '#6c655c';
   g.fillRect(0, 0, S, S);
   hg.fillStyle = '#222222';
   hg.fillRect(0, 0, S, S);
@@ -832,10 +821,10 @@ export function flagstoneTexture() {
     let x = -r() * 80;
     while (x < S) {
       const w = 60 + r() * 120;
-      const v = 82 + Math.floor((r() - 0.5) * 24);
-      g.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+      const v = 148 + Math.floor((r() - 0.5) * 22);
+      g.fillStyle = `rgb(${v + 4},${v},${v - 6})`;
       g.fillRect(x + 2, y * rh + 2, w - 4, rh - 4);
-      g.fillStyle = 'rgba(255,255,255,0.08)';
+      g.fillStyle = 'rgba(255,250,242,0.14)';
       g.fillRect(x + 2, y * rh + 2, w - 4, 2);
       const hv = 195 + Math.floor((r() - 0.5) * 26);
       hg.fillStyle = `rgb(${hv},${hv},${hv})`;
@@ -843,8 +832,8 @@ export function flagstoneTexture() {
       x += w;
     }
   }
-  speckle(g, S, S, 6000, ['rgba(20,20,24,0.25)', 'rgba(200,200,205,0.14)'], 1.5, r);
-  speckle(hg, S, S, 4000, ['rgba(120,120,120,0.2)', 'rgba(235,235,235,0.18)'], 1.4, r);
+  speckle(g, S, S, 5000, ['rgba(52,46,40,0.16)', 'rgba(255,250,242,0.14)'], 1.5, r);
+  speckle(hg, S, S, 3600, ['rgba(120,120,120,0.2)', 'rgba(235,235,235,0.18)'], 1.4, r);
   return {
     map: tex(c, 1),
     normalMap: heightToNormalTexture(h, 2.4),

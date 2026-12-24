@@ -64,24 +64,25 @@ export interface FxLook {
 
 export const FX_LOOK: Record<SkyMode, FxLook> = {
   day: {
-    exposure: 1.55,
-    balance: [1.02, 1.0, 0.98],
-    shadowTint: [0.98, 0.99, 1.02],
-    highlightTint: [1.03, 1.0, 0.97],
-    saturation: 1.12,
-    contrast: 1.06,
+    exposure: 1.54,
+    balance: [1.02, 1.0, 0.97],
+    // Warm light, cool navy-blue shadows: the series look.
+    shadowTint: [0.9, 0.95, 1.1],
+    highlightTint: [1.06, 1.01, 0.93],
+    saturation: 1.16,
+    contrast: 1.07,
     bloom: 0.22,
     bloomThreshold: 1.6,
     aoIntensity: 5,
     vignette: 0.24,
   },
   sunset: {
-    exposure: 1.42,
-    balance: [1.0, 0.99, 0.98],
-    shadowTint: [0.96, 0.97, 1.04],
-    highlightTint: [1.03, 1.0, 0.96],
-    saturation: 1.0,
-    contrast: 1.06,
+    exposure: 1.44,
+    balance: [1.01, 0.99, 0.97],
+    shadowTint: [0.84, 0.91, 1.16],
+    highlightTint: [1.08, 1.01, 0.9],
+    saturation: 1.1,
+    contrast: 1.07,
     bloom: 0.4,
     bloomThreshold: 1.15,
     aoIntensity: 4.6,
@@ -328,7 +329,8 @@ export function createPostFx(
       // World-space radius: contact shadows under benches, in doorways and along kerbs.
       c.aoRadius = 3;
       c.distanceFalloff = 0.8;
-      c.color = new THREE.Color(0x0b0d14);
+      // Navy, never grey: contact shadows pick up the series' shadow color.
+      c.color = new THREE.Color(0x0e1630);
       // Transparent things (water, glass, halos) would be drawn twice; ignore them.
       c.transparencyAware = false;
       c.gammaCorrection = false;
