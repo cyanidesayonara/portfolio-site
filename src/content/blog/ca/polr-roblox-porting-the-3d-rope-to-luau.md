@@ -3,7 +3,7 @@ title: "Portant una corretja 3D de Godot a Luau per a rondes festives de 12 juga
 description: "Una prova tècnica per portar la corda Verlet 3D de Path of Leash Resistance 2 a Roblox: coincidir amb Godot dins de 0,05 mm, simular 12 parelles en 1,48 ms, comparar dos esquemes de xarxa a 200 ms de latència i fer funcionar Tag a Studio."
 date: 2026-12-13
 tags: [roblox, luau, physics, networking, polr-roblox, devlog]
-project: path-of-leash-resistance
+project: leash-fiesta
 ---
 
 Mentre Path of Leash Resistance 2 se centra en una Barcelona en miniatura per a un jugador i cooperatiu local a Godot, la mecànica de la corretja no parava de suggerir un segon joc molt diferent: rondes multijugador ràpides en una plaça compacta amb una dotzena de parelles de gos i humà embullant-se, girant i perseguint-se alhora.

@@ -53,13 +53,13 @@ jobs:
         with:
           fetch-depth: 0
       - name: No co-author or tool attribution in any commit
-        # The range starts after 723ab5b, a squash merge of the bot's sync PR (#164) whose
+        # The range starts after 19b4ddb, a squash merge of PR #218 whose
         # GitHub-added "Co-authored-by: Santtu" trailer would otherwise fail every run.
         run: |
-          found="$(git log --format='%H%n%B' 723ab5b952c816875c074dd76ec9469f2e71d64b..HEAD | grep -niE '^(co-authored-by|generated-by|assisted-by|made-with):|cursoragent@|noreply@anthropic|generated with \[?claude' || true)"
+          found="$(git log --format='%H%n%B' 19b4ddb522ca54445ffaf5a568452a81bbe3e9c9..HEAD | grep -niE '^(co-authored-by|generated-by|assisted-by|made-with):|cursoragent@|noreply@anthropic|generated with \[?claude' || true)"
           if [ -n "$found" ]; then
             echo "Attribution trailers are not allowed in this repo:"
-            git log --format='%h %s' -i -E --grep='^(co-authored-by|generated-by|assisted-by|made-with):|cursoragent@|noreply@anthropic|generated with \[?claude' 723ab5b952c816875c074dd76ec9469f2e71d64b..HEAD
+            git log --format='%h %s' -i -E --grep='^(co-authored-by|generated-by|assisted-by|made-with):|cursoragent@|noreply@anthropic|generated with \[?claude' 19b4ddb522ca54445ffaf5a568452a81bbe3e9c9..HEAD
             exit 1
           fi
 

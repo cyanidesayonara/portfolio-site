@@ -3,7 +3,7 @@ title: "Construint PoLR 2, part 1: per què una seqüela i què va ensenyar el p
 description: "Path of Leash Resistance 2 porta el joc de la corretja a una Barcelona en miniatura en 3D. Per què tornar a començar en lloc d'ampliar el primer joc, què va ensenyar i el pla."
 date: 2026-12-07
 tags: [godot, polr-2, devlog, testing]
-project: path-of-leash-resistance
+project: path-of-leash-resistance-2
 ---
 
 Path of Leash Resistance és un joc sobre passejar un gos amb caràcter. Tu ets el gos, el teu humà camina amb el pilot automàtic enganxat al mòbil i la corretja és una corda real: l'enrosques als fanals, ancores l'humà a un banc i, si agafes l'angle bo, el fas sortir volant per una plaça. El primer joc és 2D zenital i és publicat al web, a itch.io i a la Microsoft Store.

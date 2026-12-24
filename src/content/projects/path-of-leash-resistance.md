@@ -1,7 +1,7 @@
 ---
 title: Path of Leash Resistance
 tagline: A physics comedy about a dog walk. You are the dog; your human is glued to their phone.
-summary: A top-down leash-physics comedy set in and around Barcelona, built in Godot 4 and released on the web, Windows and the Microsoft Store.
+summary: A top-down leash-physics comedy set in and around Barcelona, built in Godot 4 and released on the web, CrazyGames, itch.io and the Microsoft Store.
 kind: Game
 stack: [Godot 4, GDScript, Verlet rope physics, Synthesized audio, GitHub Actions]
 years: "2026"
@@ -10,6 +10,8 @@ coverAlt: A dog pulling its phone-distracted human along La Rambla's wavy paving
 links:
   - label: Play in the browser
     href: https://cyanidesayonara.github.io/path-of-leash-resistance/play/
+  - label: Play on CrazyGames
+    href: https://www.crazygames.com/game/path-of-leash-resistance
   - label: Website
     href: https://cyanidesayonara.github.io/path-of-leash-resistance/
   - label: itch.io
@@ -65,5 +67,6 @@ The game keeps growing, so the full list of walks, dogs, chases and bosses, alon
 
 ## What's next
 
-- **Path of Leash Resistance 2**: the 3D sequel in a miniature Barcelona. The 3D rope toy milestone is done, and the Vila de Gràcia vertical slice is in active playtesting, with more barris (El Gòtic, Barceloneta, the Eixample superilla, Sagrada Família, Park Güell and Montjuïc) linked by the Metro, two-player couch co-op, a photo mode, distinct lighting, street furniture, dressed crowds, trotting dogs, dynamic rain, painted skyline landmarks, and adaptive music. Visit the [PoLR 2 website](https://cyanidesayonara.github.io/path-of-leash-resistance-2/), browse the [source on GitHub](https://github.com/cyanidesayonara/path-of-leash-resistance-2), or follow the [Building PoLR 2](/blog/building-polr-2-why-a-sequel) devlog.
-- **Leash Fiesta (Roblox spin-off)**: a multiplayer party-round spin-off bringing the same 3D leash physics into Luau for rounds of two to eight dog-and-human pairs on a trencadís plaça, with both Tag and Fetch Frenzy running in Roblox Studio with animated rigs and round rotation. Visit the [Leash Fiesta website](https://cyanidesayonara.github.io/polr-roblox/), browse the [source on GitHub](https://github.com/cyanidesayonara/polr-roblox), or read the [Luau rope spike write-up](/blog/polr-roblox-porting-the-3d-rope-to-luau).
+- **[Path of Leash Resistance 2](/projects/path-of-leash-resistance-2):** the 3D sequel in a miniature Barcelona with real 3D rope physics, Vila de Gràcia squares, couch co-op and a seven-barri Metro campaign in active development. Visit the [PoLR 2 website](https://cyanidesayonara.github.io/path-of-leash-resistance-2/), browse the [source on GitHub](https://github.com/cyanidesayonara/path-of-leash-resistance-2), or read the [Building PoLR 2](/blog/building-polr-2-why-a-sequel) devlog.
+- **[Leash Fiesta](/projects/leash-fiesta):** a multiplayer Roblox spin-off bringing the 3D leash physics into Luau for rounds of two to eight pairs across seven minigames and nine playable dog breeds. Visit the [Leash Fiesta website](https://cyanidesayonara.github.io/polr-roblox/), browse the [source on GitHub](https://github.com/cyanidesayonara/polr-roblox), or read [Porting the 3D rope to Luau](/blog/polr-roblox-porting-the-3d-rope-to-luau).
+- **[The 3D Badalona walk](/walk):** a playable Three.js walk right here on `santtu.fyi` with the same leash physics, quests, a seafront arcade and project shops.
