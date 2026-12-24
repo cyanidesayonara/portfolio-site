@@ -4,7 +4,6 @@ description: "Check 1, 2 is a game about fixing a live show by ear. Its first ve
 date: 2026-12-24
 tags: [web-audio, audio, testing, game-design, threejs]
 project: check-1-2
-draft: true
 ---
 
 [Check 1, 2](/projects/check-1-2) is a small browser game where you are the roadie. A band plays, something breaks in the middle of the song, and you find the fault, fix it and get off the stage before anyone notices you. Then the singer takes the credit.
