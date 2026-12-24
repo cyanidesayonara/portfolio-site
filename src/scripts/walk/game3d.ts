@@ -37,15 +37,15 @@ import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube, loop
 import { Ending } from './ending';
 import { PadReader, isPlaystation, padButton } from './gamepad';
 import { createEndingCard } from './endingCard';
-import { followRecenterRate, easeYawToward, easeBoom } from './camera';
+import { followRecenterRate, nextControlYaw, easeBoom } from './camera';
 import { makeTrain, VEHICLE_GLASS } from './vehicles';
 import { CHURCH_GLASS } from './church';
 import { buildLevelSteps, runSliced, LEVEL_STEPS, PIPICA, WATER_Y, RAMBLA_Y, GROUND_Y, TRAIN_Y, TRAIN_Z, type Level, type PedPoint } from './level';
 import { Streamer, type District, freeTree } from './world';
 import {
   makeDog, makeTofu, makePerson, setBodyWorker, makeBike, makeSweeper, makeBird, makeBone, makeBall, makeFruitCrate, SAFETY_FLAG_MAT,
-  makeFishingRod, blobShadow, MILLIE, HUMAN_LOOKS, NPC_TOPS, NPC_HAIRS, NPC_SKINS, M, sphere, setAttention,
-  type DogModel, type PersonModel, type Pose, type BikeStyle,
+  makeFishingRod, blobShadow, MILLIE, HUMAN_LOOKS, NPC_TOPS, NPC_HAIRS, NPC_SKINS, M, sphere, setAttention, placeInMouth,
+  type DogModel, type PersonModel, type Pose, type BikeStyle, type MouthPose,
 } from './models';
 import { makeDevil } from './props';
 import { Minimap, type MapMarker } from './minimap';
@@ -300,6 +300,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     x: startDog.x, y: RAMBLA_Y, z: startDog.z, vx: 0, vz: 0, vy: 0, heading: startHeading,
     onGround: true, planted: false, digging: false, peeing: 0, wet: 0, carrying: null as null | 'ball' | 'questBall' | PlazaItem | MarinaItem | GorgItem | RondaItem | FabricaItem | SantPauItem | PepVenturaItem | MontgatItem, zoom: 1,
     speed: 0, airStart: 0, stillTime: 0,
+    mouth: { pos: new THREE.Vector3(), quat: new THREE.Quaternion() } as MouthPose,
   };
   const human = {
     x: startHuman.x, y: RAMBLA_Y, z: startHuman.z, vx: 0, vz: 0, heading: startHeading,
@@ -368,7 +369,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   let townDone = 0;
   let bestCombo = 0;
   let combo: null | { links: string[]; pts: number; t: number } = null;
-  let camMode: CamMode = 'street';
+  let camMode: CamMode = 'follow';
   let nearStop: Level['stops'][number] | null = null;
   let time = 0;
   let slowmo = 0;
@@ -1059,14 +1060,19 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   // nothing held it snaps back to the camera. See camera.ts for the follow camera's own rules.
   let controlYaw = 0;
   let moveHeld = false;
+  let forwardInput = false;
+  let forwardEdge = false;
 
   const inputDir = () => {
     let ix = touchVec.x + padVec.x, iz = touchVec.z + padVec.z;
     for (const k of held) { const m = MOVE[k]; if (m) { ix += m[0]; iz += m[1]; } }
     const l = Math.hypot(ix, iz);
     moveHeld = l >= 0.05;
-    if (l < 0.05) return { x: 0, z: 0, mag: 0 };
+    if (l < 0.05) { forwardInput = false; forwardEdge = false; return { x: 0, z: 0, mag: 0 }; }
     if (l > 1) { ix /= l; iz /= l; }
+    const isFwd = iz < -0.35;
+    forwardEdge = isFwd && !forwardInput;
+    forwardInput = isFwd;
     // Screen-relative: forward is where the camera looked when the keys went down.
     const fx = Math.sin(controlYaw), fz = -Math.cos(controlYaw);
     const rx = -fz, rz = fx;
@@ -1279,21 +1285,30 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   });
   const setCamMode = (m: CamMode) => { if (camMode !== m) { camMode = m; if (camBtn) camBtn.textContent = camLabel(m); } };
 
-  // Camera controls: wheel / − = zoom in any mode; drag / [ ] orbit (switching to follow).
-  let camZoom = 1, camPitch = 1, camHandsOff = 0;
-  const zoomBy = (f: number) => { camZoom = clamp(camZoom * f, 0.55, 1.9); };
+  // Camera controls: wheel / pinch / − = zoom in any mode; left or right drag / I J K L / [ ] / right stick orbit; O / Home / middle-click recenter.
+  let camZoom = 1, camPitch = 1, camHandsOff = 0, camRecenter = false, manualOrbitNow = false;
+  const zoomBy = (f: number) => { camZoom = clamp(camZoom * f, 0.5, 2.2); };
   const orbitBy = (dYaw: number, dPitch = 0) => {
     if (camMode !== 'follow') { followYaw = camMode === 'street' ? -Math.PI / 2 : followYaw; setCamMode('follow'); }
     followYaw += dYaw;
-    camPitch = clamp(camPitch + dPitch, 0.45, 2.2);
-    camHandsOff = 2; // let the auto-follow wait while you look around
+    camPitch = clamp(camPitch + dPitch, 0.35, 2.2);
+    camHandsOff = 4.5; // let auto-follow stay out of the way while you look around
+    camRecenter = false;
+    if (dYaw || dPitch) manualOrbitNow = true;
   };
+  const recenterCam = () => {
+    if (camMode !== 'follow') setCamMode('follow');
+    camHandsOff = 0;
+    camRecenter = true;
+  };
+  if (camBtn) camBtn.textContent = camLabel(camMode);
   host.addEventListener('wheel', (e) => {
     // Only while playing, so the page still scrolls past the game.
     if (!host.contains(document.activeElement) && !fs.full) return;
     e.preventDefault();
     zoomBy(Math.exp(e.deltaY * 0.0012));
   }, { passive: false });
+  renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
   let drag: null | { id: number; x: number; y: number; moved: boolean } = null;
   const touches = new Map<number, { x: number; y: number }>();
   let pinchDist = 0;
@@ -1313,7 +1328,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       }
       return;
     }
-    if (e.button !== 0) return;
+    if (e.button === 1) { e.preventDefault(); recenterCam(); return; }
+    if (e.button !== 0 && e.button !== 2) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
   });
   host.addEventListener('pointermove', (e) => {
@@ -1369,6 +1385,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     unseat(); human.x = level.start.human.x; human.z = level.start.human.z; human.y = RAMBLA_Y; human.vx = human.vz = 0; humanSwimming = false;
     human.state = 'walk'; whirl = null; yank = null; offLeash = false; dog.carrying = null; ball.held = false; questBall.held = false;
     leash.reset(dog, handXZ());
+    followYaw = startHeading; camPitch = 1; camZoom = 1; camHandsOff = 0; camRecenter = false; steadyWalk = 0;
     camSnap = true;
     plaza.reset();
     hill.reset();
@@ -1584,7 +1601,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       case 'KeyN': void panels.nextSong(); break;
       case 'Minus': case 'NumpadSubtract': zoomBy(1.15); break;
       case 'Equal': case 'NumpadAdd': zoomBy(1 / 1.15); break;
-      case 'BracketLeft': case 'BracketRight': orbitBy(0); break;
+      case 'BracketLeft': case 'BracketRight':
+      case 'KeyI': case 'KeyJ': case 'KeyK': case 'KeyL': orbitBy(0); break;
+      case 'KeyO': case 'Home': recenterCam(); break;
       case 'Digit1': case 'Digit2': case 'Digit3': case 'Digit4': {
         const n = Number(code.slice(5)) - 1;
         if (metroMenu && nearStop?.id === 'metro' && n < 3) {
@@ -2597,19 +2616,36 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       }
     }
 
+    // Pose Millie first so her animated mouthAnchor drives every carried item on the same frame.
+    dogM.group.position.set(dog.x, dog.y, dog.z);
+    dogM.group.rotation.y = -dog.heading;
+    const dogRest = (): 0 | 1 | 2 => (dog.planted || yank ? 0 : dog.stillTime > DOG_LIE_AFTER ? 2 : dog.stillTime > DOG_SIT_AFTER ? 1 : 0);
+    dogM.animate(time, { speed: sp, dig: dog.digging && !dogSwimming, peeing: dog.peeing > 0, wag: offLeash ? 1 : clamp(1 - leash.taut, 0.2, 0.8), air: !dog.onGround, swim: dogSwimming, turn: dogTurn, barkT: dogBarkT, landT: dogLandT, wet: dog.wet, yank: yank ? yankReact(yank.t) : 0, rest: dogRest() });
+    dogM.group.updateMatrixWorld(true);
+    dogM.mouthAnchor.getWorldPosition(dog.mouth.pos);
+    dogM.mouthAnchor.getWorldQuaternion(dog.mouth.quat);
+
     // Balls: the pipicà ball and the kid's ball.
     const ballY = (x: number, z: number) => level.floor(x, z, 0) + 0.12;
-    if (ball.held) { ball.x = dog.x + Math.cos(dog.heading) * 0.55; ball.z = dog.z + Math.sin(dog.heading) * 0.55; }
-    else {
+    if (ball.held) {
+      placeInMouth(ball.m, dog.mouth, [0.03, -0.01, 0]);
+      ball.x = ball.m.position.x; ball.z = ball.m.position.z;
+    } else {
       const bd = Math.hypot(ball.x - dog.x, ball.z - dog.z);
       if (bd < 0.5 && sp > 0.5) { ball.vx = (ball.x - dog.x) / bd * sp * 1.4; ball.vz = (ball.z - dog.z) / bd * sp * 1.4; }
       ball.vx *= 1 - dt * 1.2; ball.vz *= 1 - dt * 1.2;
       ball.x = clamp(ball.x + ball.vx * dt, PIPICA.x0 + 0.3, PIPICA.x1 - 0.3);
       ball.z = clamp(ball.z + ball.vz * dt, PIPICA.z0 + 0.3, PIPICA.z1 - 0.3);
+      ball.m.position.set(ball.x, ballY(ball.x, ball.z), ball.z);
+      ball.m.rotation.set(0, 0, 0);
     }
-    ball.m.position.set(ball.x, ball.held ? dog.y + 0.55 : ballY(ball.x, ball.z), ball.z);
-    if (questBall.held) { questBall.x = dog.x + Math.cos(dog.heading) * 0.55; questBall.z = dog.z + Math.sin(dog.heading) * 0.55; }
-    questBall.m.position.set(questBall.x, questBall.held ? dog.y + 0.55 : RAMBLA_Y + 0.14, questBall.z);
+    if (questBall.held) {
+      placeInMouth(questBall.m, dog.mouth, [0.03, -0.01, 0]);
+      questBall.x = questBall.m.position.x; questBall.z = questBall.m.position.z;
+    } else {
+      questBall.m.position.set(questBall.x, RAMBLA_Y + 0.14, questBall.z);
+      questBall.m.rotation.set(0, 0, 0);
+    }
 
     // Hurdles: cleared by jumping over them.
     if (!dog.onGround) {
@@ -3231,9 +3267,31 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     if (canCounterBark()) prompts.push({ key: 'E', label: 'Counter-bark!' });
     if (chaseReady() && chaseNear('neteja')) prompts.push({ key: 'E', label: 'Bark at La Neteja' });
     if (chaseReady() && chaseNear('correfoc')) prompts.push({ key: 'E', label: 'Bark at the devils' });
+    // Active delivery target whenever Millie is carrying a quest item.
+    const deliveryTarget = (): null | { x: number; z: number; text: string } => {
+      switch (dog.carrying) {
+        case 'questBall': return { x: Q.kid.x, z: Q.kid.z - 1, text: 'Take the ball back to the kid on the balcony' };
+        case 'paper': return { x: PLAZA.grandpa.x, z: PLAZA.grandpa.z, text: 'Take the newspaper to the grandpa on the bench' };
+        case 'buoy': return { x: MARINA.sailor.x, z: MARINA.sailor.z, text: 'Take the lifebuoy to the sailor on the east pontoon' };
+        case 'gorgBag': return { x: GORG.shopper.x, z: GORG.shopper.z, text: 'Take the treat bag back to the shopper outside Galeria' };
+        case 'rondaDeck': return { x: RONDA.skater.x, z: RONDA.skater.z, text: 'Take the skateboard back to the skater at the ramp' };
+        case 'fabricaBread': return { x: FABRICA.baker.x, z: FABRICA.baker.z, text: 'Take the bread bag back to the Forn' };
+        case 'santpauSheet': return { x: SANTPAU.neighbor.x, z: SANTPAU.neighbor.z, text: 'Take the bedsheet back to the neighbor on Carrer de Sant Pau' };
+        case 'pvToy': return { x: PV_QUESTS.kid.x, z: PV_QUESTS.kid.z, text: 'Take the toy back to the kid at the playground' };
+        case 'pvCard': return { x: PV_QUESTS.commuter.x, z: PV_QUESTS.commuter.z, text: 'Take the card to the commuter at the metro stairs' };
+        case 'mgFlipflop': return { x: MONTGAT_QUESTS.sunbather.x, z: MONTGAT_QUESTS.sunbather.z, text: 'Take the flip-flop back to the sunbather' };
+        default: return null;
+      }
+    };
+    const delivery = deliveryTarget();
+    if (delivery) {
+      const dy = level.floor(delivery.x, delivery.z, 12);
+      telegraphs.beacon(delivery.x, dy + 0.04, delivery.z, 1.35, time, 0xffc93c);
+    }
     if (chase) banner = chase.kind === 'neteja' ? 'La Neteja is coming. Get clear!' : chase.kind === 'gulls' ? 'Gavines! Dodge the dive rings or bark [E] as they swoop!' : 'Correfoc! Run for the underpass!';
     else if (dimoniBoss.active) banner = 'El Dimoni Gegant: soak in the waves, then bark [E] near the bonfire!';
     else { const tb = marina.banner() ?? hill.banner() ?? gorg.banner() ?? ronda.banner() ?? fabrica.banner() ?? santpau.banner(); if (tb) banner = tb; }
+    if (delivery && !banner) banner = delivery.text;
     if (inTunnel && !banner) banner = 'Carrer del Mar ↔ the beach';
     if (offLeash && !banner) banner = 'Off the leash. Run!';
     hud.banner(banner, 'prompt');
@@ -3256,7 +3314,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       if (!quest.bakery) marks.push({ x: Q.baker.x, z: Q.baker.z, color: '#ffc93c', label: 'Bakery', kind: 'quest' });
       if (!quest.selfie) marks.push({ x: Q.mural.x, z: Q.mural.z, color: '#ffc93c', label: 'Mural', kind: 'quest' });
       { const pq = plaza.quests();
-        if (!pq.paper) marks.push({ x: PLAZA.paper.x, z: PLAZA.paper.z, color: '#ffc93c', label: 'Newspaper', kind: 'quest' });
+        if (!pq.paper) { const p = dog.carrying === 'paper' ? PLAZA.grandpa : PLAZA.paper; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Newspaper', kind: 'quest' }); }
         if (!pq.terrace) marks.push({ x: (PLAZA.terrace.x0 + PLAZA.terrace.x1) / 2, z: (PLAZA.terrace.z0 + PLAZA.terrace.z1) / 2, color: '#ffc93c', label: 'Terrace', kind: 'quest' });
         if (!pq.fetch) marks.push({ x: PLAZA.regular.x, z: PLAZA.regular.z, color: '#ffc93c', label: 'Fetch', kind: 'quest' }); }
       { const hq = hill.quests();
@@ -3264,32 +3322,32 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         if (!hq.mirador) marks.push({ x: miradorPos.x, z: miradorPos.z, color: '#ffc93c', label: 'Mirador', kind: 'quest' });
         if (!hq.home) marks.push({ x: HILL.home.x, z: HILL.home.z, color: '#ffc93c', label: 'Home', kind: 'quest' }); }
       { const mq = marina.quests();
-        if (!mq.buoy) marks.push({ x: MARINA.buoyPos.x, z: MARINA.buoyPos.z, color: '#ffc93c', label: 'Lifebuoy', kind: 'quest' });
+        if (!mq.buoy) { const p = dog.carrying === 'buoy' ? MARINA.sailor : MARINA.buoyPos; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Lifebuoy', kind: 'quest' }); }
         if (!mq.gulls) marks.push({ x: MARINA.cratePos.x, z: MARINA.cratePos.z, color: '#ffc93c', label: 'Crate gulls', kind: 'quest' });
         if (!mq.playmate) marks.push({ x: harborTagPos.x, z: harborTagPos.z, color: '#ffc93c', label: 'Harbor tag', kind: 'quest' }); }
       { const gq = gorg.quests();
-        if (!gq.bag) marks.push({ x: GORG.bagPos.x, z: GORG.bagPos.z, color: '#ffc93c', label: 'Bag', kind: 'quest' });
+        if (!gq.bag) { const p = dog.carrying === 'gorgBag' ? GORG.shopper : GORG.bagPos; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Bag', kind: 'quest' }); }
         if (!gq.hoop) marks.push({ x: GORG.ballPos.x, z: GORG.ballPos.z, color: '#ffc93c', label: 'Streetball', kind: 'quest' });
         if (!gq.tram) marks.push({ x: GORG.commuter.x, z: GORG.commuter.z, color: '#ffc93c', label: 'Tramvia', kind: 'quest' }); }
       { const rq = ronda.quests();
-        if (!rq.deck) marks.push({ x: RONDA.deckPos.x, z: RONDA.deckPos.z, color: '#ffc93c', label: 'Skateboard', kind: 'quest' });
+        if (!rq.deck) { const p = dog.carrying === 'rondaDeck' ? RONDA.skater : RONDA.deckPos; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Skateboard', kind: 'quest' }); }
         if (!rq.bridge) marks.push({ x: RONDA.timid.x, z: RONDA.timid.z, color: '#ffc93c', label: 'Overpass', kind: 'quest' });
         if (!rq.fetch) marks.push({ x: RONDA.ballPos.x, z: RONDA.ballPos.z, color: '#ffc93c', label: 'Park fetch', kind: 'quest' }); }
       { const fq = fabrica.quests();
-        if (!fq.bread) marks.push({ x: FABRICA.breadPos.x, z: FABRICA.breadPos.z, color: '#ffc93c', label: 'Bread bag', kind: 'quest' });
+        if (!fq.bread) { const p = dog.carrying === 'fabricaBread' ? FABRICA.baker : FABRICA.breadPos; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Bread bag', kind: 'quest' }); }
         if (!fq.ball) marks.push({ x: FABRICA.ballPos.x, z: FABRICA.ballPos.z, color: '#ffc93c', label: 'Kid\'s ball', kind: 'quest' });
         if (!fq.shutter) marks.push({ x: FABRICA.shop.x, z: FABRICA.shop.z - 2, color: '#ffc93c', label: 'Ferreteria', kind: 'quest' }); }
       { const sq = santpau.quests();
-        if (!sq.sheet) marks.push({ x: SANTPAU.sheetPos.x, z: SANTPAU.sheetPos.z, color: '#ffc93c', label: 'Bedsheet', kind: 'quest' });
+        if (!sq.sheet) { const p = dog.carrying === 'santpauSheet' ? SANTPAU.neighbor : SANTPAU.sheetPos; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Bedsheet', kind: 'quest' }); }
         if (!sq.music) marks.push({ x: SANTPAU.musician.x, z: SANTPAU.musician.z, color: '#ffc93c', label: 'Accordion', kind: 'quest' });
         if (!sq.esmolet) marks.push({ x: SANTPAU.esmolet.x, z: SANTPAU.esmolet.z, color: '#ffc93c', label: 'Esmolet', kind: 'quest' }); }
       { const pq = pepVentura.quests();
-        if (!pq.toy) marks.push({ x: PV_QUESTS.toy.x, z: PV_QUESTS.toy.z, color: '#ffc93c', label: 'Lost toy', kind: 'quest' });
+        if (!pq.toy) { const p = dog.carrying === 'pvToy' ? PV_QUESTS.kid : PV_QUESTS.toy; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Lost toy', kind: 'quest' }); }
         if (!pq.pigeons) marks.push({ x: PV_QUESTS.pigeons.x, z: PV_QUESTS.pigeons.z, color: '#ffc93c', label: 'Pigeon feeder', kind: 'quest' });
-        if (!pq.card) marks.push({ x: PV_QUESTS.card.x, z: PV_QUESTS.card.z, color: '#ffc93c', label: 'Metro card', kind: 'quest' }); }
+        if (!pq.card) { const p = dog.carrying === 'pvCard' ? PV_QUESTS.commuter : PV_QUESTS.card; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Metro card', kind: 'quest' }); } }
       { const mq = montgat.quests();
         if (!mq.moat) marks.push({ x: MONTGAT_QUESTS.castle.x, z: MONTGAT_QUESTS.castle.z, color: '#ffc93c', label: 'Sandcastle', kind: 'quest' });
-        if (!mq.flipflop) { const f = montgat.flipflopAt(); marks.push({ x: f.x, z: f.z, color: '#ffc93c', label: 'Flip-flop', kind: 'quest' }); }
+        if (!mq.flipflop) { const f = dog.carrying === 'mgFlipflop' ? MONTGAT_QUESTS.sunbather : montgat.flipflopAt(); marks.push({ x: f.x, z: f.z, color: '#ffc93c', label: 'Flip-flop', kind: 'quest' }); }
         if (!mq.anglers) marks.push({ x: MONTGAT_QUESTS.quiet.x, z: MONTGAT_QUESTS.quiet.z, color: '#ffc93c', label: 'Anglers', kind: 'quest' }); }
       marks.push({ x: plaza.debug.butcher.x, z: plaza.debug.butcher.z, color: '#ff6b5a', label: 'Butcher', kind: 'threat' });
       marks.push({ x: sw.x, z: sw.z, color: '#5ab4ff', label: 'La Neteja', kind: 'threat' });
@@ -3301,11 +3359,6 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     }
 
     // ---- Visuals ----
-    dogM.group.position.set(dog.x, dog.y, dog.z);
-    dogM.group.rotation.y = -dog.heading;
-    // Left alone, Millie sits after a few seconds and lies down after a while (not while she is planted).
-    const dogRest = (): 0 | 1 | 2 => (dog.planted || yank ? 0 : dog.stillTime > DOG_LIE_AFTER ? 2 : dog.stillTime > DOG_SIT_AFTER ? 1 : 0);
-    dogM.animate(time, { speed: sp, dig: dog.digging && !dogSwimming, peeing: dog.peeing > 0, wag: offLeash ? 1 : clamp(1 - leash.taut, 0.2, 0.8), air: !dog.onGround, swim: dogSwimming, turn: dogTurn, barkT: dogBarkT, landT: dogLandT, wet: dog.wet, yank: yank ? yankReact(yank.t) : 0, rest: dogRest() });
     const dg = dogFloor(dog.x, dog.z, dog.y);
     dogShadow.visible = !dogSwimming;
     dogShadow.position.set(dog.x, dg + 0.03, dog.z);
@@ -3499,6 +3552,38 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     for (const b of pepVentura.bubbles()) place(b.id, b.x, b.y, b.z);
     for (const b of montgat.bubbles()) place(b.id, b.x, b.y, b.z);
 
+    if (delivery) {
+      const meters = Math.hypot(delivery.x - dog.x, delivery.z - dog.z);
+      const wy = level.floor(delivery.x, delivery.z, 12) + 2.25;
+      const w = host.clientWidth || 1, h = host.clientHeight || 1;
+      const padX = 48, padTop = 64, padBot = 78;
+      // Check camera view space first so targets behind the camera still point accurately to the edge.
+      tmpV.set(delivery.x, wy, delivery.z).applyMatrix4(camera.matrixWorldInverse);
+      const inFront = tmpV.z < -0.2;
+      const vx = tmpV.x, vy = -tmpV.y;
+      let sx = 0, sy = 0, offscreen = true;
+      if (inFront) {
+        const p = proj(delivery.x, wy, delivery.z);
+        sx = p.x; sy = p.y;
+        offscreen = sx < padX || sx > w - padX || sy < padTop || sy > h - padBot;
+      }
+      if (offscreen) {
+        const cx = w * 0.5, cy = h * 0.5;
+        let dx = inFront ? sx - cx : vx;
+        let dy = inFront ? sy - cy : vy;
+        if (Math.hypot(dx, dy) < 1e-3) { dx = 0; dy = 1; }
+        const rx = Math.max(1, cx - padX), ry = Math.max(1, Math.min(cy - padTop, h - padBot - cy));
+        const scale = Math.min(rx / Math.max(1e-4, Math.abs(dx)), ry / Math.max(1e-4, Math.abs(dy)));
+        const ex = clamp(cx + dx * scale, padX, w - padX);
+        const ey = clamp(cy + dy * scale, padTop, h - padBot);
+        hud.setWaypoint({ x: ex, y: ey, offscreen: true, angle: Math.atan2(dy, dx), meters });
+      } else {
+        hud.setWaypoint({ x: sx, y: sy, offscreen: false, angle: Math.PI / 2, meters });
+      }
+    } else {
+      hud.setWaypoint(null);
+    }
+
     skySys.followTarget(viewFocus);
   };
 
@@ -3507,7 +3592,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   // so the camera can ease in and out instead of snapping (camera.ts easeBoom).
   let followBack = 6.5, streetBack = 8.8, streetLift = 0;
   // The house front the street camera is behind, if any, and how far it is cut away (fade.ts).
-  let cutZ = 0, cutAmount = 0;
+  let cutZ = 0, cutAmount = 0, steadyWalk = 0;
 
   const frameBooth = (sx: number, sy: number, sz: number, spanW: number, minBack = 5.8) => {
     const vw = host.clientWidth || 1;
@@ -3540,12 +3625,34 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     } else if (panels.stemmaOpen) {
       rate = frameBooth(level.stemma.x - 1.2, GROUND_Y + 1.5, level.stemma.z - 1.5, 4.6, 5.8);
     } else if (camMode === 'follow') {
-      if (held.has('BracketLeft')) orbitBy(-dt * 1.8);
-      if (held.has('BracketRight')) orbitBy(dt * 1.8);
-      if (camHandsOff > 0) camHandsOff -= dt;
-      else if (sp2() > 0.4 && !whirl) followYaw = angLerp(followYaw, dog.heading, Math.min(1, dt * followRecenterRate(dog.heading - followYaw)));
+      if (!metroMenu) {
+        if (held.has('BracketLeft') || held.has('KeyJ')) orbitBy(-dt * 2.1);
+        if (held.has('BracketRight') || held.has('KeyL')) orbitBy(dt * 2.1);
+        if (held.has('KeyI')) orbitBy(0, dt * 1.4);
+        if (held.has('KeyK')) orbitBy(0, -dt * 1.4);
+      }
+      const movingSteadily = sp2() > 0.45 && !whirl && Math.abs(dogTurn) < 0.35;
+      steadyWalk = movingSteadily ? Math.min(3, steadyWalk + dt) : Math.max(0, steadyWalk - dt * 3);
+      if (camRecenter) {
+        const k = Math.min(1, dt * 7);
+        followYaw = angLerp(followYaw, dog.heading, k);
+        camPitch = lerp(camPitch, 1, k);
+        const rem = Math.abs(Math.atan2(Math.sin(dog.heading - followYaw), Math.cos(dog.heading - followYaw)));
+        if (rem < 0.02 && Math.abs(camPitch - 1) < 0.02) camRecenter = false;
+      } else if (camHandsOff > 0) {
+        camHandsOff = Math.max(0, camHandsOff - dt);
+      } else if (sp2() > 0.4 && !whirl) {
+        const diff = Math.atan2(Math.sin(dog.heading - followYaw), Math.cos(dog.heading - followYaw));
+        const recRate = followRecenterRate(diff, steadyWalk);
+        if (recRate > 0) {
+          // Break an exact 180-degree tie consistently so the swing never stalls or chatters.
+          const targetH = Math.abs(Math.abs(diff) - Math.PI) < 0.08 ? followYaw + (dogTurn < 0 ? -Math.PI + 0.1 : Math.PI - 0.1) : dog.heading;
+          followYaw = angLerp(followYaw, targetH, Math.min(1, dt * recRate));
+        }
+      }
       camYaw = followYaw + Math.PI / 2;
-      const back = 6.5 * camZoom;
+      const pitch01 = clamp((camPitch - 0.35) / (2.2 - 0.35), 0, 1);
+      const back = 6.5 * camZoom * lerp(1.08, 0.72, pitch01);
       // Pull in so walls don't come between the camera and Millie, easing rather than snapping.
       let safe = back;
       const steps = 12;
@@ -3560,8 +3667,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       followBack = camSnap ? safe : easeBoom(followBack, safe, dt);
       const bx = dog.x - Math.cos(followYaw) * followBack, bz = dog.z - Math.sin(followYaw) * followBack;
       const camFloor = level.floor(bx, bz, dog.y + 12);
-      camWantPos.set(bx, Math.max(dog.y + (inTunnel ? 1.6 : 3.2 * camPitch * Math.sqrt(camZoom)), camFloor + 1.2), bz);
-      camWantLook.set(dog.x + Math.cos(followYaw) * 3, dog.y + 0.9, dog.z + Math.sin(followYaw) * 3);
+      const camHeight = inTunnel ? 1.6 : (1.15 + camPitch * 2.15) * Math.sqrt(camZoom);
+      camWantPos.set(bx, Math.max(dog.y + camHeight, camFloor + 1.15), bz);
+      camWantLook.set(dog.x + Math.cos(followYaw) * lerp(3.4, 2.2, pitch01), dog.y + lerp(1.15, 0.55, pitch01), dog.z + Math.sin(followYaw) * lerp(3.4, 2.2, pitch01));
     } else if (camMode === 'overhead') {
       camYaw = 0;
       camWantPos.set(dog.x, dog.y + 26 * camZoom, dog.z + 8 * camZoom);
@@ -3612,9 +3720,13 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       if (tunnelT < 0.2) camWantPos.y = Math.max(camWantPos.y, level.floor(camWantPos.x, camWantPos.z, dog.y + 12) + 3.0);
       if (camKick > 0) { camWantPos.y += camKick * 4; camWantPos.z += camKick * 5; camKick = Math.max(0, camKick - dt * 1.6); }
     }
-    if (!moveHeld || camSnap || camMode !== 'follow') controlYaw = camYaw;
-    // A turn the player makes on purpose (drag, [ ]) carries the controls along quickly.
-    else controlYaw = easeYawToward(controlYaw, camYaw, camHandsOff > 0 ? dt * 6 : dt);
+    if (camMode !== 'follow') controlYaw = camYaw;
+    else controlYaw = nextControlYaw({
+      controlYaw, cameraYaw: camYaw, moveHeld, forwardInput, forwardEdge,
+      manualOrbit: manualOrbitNow || camRecenter, snap: camSnap, dt,
+    });
+    forwardEdge = false;
+    manualOrbitNow = false;
     cutAmount = camSnap ? cutWant : clamp(cutAmount + (cutWant ? dt : -dt) * 4, 0, 1);
     fadeUniforms.uFadeCut.value.set(cutZ, dog.y, cutAmount);
     const k = camSnap ? 1 : 1 - Math.exp(-dt * rate);
@@ -3631,6 +3743,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     }
     camera.lookAt(camLook);
     const scenic = updateCinema(dt);
+    camera.updateMatrixWorld();
     fadeUniforms.uFadeA.value.copy(camera.position);
     fadeUniforms.uFadeB.value.set(dog.x, dog.y + 0.5, dog.z);
     // An idle view isn't about Millie: only things brushing the camera turn see-through.

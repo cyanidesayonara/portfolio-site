@@ -23,10 +23,23 @@ export function localFrame(scene: THREE.Object3D, dx: number, dz = 0) {
     /** A scene stand-in whose `add` places objects in the local frame. */
     scene: { add: (...o: THREE.Object3D[]) => space.add(...o) } as unknown as THREE.Scene,
     /** A live view of a world object (Millie, her human) with x and z in the local frame; writes go through. */
-    view: <T extends { x: number }>(o: T): T => new Proxy(o, {
-      get: (t, k) => (k === 'x' ? t.x - dx : k === 'z' ? (t as unknown as { z: number }).z - dz : Reflect.get(t, k)),
-      set: (t, k, v) => Reflect.set(t, k, k === 'x' ? (v as number) + dx : k === 'z' ? (v as number) + dz : v),
-    }),
+    view: <T extends { x: number }>(o: T): T => {
+      const localMouth = new THREE.Vector3();
+      return new Proxy(o, {
+        get: (t, k) => {
+          if (k === 'x') return t.x - dx;
+          if (k === 'z') return (t as unknown as { z: number }).z - dz;
+          if (k === 'mouth') {
+            const m = (t as unknown as { mouth?: { pos: THREE.Vector3; quat: THREE.Quaternion } }).mouth;
+            if (!m) return undefined;
+            localMouth.set(m.pos.x - dx, m.pos.y, m.pos.z - dz);
+            return { pos: localMouth, quat: m.quat };
+          }
+          return Reflect.get(t, k);
+        },
+        set: (t, k, v) => Reflect.set(t, k, k === 'x' ? (v as number) + dx : k === 'z' ? (v as number) + dz : v),
+      });
+    },
     audio: (audio: WalkAudio): WalkAudio => new Proxy(audio, {
       get(t, k) {
         const v = Reflect.get(t, k);

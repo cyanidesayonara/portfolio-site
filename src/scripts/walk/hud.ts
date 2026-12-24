@@ -83,6 +83,7 @@ export class Hud {
       <div class="shouts" data-h="shouts" aria-hidden="true"></div>
       <div class="combo" data-h="combo" hidden><span data-h="ctext"></span><span class="cbar"><i data-h="cfill"></i></span></div>
       <div class="bubbles" data-h="bubbles" aria-hidden="true"></div>
+      <div class="waypin" data-h="waypin" hidden aria-hidden="true"><svg class="wp-arr" data-h="wparr" viewBox="0 0 12 12"><path d="M2 2l8 4-8 4 2-4z"/></svg><span data-h="wpdist"></span></div>
       <div class="prompts" data-h="prompts"></div>
       <div class="flash" data-h="flash"></div>
     `;
@@ -297,6 +298,18 @@ export class Hud {
     b.el.style.setProperty('--tail', `${tail.toFixed(1)}px`);
     b.el.style.translate = `${bx.toFixed(1)}px calc(${y.toFixed(1)}px - 100% - 8px)`;
     b.el.style.visibility = visible ? 'visible' : 'hidden';
+  }
+
+  /** Position the active delivery target indicator (on-screen above the recipient, or clamped to the edge). */
+  setWaypoint(p: null | { x: number; y: number; offscreen: boolean; angle: number; meters: number }) {
+    const el = this.els.waypin;
+    if (!p) { el.hidden = true; return; }
+    el.hidden = false;
+    el.classList.toggle('edge', p.offscreen);
+    el.style.translate = `${p.x.toFixed(1)}px ${p.y.toFixed(1)}px`;
+    const deg = p.offscreen ? (p.angle * 180) / Math.PI : 90;
+    this.els.wparr.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+    this.els.wpdist.textContent = `${Math.max(1, Math.round(p.meters))} m`;
   }
 
   flash(color = 'rgba(255,255,255,0.6)') {

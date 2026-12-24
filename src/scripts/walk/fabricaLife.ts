@@ -5,7 +5,7 @@
   down the avenue.
 */
 import * as THREE from 'three';
-import { makePerson, makeDog, M, box, cyl, sphere, shadowed } from './models';
+import { makePerson, makeDog, M, box, cyl, sphere, shadowed, placeInMouth, type MouthPose } from './models';
 import { collapseRig } from './bake';
 import { FABRICA } from './fabrica';
 import { FABRICA_GROUND_Y, clampFabrica } from './fabricaGeom';
@@ -63,7 +63,7 @@ export interface FabricaCtx {
   audio: WalkAudio;
   telegraphs: TelegraphPool;
   feel: FeelState;
-  dog: { x: number; y: number; z: number; vx: number; vz: number; heading: number; carrying: string | null };
+  dog: { x: number; y: number; z: number; vx: number; vz: number; heading: number; carrying: string | null; mouth?: MouthPose };
   humanSay: (text: string, ttl?: number, tone?: 'paper' | 'win' | 'loud') => void;
   addBones: (n: number, why?: string) => void;
   completeGoal: (id: string) => void;
@@ -177,11 +177,10 @@ export function createFabricaLife(ctx: FabricaCtx) {
     add(collapseRig(m.group));
     return m;
   };
-  const mouth = () => ({
-    x: dog.x + Math.cos(dog.heading) * 0.55,
-    y: dog.y + 0.55,
-    z: dog.z + Math.sin(dog.heading) * 0.55,
-  });
+  const hold = (obj: THREE.Object3D, off: readonly [number, number, number] = [0.04, -0.04, 0], euler?: readonly [number, number, number]) => {
+    if (dog.mouth) placeInMouth(obj, dog.mouth, off, euler);
+    else { obj.position.set(dog.x + Math.cos(dog.heading) * 0.55, dog.y + 0.55, dog.z + Math.sin(dog.heading) * 0.55); obj.rotation.set(euler?.[0] ?? 0, -dog.heading + (euler?.[1] ?? 0), euler?.[2] ?? 0); }
+  };
 
   const quests = { bread: false, ball: false, shutter: false };
   let doneCount = 0;
@@ -282,12 +281,10 @@ export function createFabricaLife(ctx: FabricaCtx) {
       say('baker', 'Algú ha perdut una bossa de pa al final de l’avinguda!', 2.4, 'paper', 10);
     }
     if (bread.held) {
-      const mp = mouth();
-      breadM.position.set(mp.x, mp.y - 0.1, mp.z);
-      breadM.rotation.y = -dog.heading;
+      hold(breadM, [0.04, -0.05, 0]);
     } else {
       breadM.position.set(bread.x, Y + (quests.bread ? 0.0 : 0.02 + Math.sin(time * 3) * 0.03), bread.z);
-      breadM.rotation.y = quests.bread ? 0 : time * 0.9;
+      breadM.rotation.set(0, quests.bread ? 0 : time * 0.9, 0);
     }
 
     // Quest 2: herd the kid's ball across the avenue into the square.

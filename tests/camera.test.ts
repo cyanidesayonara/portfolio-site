@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { followRecenterRate, easeYawToward, easeBoom, FOLLOW_RECENTER, CONTROL_EASE } from '../src/scripts/walk/camera.ts';
+import { followRecenterRate, easeYawToward, nextControlYaw, easeBoom, FOLLOW_RECENTER, CONTROL_EASE } from '../src/scripts/walk/camera.ts';
 
 const deg = (d: number) => (d * Math.PI) / 180;
 
@@ -9,10 +9,19 @@ describe('Follow camera rules', () => {
     assert.equal(followRecenterRate(0), FOLLOW_RECENTER);
   });
 
-  it('fades the recentering as she turns, and stops it when she runs sideways or back', () => {
-    assert.ok(followRecenterRate(deg(30)) < FOLLOW_RECENTER && followRecenterRate(deg(30)) > 0);
-    assert.ok(followRecenterRate(deg(60)) < followRecenterRate(deg(30)));
-    for (const d of [75, 90, 135, 180, -90, -180]) assert.equal(followRecenterRate(deg(d)), 0, `${d} degrees`);
+  it('keeps brief sidesteps steady at 75 degrees and beyond', () => {
+    assert.ok(followRecenterRate(deg(30), 0) < FOLLOW_RECENTER && followRecenterRate(deg(30), 0) > 0);
+    assert.ok(followRecenterRate(deg(60), 0) < followRecenterRate(deg(30), 0));
+    for (const d of [75, 90, 135, 180, -90, -180]) assert.equal(followRecenterRate(deg(d), 0), 0, `${d} degrees`);
+  });
+
+  it('swings behind Millie when walking steadily sideways or turning back toward town', () => {
+    // Brief sidestep stays put; sustained sideways walk swings behind her.
+    assert.equal(followRecenterRate(deg(90), 0.1), 0);
+    assert.ok(followRecenterRate(deg(90), 0.8) > 0.8, 'sideways steady walk swings behind');
+    // Turning 180 degrees waits slightly longer (~0.55 s) then swings round.
+    assert.equal(followRecenterRate(deg(180), 0.4), 0);
+    assert.ok(followRecenterRate(deg(180), 1.1) > 1.0, 'reverse steady walk swings round');
   });
 
   it('treats angles the same however many turns they carry', () => {
@@ -28,15 +37,37 @@ describe('Follow camera rules', () => {
     assert.equal(easeYawToward(0.5, 0.5 + 1e-4, dt), 0.5 + 1e-4, 'snaps once close');
   });
 
-  it('holding a sideways key cannot spin the camera (no feedback loop)', () => {
-    // Millie runs at 90 degrees to the camera while a sideways key is held: the camera stays put.
+  it('holding a sideways key swings the camera behind Millie without curving her path (no feedback loop)', () => {
     let cam = 0;
+    let ctrl = 0;
     const dt = 1 / 60;
-    for (let i = 0; i < 240; i++) {
-      const heading = cam + deg(90);
-      cam += Math.min(1, dt * followRecenterRate(heading - cam)) * (heading - cam);
+    const heading = deg(90); // walking straight east from initial south-facing camera
+    for (let i = 0; i < 180; i++) {
+      const steady = (i + 1) * dt;
+      const rate = followRecenterRate(heading - cam, steady);
+      cam += Math.min(1, dt * rate) * (heading - cam);
+      ctrl = nextControlYaw({
+        controlYaw: ctrl, cameraYaw: cam, moveHeld: true,
+        forwardInput: false, manualOrbit: false, snap: false, dt,
+      });
     }
-    assert.equal(cam, 0);
+    assert.equal(ctrl, 0, 'control yaw stays locked while sideways key is held');
+    assert.ok(cam > deg(75), `camera swings behind walking direction (got ${(cam * 180 / Math.PI).toFixed(1)} deg)`);
+    // Releasing the key or pushing forward snaps control yaw to the new camera direction.
+    const afterRelease = nextControlYaw({
+      controlYaw: ctrl, cameraYaw: cam, moveHeld: false,
+      forwardInput: false, manualOrbit: false, snap: false, dt,
+    });
+    assert.equal(afterRelease, cam);
+  });
+
+  it('tracks manual camera orbit immediately even while walking sideways', () => {
+    const dt = 1 / 60;
+    const next = nextControlYaw({
+      controlYaw: 0, cameraYaw: deg(45), moveHeld: true,
+      forwardInput: false, manualOrbit: true, snap: false, dt,
+    });
+    assert.ok(next > CONTROL_EASE * dt, 'manual orbit steers faster than passive ease');
   });
 
   it('eases the camera boom in and out instead of snapping when a wall comes between', () => {

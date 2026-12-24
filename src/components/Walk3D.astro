@@ -98,7 +98,7 @@ const fallbackLinks = [
         data-cam-street={ui.camStreet}
         data-cam-follow={ui.camFollow}
         data-cam-overhead={ui.camOverhead}
-      >{ui.camStreet}</button>
+      >{ui.camFollow}</button>
       <button type="button" class="tb" data-human data-human-him={ui.humanHim} data-human-her={ui.humanHer} title={ui.humanTitle}>{ui.humanHim}</button>
       <button type="button" class="tb" data-restart>{ui.restart}</button>
       <span class="seg" role="group" aria-label={ui.screenAria}>
@@ -1073,6 +1073,35 @@ const fallbackLinks = [
     70% { scale: 1.06; }
     100% { scale: 1; }
   }
+  .stage :global(.waypin) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: translate(-50%, -50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px 4px 7px;
+    border-radius: 999px;
+    background: rgba(11, 20, 48, 0.88);
+    border: 1px solid rgba(255, 201, 60, 0.55);
+    color: #f4f1ea;
+    font: 700 12px/1 var(--font-display);
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 3;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32);
+  }
+  .stage :global(.waypin .wp-arr) {
+    width: 12px;
+    height: 12px;
+    fill: #ffc93c;
+    flex: none;
+  }
+  .stage :global(.waypin[hidden]) { display: none; }
+  .walk3d:global(.cinema) .stage :global(.waypin),
+  .walk3d:global(.panel-open) .stage :global(.waypin) { display: none; }
 
   .stage :global(.prompts) {
     position: absolute;

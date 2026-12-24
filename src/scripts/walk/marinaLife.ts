@@ -5,7 +5,7 @@
   the kids' kickabout on Moll de Llevant, and the Llevant swell over the breakwater.
 */
 import * as THREE from 'three';
-import { makePerson, makeBird, makeDog, M, sphere } from './models';
+import { makePerson, makeBird, makeDog, M, sphere, placeInMouth, type MouthPose } from './models';
 import { makeMooredBoat } from './boats';
 import { collapseRig } from './bake';
 // Runs in the marina's local frame (game3d.ts passes localFrame views): local anchors and predicates.
@@ -77,7 +77,7 @@ export interface MarinaCtx {
   audio: WalkAudio;
   telegraphs: TelegraphPool;
   feel: FeelState;
-  dog: { x: number; y: number; z: number; vx: number; vz: number; heading: number; carrying: string | null };
+  dog: { x: number; y: number; z: number; vx: number; vz: number; heading: number; carrying: string | null; mouth?: MouthPose };
   human: { x: number; y: number; z: number; vx: number; vz: number };
   humanSay: (text: string, ttl?: number, tone?: 'paper' | 'win' | 'loud') => void;
   addBones: (n: number, why?: string) => void;
@@ -135,11 +135,10 @@ export function createMarinaLife(ctx: MarinaCtx) {
     add(collapseRig(m.group));
     return m;
   };
-  const mouth = () => ({
-    x: dog.x + Math.cos(dog.heading) * 0.55,
-    y: dog.y + 0.55,
-    z: dog.z + Math.sin(dog.heading) * 0.55,
-  });
+  const hold = (obj: THREE.Object3D, off: readonly [number, number, number] = [0.06, -0.02, 0], euler?: readonly [number, number, number]) => {
+    if (dog.mouth) placeInMouth(obj, dog.mouth, off, euler);
+    else { obj.position.set(dog.x + Math.cos(dog.heading) * 0.55, dog.y + 0.55, dog.z + Math.sin(dog.heading) * 0.55); obj.rotation.set(euler?.[0] ?? 0, -dog.heading + (euler?.[1] ?? 0), euler?.[2] ?? 0); }
+  };
 
   const quests = { buoy: false, gulls: false, playmate: false };
   let doneCount = 0;
@@ -346,12 +345,10 @@ export function createMarinaLife(ctx: MarinaCtx) {
         say('sailor', 'Has vist el salvavides? Sembla al pont del canal!', 2.2, 'paper', 10);
       }
       if (buoy.held) {
-        const m = mouth();
-        buoyM.position.set(m.x, m.y - 0.04, m.z);
-        buoyM.rotation.x = 0.25;
+        hold(buoyM, [0.08, -0.03, 0], [0.25, 0, 0]);
       } else {
         buoyM.position.set(buoy.x, buoyFloor(buoy.x, buoy.z) + 0.09, buoy.z);
-        buoyM.rotation.x = Math.PI / 2;
+        buoyM.rotation.set(Math.PI / 2, 0, 0);
       }
       buoyM.visible = near;
     } else {
