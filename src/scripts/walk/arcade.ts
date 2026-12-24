@@ -29,8 +29,8 @@ export const CAT_SCREEN = { x: -4.9, z: -1.25, y: 1.36, w: 2.9, h: 2.9 / 1.6 };
 export const GAMES: ArcadeGame[] = [
   { id: 'eat-prey-nap', title: 'EAT PREY NAP', label: 'Eat Prey Nap', kind: 'Cat game · X', href: '/projects/eat-prey-nap', color: '#f0c44d', x: CAT_SCREEN.x, wide: true },
   { id: 'leash', title: 'PATH OF LEASH|RESISTANCE', label: 'Path of Leash Resistance', kind: 'Game', href: '/projects/path-of-leash-resistance', color: '#ffb020', x: -1.95 },
-  { id: 'polr-2', title: 'PATH OF LEASH|RESISTANCE 2', label: 'Path of Leash Resistance 2', kind: 'Coming next', href: '/blog/building-polr-2-why-a-sequel', color: '#1fc9b7', x: 0.35, image: '/img/arcade/polr-2.webp' },
-  { id: 'leash-party', title: 'LEASH|FIESTA', label: 'Leash Fiesta', kind: 'A Path of Leash Resistance game', href: '/blog/polr-roblox-porting-the-3d-rope-to-luau', color: '#bd4733', x: 2.65, image: '/img/arcade/leash-fiesta.webp' },
+  { id: 'polr-2', title: 'PATH OF LEASH|RESISTANCE 2', label: 'Path of Leash Resistance 2', kind: 'Coming next', href: '/projects/path-of-leash-resistance-2', color: '#1fc9b7', x: 0.35, image: '/img/arcade/polr-2.webp' },
+  { id: 'leash-party', title: 'LEASH|FIESTA', label: 'Leash Fiesta', kind: 'A Path of Leash Resistance game', href: '/projects/leash-fiesta', color: '#bd4733', x: 2.65, image: '/img/arcade/leash-fiesta.webp' },
 ];
 
 
