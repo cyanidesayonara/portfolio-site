@@ -2491,17 +2491,24 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       coriolis.renderToCanvas(cCtx, 4, 1);
       coriolisTex.needsUpdate = true;
     }
-    // Podcasts fade with the distance from their booth. iOS ignores volume, so past earshot they stop.
+    // Podcasts fade with the distance from the radio station. iOS ignores volume, so past earshot they stop.
+    const podDist = Math.hypot(dog.x - level.dopepod.x, dog.z - level.dopepod.z);
     if (podcast.status !== 'stopped') {
-      const d = Math.hypot(dog.x - level.dopepod.x, dog.z - level.dopepod.z);
-      if (d > 34) podcast.stop();
-      else podcast.setVolume(Math.max(0, Math.min(1, 1 - (d - 4) / 28)) ** 1.5);
+      if (podDist > 34) podcast.stop();
+      else podcast.setVolume(Math.max(0, Math.min(1, 1 - (podDist - 4) / 28)) ** 1.5);
     }
-    // Live idling UIs and 2D mirror across the boardwalk pavilions.
+    level.dopepod.onAir.emissiveIntensity = podcast.status === 'playing'
+      ? 1.15 + 0.4 * Math.sin(time * 5)
+      : 0.42;
+    const skyMode = skySys.getMode();
+    level.dopepod.beacon.emissiveIntensity = skyMode === 'night' || skyMode === 'sunset'
+      ? 0.45 + 1.25 * Math.max(0, Math.sin(time * 2.4))
+      : 0.35;
+    // Live idling UIs and 2D mirror across the boardwalk pavilions and Rambla radio station.
     stemmaBarkPulse = Math.max(0, stemmaBarkPulse - dt * 2.2);
     const activeBoothId = panels.catFocus || Math.hypot(dog.x - level.catScreen.viewX, dog.z - level.catScreen.viewZ) < 16
       ? 'eat-prey-nap'
-      : panels.podOpen
+      : panels.podOpen || podDist < 12
         ? 'dopepod'
         : null;
     const ldx = dog.x - level.leash.x;
@@ -3527,7 +3534,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     } else if (panels.catFocus) {
       rate = frameBooth(level.catScreen.x, level.catScreen.y, level.catScreen.z, 4.4, 5.4);
     } else if (panels.podOpen) {
-      rate = frameBooth(level.dopepod.x - 1.0, GROUND_Y + 1.5, level.dopepod.z - 1.5, 4.4, 5.8);
+      // The screen hangs 2.6 m inside the studio: stand far enough back that the near-camera
+      // dither (fade.ts) leaves the facade and window frame whole.
+      rate = frameBooth(level.dopepod.screenX, level.dopepod.screenY, level.dopepod.screenZ, 5.0, 8.8);
     } else if (panels.stemmaOpen) {
       rate = frameBooth(level.stemma.x - 1.2, GROUND_Y + 1.5, level.stemma.z - 1.5, 4.6, 5.8);
     } else if (camMode === 'follow') {

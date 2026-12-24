@@ -62,6 +62,7 @@ import {
 } from './models';
 import { makePlatformKit, makeStationHouse, STATION } from './stationHouse';
 import { makeArcade, makeCatBed, GAMES as ARCADE_GAMES, CAT_SCREEN } from './arcade';
+import { makeRadioStation, RADIO_STATION } from './radioStation';
 import pedRoutes from './data/ped-routes.json';
 import { makeExcavator, makeSkip } from './yardProps';
 import {
@@ -1180,7 +1181,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const ramblaNorthOpen = (x: number) =>
     Math.abs(x) < 5 || (x > -172 && x < -116) || (x > 106 && x < 130) || (x > 205 && x < 221);
   const ramblaSouthOpen = (x: number) =>
-    Math.abs(x) < 6 || (x > 36 && x < 58) || (x > 213 && x < 233);
+    Math.abs(x) < 6 || (x > -17.5 && x < -6) || (x > 36 && x < 58) || (x > 213 && x < 233);
   for (const [rowZ, off] of [[31, 0], [16.6, 4]] as const) {
     for (let x = -196 + off; x <= 246; x += 8) {
       if (rowZ > 25 ? ramblaNorthOpen(x) : ramblaSouthOpen(x)) continue;
@@ -1417,12 +1418,13 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Fingerposts at both ends of the underpass: the way to the projects, the beach and town.
   const W_ = Math.PI, E_ = 0, SEA = -Math.PI / 2, LAND = Math.PI / 2;
   place(makeFingerpost([
-    { title: 'Games & Audio', sub: 'Leash · stemma · Cat · dopepod', color: '#ffb020', angle: W_ },
+    { title: 'Games & Audio', sub: 'Leash · stemma · Cat', color: '#ffb020', angle: W_ },
     { title: 'More & Pipicà', sub: 'Coriolis · About · Blog · How', color: '#1fc9b7', angle: E_ },
     { title: 'Platja', sub: 'Beach · old pier', color: '#3d73c7', angle: SEA },
   ]), -4.3, GROUND_Y, -3.4);
   addCircle(-4.3, -3.4, 0.12, GROUND_Y + 3.5, 'pole', true, true);
   place(makeFingerpost([
+    { title: 'dopepod', sub: 'Radio · Podcasts', color: '#d94ca6', angle: W_ },
     { title: 'Platja', sub: 'Projects · beach', color: '#ffb020', angle: SEA + 0.75 }, // into the underpass
     { title: 'Estació', sub: 'Rodalies', color: '#e5302a', angle: E_ },
     { title: 'Carrer del Mar', sub: 'Centre', color: '#2a5aa8', angle: LAND - 0.7 },
@@ -1983,22 +1985,34 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Eat Prey Nap: low straw-yellow play cushion outside for booth Tofu.
   const catX = gameX('eat-prey-nap');
   place(makeCatBed(), catX, GROUND_Y + 0.02, PZ1 + CAT_SCREEN.z + 0.85);
-  // dopepod: warm studio monitor speaker & broadcast mic stand out front.
-  const podPav = pavilions.find((p) => p.id === 'dopepod')!;
-  const podSpk = box(0.58, 0.98, 0.48, M(0x161b29, 0.55));
-  podSpk.position.set(podPav.x - 4.2, GROUND_Y + 0.49, PZ1 + 0.72);
-  root.add(podSpk);
-  const podWoofer = cyl(0.18, 0.18, 0.04, M(0xd94ca6, 0.4), 14);
-  podWoofer.rotation.x = Math.PI / 2;
-  podWoofer.position.set(podPav.x - 4.2, GROUND_Y + 0.58, PZ1 + 0.98);
-  root.add(podWoofer);
-  boxes.push({ x0: podPav.x - 4.5, x1: podPav.x - 3.9, z0: PZ1 + 0.45, z1: PZ1 + 1.0, top: GROUND_Y + 0.98, kind: 'speaker' });
-  const micStand = cyl(0.03, 0.04, 1.35, ironM, 8);
-  micStand.position.set(podPav.x + 2.0, GROUND_Y + 0.68, PZ1 + 0.75);
-  root.add(micStand);
-  const micHead = cyl(0.07, 0.06, 0.16, M(0xd94ca6, 0.35, 0.6), 10);
-  micHead.position.set(podPav.x + 2.0, GROUND_Y + 1.4, PZ1 + 0.75);
-  root.add(micHead);
+  // dopepod: small radio station with a studio window on La Rambla (radioStation.ts).
+  const ramblaLayout = SEAFRONT_LAYOUT.districts.find((d) => d.id === 'rambla')!;
+  const podPav = ramblaLayout.pavilions.find((p) => p.id === 'dopepod')!;
+  const radio = makeRadioStation(opts.boothScreens?.dopepod);
+  place(radio.group, podPav.x, GROUND_Y, podPav.z1);
+  boxes.push({
+    x0: podPav.x - podPav.w / 2,
+    x1: podPav.x + podPav.w / 2,
+    z0: podPav.z0,
+    z1: podPav.z1,
+    top: GROUND_Y + RADIO_STATION.height,
+    kind: 'building',
+  });
+  for (const sx of [-(podPav.w / 2 - 0.14), podPav.w / 2 - 0.14]) {
+    addCircle(podPav.x + sx, podPav.z1 + RADIO_STATION.canopy - 0.14, 0.06, GROUND_Y + RADIO_STATION.height, 'post', true, true);
+  }
+  place(makePlanterPot(0xd94ca6), podPav.x - podPav.w / 2 - 0.55, GROUND_Y, podPav.z1 - 0.1, 0.7);
+  addCircle(podPav.x - podPav.w / 2 - 0.55, podPav.z1 - 0.1, 0.34, GROUND_Y + 0.9, 'pot', true, false);
+  stops0.push({
+    id: podPav.id,
+    label: podPav.title,
+    kind: podPav.sub,
+    href: podPav.href,
+    color: podPav.color,
+    x: podPav.x,
+    z: podPav.z1 + 1.35,
+    r: 3.0,
+  });
   // Coriolis: the LED wall on the pavilion's front, facing the promenade.
   const cor = pavilions.find((p) => p.id === 'coriolis')!;
   const wallX = cor.x, wallY = GROUND_Y + 2.3, wallZ = PZ1 + 0.05;
@@ -3077,7 +3091,15 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     leash: { x: gameX('leash'), z: PZ1 + 1.2 },
     catScreen: { x: catX, y: GROUND_Y + CAT_SCREEN.y, z: PZ1 + CAT_SCREEN.z + 0.09, w: CAT_SCREEN.w, h: CAT_SCREEN.h, mesh: catScreenMesh, viewX: catX, viewZ: PZ1 + 0.9 },
     boothTofuAnchor: { x: catX, z: PZ1 + CAT_SCREEN.z + 0.85 },
-    dopepod: { x: podPav.x, z: PZ1 + 1.6 },
+    dopepod: {
+      x: podPav.x,
+      z: podPav.z1 + 1.35,
+      screenX: podPav.x + RADIO_STATION.screen.x,
+      screenY: GROUND_Y + RADIO_STATION.screen.y,
+      screenZ: podPav.z1 + RADIO_STATION.screen.z,
+      onAir: radio.onAirMat,
+      beacon: radio.beaconMat,
+    },
     stemmaBars,
     stemmaCones,
     underpassLight,
