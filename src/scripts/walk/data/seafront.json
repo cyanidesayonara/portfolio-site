@@ -134,7 +134,6 @@
         {"x0": 237.5, "x1": 248, "z0": -10, "z1": -4, "floors": 2, "color": "#d9d2c3", "roofColor": "#8e877b", "shutterColor": "#5a5f66", "facadeStyle": "industrial", "faces": ["-z", "-x", "+x", "+z"], "groundFloor": true, "groundFloorSkip": [[239, 246]], "groundFloorSkipFaces": ["-z"]}
       ],
       "pavilions": [
-        { "id": "dopepod", "title": "dopepod", "sub": "Podcasts · X", "href": "/projects/dopepod", "color": "#d94ca6", "x": -72, "w": 10, "z0": -19.4, "z1": -12.4, "dark": true },
         { "id": "arcade", "title": "Arcade", "sub": "Games", "href": "/projects", "color": "#c9553f", "x": -31, "w": 14, "z0": -19.4, "z1": -12.4 },
         { "id": "stemma", "title": "stemma", "sub": "Music studio", "href": "/projects/stemma", "color": "#1fc9b7", "x": -14, "w": 10, "z0": -19.4, "z1": -12.4 },
         { "id": "coriolis", "title": "Coriolis", "sub": "LED gallery", "href": "/projects/coriolis", "color": "#5eea8c", "x": 13.5, "w": 10, "z0": -19.4, "z1": -12.4, "dark": true },
@@ -163,7 +162,9 @@
         { "id": "underpass", "name": "Underpass", "width": 4, "surface": "paving", "points": [[0, -4], [0, 22]] }
       ],
       "blocks": [],
-      "pavilions": [],
+      "pavilions": [
+        { "id": "dopepod", "title": "dopepod", "sub": "Podcasts · X", "href": "/projects/dopepod", "color": "#d94ca6", "x": -11.5, "w": 7.2, "z0": 14.6, "z1": 18.8 }
+      ],
       "landmarks": [
         { "id": "station", "label": "Estació", "x0": 39, "x1": 55, "z0": 14.2, "z1": 19.4, "height": 8.2, "color": "#8e2f2c", "roofColor": "#e9ddc2" }
       ],
