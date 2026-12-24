@@ -4,7 +4,6 @@ description: "Circling a lamppost once spun the camera 794 degrees in eight seco
 date: 2026-12-24
 tags: [godot, polr-2, threejs, camera, testing, devlog]
 project: path-of-leash-resistance-2
-draft: true
 ---
 
 [Part 2](/blog/building-polr-2-giving-the-rope-height) ended with a promise to write about turning grey boxes into Gràcia. That post is still coming. The camera goes first, because it decides whether anything else in the scene can be seen, and because a misbehaving camera can ruin even an otherwise good game.
