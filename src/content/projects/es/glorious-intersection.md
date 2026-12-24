@@ -25,6 +25,6 @@ Eres el Agente de Tráfico n.º 7 en Standstill, capital del Estado de la Inerci
 
 - **Dos sticks, dos brazos:** diseñado ante todo para mando con vibración (en Chrome o Edge), y también jugable con teclado (`WASD` y flechas para los brazos, `Q`/`E` para girar, `Espacio` para espantar, `F` para silbar) y pantalla táctil.
 - **Tensión por no moverte:** la mayoría de los juegos piden acción; este pide mantener la postura firme mientras el brazo tiembla, el mando vibra, la orquesta entra en pánico y la cámara se acerca a tu cara.
-- **Diez turnos cortos:** rellena el formulario 7-B del Ministerio de Carreteras y completa diez turnos de uno o dos minutos en una ciudad vacía de hormigón mojado, ciudadanos de cartón y un Supermercado del Pueblo con un único nabo. Todo lo terrible llega anunciado con cortesía como una buena noticia.
+- **Dieciséis turnos cortos:** rellena el formulario 7-B del Ministerio de Carreteras y completa dieciséis turnos de uno o dos minutos en una ciudad vacía de hormigón mojado, ciudadanos de cartón y un Supermercado del Pueblo con un único nabo. Todo lo terrible llega anunciado con cortesía como una buena noticia.
 
 ![Formulario 7-B de solicitud con el retrato del agente en Glorious Intersection](/img/projects/glorious-intersection-shift.jpg)

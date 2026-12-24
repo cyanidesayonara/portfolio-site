@@ -25,6 +25,6 @@ Ets l'Agent de Trànsit núm. 7 a Standstill, capital de l'Estat de la Inèrcia.
 
 - **Dos sticks, dos braços:** pensat abans de res per a comandament amb vibració (a Chrome o Edge), i també jugable amb teclat (`WASD` i fletxes per als braços, `Q`/`E` per girar, `Espai` per espantar, `F` per xiular) i pantalla tàctil.
 - **Tensió per no moure't:** la majoria de jocs demanen acció; aquest demana mantenir la postura ferma mentre el braç deriva, el comandament vibra, l'orquestra entra en pànic i la càmera s'acosta a la teva cara.
-- **Deu torns curts:** omple el formulari 7-B del Ministeri de Carreteres i fes deu torns d'un o dos minuts en una ciutat buida de formigó mullat, ciutadans de cartó i un Supermercat del Poble amb un sol nap. Tot allò terrible arriba anunciat educadament com una bona notícia.
+- **Setze torns curts:** omple el formulari 7-B del Ministeri de Carreteres i fes setze torns d'un o dos minuts en una ciutat buida de formigó mullat, ciutadans de cartó i un Supermercat del Poble amb un sol nap. Tot allò terrible arriba anunciat educadament com una bona notícia.
 
 ![Formulari 7-B de sol·licitud amb el retrat de l'agent a Glorious Intersection](/img/projects/glorious-intersection-shift.jpg)
