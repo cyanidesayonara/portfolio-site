@@ -116,6 +116,37 @@ export function makeCat(color = 0xd98a3a) {
   return solidAnimal(buildAnimal({ breed: 'cat', fur: color, dark, muzzle: pale, paws: pale, scale: 0.56 }, { M, sphere }));
 }
 
+/** World-space pose of a dog's animated mouth anchor, updated every frame after `dogM.animate()`. */
+export interface MouthPose {
+  pos: THREE.Vector3;
+  quat: THREE.Quaternion;
+}
+const mouthOffV = new THREE.Vector3();
+const mouthExtraQ = new THREE.Quaternion();
+const mouthExtraE = new THREE.Euler();
+
+/** Place a carried mesh in Millie's jaws so it bobs, nods and turns with her head. */
+export function placeInMouth(
+  obj: THREE.Object3D,
+  mouth: MouthPose,
+  localOffset: readonly [number, number, number] = [0.03, 0, 0],
+  extraEuler: readonly [number, number, number] = [0, 0, 0],
+) {
+  if (!obj.userData.noCull) {
+    obj.userData.noCull = true;
+    obj.traverse((c) => c.layers.enable(0));
+  }
+  mouthOffV.set(localOffset[0], localOffset[1], localOffset[2]).applyQuaternion(mouth.quat);
+  obj.position.copy(mouth.pos).add(mouthOffV);
+  if (extraEuler[0] || extraEuler[1] || extraEuler[2]) {
+    mouthExtraE.set(extraEuler[0], extraEuler[1], extraEuler[2], 'YXZ');
+    mouthExtraQ.setFromEuler(mouthExtraE);
+    obj.quaternion.copy(mouth.quat).multiply(mouthExtraQ);
+  } else {
+    obj.quaternion.copy(mouth.quat);
+  }
+}
+
 // ---- People -------------------------------------------------------------------------
 export interface PersonLook {
   top: number;

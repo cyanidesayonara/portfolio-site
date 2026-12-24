@@ -4,7 +4,7 @@
   commuter whose metro card fell somewhere down the street.
 */
 import * as THREE from 'three';
-import { makePerson, makeBird, M, box, sphere, shadowed } from './models';
+import { makePerson, makeBird, M, box, sphere, shadowed, placeInMouth, type MouthPose } from './models';
 import { collapseRig } from './bake';
 import { QuietState, WaitingState } from './quietLogic';
 import type { Hud } from './hud';
@@ -38,7 +38,7 @@ export interface PepVenturaCtx {
   hud: Hud;
   audio: WalkAudio;
   telegraphs: TelegraphPool;
-  dog: { x: number; y: number; z: number; vx: number; vz: number; heading: number; carrying: string | null };
+  dog: { x: number; y: number; z: number; vx: number; vz: number; heading: number; carrying: string | null; mouth?: MouthPose };
   floor: (x: number, z: number) => number;
   addBones: (n: number, why?: string) => void;
   bumpGoal: (id: string, n: number) => void;
@@ -95,7 +95,10 @@ export function createPepVenturaLife(ctx: PepVenturaCtx) {
     add(collapseRig(m.group));
     return m;
   };
-  const mouth = () => ({ x: dog.x + Math.cos(dog.heading) * 0.55, y: dog.y + 0.55, z: dog.z + Math.sin(dog.heading) * 0.55 });
+  const hold = (obj: THREE.Object3D, off: readonly [number, number, number] = [0.04, -0.05, 0], euler?: readonly [number, number, number]) => {
+    if (dog.mouth) placeInMouth(obj, dog.mouth, off, euler);
+    else { obj.position.set(dog.x + Math.cos(dog.heading) * 0.55, dog.y + 0.55, dog.z + Math.sin(dog.heading) * 0.55); obj.rotation.set(euler?.[0] ?? 0, -dog.heading + (euler?.[1] ?? 0), euler?.[2] ?? 0); }
+  };
 
   const quests = { toy: false, pigeons: false, card: false };
   let doneCount = 0;
@@ -152,11 +155,10 @@ export function createPepVenturaLife(ctx: PepVenturaCtx) {
     // Quest 1: the kid's stuffed toy, dropped down the street.
     if (!quests.toy && !toy.held && dist(dog, Q.kid) < 4.5) say('pvKid', 'He perdut l’osset baixant pel carrer!', 2.4, 'paper', 10);
     if (toy.held) {
-      const mp = mouth();
-      toyM.position.set(mp.x, mp.y - 0.18, mp.z);
-      toyM.rotation.y = -dog.heading;
+      hold(toyM, [0.04, -0.08, 0]);
     } else {
       toyM.position.set(toy.x, Y(toy), toy.z);
+      toyM.rotation.set(0, 0, 0);
     }
 
     // Quest 2: keep still by the pigeon feeder until the birds come down.
@@ -198,11 +200,10 @@ export function createPepVenturaLife(ctx: PepVenturaCtx) {
         say('pvCommuter', hurry ? 'Perdré el metro… on deu ser, la targeta?' : 'Se m’ha caigut la targeta baixant el carrer!', 2.4, 'paper', 10);
       }
       if (card.held) {
-        const mp = mouth();
-        cardM.position.set(mp.x, mp.y - 0.08, mp.z);
-        cardM.rotation.y = -dog.heading;
+        hold(cardM, [0.04, -0.03, 0]);
       } else {
         cardM.position.set(card.x, Y(card) + 0.01, card.z);
+        cardM.rotation.set(0, 0, 0);
       }
     }
   };

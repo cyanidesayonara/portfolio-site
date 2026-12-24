@@ -5,7 +5,7 @@
 */
 import * as THREE from 'three';
 import { makeCar } from './vehicles';
-import { makePerson, makeDog, M, box, cyl, sphere, shadowed, type PersonModel } from './models';
+import { makePerson, makeDog, M, box, cyl, sphere, shadowed, placeInMouth, type PersonModel, type MouthPose } from './models';
 import { collapseRig } from './bake';
 import { makeSkateboard } from './props';
 // Runs in Ronda's local frame (game3d.ts passes localFrame views): local anchors and predicates.
@@ -68,7 +68,7 @@ export interface RondaCtx {
   audio: WalkAudio;
   telegraphs: TelegraphPool;
   feel: FeelState;
-  dog: { x: number; y: number; z: number; vx: number; vz: number; heading: number; carrying: string | null };
+  dog: { x: number; y: number; z: number; vx: number; vz: number; heading: number; carrying: string | null; mouth?: MouthPose };
   humanSay: (text: string, ttl?: number, tone?: 'paper' | 'win' | 'loud') => void;
   addBones: (n: number, why?: string) => void;
   completeGoal: (id: string) => void;
@@ -156,11 +156,10 @@ export function createRondaLife(ctx: RondaCtx) {
     add(collapseRig(m.group));
     return m;
   };
-  const mouth = () => ({
-    x: dog.x + Math.cos(dog.heading) * 0.55,
-    y: dog.y + 0.55,
-    z: dog.z + Math.sin(dog.heading) * 0.55,
-  });
+  const hold = (obj: THREE.Object3D, off: readonly [number, number, number] = [0.04, -0.03, 0], euler?: readonly [number, number, number]) => {
+    if (dog.mouth) placeInMouth(obj, dog.mouth, off, euler);
+    else { obj.position.set(dog.x + Math.cos(dog.heading) * 0.55, dog.y + 0.55, dog.z + Math.sin(dog.heading) * 0.55); obj.rotation.set(euler?.[0] ?? 0, -dog.heading + (euler?.[1] ?? 0), euler?.[2] ?? 0); }
+  };
 
   const quests = { deck: false, bridge: false, fetch: false };
   let doneCount = 0;
@@ -302,12 +301,10 @@ export function createRondaLife(ctx: RondaCtx) {
       say('skater', 'He perdut el monopatí al sud del pont!', 2.2, 'paper', 10);
     }
     if (deck.held) {
-      const mp = mouth();
-      deckM.position.set(mp.x, mp.y, mp.z);
-      deckM.rotation.y = -dog.heading;
+      hold(deckM, [0.05, -0.03, 0]);
     } else {
       deckM.position.set(deck.x, surfY(deck.x, deck.z) + (quests.deck ? 0.02 : 0.04 + Math.sin(time * 3) * 0.04), deck.z);
-      deckM.rotation.y = quests.deck ? 0 : time * 1.1;
+      deckM.rotation.set(0, quests.deck ? 0 : time * 1.1, 0);
     }
 
     // Quest 2: bark to coax timid pedestrian across.

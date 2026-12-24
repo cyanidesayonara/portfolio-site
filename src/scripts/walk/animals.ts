@@ -606,6 +606,7 @@ export interface AnimalModel {
   head: THREE.Object3D;
   tail: THREE.Object3D;
   collarAnchor: THREE.Object3D;
+  mouthAnchor: THREE.Object3D;
   animate: (t: number, s: AnimalState) => void;
 }
 
@@ -707,6 +708,10 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
     }
   }
   head.add(nose);
+  const mouthAnchor = new THREE.Object3D();
+  if (b.cat) mouthAnchor.position.set(0.088 * h, -0.02 * h, 0);
+  else mouthAnchor.position.set((0.06 + 0.095 * b.muzzle) * h, -0.024 * h, 0);
+  head.add(mouthAnchor);
   if (b.cat) {
     // The mouth: a short line down from the nose, parting to either side.
     const line = M(0x8a5a52, 0.8);
@@ -1034,7 +1039,7 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
 
   animate(0, { speed: 0, wag: 0.3 });
   lastT = Number.NaN;
-  return { group, body: bones[B.body], head, tail: bones[B.tail], collarAnchor, animate };
+  return { group, body: bones[B.body], head, tail: bones[B.tail], collarAnchor, mouthAnchor, animate };
 }
 
 let whiskerGeo: THREE.BufferGeometry | null = null;

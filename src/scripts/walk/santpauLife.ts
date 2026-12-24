@@ -4,7 +4,7 @@
   resident dog, and storm runoff surging down Carrer de Sant Pau's gutters when the drains overflow.
 */
 import * as THREE from 'three';
-import { makePerson, makeDog, M, box, cyl, shadowed } from './models';
+import { makePerson, makeDog, M, box, cyl, shadowed, placeInMouth, type MouthPose } from './models';
 import { collapseRig } from './bake';
 import { SANTPAU } from './santpau';
 import { SANTPAU_GROUND_Y } from './santpauGeom';
@@ -53,7 +53,7 @@ export interface SantPauCtx {
   audio: WalkAudio;
   telegraphs: TelegraphPool;
   feel: FeelState;
-  dog: { x: number; y: number; z: number; vx: number; vz: number; heading: number; carrying: string | null };
+  dog: { x: number; y: number; z: number; vx: number; vz: number; heading: number; carrying: string | null; mouth?: MouthPose };
   humanSay: (text: string, ttl?: number, tone?: 'paper' | 'win' | 'loud') => void;
   addBones: (n: number, why?: string) => void;
   completeGoal: (id: string) => void;
@@ -147,7 +147,10 @@ export function createSantPauLife(ctx: SantPauCtx) {
     add(collapseRig(m.group));
     return m;
   };
-  const mouth = () => ({ x: dog.x + Math.cos(dog.heading) * 0.55, y: dog.y + 0.55, z: dog.z + Math.sin(dog.heading) * 0.55 });
+  const hold = (obj: THREE.Object3D, off: readonly [number, number, number] = [0.04, -0.06, 0], euler?: readonly [number, number, number]) => {
+    if (dog.mouth) placeInMouth(obj, dog.mouth, off, euler);
+    else { obj.position.set(dog.x + Math.cos(dog.heading) * 0.55, dog.y + 0.55, dog.z + Math.sin(dog.heading) * 0.55); obj.rotation.set(euler?.[0] ?? 0, -dog.heading + (euler?.[1] ?? 0), euler?.[2] ?? 0); }
+  };
 
   const quests = { sheet: false, music: false, esmolet: false };
   let doneCount = 0;
@@ -233,12 +236,10 @@ export function createSantPauLife(ctx: SantPauCtx) {
       say('neighbor', 'El vent se m’ha endut el llençol cap al carrer de Prim!', 2.6, 'paper', 10);
     }
     if (sheet.held) {
-      const mp = mouth();
-      sheetM.position.set(mp.x, mp.y - 0.12, mp.z);
-      sheetM.rotation.y = -dog.heading;
+      hold(sheetM, [0.04, -0.06, 0]);
     } else {
       sheetM.position.set(sheet.x, Y + (quests.sheet ? 0 : 0.02 + Math.sin(time * 3) * 0.03), sheet.z);
-      sheetM.rotation.y = quests.sheet ? 0 : time * 0.6;
+      sheetM.rotation.set(0, quests.sheet ? 0 : time * 0.6, 0);
     }
 
     // Quest 2: sit by the accordion player.

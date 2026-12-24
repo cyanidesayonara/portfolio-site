@@ -4,7 +4,7 @@
   at the water's edge who need quiet for a bite.
 */
 import * as THREE from 'three';
-import { makePerson, makeFishingRod, makeTowel, makeBeachUmbrella, M, box, cyl, shadowed } from './models';
+import { makePerson, makeFishingRod, makeTowel, makeBeachUmbrella, M, box, cyl, shadowed, placeInMouth, type MouthPose } from './models';
 import { collapseRig } from './bake';
 import { DigSpotsState, QuietState } from './quietLogic';
 import type { Hud } from './hud';
@@ -37,7 +37,7 @@ export interface MontgatCtx {
   hud: Hud;
   audio: WalkAudio;
   telegraphs: TelegraphPool;
-  dog: { x: number; y: number; z: number; vx: number; vz: number; heading: number; carrying: string | null; digging: boolean; onGround: boolean };
+  dog: { x: number; y: number; z: number; vx: number; vz: number; heading: number; carrying: string | null; digging: boolean; onGround: boolean; mouth?: MouthPose };
   floor: (x: number, z: number) => number;
   waterY: number;
   /** Make a round prop solid (the sandcastle). */
@@ -108,7 +108,10 @@ export function createMontgatLife(ctx: MontgatCtx) {
     add(collapseRig(m.group));
     return m;
   };
-  const mouth = () => ({ x: dog.x + Math.cos(dog.heading) * 0.55, y: dog.y + 0.55, z: dog.z + Math.sin(dog.heading) * 0.55 });
+  const hold = (obj: THREE.Object3D, off: readonly [number, number, number] = [0.04, -0.04, 0], euler?: readonly [number, number, number]) => {
+    if (dog.mouth) placeInMouth(obj, dog.mouth, off, euler);
+    else { obj.position.set(dog.x + Math.cos(dog.heading) * 0.55, dog.y + 0.55, dog.z + Math.sin(dog.heading) * 0.55); obj.rotation.set(euler?.[0] ?? 0, -dog.heading + (euler?.[1] ?? 0), euler?.[2] ?? 0); }
+  };
 
   const quests = { moat: false, flipflop: false, anglers: false };
   let doneCount = 0;
@@ -207,9 +210,7 @@ export function createMontgatLife(ctx: MontgatCtx) {
     // Quest 2: the flip-flop drifting in the shallows.
     if (!quests.flipflop && !flip.held && dist(dog, Q.sunbather) < 5) say('mgSunbather', 'L’onada s’ha endut la meva xancleta!', 2.4, 'paper', 10);
     if (flip.held) {
-      const mp = mouth();
-      flipM.position.set(mp.x, mp.y - 0.12, mp.z);
-      flipM.rotation.set(0, -dog.heading, 0);
+      hold(flipM, [0.04, -0.04, 0]);
     } else if (flip.adrift && !quests.flipflop) {
       const span = (Q.flipflop.x1 - Q.flipflop.x0) / 2;
       flip.x = (Q.flipflop.x0 + Q.flipflop.x1) / 2 + Math.sin(time * 0.12) * span;

@@ -11,7 +11,7 @@
   Chase: snatch the botifarra off the butcher's counter and get away with it.
 */
 import * as THREE from 'three';
-import { makePerson, makeBird, M, box, cyl } from './models';
+import { makePerson, makeBird, M, box, cyl, placeInMouth, type MouthPose } from './models';
 import { collapseRig } from './bake';
 import { PLAZA } from './plaza';
 import { CASTELLERS_POS } from './castellersLogic';
@@ -79,7 +79,7 @@ export interface PlazaCtx {
   level?: Level;
   hud: Hud;
   audio: WalkAudio;
-  dog: { x: number; y: number; z: number; vx: number; vz: number; heading: number; carrying: string | null };
+  dog: { x: number; y: number; z: number; vx: number; vz: number; heading: number; carrying: string | null; mouth?: MouthPose };
   human: { x: number; z: number };
   humanSay: (text: string, ttl?: number, tone?: 'paper' | 'win' | 'loud') => void;
   addBones: (n: number, why?: string) => void;
@@ -121,7 +121,10 @@ export function createPlazaLife(ctx: PlazaCtx) {
     add(collapseRig(m.group));
     return m;
   };
-  const mouth = () => ({ x: dog.x + Math.cos(dog.heading) * 0.55, y: dog.y + 0.55, z: dog.z + Math.sin(dog.heading) * 0.55 });
+  const hold = (obj: THREE.Object3D, off: readonly [number, number, number] = [0.04, -0.02, 0], euler?: readonly [number, number, number]) => {
+    if (dog.mouth) placeInMouth(obj, dog.mouth, off, euler);
+    else { obj.position.set(dog.x + Math.cos(dog.heading) * 0.55, dog.y + 0.55, dog.z + Math.sin(dog.heading) * 0.55); obj.rotation.set(euler?.[0] ?? 0, -dog.heading + (euler?.[1] ?? 0), euler?.[2] ?? 0); }
+  };
   const quests = { paper: false, terrace: false, fetch: false };
   let done = 0;
   const finish = (k: keyof typeof quests, msg: string, reward: number) => {
@@ -361,12 +364,13 @@ export function createPlazaLife(ctx: PlazaCtx) {
     if (dist(dog, L.florist) < 3.6) say('florist', 'Flors i fruita fresca!', 1.8, 'paper', 14);
 
     // Newspaper.
-    if (paper.held) { const m = mouth(); paperM.position.set(m.x, m.y - 0.05, m.z); paperM.rotation.y = -dog.heading; }
-    else paperM.position.set(paper.x, Y, paper.z);
+    if (paper.held) hold(paperM, [0.05, -0.03, 0]);
+    else { paperM.position.set(paper.x, Y, paper.z); paperM.rotation.set(0, 0, 0); }
     paperM.visible = near && !quests.paper;
     if (!quests.paper) {
       if (dist(dog, K) < 4 && !paper.held) say('vendor', 'El diari per a l\'avi del banc!', 2, 'paper', 9);
-      if (dist(dog, L.grandpa) < 6 && !paper.held) say('grandpa', 'On és el meu diari?', 1.8, 'paper', 10);
+      if (paper.held && dist(dog, L.grandpa) < 12) say('grandpa', 'Aquí, bonica! El meu diari!', 2.2, 'paper', 6);
+      else if (dist(dog, L.grandpa) < 6 && !paper.held) say('grandpa', 'On és el meu diari?', 1.8, 'paper', 10);
     }
 
     // Terrace pigeons.
@@ -411,7 +415,8 @@ export function createPlazaLife(ctx: PlazaCtx) {
       frisM.rotation.y += dt * 18;
       if (k >= 1) { fris.flight = null; fris.y = Y + 0.03; }
     } else if (fris.held) {
-      const m = mouth(); fris.x = m.x; fris.z = m.z; fris.y = m.y - 0.05;
+      hold(frisM, [0.05, -0.01, 0]);
+      fris.x = frisM.position.x; fris.y = frisM.position.y; fris.z = frisM.position.z;
       if (!inPip || !ctx.offLeash()) { // took it out of the park: the regular gets it back
         fris.held = false; dog.carrying = null; fris.inHand = true;
         say('regular', 'Ei, el meu frisbi!', 1.6);
@@ -426,7 +431,10 @@ export function createPlazaLife(ctx: PlazaCtx) {
         }
       } else fris.throwT = 0.8;
     }
-    frisM.position.set(fris.x, fris.y, fris.z);
+    if (!fris.held) {
+      frisM.position.set(fris.x, fris.y, fris.z);
+      if (!fris.flight) frisM.rotation.set(0, 0, 0);
+    }
 
     // The butcher.
     if (boti.restockT > 0 && butcher.state === 'stall') {
@@ -476,9 +484,9 @@ export function createPlazaLife(ctx: PlazaCtx) {
     if (butcher.state === 'stall' && dist(dog, L.grab) < 3 && boti.onCounter) say('butcher', 'Botifarra fresca!', 1.6, 'paper', 12);
 
     // The botifarra itself.
-    if (boti.held) { const m = mouth(); botiM.position.set(m.x, m.y, m.z); botiM.rotation.y = -dog.heading + Math.PI / 2; }
-    else if (boti.onCounter) { botiM.position.set(counterPos.x, Y + 1.06, counterPos.z); botiM.rotation.y = 0; }
-    else if (chase) botiM.position.set(boti.x, Y + 0.05, boti.z);
+    if (boti.held) hold(botiM, [0.03, -0.01, 0], [0, Math.PI / 2, 0]);
+    else if (boti.onCounter) { botiM.position.set(counterPos.x, Y + 1.06, counterPos.z); botiM.rotation.set(0, 0, 0); }
+    else if (chase) { botiM.position.set(boti.x, Y + 0.05, boti.z); botiM.rotation.set(0, 0, 0); }
     botiM.visible = near && (boti.held || boti.onCounter || chase !== null);
   };
 
