@@ -38,6 +38,7 @@ import { Ending } from './ending';
 import { PadReader, isPlaystation, padButton } from './gamepad';
 import { createEndingCard } from './endingCard';
 import { followRecenterRate, nextControlYaw, easeBoom } from './camera';
+import { placeWaypoint, type ScreenBox } from './waypoint';
 import { makeTrain, VEHICLE_GLASS } from './vehicles';
 import { CHURCH_GLASS } from './church';
 import { buildLevelSteps, runSliced, LEVEL_STEPS, PIPICA, WATER_Y, RAMBLA_Y, GROUND_Y, TRAIN_Y, TRAIN_Z, type Level, type PedPoint } from './level';
@@ -2450,6 +2451,15 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const camWantLook = new THREE.Vector3();
   let camSnap = true; // jump straight to the framing (first frame, restart, teleport)
   const tmpV = new THREE.Vector3();
+  /** The controls and cards on screen, for keeping the delivery marker clear of them. Read a few times a second. */
+  let hudBoxes: ScreenBox[] = [], hudBoxesAt = 0;
+  const measureHud = (): ScreenBox[] => {
+    const o = host.getBoundingClientRect();
+    return Array.from(host.querySelectorAll('.stick, .acts, .toolbar .tb, .minimap, .vitals, .goals, .banner.show, .prompts > *'))
+      .map((e) => e.getBoundingClientRect())
+      .filter((r) => r.width > 0)
+      .map((r) => ({ left: r.left - o.left, top: r.top - o.top, right: r.right - o.left, bottom: r.bottom - o.top }));
+  };
   let lightPoolT = 0;
   let pierReached = goal('pier').done;
 
@@ -3556,30 +3566,12 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const meters = Math.hypot(delivery.x - dog.x, delivery.z - dog.z);
       const wy = level.floor(delivery.x, delivery.z, 12) + 2.25;
       const w = host.clientWidth || 1, h = host.clientHeight || 1;
-      const padX = 48, padTop = 64, padBot = 78;
-      // Check camera view space first so targets behind the camera still point accurately to the edge.
+      // Camera view space first, so a target behind the camera still gets the right direction.
       tmpV.set(delivery.x, wy, delivery.z).applyMatrix4(camera.matrixWorldInverse);
-      const inFront = tmpV.z < -0.2;
-      const vx = tmpV.x, vy = -tmpV.y;
-      let sx = 0, sy = 0, offscreen = true;
-      if (inFront) {
-        const p = proj(delivery.x, wy, delivery.z);
-        sx = p.x; sy = p.y;
-        offscreen = sx < padX || sx > w - padX || sy < padTop || sy > h - padBot;
-      }
-      if (offscreen) {
-        const cx = w * 0.5, cy = h * 0.5;
-        let dx = inFront ? sx - cx : vx;
-        let dy = inFront ? sy - cy : vy;
-        if (Math.hypot(dx, dy) < 1e-3) { dx = 0; dy = 1; }
-        const rx = Math.max(1, cx - padX), ry = Math.max(1, Math.min(cy - padTop, h - padBot - cy));
-        const scale = Math.min(rx / Math.max(1e-4, Math.abs(dx)), ry / Math.max(1e-4, Math.abs(dy)));
-        const ex = clamp(cx + dx * scale, padX, w - padX);
-        const ey = clamp(cy + dy * scale, padTop, h - padBot);
-        hud.setWaypoint({ x: ex, y: ey, offscreen: true, angle: Math.atan2(dy, dx), meters });
-      } else {
-        hud.setWaypoint({ x: sx, y: sy, offscreen: false, angle: Math.PI / 2, meters });
-      }
+      const inFront = tmpV.z < -0.2, dirX = tmpV.x, dirY = -tmpV.y;
+      const p = inFront ? proj(delivery.x, wy, delivery.z) : { x: 0, y: 0 };
+      if (time > hudBoxesAt) { hudBoxesAt = time + 0.25; hudBoxes = measureHud(); }
+      hud.setWaypoint({ ...placeWaypoint({ inFront, x: p.x, y: p.y, dirX, dirY }, w, h, hudBoxes), meters });
     } else {
       hud.setWaypoint(null);
     }
