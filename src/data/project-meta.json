@@ -3,15 +3,15 @@
     "path-of-leash-resistance": {
       "repo": "cyanidesayonara/path-of-leash-resistance",
       "defaultBranch": "main",
-      "latestTag": "v1.87",
-      "latestCommitSha": "b076a23",
+      "latestTag": "v1.88",
+      "latestCommitSha": "3b08a9e",
       "latestCommitDate": "2026-12-24",
-      "commits": 2872,
-      "mergedPrs": 870,
+      "commits": 2895,
+      "mergedPrs": 874,
       "walksTotal": 56,
       "mainWalks": 55,
       "bossCount": 5,
-      "testFiles": 350
+      "testFiles": 357
     },
     "path-of-leash-resistance-2": {
       "repo": "cyanidesayonara/path-of-leash-resistance-2",
@@ -31,14 +31,14 @@
       "repo": "cyanidesayonara/check-1-2",
       "defaultBranch": "master",
       "latestTag": null,
-      "latestCommitSha": "65307ca",
+      "latestCommitSha": "5db7507",
       "latestCommitDate": "2026-12-24"
     },
     "glorious-intersection": {
       "repo": "cyanidesayonara/glorious-intersection",
       "defaultBranch": "main",
       "latestTag": null,
-      "latestCommitSha": "050f754",
+      "latestCommitSha": "019af86",
       "latestCommitDate": "2026-12-24"
     },
     "stemma": {

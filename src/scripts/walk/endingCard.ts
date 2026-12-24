@@ -40,7 +40,7 @@ export function createEndingCard(host: HTMLElement, withLocale: (href: string) =
       const nav = el('nav', '', words);
       for (const [name, href] of [
         ['Play the original game', '/projects/path-of-leash-resistance'],
-        ['Read about the sequel', '/blog/building-polr-2-why-a-sequel'],
+        ['Read about the sequel', '/projects/path-of-leash-resistance-2'],
         ['See the other projects', '/projects'],
       ]) el('a', t(name), nav).href = withLocale(href);
       card.hidden = false;
