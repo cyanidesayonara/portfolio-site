@@ -3,7 +3,7 @@ title: "Construyendo PoLR 2, parte 2: dar altura a la cuerda y superar la prueba
 description: "Cómo la correa 2D pasó a ser una cadena Verlet 3D con gravedad, bordillos, barras horizontales y fricción stick-slip, qué cuesta en GDScript y superar los diez minutos de prueba en la Plaça del Sol."
 date: 2026-12-13
 tags: [godot, polr-2, physics, devlog, testing]
-project: path-of-leash-resistance
+project: path-of-leash-resistance-2
 ---
 
 En la [parte 1](/es/blog/building-polr-2-why-a-sequel), el plan para Path of Leash Resistance 2 tenía una puerta dura antes de que pudiera empezar ningún arte ni misión: el Hito 2, el juguete. Soltar un perro cápsula y un humano cápsula en una Plaça del Sol de cajas grises sin objetivos, jugar con la correa durante diez minutos y decidir si la cuerda 3D es realmente divertida.

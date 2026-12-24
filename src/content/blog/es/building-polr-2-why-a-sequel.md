@@ -3,7 +3,7 @@ title: "Construyendo PoLR 2, parte 1: por qué una secuela y qué enseñó el pr
 description: "Path of Leash Resistance 2 lleva el juego de la correa a una Barcelona en miniatura en 3D. Por qué empezar de nuevo en lugar de ampliar el primer juego, qué enseñó y el plan."
 date: 2026-12-07
 tags: [godot, polr-2, devlog, testing]
-project: path-of-leash-resistance
+project: path-of-leash-resistance-2
 ---
 
 Path of Leash Resistance es un juego sobre pasear a un perro con opiniones propias. Tú eres el perro, tu humano camina en piloto automático pegado al móvil y la correa es una cuerda real: la enrollas en farolas, anclas a tu humano a un banco y, si coges el ángulo bueno, lo lanzas volando por una plaza. El primer juego es 2D cenital y está publicado en web, itch.io y la Microsoft Store.

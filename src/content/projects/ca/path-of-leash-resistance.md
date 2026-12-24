@@ -1,7 +1,7 @@
 ---
 title: Path of Leash Resistance
 tagline: Una comèdia de físiques sobre un passeig amb gos. Tu ets el gos; el teu humà va enganxat al mòbil.
-summary: Una comèdia zenital de físiques amb corretja ambientada a Barcelona i rodalies, feta amb Godot 4 i publicada al web, Windows i Microsoft Store.
+summary: Una comèdia zenital de físiques amb corretja ambientada a Barcelona i rodalies, feta amb Godot 4 i publicada al web, CrazyGames, itch.io i Microsoft Store.
 kind: Game
 stack: [Godot 4, GDScript, Física Verlet de corda, Àudio sintetitzat, GitHub Actions]
 years: "2026"
@@ -10,6 +10,8 @@ coverAlt: Un gos estira el seu humà distret amb el mòbil pel paviment ondulat 
 links:
   - label: Juga al navegador
     href: https://cyanidesayonara.github.io/path-of-leash-resistance/play/
+  - label: Juga a CrazyGames
+    href: https://www.crazygames.com/game/path-of-leash-resistance
   - label: Web del joc
     href: https://cyanidesayonara.github.io/path-of-leash-resistance/ca/
   - label: itch.io
@@ -65,5 +67,6 @@ El joc continua creixent, així que la llista completa de passeigs, gossos, pers
 
 ## El que ve
 
-- **Path of Leash Resistance 2**: la seqüela en 3D dins una Barcelona en miniatura. La fita de la joguina de corda en 3D ja ha passat i el tall vertical de la Vila de Gràcia és en proves actives, amb més barris (el Gòtic, la Barceloneta, la superilla de l'Eixample, la Sagrada Família, el Park Güell i Montjuïc) connectats pel metro, cooperatiu local per a dos jugadors, mode foto, llum diferenciada, mobiliari urbà, vianants vestits, gossos al trot, pluja dinàmica, siluetes de l'horitzó i música adaptativa. Visita la [web de PoLR 2](https://cyanidesayonara.github.io/path-of-leash-resistance-2/), mira el [codi a GitHub](https://github.com/cyanidesayonara/path-of-leash-resistance-2) o segueix el diari [Building PoLR 2](/ca/blog/building-polr-2-why-a-sequel).
-- **Leash Fiesta (spin-off a Roblox)**: una versió multijugador de rondes festives que porta la mateixa física de corretja en 3D a Luau per a rondes de dues a vuit parelles de gos i humà en una plaça de trencadís, amb Tag i Fetch Frenzy ja funcionant a Roblox Studio amb animacions i rotació de rondes. Visita la [web de Leash Fiesta](https://cyanidesayonara.github.io/polr-roblox/), mira el [codi a GitHub](https://github.com/cyanidesayonara/polr-roblox) o llegeix [l'article sobre el port a Luau](/ca/blog/polr-roblox-porting-the-3d-rope-to-luau).
+- **[Path of Leash Resistance 2](/ca/projects/path-of-leash-resistance-2):** la seqüela en 3D dins una Barcelona en miniatura amb físiques reals de corda 3D, les places de la Vila de Gràcia, cooperatiu local i una campanya de set barris connectats pel metro en desenvolupament actiu. Visita la [web de PoLR 2](https://cyanidesayonara.github.io/path-of-leash-resistance-2/), mira el [codi a GitHub](https://github.com/cyanidesayonara/path-of-leash-resistance-2) o segueix el diari [Building PoLR 2](/ca/blog/building-polr-2-why-a-sequel).
+- **[Leash Fiesta](/ca/projects/leash-fiesta):** un spin-off multijugador a Roblox que porta la física de corretja en 3D a Luau per a rondes de dues a vuit parelles en set minijocs i nou races de gos jugables. Visita la [web de Leash Fiesta](https://cyanidesayonara.github.io/polr-roblox/), mira el [codi a GitHub](https://github.com/cyanidesayonara/polr-roblox) o llegeix [l'article sobre el port a Luau](/ca/blog/polr-roblox-porting-the-3d-rope-to-luau).
+- **[El passeig 3D per Badalona](/ca/walk):** un passeig jugable en Three.js aquí mateix a `santtu.fyi` amb les mateixes físiques de corretja, missions, un saló recreatiu vora el mar i locals de projectes.

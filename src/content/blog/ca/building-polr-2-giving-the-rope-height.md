@@ -3,7 +3,7 @@ title: "Construint PoLR 2, part 2: donar alçada a la corda i passar la prova de
 description: "Com la corretja 2D es va convertir en una cadena Verlet 3D amb gravetat, voravies, barres horitzontals i fricció stick-slip, què costa en GDScript i passar els deu minuts de prova a la Plaça del Sol."
 date: 2026-12-13
 tags: [godot, polr-2, physics, devlog, testing]
-project: path-of-leash-resistance
+project: path-of-leash-resistance-2
 ---
 
 A la [part 1](/ca/blog/building-polr-2-why-a-sequel), el pla per a Path of Leash Resistance 2 tenia una porta dura abans que pogués començar cap art ni missió: la Fita 2, la joguina. Deixar un gos càpsula i un humà càpsula en una Plaça del Sol de caixes grises sense objectius, jugar amb la corretja durant deu minuts i decidir si la corda 3D és realment divertida.

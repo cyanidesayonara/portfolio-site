@@ -3,7 +3,7 @@ title: "Porting a 3D Godot leash to Luau for 12-player Roblox party rounds"
 description: "A technical spike bringing Path of Leash Resistance 2's 3D Verlet rope to Roblox: matching Godot within 0.05 mm, stepping 12 pairs in 1.48 ms, comparing two networking schemes at 200 ms lag, and getting Tag running in Studio."
 date: 2026-12-13
 tags: [roblox, luau, physics, networking, polr-roblox, devlog]
-project: path-of-leash-resistance
+project: leash-fiesta
 ---
 
 While Path of Leash Resistance 2 focuses on a single-player and couch co-op miniature Barcelona in Godot, the leash mechanic kept suggesting a second, very different game: quick multiplayer party rounds on a compact plaça with a dozen dog-and-human pairs tangling, whirling, and chasing each other at once.

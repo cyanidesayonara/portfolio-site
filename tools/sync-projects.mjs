@@ -36,6 +36,30 @@ const REPOS = [
     assets: [],
   },
   {
+    slug: 'path-of-leash-resistance-2',
+    repo: 'cyanidesayonara/path-of-leash-resistance-2',
+    localDir: path.resolve(REPO_ROOT, '..', 'path-of-leash-resistance-2'),
+    assets: [],
+  },
+  {
+    slug: 'leash-fiesta',
+    repo: 'cyanidesayonara/polr-roblox',
+    localDir: path.resolve(REPO_ROOT, '..', 'polr-roblox'),
+    assets: [],
+  },
+  {
+    slug: 'check-1-2',
+    repo: 'cyanidesayonara/check-1-2',
+    localDir: path.resolve(REPO_ROOT, '..', 'check-1-2'),
+    assets: [],
+  },
+  {
+    slug: 'glorious-intersection',
+    repo: 'cyanidesayonara/glorious-intersection',
+    localDir: path.resolve(REPO_ROOT, '..', 'glorious-intersection'),
+    assets: [],
+  },
+  {
     slug: 'stemma',
     repo: 'cyanidesayonara/stemma',
     localDir: path.resolve(REPO_ROOT, '..', 'stemma'),

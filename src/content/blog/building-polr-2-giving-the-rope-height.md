@@ -3,7 +3,7 @@ title: "Building PoLR 2, part 2: giving the rope height and passing the toy chec
 description: "How the 2D leash became a 3D Verlet chain with gravity, curbs, horizontal bars, and stick-slip, what it cost in GDScript, and passing the ten-minute toy check on Plaça del Sol."
 date: 2026-12-13
 tags: [godot, polr-2, physics, devlog, testing]
-project: path-of-leash-resistance
+project: path-of-leash-resistance-2
 ---
 
 In [part 1](/blog/building-polr-2-why-a-sequel), the plan for Path of Leash Resistance 2 had one hard gate before any art or missions could start: Milestone 2, the toy. Drop a capsule dog and a capsule human onto a grey-box Plaça del Sol with no goals, fool around with the leash for ten minutes, and decide whether the 3D rope is actually fun.
