@@ -6,7 +6,6 @@ tags: [godot, gdscript, android, game-design, audio]
 project: eat-prey-nap
 cover: /img/projects/eat-prey-nap-cover.png
 coverAlt: Un ratón azul tinta asomándose desde un montículo hacia las migas sobre un fondo paja en Eat Prey Nap
-draft: true
 ---
 
 En 2025 hice un pequeño juego de tableta para gatos en Flutter llamado Trivial Purrsuit. Funcionaba bastante bien como prototipo, y esa primera versión sigue guardada bajo la etiqueta `flutter-legacy`, pero ver a gatos reales reaccionar delante de la pantalla dejó claro un error de base: casi todos los juegos para gatos de las tiendas están diseñados para el humano que los descarga. Hacen rebotar bichos de neón sin parar sobre un fondo negro y tratan al gato como un jugador de recreativa distraído.

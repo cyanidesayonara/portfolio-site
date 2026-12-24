@@ -6,7 +6,6 @@ tags: [godot, gdscript, android, game-design, audio]
 project: eat-prey-nap
 cover: /img/projects/eat-prey-nap-cover.png
 coverAlt: An ink-blue mouse creeping from a hiding mound toward crumbs on a straw-colored field in Eat Prey Nap
-draft: true
 ---
 
 In 2025 I built a small tablet game for cats in Flutter called Trivial Purrsuit. It worked well enough as a prototype, and that first version still lives under the `flutter-legacy` tag, but watching real cats react to it made a basic mistake obvious: most cat games on app stores are designed for the human buying them. They bounce neon bugs nonstop across a black background and treat a cat like a distracted arcade player.
