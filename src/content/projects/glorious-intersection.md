@@ -25,6 +25,6 @@ You are Traffic Conductor No. 7 in Standstill, capital of the State of Inertia. 
 
 - **Two sticks, two arms:** designed first for a controller with rumble (Chrome or Edge), with keyboard (`WASD` and arrow keys for arms, `Q`/`E` to turn, `Space` to swat, `F` to whistle) and touch controls supported too.
 - **Tension from not moving:** most games ask you to act; this one asks you to keep your posture steady while your arm drifts, the controller rumbles, the orchestra panics and the camera pushes in close.
-- **Ten short shifts:** fill in Ministry of Roads form 7-B and work ten one-to-two-minute shifts in an empty city of wet concrete, cardboard citizens and a People's Supermarket stocked with one turnip. Everything terrible is delivered politely as good news.
+- **Sixteen short shifts:** fill in Ministry of Roads form 7-B and work sixteen one-to-two-minute shifts in an empty city of wet concrete, cardboard citizens and a People's Supermarket stocked with one turnip. Everything terrible is delivered politely as good news.
 
 ![Form 7-B application screen showing the conductor portrait and Ministry of Roads form in Glorious Intersection](/img/projects/glorious-intersection-shift.jpg)
