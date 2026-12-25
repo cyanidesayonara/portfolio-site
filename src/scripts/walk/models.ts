@@ -960,12 +960,12 @@ export function makePerson(asked: PersonLook): PersonModel {
 }
 
 // ---- Bikes, scooters, sweeper, train -----------------------------------------------
-export type BikeStyle = 'city' | 'bicing' | 'road' | 'scooter' | 'courier';
+export type BikeStyle = 'city' | 'shared' | 'road' | 'scooter' | 'courier';
 export function makeBike(style: BikeStyle, rider: PersonModel) {
   const group = new THREE.Group();
   addBody(group, { x0: -0.55, x1: 0.55, r: 0.24, top: 1.6 });
   const tyre = M(0x1b1b1f, 0.7);
-  const frameCol = style === 'bicing' ? 0xededE8 : style === 'road' ? 0xe5487a : style === 'courier' ? 0x2a2f3d : style === 'scooter' ? 0x2a2f3d : 0x3d73c7;
+  const frameCol = style === 'shared' ? 0xd8322b : style === 'road' ? 0xe5487a : style === 'courier' ? 0x2a2f3d : style === 'scooter' ? 0x2a2f3d : 0x3d73c7;
   const frame = M(frameCol, 0.45, 0.3);
   const wheels: THREE.Object3D[] = [];
   if (style === 'scooter') {
@@ -998,7 +998,13 @@ export function makeBike(style: BikeStyle, rider: PersonModel) {
     group.add(rod(V(-0.52, 0.34, 0), bb, 0.022, frame));
     group.add(rod(bb, seat, 0.025, frame));
     group.add(rod(bb, head, 0.026, frame));
-    group.add(rod(seat.clone().setY(0.84), head.clone().setY(0.9), 0.024, frame));
+    // The shared bikes (AmbiGos, props.ts): one low tube to step through and a shell on the back wheel.
+    if (style === 'shared') {
+      group.add(rod(bb.clone().setY(0.42), V(0.4, 0.8, 0), 0.042, frame));
+      const shell = new THREE.Mesh(G('sbshell', () => new THREE.CylinderGeometry(0.385, 0.385, 0.13, 14, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2)), M(0x2b2f86, 0.5, 0.1));
+      shell.position.set(-0.52, 0.34, 0);
+      group.add(shell);
+    } else group.add(rod(seat.clone().setY(0.84), head.clone().setY(0.9), 0.024, frame));
     group.add(rod(V(-0.52, 0.34, 0), seat.clone().setY(0.84), 0.018, frame));
     group.add(rod(head, V(0.52, 0.34, 0), 0.02, frame));
     group.add(rod(V(0.42, 1.05, -0.24), V(0.42, 1.05, 0.24), 0.018, M(0x2a2f3d, 0.5)));
@@ -1006,8 +1012,8 @@ export function makeBike(style: BikeStyle, rider: PersonModel) {
     saddle.rotation.z = Math.PI / 2;
     saddle.position.copy(seat).add(V(0, 0.03, 0));
     group.add(saddle);
-    if (style === 'bicing' || style === 'city') {
-      const basket = box(0.26, 0.18, 0.3, M(style === 'bicing' ? 0xd62429 : 0x6b5a48, 0.7));
+    if (style === 'shared' || style === 'city') {
+      const basket = box(0.26, 0.18, 0.3, M(style === 'shared' ? 0x2b2f86 : 0x6b5a48, 0.7));
       basket.position.set(0.62, 0.9, 0);
       group.add(basket);
     }
@@ -1041,7 +1047,7 @@ export function makeBike(style: BikeStyle, rider: PersonModel) {
   }
   // Helmet for most riders.
   const helmetCols = [0xeb4c38, 0xfad642, 0x428fdb];
-  if (style !== 'bicing') {
+  if (style !== 'shared') {
     // A shell over the crown, tipped back off the brow.
     const helmet = new THREE.Mesh(
       G('helmet', () => new THREE.SphereGeometry(0.118, 18, 9, 0, Math.PI * 2, 0, 1.62)),
@@ -1055,7 +1061,7 @@ export function makeBike(style: BikeStyle, rider: PersonModel) {
   group.add(rider.group);
   const light = sphere(0.04, new THREE.MeshStandardMaterial({ color: 0xfffbe6, emissive: 0xfffbe6, emissiveIntensity: 0.2 }));
   // On the front of the bars, or of the basket.
-  if (style === 'bicing' || style === 'city') light.position.set(0.77, 0.92, 0);
+  if (style === 'shared' || style === 'city') light.position.set(0.77, 0.92, 0);
   else light.position.set(style === 'scooter' ? 0.42 : 0.48, 0.97, 0);
   group.add(light);
   shadowed(group);

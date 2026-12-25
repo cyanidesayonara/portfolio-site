@@ -463,6 +463,113 @@ export function makeParkedBike(frameColor = 0xe5302a) {
   return g;
 }
 
+/** The town's shared bikes: bright red and deep blue, like the metropolitan ones. */
+export const SHARED_BIKE = { red: 0xd8322b, blue: 0x2b2f86, dock: 0x33363b, collar: 0x9a9fa3 } as const;
+
+/** The shell over the upper half of a shared bike's back wheel, both sides at once, axle at the origin. */
+const sharedBikeShell = () => new THREE.CylinderGeometry(0.37, 0.37, 0.13, 14, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2);
+/** Its open basket, wider at the top. */
+const sharedBikeBasket = () => new THREE.CylinderGeometry(0.22, 0.15, 0.24, 4, 2, true).rotateY(Math.PI / 4);
+
+/** AmbiGos (AMBici, "amb gos", "amigos"), the shared electric bike: one stout low tube to step through, a big shell on the back wheel. */
+export function makeSharedBike() {
+  const g = new THREE.Group();
+  const tireM = M(0x1f2228, 0.85), silver = M(0xc3c8cf, 0.35, 0.7), trimM = M(0x23262e, 0.8), grey = M(0x8f949b, 0.6, 0.2);
+  const red = M(SHARED_BIKE.red, 0.42, 0.1), blue = M(SHARED_BIKE.blue, 0.5, 0.1);
+  const tireGeo = new THREE.TorusGeometry(0.29, 0.035, 6, 16), rimGeo = new THREE.TorusGeometry(0.25, 0.012, 4, 14);
+  for (const wx of [-0.54, 0.54]) {
+    const tire = new THREE.Mesh(tireGeo, tireM);
+    tire.position.set(wx, 0.33, 0);
+    g.add(tire);
+    const rim = new THREE.Mesh(rimGeo, silver);
+    rim.position.set(wx, 0.33, 0);
+    g.add(rim);
+    const hub = cyl(0.05, 0.05, 0.08, silver, 8);
+    hub.rotation.x = Math.PI / 2;
+    hub.position.set(wx, 0.33, 0);
+    g.add(hub);
+  }
+  const shell = new THREE.Mesh(sharedBikeShell(), blue);
+  shell.position.set(-0.54, 0.33, 0);
+  g.add(shell);
+  const guard = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.022, 5, 12, 1.9), grey);
+  guard.position.set(0.54, 0.33, 0);
+  guard.rotation.z = 0.7;
+  g.add(guard);
+  const bb = V(-0.04, 0.3, 0), saddle = V(-0.24, 0.9, 0), head = V(0.36, 0.84, 0), low = V(0.2, 0.4, 0);
+  g.add(rod(head, low, 0.05, red, 7));
+  g.add(rod(low, bb, 0.055, red, 7));
+  g.add(rod(bb, V(-0.2, 0.74, 0), 0.042, red, 7));
+  g.add(rod(bb, V(-0.54, 0.33, 0), 0.028, red, 6));
+  g.add(rod(V(-0.2, 0.74, 0), saddle, 0.018, silver, 6));
+  g.add(rod(head, V(0.54, 0.33, 0), 0.03, red, 6));
+  const motor = cyl(0.09, 0.09, 0.12, trimM, 10);
+  motor.rotation.x = Math.PI / 2;
+  motor.position.copy(bb);
+  g.add(motor);
+  const seat = box(0.26, 0.06, 0.16, trimM);
+  seat.position.set(-0.25, 0.93, 0);
+  g.add(seat);
+  g.add(rod(head, V(0.31, 1.04, 0), 0.02, silver, 6));
+  g.add(rod(V(0.29, 1.05, -0.27), V(0.29, 1.05, 0.27), 0.018, silver, 6));
+  const basket = new THREE.Mesh(sharedBikeBasket(), M(SHARED_BIKE.blue, 0.5, 0.1, { side: THREE.DoubleSide }));
+  basket.position.set(0.58, 0.92, 0);
+  g.add(basket);
+  shadowed(g);
+  return g;
+}
+
+/**
+ * An AmbiGos station: separate posts in a row along x, one beside each front wheel (-z), some of
+ * them empty, and a totem with a solar panel at the +x end. `docks` says which hold a bike.
+ */
+export function makeBikeStation(docks: readonly boolean[]) {
+  const g = new THREE.Group();
+  const pitch = 0.95, len = docks.length * pitch;
+  const blue = M(SHARED_BIKE.blue, 0.5, 0.1), red = M(SHARED_BIKE.red, 0.42, 0.1), steel = M(SHARED_BIKE.collar, 0.4, 0.6), dark = M(SHARED_BIKE.dock, 0.6, 0.2);
+  docks.forEach((bike, i) => {
+    const x = -len / 2 + (i + 0.5) * pitch;
+    const post = new THREE.Group();
+    const stem = cyl(0.09, 0.09, 0.62, dark, 10);
+    stem.position.y = 0.31;
+    post.add(stem);
+    const collar = cyl(0.1, 0.1, 0.05, steel, 10);
+    collar.position.y = 0.63;
+    post.add(collar);
+    const cap = cyl(0.075, 0.09, 0.07, blue, 10);
+    cap.position.y = 0.69;
+    post.add(cap);
+    post.position.set(x + 0.2, 0, -0.5);
+    post.rotation.x = 0.1;
+    g.add(post);
+    if (!bike) return;
+    const b = makeSharedBike();
+    b.rotation.y = Math.PI / 2;
+    b.position.set(x, 0, 0.1);
+    g.add(b);
+  });
+  const tx = len / 2 + 0.45;
+  const totem = box(0.62, 2.0, 0.16, blue);
+  totem.position.set(tx, 1.0, -0.5);
+  g.add(totem);
+  const band = box(0.63, 0.12, 0.17, red);
+  band.position.set(tx, 1.44, -0.5);
+  g.add(band);
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.58, 0.29),
+    new THREE.MeshStandardMaterial({ map: signTexture('AmbiGos', 'Bici compartida', '#2b2f86', { bg: '#2b2f86', fg: '#ffffff', aspect: 2 }), roughness: 0.6 }),
+  );
+  sign.position.set(tx, 1.7, -0.415);
+  g.add(sign);
+  g.add(rod(V(tx, 2.0, -0.5), V(tx, 2.4, -0.5), 0.03, steel, 6));
+  const panel = box(0.8, 0.04, 0.5, M(0x18233f, 0.2, 0.4));
+  panel.position.set(tx, 2.45, -0.5);
+  panel.rotation.x = 0.35;
+  g.add(panel);
+  shadowed(g);
+  return { group: g, half: len / 2, totem: { x: tx, z: -0.5, r: 0.34, top: 2.4 } };
+}
+
 /** Mediterranean laundry line with colorful garments hanging across an upper street gap. */
 export function makeLaundryLine(a: THREE.Vector3, b: THREE.Vector3, seed = 1) {
   const g = new THREE.Group();

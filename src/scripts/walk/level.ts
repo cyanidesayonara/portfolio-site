@@ -67,10 +67,10 @@ import pedRoutes from './data/ped-routes.json';
 import { makeExcavator, makeSkip } from './yardProps';
 import {
   makeLanternPost, makeSpotMast, makeTerrace, makeTamarisk, makeDatePalm, makeChimney, makeXemeneies,
-  makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makeBeachBar, makePottedPalm, railFenceGeometry, makeFingerpost, makePlanterPot, makeParkedBike,
+  makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makeBeachBar, makePottedPalm, railFenceGeometry, makeFingerpost, makePlanterPot, makeParkedBike, makeBikeStation,
 } from './props';
 import {
-  badalonaPaverTextures, sandTextures, deckTextures, plasterTextures, asphaltTextures, ballastTextures, grassTextures, lampHaloTexture, signTexture, rng,
+  sidewalkTextures, sandTextures, deckTextures, plasterTextures, asphaltTextures, ballastTextures, grassTextures, lampHaloTexture, signTexture, rng,
   slabTexture, smoothConcreteTexture, flagstoneTexture, concreteTexture, wallPanelTextures, tileFloorTextures, muralTexture, paintTexture,
 } from './textures';
 
@@ -288,11 +288,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     roughnessMap: flag.roughnessMap, roughness: 0.90,
   });
   yield 'Textures';
-  const panot = badalonaPaverTextures();
+  const panot = sidewalkTextures();
   const panotMat = new THREE.MeshStandardMaterial({
     map: panot.map, normalMap: panot.normalMap, normalScale: new THREE.Vector2(0.9, 0.9),
     roughnessMap: panot.roughnessMap, roughness: 0.92,
-    // Slightly toned down so the sunlit pavers stay warm stone instead of blowing out to white.
+    // Slightly toned down so the sunlit tiles stay gray instead of blowing out to white.
     color: 0xeee9e0,
   });
   yield 'Textures';
@@ -342,7 +342,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   grassMat.userData.noFade = true;
   yield 'Ground';
 
-  // Town: flagstones down Carrer del Mar, panots in the side streets.
+  // Town: flagstones down Carrer del Mar, four-pad sidewalk tiles in the side streets.
   root.add(ground(-3.5, 3.5, 34, 101, GROUND_Y + 0.002, flagMat, flag.tileMeters));
   root.add(ground(-41, 41, 34, 101, GROUND_Y, panotMat, panot.tileMeters));
   // Behind the town's houses: the back square (-x), and a yard only in view past the street ends (+x).
@@ -1375,6 +1375,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   shadowed(station);
   place(station, STATION_X, GROUND_Y, 14.2 + stD / 2);
   boxes.push({ x0: STATION_X - stW / 2, x1: STATION_X + stW / 2, z0: 14.2, z1: 14.2 + stD, top: GROUND_Y + stH, kind: 'building' });
+  // Shared bikes beside the station, along the railing.
+  const ambigos = makeBikeStation([true, true, false, true, true]);
+  place(ambigos.group, 58.4, GROUND_Y, 15.5);
+  boxes.push({ x0: 58.4 - ambigos.half, x1: 58.4 + ambigos.half, z0: 14.7, z1: 16.5, top: GROUND_Y + 1, kind: 'bike' });
+  addCircle(58.4 + ambigos.totem.x, 15.5 + ambigos.totem.z, ambigos.totem.r, GROUND_Y + ambigos.totem.top, 'pole', true, false);
   stops0.push({ id: 'station', label: 'Estació', kind: 'Train to 2D street', href: '/?via=train', color: '#e5302a', x: STATION_X, z: 14.2 + stD + 2.2, r: 5.5 });
 
   // ---- Metro entrances where the real L2 stations are (metro.ts): off Carrer Major, in the square on
@@ -1759,24 +1764,16 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     g.beginPath(); g.moveTo(70, 150); g.lineTo(120, 80); g.lineTo(186, 150); g.moveTo(120, 80); g.lineTo(170, 80); g.lineTo(186, 150); g.stroke();
   });
   const glyphMat = new THREE.MeshBasicMaterial({ map: cycleGlyph, transparent: true, depthWrite: false, color: 0xdddddd });
-  // The lane itself: a strip of red resin over the slabs with white edge lines and a dashed
-  // middle line, from the Montgat side to where the strip's buildings begin.
+  // The lane itself: white edge lines and a dashed middle line painted on the slabs, as in the
+  // real town, from the Montgat side to where the strip's buildings begin.
   {
     const LANE_Z0 = -6.9, LANE_Z1 = -4.5;
-    const laneMat = new THREE.MeshStandardMaterial({
-      color: 0xa95a50, map: conc.map, normalMap: asphalt.normalMap, normalScale: new THREE.Vector2(0.35, 0.35),
-      roughnessMap: asphalt.roughnessMap, roughness: 0.88,
-    });
-    laneMat.userData.noFade = true;
-    patchPavement(laneMat, 'lane');
-    wetMats.push(laneMat);
     const lineM = M(0xeeeae0, 0.75);
     const LANE_X0 = -96, LANE_X1 = 96;
     const dl = SEAFRONT_DISTILLERY;
     const spans = ([[LANE_X0, Math.min(LANE_X1, dl.x0 - 2)], [Math.max(LANE_X0, dl.x1 + 2), LANE_X1]] as [number, number][])
       .filter(([a, b]) => b - a > 2);
     for (const [x0, x1] of spans) {
-      root.add(ground(x0, x1, LANE_Z0, LANE_Z1, GROUND_Y + 0.006, laneMat, 4));
       for (const lz of [LANE_Z0 + 0.08, LANE_Z1 - 0.08]) {
         const line = box(x1 - x0, 0.004, 0.1, lineM);
         line.position.set((x0 + x1) / 2, GROUND_Y + 0.008, lz);

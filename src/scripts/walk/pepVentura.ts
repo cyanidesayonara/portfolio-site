@@ -7,7 +7,7 @@
 */
 import * as THREE from 'three';
 import { makeBench, makeCafeSet, makeFountain, makeKiosk, makePlaneTree } from './models';
-import { makeLanternPost, makePlanterPot } from './props';
+import { makeLanternPost, makePlanterPot, makeBikeStation } from './props';
 import { makePlayTower, makeSpringRider } from './yardProps';
 import { lawnMat, layLawns } from './gorgPark';
 import { signTexture, concreteTexture } from './textures';
@@ -122,6 +122,13 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
         place(makePlanterPot(0xffc93c), px, Y, pz);
         addBox({ x0: px - 0.5, x1: px + 0.5, z0: pz - 0.5, z1: pz + 0.5, top: Y + 0.85, kind: 'planter' });
       }
+      yield;
+
+      // Shared bikes between the benches on the -x side, clear of the quests by the metro stairs.
+      const ambigos = makeBikeStation([true, false, true, true, false]);
+      place(ambigos.group, 202.7, Y, 171.2, Math.PI / 2);
+      addBox({ x0: 201.9, x1: 203.7, z0: 171.2 - ambigos.half, z1: 171.2 + ambigos.half, top: Y + 1, kind: 'bike' });
+      addCircle(202.7 + ambigos.totem.z, 171.2 - ambigos.totem.x, ambigos.totem.r, Y + ambigos.totem.top, 'pole', true, false);
       yield;
 
       // A small playground on a soft red floor: a climbing tower with a slide, and a spring rider.
