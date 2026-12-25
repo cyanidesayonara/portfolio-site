@@ -41,6 +41,17 @@ import { buildPontVermell } from './pontVermell';
 import { buildHotelMarinada } from './hotelMarinada';
 import { HOTEL_BOUNDS, ESPLANADE_X0, COASTAL_TREES, HOTEL_PALM_XS, HOTEL_PALM_ZS } from './hotelGeom';
 import { FURGONETA_BOUNDS, FURGONETA_WHEELS, FURGONETA_WHEEL_R } from './furgonetaGeom';
+import {
+  ANIS_SQUARE,
+  ANIS_SQUARE_BENCH,
+  ANIS_SQUARE_TREES,
+  DUCKBOARD_RAMPS,
+  DUCKBOARD_WIDTH,
+  DUCKBOARD_Z0,
+  DUCKBOARD_Z1,
+  PROM_BOARDWALK_TREES,
+  PROM_COURT,
+} from './promenadeGeom';
 import { HILL_DX } from './hillOffset';
 import { GORG_CLAMP } from './gorgGeom';
 import { RONDA_CLAMP } from './rondaGeom';
@@ -413,10 +424,14 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   swash.receiveShadow = true;
   swash.userData.always = true;
   root.add(swash);
-  // The step down from the boardwalk to the sand: a low white concrete wall.
+  // The step down from the boardwalk to the sand: a low white concrete wall with a stone coping lip.
   const stepWall = box(EDGE.promE - EDGE.west, 0.56, 0.4, concMat);
   stepWall.position.set((EDGE.west + EDGE.promE) / 2, GROUND_Y - 0.26, -20.1);
   root.add(stepWall);
+  const coping = box(EDGE.promE - EDGE.west, 0.05, 0.46, M(0xe3ded3, 0.85));
+  coping.position.set((EDGE.west + EDGE.promE) / 2, GROUND_Y + 0.025, -20.1);
+  coping.receiveShadow = true;
+  root.add(coping);
   for (const rx of RAMPS) {
     const shape = new THREE.Shape();
     shape.moveTo(0, 0); shape.lineTo(3.2, 0); shape.lineTo(0, 0.52); shape.closePath();
@@ -426,6 +441,23 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     rm.position.set(rx - 1.5, SAND_Y, -20.3);
     rm.receiveShadow = true;
     root.add(rm);
+  }
+  // Wooden beach duckboards (passarel·les) extending from the concrete ramps out onto the dry sand.
+  {
+    const duckM = M(0xc7b18e, 0.88);
+    duckM.userData.noFade = true;
+    const hw = DUCKBOARD_WIDTH / 2;
+    for (const rx of DUCKBOARD_RAMPS) {
+      const strip = ground(rx - hw, rx + hw, DUCKBOARD_Z1, DUCKBOARD_Z0, 0, duckM, 2, 1, 8, (_x, z) => sandFloor(z) + 0.03);
+      strip.userData.noFade = true;
+      root.add(strip);
+      // Side stringer rails for crisp boardwalk definition against the sand.
+      for (const sx of [-hw + 0.05, hw - 0.05]) {
+        const rail = ground(rx + sx - 0.05, rx + sx + 0.05, DUCKBOARD_Z1, DUCKBOARD_Z0, 0, M(0x9e8462, 0.9), 2, 1, 8, (_x, z) => sandFloor(z) + 0.045);
+        rail.userData.noFade = true;
+        root.add(rail);
+      }
+    }
   }
 
   yield 'The sea';
@@ -617,7 +649,15 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       rf.position.set(-w / 2 + (i + 0.5) * (w / halls), 8.2, 0);
       dist.add(rf);
     }
-    // Catalan industrial brick plinth band and arched window surrounds facing the promenade (-z).
+    // Iconic curved green barrel-vault roof hall (visible from the seafront aerial ortho).
+    {
+      const vaultGeo = new THREE.CylinderGeometry(d * 0.46, d * 0.46, 5.4, 14, 1, false, 0, Math.PI);
+      vaultGeo.rotateZ(Math.PI / 2);
+      const vault = new THREE.Mesh(vaultGeo, M(0x5a8250, 0.78));
+      vault.position.set(1.2, 7.1, 0);
+      dist.add(vault);
+    }
+    // Catalan industrial brick plinth band, pilasters, and arched window surrounds facing the promenade (-z).
     const brickTrim = M(0x9e4d36, 0.88);
     const sillTrim = M(0xd8cdb8, 0.85);
     const distPlinth = box(w + 0.12, 1.05, d + 0.12, brickTrim);
@@ -626,6 +666,14 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     const distCornice = box(w + 0.24, 0.28, d + 0.24, brickTrim);
     distCornice.position.set(0, 6.95, 0);
     dist.add(distCornice);
+    for (let x = -w / 2 + 0.8; x <= w / 2 - 0.6; x += 6.8) {
+      for (const side of [-1, 1] as const) {
+        if (side === 1 && Math.abs(x - (7 - w / 2)) < 2.6) continue;
+        const pilaster = box(0.32, 6.8, 0.16, brickTrim);
+        pilaster.position.set(x, 3.5, side * (d / 2 + 0.04));
+        dist.add(pilaster);
+      }
+    }
     for (let x = -w / 2 + 2.5; x < w / 2 - 1.5; x += 3.4) {
       for (const side of [-1, 1] as const) {
         // Leave room for the works gate on the street (+z) side.
@@ -925,16 +973,52 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
   }
 
-  // Two basketball courts between the bars and the distillery.
+  // Red-and-white sports court beside Fàbrica del Mono (ICGC aerial ortho: pale concrete court
+  // with terracotta-red semi-circular keys, red center circle, and red lines).
   {
-    const CX0 = 129, CX1 = 137, CZ0 = -9.6, CZ1 = -4.4;
-    root.add(ground(CX0, CX1, CZ0, CZ1, GROUND_Y + 0.006, M(0x3d73c7, 0.8), 4));
-    const line = M(0xf4f1ea, 0.7);
-    const mid = box(0.08, 0.01, CZ1 - CZ0 - 0.4, line);
-    mid.position.set((CX0 + CX1) / 2, GROUND_Y + 0.012, (CZ0 + CZ1) / 2);
-    root.add(mid);
+    const { x0: CX0, x1: CX1, z0: CZ0, z1: CZ1 } = PROM_COURT;
+    const cmx = (CX0 + CX1) / 2, cmz = (CZ0 + CZ1) / 2, cw = CX1 - CX0, cd = CZ1 - CZ0;
+    const courtM = M(0xede7db, 0.84);
+    courtM.userData.noFade = true;
+    const courtGround = ground(CX0, CX1, CZ0, CZ1, GROUND_Y + 0.008, courtM, 4);
+    courtGround.userData.noFade = true;
+    root.add(courtGround);
+    const redPaint = M(0xc84540, 0.78);
+    redPaint.userData.noFade = true;
+    // Outer court lines and center line.
+    for (const lz of [CZ0 + 0.28, CZ1 - 0.28]) {
+      const l = box(cw - 0.56, 0.01, 0.08, redPaint);
+      l.position.set(cmx, GROUND_Y + 0.014, lz);
+      root.add(l);
+    }
+    for (const lx of [CX0 + 0.28, CX1 - 0.28, cmx]) {
+      const l = box(0.08, 0.01, cd - 0.56, redPaint);
+      l.position.set(lx, GROUND_Y + 0.014, cmz);
+      root.add(l);
+    }
+    // Red center disc and two terracotta-red semi-circular keys facing inward.
+    const centerDisc = new THREE.Mesh(new THREE.CircleGeometry(0.62, 18), redPaint);
+    centerDisc.rotation.x = -Math.PI / 2;
+    centerDisc.position.set(cmx, GROUND_Y + 0.015, cmz);
+    root.add(centerDisc);
+    for (const [kx, startAng] of [[CX0 + 0.28, -Math.PI / 2], [CX1 - 0.28, Math.PI / 2]] as const) {
+      const keyArc = new THREE.Mesh(new THREE.CircleGeometry(1.45, 18, startAng, Math.PI), redPaint);
+      keyArc.rotation.x = -Math.PI / 2;
+      keyArc.position.set(kx, GROUND_Y + 0.015, cmz);
+      root.add(keyArc);
+    }
+    // Low flush concrete curb framing the back and sides (promenade side stays open).
+    const curbM = M(0xd2cbc0, 0.88);
+    const backCurb = box(cw + 0.2, 0.14, 0.18, curbM);
+    backCurb.position.set(cmx, GROUND_Y + 0.07, CZ1 + 0.09);
+    root.add(backCurb);
+    for (const sx of [CX0 - 0.09, CX1 + 0.09]) {
+      const sideCurb = box(0.18, 0.14, cd, curbM);
+      sideCurb.position.set(sx, GROUND_Y + 0.07, cmz);
+      root.add(sideCurb);
+    }
     for (const [hx, dir] of [[CX0 + 0.5, 1], [CX1 - 0.5, -1]] as const) {
-      const hz = (CZ0 + CZ1) / 2;
+      const hz = cmz;
       root.add(rod(new THREE.Vector3(hx, GROUND_Y, hz), new THREE.Vector3(hx, GROUND_Y + 3.3, hz), 0.07, M(0x3a3f48, 0.5, 0.5), 8));
       const board = box(0.06, 1.0, 1.6, M(0xf4f1ea, 0.6));
       board.position.set(hx + dir * 0.35, GROUND_Y + 3.3, hz);
@@ -945,6 +1029,49 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       root.add(rim);
       addCircle(hx, hz, 0.12, GROUND_Y + 3.6, 'pole', true, true);
     }
+  }
+
+  // Plaça de l'Anís del Mono: the warm compacted-sand square with scattered Mediterranean trees
+  // between Fàbrica del Mono (x1 = 162) and the Pont del Petroli blocks (x0 = 174).
+  {
+    const { x0, x1, z0, z1 } = ANIS_SQUARE;
+    const alberoM = M(0xdac396, 0.94);
+    alberoM.userData.noFade = true;
+    const sq = ground(x0, x1, z0, z1, GROUND_Y + 0.006, alberoM, 4);
+    sq.userData.noFade = true;
+    root.add(sq);
+    // Low stone border strip framing the gravel square.
+    const edgeM = M(0xd2cbc0, 0.88);
+    for (const ez of [z0, z1]) {
+      const b = box(x1 - x0 + 0.24, 0.03, 0.18, edgeM);
+      b.position.set((x0 + x1) / 2, GROUND_Y + 0.015, ez);
+      root.add(b);
+    }
+    for (const ex of [x0, x1]) {
+      const b = box(0.18, 0.03, z1 - z0, edgeM);
+      b.position.set(ex, GROUND_Y + 0.015, (z0 + z1) / 2);
+      root.add(b);
+    }
+    for (const [i, t] of ANIS_SQUARE_TREES.entries()) {
+      const built = t.kind === 'palm' ? makeSmallSquarePalm(620 + i * 19) : makeCoastalTree(660 + i * 23);
+      place(built.group, t.x, GROUND_Y, t.z);
+      addCircle(t.x, t.z, built.radius, GROUND_Y + 5.2, t.kind === 'palm' ? 'palm' : 'tree', true, false);
+    }
+    // Sea-facing concrete-and-timber park bench on the inland edge of the square.
+    const sb = new THREE.Group();
+    const blk = box(2.1, 0.42, 0.56, M(0xd8d2c4, 0.9));
+    blk.position.y = 0.21;
+    sb.add(blk);
+    const seat = box(2.1, 0.06, 0.56, M(0x8c7362, 0.85));
+    seat.position.y = 0.45;
+    sb.add(seat);
+    shadowed(sb);
+    place(sb, ANIS_SQUARE_BENCH.x, GROUND_Y, ANIS_SQUARE_BENCH.z);
+    boxes.push({
+      x0: ANIS_SQUARE_BENCH.x - 1.05, x1: ANIS_SQUARE_BENCH.x + 1.05,
+      z0: ANIS_SQUARE_BENCH.z - 0.3, z1: ANIS_SQUARE_BENCH.z + 0.3,
+      top: GROUND_Y + 0.48, kind: 'bench',
+    });
   }
   // Beach bars on the sand in front of the strip.
   for (const [bx, bz, title, accent] of [[122, -30, 'Xiringuito Candela', 0xe5487a], [156, -31, 'Xiringuito Sol', 0xffb020], [226, -30, 'Xiringuito La Ona', 0x1fc9b7]] as const) {
@@ -1600,6 +1727,18 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     const bz = x > 96 ? -18.2 : -8.6;
     place(b, x, GROUND_Y, bz);
     boxes.push({ x0: x - 1.1, x1: x + 1.1, z0: bz - 0.3, z1: bz + 0.3, top: GROUND_Y + 0.48, kind: 'bench' });
+    if (x > 96) {
+      const binX = x + 1.55;
+      place(makeBin(), binX, GROUND_Y, bz);
+      addCircle(binX, bz, 0.25, GROUND_Y + 0.9, 'bin', true, false);
+    }
+  }
+  // Promenade by the port (ICGC aerial ortho): loose staggered round coastal trees and small
+  // palms along the seaward edge of the wooden boardwalk (x 102..234).
+  for (const [i, t] of PROM_BOARDWALK_TREES.entries()) {
+    const built = t.kind === 'palm' ? makeSmallSquarePalm(720 + i * 29) : makeCoastalTree(780 + i * 31);
+    place(built.group, t.x, GROUND_Y, t.z);
+    addCircle(t.x, t.z, built.radius, GROUND_Y + 5.2, t.kind === 'palm' ? 'palm' : 'tree', true, false);
   }
   // The main promenade (x -96..96) gets what the Montgat side has: a line of date palms along
   // its land side (clear of the underpass and of the start view), a litter bin by every
@@ -2417,7 +2556,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     roughnessMap: deckRough2, roughness: 0.90, color: 0xc9a982,
   });
   pierDeckMat.userData.noFade = true;
-  // Apron: a flat paved funnel between two low retaining walls, from the boardwalk to the gate.
+  // Apron: a flared timber funnel between two low retaining walls with pale limestone riprap
+  // banked against the sand outside (ICGC 2025 aerial ortho).
   {
     const hw0 = apronHalfW(PIER, PIER.apron), hw1 = apronHalfW(PIER, PIER.root);
     const shape = new THREE.Shape();
@@ -2429,15 +2569,19 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     const geo = new THREE.ShapeGeometry(shape);
     const uv = geo.attributes.uv as THREE.BufferAttribute;
     for (let i = 0; i < uv.count; i++) {
-      uv.setXY(i, uv.getX(i) / slab.tileMeters, uv.getY(i) / slab.tileMeters);
+      uv.setXY(i, uv.getX(i) / 3, uv.getY(i) / 3);
     }
     geo.rotateX(-Math.PI / 2); // shape y becomes -z, hence the negated z above
-    const apron = new THREE.Mesh(geo, slabMat);
-    apron.position.y = GROUND_Y + 0.004;
+    const apron = new THREE.Mesh(geo, deckMat);
+    apron.position.y = GROUND_Y + 0.008;
     apron.receiveShadow = true;
     apron.userData.noFade = true;
     root.add(apron);
-    // Retaining walls along both slanted edges, standing a little proud of the apron.
+    // Retaining walls along both slanted edges, standing a little proud of the apron, with pale
+    // limestone riprap boulders banked along the beach sand outside each wall.
+    const ripRng = rng(9421);
+    const ripGeo = new THREE.DodecahedronGeometry(0.62, 0);
+    const ripMats = [M(0xd4cec2, 0.92), M(0xc2bbb0, 0.94), M(0xb3aca0, 0.95)];
     for (const s of [-1, 1]) {
       const a = new THREE.Vector3(PIER_X + s * (hw0 + 0.15), 0, PIER.apron);
       const b = new THREE.Vector3(PIER_X + s * (hw1 + 0.15), 0, PIER.root);
@@ -2452,6 +2596,16 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
         const za = PIER.apron + ((PIER.root - PIER.apron) * i) / segs, zb = PIER.apron + ((PIER.root - PIER.apron) * (i + 1)) / segs;
         const xa = PIER_X + s * (apronHalfW(PIER, za) + 0.15), xb = PIER_X + s * (apronHalfW(PIER, zb) + 0.15);
         boxes.push({ x0: Math.min(xa, xb) - 0.15, x1: Math.max(xa, xb) + 0.15, z0: zb, z1: za, top: GROUND_Y + 0.35, kind: 'wall' });
+        // Low pale riprap rocks tucked at the outer toe of each wall segment on the sand.
+        const rz = (za + zb) / 2;
+        const rx = PIER_X + s * (apronHalfW(PIER, rz) + 0.85 + ripRng() * 0.35);
+        const rock = new THREE.Mesh(ripGeo, ripMats[i % ripMats.length]);
+        rock.scale.set(0.85 + ripRng() * 0.4, 0.48 + ripRng() * 0.2, 0.85 + ripRng() * 0.4);
+        rock.position.set(rx, sandFloor(rz) + 0.12, rz);
+        rock.rotation.set(ripRng() * 0.4, ripRng() * Math.PI * 2, ripRng() * 0.4);
+        rock.castShadow = true;
+        rock.receiveShadow = true;
+        root.add(rock);
       }
     }
   }
@@ -2621,9 +2775,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   };
   const seafrontSurface = (x: number, z: number, y: number): Surface => {
     if (onPatiSpan(x, z, y)) return 'deck';
-    if (onApron(PIER, x, z)) return 'paving';
+    if (onApron(PIER, x, z)) return 'deck';
     if ((onPierDeck(PIER, x, z) && y > pierDeckY(z) - 0.9) || (onPierRing(PIER, x, z) && y > PIER.high - 0.9)) return 'deck';
+    if (x >= ANIS_SQUARE.x0 && x <= ANIS_SQUARE.x1 && z >= ANIS_SQUARE.z0 && z <= ANIS_SQUARE.z1) return 'sand';
     if (z >= -20 || (Math.abs(x) <= CUT.x && z < CUT.rambla0 && z > CUT.sea1)) return z < -10 && z >= -20 && x >= EDGE.quayE && x < ESPLANADE_X0 ? 'deck' : 'paving';
+    if (z >= DUCKBOARD_Z1 && z <= DUCKBOARD_Z0 && DUCKBOARD_RAMPS.some((rx) => Math.abs(x - rx) <= DUCKBOARD_WIDTH / 2)) return 'deck';
     return sandFloor(z) < WATER_Y ? 'water' : 'sand';
   };
   yield 'Districts';
