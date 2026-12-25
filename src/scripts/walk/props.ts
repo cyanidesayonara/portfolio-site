@@ -693,6 +693,72 @@ export function makePottedPalm(seed: number) {
   return g;
 }
 
+/** A compact small palm in a low square stone tree pit, like the grid on the yellow square by the hotel. */
+export function makeSmallSquarePalm(seed: number) {
+  const r = rng(seed);
+  const g = new THREE.Group();
+  const curb = box(0.84, 0.14, 0.84, M(0xd8ccb4, 0.85));
+  curb.position.y = 0.07;
+  g.add(curb);
+  const soil = box(0.68, 0.15, 0.68, M(0x524232, 0.95));
+  soil.position.y = 0.08;
+  g.add(soil);
+  const trunkM = getPalmTrunkMat();
+  const hgt = 2.0 + r() * 0.75;
+  const lean = (r() - 0.5) * 0.18;
+  let prev = V(0, 0.12, 0);
+  for (let i = 1; i <= 3; i++) {
+    const t = i / 3;
+    const p = V(Math.sin(t * 1.3) * lean, 0.12 + t * hgt, (r() - 0.5) * 0.06);
+    g.add(rod(prev, p, 0.14 - t * 0.035, trunkM, 7));
+    prev = p;
+  }
+  const crown = sphere(0.16, M(0x6b6a3a, 0.9), 7, 5);
+  crown.position.copy(prev);
+  g.add(crown);
+  const fronds = new THREE.Mesh(frondGeometry(rng(seed * 7 + 13), 10, 1.25, 0.62, 0.82), foliageMaterial('frond'));
+  fronds.position.copy(prev);
+  g.add(fronds);
+  shadowed(g);
+  return { group: g, radius: 0.44 };
+}
+
+/** A darker round coastal tree (holm oak / pine silhouette) in a low stone pit, like the grove on the pale port esplanade. */
+export function makeCoastalTree(seed: number) {
+  const r = rng(seed);
+  const g = new THREE.Group();
+  const curb = box(1.16, 0.12, 1.16, M(0xd4cbb8, 0.88));
+  curb.position.y = 0.06;
+  g.add(curb);
+  const soil = box(0.96, 0.13, 0.96, M(0x4e3f30, 0.95));
+  soil.position.y = 0.07;
+  g.add(soil);
+  const bark = M(0x544537, 0.95);
+  const leanX = (r() - 0.5) * 0.28;
+  const leanZ = (r() - 0.5) * 0.24;
+  const forkY = 1.7 + r() * 0.35;
+  const top = V(leanX, forkY, leanZ);
+  g.add(rod(V(0, 0.1, 0), top, 0.16, bark, 7));
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + r() * 0.55;
+    const tip = V(top.x + Math.cos(a) * 0.95, forkY + 0.85 + r() * 0.35, top.z + Math.sin(a) * 0.95);
+    g.add(rod(top, tip, 0.075, bark, 6));
+  }
+  // Dense dark-olive rounded canopy using cypress/evergreen sprays so it reads darker than the plane trees.
+  const core = makeShrub(seed * 3 + 1, 1.45 + r() * 0.2, 1.05 + r() * 0.18, 'cypress');
+  core.position.set(top.x, forkY + 1.15, top.z);
+  g.add(core);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + r() * 0.5;
+    const d = 0.72 + r() * 0.22;
+    const lobe = makeShrub(seed * 5 + 11 + i, 0.92, 0.68, 'cypress');
+    lobe.position.set(top.x + Math.cos(a) * d, forkY + 0.92 + r() * 0.28, top.z + Math.sin(a) * d);
+    g.add(lobe);
+  }
+  shadowed(g);
+  return { group: g, radius: 0.52 };
+}
+
 /** A small timber beach bar on the sand: a hut with a sloped roof, a counter, stools and its sign. */
 export function makeBeachBar(title: string, accent: number) {
   const g = new THREE.Group();
