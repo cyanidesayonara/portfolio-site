@@ -71,7 +71,7 @@ import {
 } from './props';
 import {
   badalonaPaverTextures, sandTextures, deckTextures, plasterTextures, asphaltTextures, ballastTextures, grassTextures, lampHaloTexture, signTexture, rng,
-  slabTexture, flagstoneTexture, concreteTexture, wallPanelTextures, tileFloorTextures, muralTexture, paintTexture,
+  slabTexture, smoothConcreteTexture, flagstoneTexture, concreteTexture, wallPanelTextures, tileFloorTextures, muralTexture, paintTexture,
 } from './textures';
 
 export interface BoxCollider { x0: number; x1: number; z0: number; z1: number; top: number; minY?: number; kind: string; face?: [number, number]; district?: string }
@@ -312,14 +312,20 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     map: deckTex.map, normalMap: deckTex.normalMap, normalScale: new THREE.Vector2(0.9, 0.9),
     roughnessMap: deckTex.roughnessMap, roughness: 0.90, color: 0xb9ab9a,
   });
-  wetMats.push(slabMat, flagMat, panotMat, concMat);
+  // The Rambla and the promenade, on either side of the tracks: big slabs of smooth concrete.
+  const smooth = smoothConcreteTexture();
+  const ramblaMat = new THREE.MeshStandardMaterial({ map: smooth.map, roughness: 0.52, color: 0xe2dcd0 });
+  const promMat = new THREE.MeshStandardMaterial({ map: smooth.map, roughness: 0.48, color: 0xd6d5d0 });
+  wetMats.push(slabMat, flagMat, panotMat, concMat, ramblaMat, promMat);
   // Break up the tiled paving with world-space wear, stains and rain puddles (facadeShaders.ts).
   patchPavement(slabMat, 'slab');
   patchPavement(flagMat, 'flag');
   patchPavement(panotMat, 'panot');
   patchPavement(concMat, 'conc');
+  patchPavement(ramblaMat, 'rambla', { size: [3, 2.5], corner: [0, 14] });
+  patchPavement(promMat, 'promenade', { size: [6, 2.8], corner: [CUT.x, -10] });
   // Walkable ground never dissolves near the camera (fade.ts): there is nothing below it but the sky.
-  for (const gm of [slabMat, flagMat, panotMat, concMat, sandMat, deckMat]) gm.userData.noFade = true;
+  for (const gm of [slabMat, flagMat, panotMat, concMat, ramblaMat, promMat, sandMat, deckMat]) gm.userData.noFade = true;
   const plaster = plasterTextures();
   const asphalt = asphaltTextures();
   const asphaltMat = new THREE.MeshStandardMaterial({
@@ -348,14 +354,14 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   root.add(drain);
   // The Rambla's slabs, the promenade's concrete, the boardwalk's planks.
   // Leave holes where the underpass cuts down below street level.
-  root.add(ground(EDGE.west, EDGE.ramblaE, CUT.rambla0, 34, GROUND_Y, slabMat, slab.tileMeters));
-  root.add(ground(EDGE.west, -CUT.x, 14, CUT.rambla0, GROUND_Y, slabMat, slab.tileMeters));
-  root.add(ground(CUT.x, EDGE.ramblaE, 14, CUT.rambla0, GROUND_Y, slabMat, slab.tileMeters));
-  root.add(ground(EDGE.west, EDGE.promE, -10, CUT.sea1, GROUND_Y, panotMat, panot.tileMeters));
+  root.add(ground(EDGE.west, EDGE.ramblaE, CUT.rambla0, 34, GROUND_Y, ramblaMat, smooth.tileMeters));
+  root.add(ground(EDGE.west, -CUT.x, 14, CUT.rambla0, GROUND_Y, ramblaMat, smooth.tileMeters));
+  root.add(ground(CUT.x, EDGE.ramblaE, 14, CUT.rambla0, GROUND_Y, ramblaMat, smooth.tileMeters));
+  root.add(ground(EDGE.west, EDGE.promE, -10, CUT.sea1, GROUND_Y, promMat, smooth.tileMeters));
   // West of the boardwalk the promenade runs on to the step down to the sand.
-  root.add(ground(EDGE.west, EDGE.quayE, -20, -10, GROUND_Y, panotMat, panot.tileMeters));
-  root.add(ground(EDGE.west, -CUT.x, CUT.sea1, 4, GROUND_Y, panotMat, panot.tileMeters));
-  root.add(ground(CUT.x, EDGE.promE, CUT.sea1, 4, GROUND_Y, panotMat, panot.tileMeters));
+  root.add(ground(EDGE.west, EDGE.quayE, -20, -10, GROUND_Y, promMat, smooth.tileMeters));
+  root.add(ground(EDGE.west, -CUT.x, CUT.sea1, 4, GROUND_Y, promMat, smooth.tileMeters));
+  root.add(ground(CUT.x, EDGE.promE, CUT.sea1, 4, GROUND_Y, promMat, smooth.tileMeters));
   const promCurb = box(EDGE.promE - EDGE.quayE, 0.05, 0.26, M(0xd8c3a5, 0.85));
   promCurb.position.set((EDGE.quayE + EDGE.promE) / 2, GROUND_Y + 0.025, -10.02);
   promCurb.receiveShadow = true;
@@ -1753,7 +1759,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     g.beginPath(); g.moveTo(70, 150); g.lineTo(120, 80); g.lineTo(186, 150); g.moveTo(120, 80); g.lineTo(170, 80); g.lineTo(186, 150); g.stroke();
   });
   const glyphMat = new THREE.MeshBasicMaterial({ map: cycleGlyph, transparent: true, depthWrite: false, color: 0xdddddd });
-  // The lane itself: a strip of red resin over the pavers with white edge lines and a dashed
+  // The lane itself: a strip of red resin over the slabs with white edge lines and a dashed
   // middle line, from the Montgat side to where the strip's buildings begin.
   {
     const LANE_Z0 = -6.9, LANE_Z1 = -4.5;

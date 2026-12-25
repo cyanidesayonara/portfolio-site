@@ -498,7 +498,32 @@ export const groundUniforms = { uWet: { value: 0 } };
   puddles in the low spots break it up. Everything is keyed off world position,
   so neighboring meshes of the same paving line up.
 */
-export function patchPavement(mat: THREE.MeshStandardMaterial, key: string) {
+export interface SlabGrid {
+  /** Slab size in meters along x and z, and a world point where four slabs meet. */
+  size: readonly [number, number];
+  corner: readonly [number, number];
+}
+
+/**
+  Big poured slabs: each its own tone and polish, with thin sawn joints between them. A joint
+  narrower than a pixel fades instead of flickering.
+*/
+const slabGlsl = ({ size, corner }: SlabGrid) => {
+  const v = (p: readonly [number, number]) => `vec2(${p[0].toFixed(3)}, ${p[1].toFixed(3)})`;
+  return `
+        vec2 sG = (pw - ${v(corner)}) / ${v(size)};
+        vec2 sD = abs(fract(sG + 0.5) - 0.5) * ${v(size)};
+        vec2 sPx = max(fwidth(pw), vec2(1e-4));
+        vec2 sLine = clamp((0.011 - sD) / sPx + 0.5, 0.0, 1.0) * min(vec2(1.0), 0.022 / sPx);
+        float sJoint = max(sLine.x, sLine.y);
+        float sTone = facHash(floor(sG) + 3.0);
+        diffuseColor.rgb *= 0.95 + 0.08 * sTone;
+        // Dirt gathers along the edges of a slab.
+        diffuseColor.rgb *= 1.0 - 0.07 * smoothstep(0.16, 0.0, min(sD.x, sD.y));
+        diffuseColor.rgb *= 1.0 - 0.55 * sJoint;`;
+};
+
+export function patchPavement(mat: THREE.MeshStandardMaterial, key: string, slabs?: SlabGrid) {
   patch(mat, `pave1-${key}`, (s) => {
     s.uniforms.uWet = groundUniforms.uWet;
     s.vertexShader = s.vertexShader
@@ -523,10 +548,12 @@ export function patchPavement(mat: THREE.MeshStandardMaterial, key: string) {
         float pSpot2 = facNoise(pw * 0.7 + 7.0);
         diffuseColor.rgb *= 1.0 - 0.14 * smoothstep(0.78, 0.9, pSpot) * step(0.5, pSpot2);
         // Rain: shallow puddles in the low spots.
-        float pPuddle = uWet * smoothstep(0.58, 0.66, facFbm(pw * 0.17 + 3.0));
+        float pPuddle = uWet * smoothstep(0.58, 0.66, facFbm(pw * 0.17 + 3.0));${slabs ? slabGlsl(slabs) : ''}
         diffuseColor.rgb *= 1.0 - 0.38 * pPuddle;`,
       )
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.04, pPuddle);')
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+${slabs ? 'roughnessFactor = min(1.0, roughnessFactor * (0.85 + 0.3 * sTone) + 0.25 * (1.0 - pM) + 0.4 * sJoint);' : ''}
+roughnessFactor = mix(roughnessFactor, 0.04, pPuddle);`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize(vNormal), pPuddle));');
   });
 }

@@ -572,7 +572,7 @@ export function createSkySystem(
     if (Math.abs(wet - wetShown) > 0.004 || (wet !== wetShown && (wet === 0 || wet === 1))) {
       wetShown = wet;
       groundUniforms.uWet.value = wet;
-      bound?.wetMats.forEach((m) => { m.roughness = 0.92 + (0.35 - 0.92) * wet; });
+      bound?.wetMats.forEach((m) => { const dry = (m.userData.dryRoughness ??= m.roughness) as number; m.roughness = dry + (0.35 - dry) * wet; });
     }
   };
 
