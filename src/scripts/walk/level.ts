@@ -36,7 +36,7 @@ import { RONDA, inRondaPipica, makeRondaDistrict } from './ronda';
 import { MARINA_CLAMP } from './marinaGeom';
 import { GORG_DX, RONDA_DZ } from './marinaOffset';
 import { SANTPAU, inSantPauPipica, makeSantPauDistrict } from './santpau';
-import { PATI, PATI_LAWN, PATI_STATUE, PATI_CROSSING, PATI_GROUND_Y, RAILWAY_WIRE, lawnY, patiFloor, onPatiSteel, onPatiSpan, patiWaypoint } from './patiDeVelaGeom';
+import { PATI, PATI_LAWN, PATI_STATUE, PATI_CROSSING, PATI_GROUND_Y, RAILWAY_WIRE, DOG_PARK, DOG_PARK_COLUMNS, dogParkY, lawnY, patiFloor, onPatiSteel, onPatiSpan, patiWaypoint } from './patiDeVelaGeom';
 import { buildPontVermell } from './pontVermell';
 import { HILL_DX } from './hillOffset';
 import { GORG_CLAMP } from './gorgGeom';
@@ -865,6 +865,39 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
 
     // Pont Vermell, the red footbridge behind the square.
     buildPontVermell(root, boxes);
+
+    // The dog park on its Rambla side: a sloped lawn held by a wall that steps down along its long edge.
+    const parkWall = (x0: number, x1: number, z0: number, z1: number, height: number) => {
+      const w = box(x1 - x0, height, z1 - z0, stoneM);
+      w.position.set((x0 + x1) / 2, GROUND_Y + height / 2, (z0 + z1) / 2);
+      root.add(w);
+      if (height > 0.3) boxes.push({ x0, x1, z0, z1, top: GROUND_Y + height, kind: 'wall' });
+    };
+    const parkH = (z: number) => dogParkY(z) - GROUND_Y + 0.1, half = 0.13;
+    for (const [i, [x0, x1, z1]] of DOG_PARK_COLUMNS.entries()) {
+      root.add(ground(x0, x1, DOG_PARK.z0, z1, 0, grassMat, 3, 1, 3, (_x, z) => dogParkY(z) + 0.01));
+      parkWall(x0 - half, x1 + half, z1 - half, z1 + half, parkH(z1));
+      const next = DOG_PARK_COLUMNS[i + 1]?.[2] ?? DOG_PARK.z0;
+      for (let z = next; z < z1 - 0.01; z += 0.7) parkWall(x1 - half, x1 + half, z, Math.min(z1, z + 0.7), parkH(Math.min(z1, z + 0.7)));
+    }
+    for (let z = DOG_PARK.z0; z < DOG_PARK.ends[0] - 0.01; z += 0.85) parkWall(DOG_PARK.x0 - half, DOG_PARK.x0 + half, z, z + 0.85, parkH(z + 0.85));
+    root.add(grassTufts(23, DOG_PARK_COLUMNS.map(([x0, x1, z1]) => [x0 + 0.1, x1 - 0.1, DOG_PARK.z0, z1 - 0.2] as const), (_x, z) => dogParkY(z) + 0.01, 0.6));
+    for (const [i, [tx, tz]] of [[218.4, 28.2], [219.9, 26.4], [223, 24.6]].entries()) {
+      const shrub = makeShrub(300 + i, 0.42, 0.5);
+      place(shrub, tx, dogParkY(tz) + 0.35, tz);
+      circles.push({ x: tx, z: tz, r: 0.36, top: dogParkY(tz) + 0.8, kind: 'bush', canPee: true, canWhirl: false, marked: false });
+    }
+    // A sign and a bag post at the foot of each lawn.
+    for (const [sx, sz, face] of [[216.8, -9.75, Math.PI], [216.2, 22.8, Math.PI]] as const) {
+      const post = cyl(0.04, 0.04, 1.6, M(0x2f3644, 0.6, 0.4), 8);
+      place(post, sx, GROUND_Y + 0.8, sz);
+      const sign = new THREE.Mesh(
+        new THREE.BoxGeometry(0.72, 0.3, 0.04),
+        new THREE.MeshStandardMaterial({ map: signTexture('Àrea de gossos', 'Gespa · Pipicà', '#3f7a4a', { aspect: 0.72 / 0.3 }), roughness: 0.6 }),
+      );
+      place(sign, sx, GROUND_Y + 1.5, sz - 0.05, face);
+      circles.push({ x: sx, z: sz, r: 0.12, top: GROUND_Y + 1.7, kind: 'pole', canPee: true, canWhirl: true, marked: false });
+    }
   }
 
   // Two basketball courts between the bars and the distillery.

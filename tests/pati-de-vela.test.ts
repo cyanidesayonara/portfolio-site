@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PATI, PATI_LAWN, PATI_BRIDGE, PATI_STAIRS, PATI_GROUND_Y, PATI_PROFILE, RAILWAY_WIRE,
+  PATI, PATI_LAWN, PATI_BRIDGE, PATI_STAIRS, PATI_GROUND_Y, PATI_PROFILE, RAILWAY_WIRE, DOG_PARK, DOG_PARK_COLUMNS,
   patiFloor, onPatiSteel, onPatiSpan, stairY, patiWaypoint, type PatiStair,
 } from '../src/scripts/walk/patiDeVelaGeom.ts';
 
@@ -112,4 +112,13 @@ describe('Plaça del Pati de Vela', () => {
       assert.ok(Math.hypot(human.x - path[3][0], human.z - path[3][1]) <= 2.01, `reached the foot at x ${b.foot}`);
     }
   });
+});
+
+it('the Rambla dog park starts level with the paving and never rises more than a lawn should', () => {
+  for (const [x0, x1, z1] of DOG_PARK_COLUMNS) {
+    const x = (x0 + x1) / 2;
+    assert.ok(Math.abs(patiFloor(x, DOG_PARK.z0, PATI_GROUND_Y)! - PATI_GROUND_Y) < 1e-9);
+    assert.ok(patiFloor(x, z1, PATI_GROUND_Y)! <= PATI_GROUND_Y + DOG_PARK.rise + 1e-9);
+    assert.equal(patiFloor(x, z1 + 0.05, PATI_GROUND_Y), null);
+  }
 });

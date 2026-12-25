@@ -12,6 +12,16 @@ export const PATI_GROUND_Y = 0.12;
 export const PATI = { x0: 211, x1: 230, z0: -10, z1: -4 };
 /** The grassy incline: level with the square at its front, LAWN.rise higher at the back wall. */
 export const PATI_LAWN = { x0: 211.6, x1: 216.2, z0: -9.6, z1: -4.45, rise: 1.0 };
+/**
+ * The dog park on the Rambla side of the bridge, twin of the one above (Santtu's note): a wedge of
+ * grass, level with the paving at its front (z0) and rising toward the buildings. The 2025 aerial
+ * photo (ICGC) shows both as triangles with a stepped long side, so each column here is a step
+ * shorter than the last. How high they are and which way they slope is a guess.
+ */
+export const DOG_PARK = { x0: 216.8, z0: 23.2, step: 1.7, rise: 1.0, depth: 6.8, ends: [30, 28.6, 27.2, 25.8, 24.8] };
+/** Its columns, [x0, x1, back edge]. */
+export const DOG_PARK_COLUMNS = DOG_PARK.ends.map((z1, i) => [DOG_PARK.x0 + i * DOG_PARK.step, DOG_PARK.x0 + (i + 1) * DOG_PARK.step, z1] as const);
+export const dogParkY = (z: number) => PATI_GROUND_Y + Math.max(0, Math.min(1, (z - DOG_PARK.z0) / DOG_PARK.depth)) * DOG_PARK.rise;
 /** The bronze statue on its tall plinth, in front of the stair. */
 export const PATI_STATUE = { x: 222.4, z: -8.0, plinth: 3.2 };
 /** Pont Vermell's walkable deck, low over the trains like the real one (the wire is at RAILWAY_WIRE). */
@@ -62,6 +72,7 @@ export function patiFloor(x: number, z: number, y: number): number | null {
     if (y > sy - 0.9) return sy;
   }
   if (inRect(PATI_LAWN, x, z)) return lawnY(z);
+  if (z >= DOG_PARK.z0 && DOG_PARK_COLUMNS.some(([x0, x1, z1]) => x >= x0 && x <= x1 && z <= z1)) return dogParkY(z);
   return null;
 }
 
