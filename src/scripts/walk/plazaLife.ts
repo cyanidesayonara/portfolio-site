@@ -12,6 +12,7 @@
 */
 import * as THREE from 'three';
 import { makePerson, makeBird, M, box, cyl, placeInMouth, type MouthPose } from './models';
+import { dropTexture } from './textures';
 import { collapseRig } from './bake';
 import { PLAZA } from './plaza';
 import { CASTELLERS_POS } from './castellersLogic';
@@ -323,7 +324,7 @@ export function createPlazaLife(ctx: PlazaCtx) {
   sprayGeo.setAttribute('position', new THREE.BufferAttribute(sprayPos, 3));
   const spray = add(new THREE.Points(
     sprayGeo,
-    new THREE.PointsMaterial({ color: 0xe6f6ff, size: 0.11, sizeAttenuation: true, transparent: true, opacity: 0.78, depthWrite: false }),
+    new THREE.PointsMaterial({ map: dropTexture(), color: 0xe6f6ff, size: 0.11, sizeAttenuation: true, transparent: true, opacity: 0.78, depthWrite: false }),
   ));
   const fx = PLAZA.fountain.x, fz = PLAZA.fountain.z;
   const updateSpray = (time: number) => {

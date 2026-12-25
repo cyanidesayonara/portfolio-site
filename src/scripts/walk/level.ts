@@ -70,7 +70,7 @@ import {
   makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makeBeachBar, makePottedPalm, railFenceGeometry, makeFingerpost, makePlanterPot, makeParkedBike,
 } from './props';
 import {
-  panotTextures, sandTextures, deckTextures, plasterTextures, asphaltTextures, ballastTextures, grassTextures, lampHaloTexture, signTexture, rng,
+  badalonaPaverTextures, sandTextures, deckTextures, plasterTextures, asphaltTextures, ballastTextures, grassTextures, lampHaloTexture, signTexture, rng,
   slabTexture, flagstoneTexture, concreteTexture, wallPanelTextures, tileFloorTextures, muralTexture, paintTexture,
 } from './textures';
 
@@ -284,16 +284,16 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   yield 'Textures';
   const flag = flagstoneTexture();
   const flagMat = new THREE.MeshStandardMaterial({
-    map: flag.map, normalMap: flag.normalMap, normalScale: new THREE.Vector2(0.95, 0.95),
+    map: flag.map, normalMap: flag.normalMap, normalScale: new THREE.Vector2(0.9, 0.9),
     roughnessMap: flag.roughnessMap, roughness: 0.90,
   });
   yield 'Textures';
-  const panot = panotTextures();
+  const panot = badalonaPaverTextures();
   const panotMat = new THREE.MeshStandardMaterial({
-    map: panot.map, normalMap: panot.normalMap, normalScale: new THREE.Vector2(0.95, 0.95),
+    map: panot.map, normalMap: panot.normalMap, normalScale: new THREE.Vector2(0.9, 0.9),
     roughnessMap: panot.roughnessMap, roughness: 0.92,
-    // Slightly toned down so sunlit flowers stay warm stone instead of blowing out to white.
-    color: 0xf4f0e8,
+    // Slightly toned down so the sunlit pavers stay warm stone instead of blowing out to white.
+    color: 0xeee9e0,
   });
   yield 'Textures';
   const conc = concreteTexture();
@@ -309,7 +309,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   yield 'Textures';
   const deckTex = deckTextures();
   const deckMat = new THREE.MeshStandardMaterial({
-    map: deckTex.map, normalMap: deckTex.normalMap, normalScale: new THREE.Vector2(0.95, 0.95),
+    map: deckTex.map, normalMap: deckTex.normalMap, normalScale: new THREE.Vector2(0.9, 0.9),
     roughnessMap: deckTex.roughnessMap, roughness: 0.90, color: 0xb9ab9a,
   });
   wetMats.push(slabMat, flagMat, panotMat, concMat);
@@ -1235,7 +1235,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   ballastTex.map.repeat.set(ballastRepsX, 3);
   ballastTex.normalMap.repeat.set(ballastRepsX, 3);
   const ballastMat = new THREE.MeshStandardMaterial({
-    map: ballastTex.map, normalMap: ballastTex.normalMap, normalScale: new THREE.Vector2(0.95, 0.95),
+    map: ballastTex.map, normalMap: ballastTex.normalMap, normalScale: new THREE.Vector2(0.9, 0.9),
     roughness: 0.96,
   });
   const ballast = box(EDGE.trackE - EDGE.trackW, 0.18, 9.4, ballastMat);
