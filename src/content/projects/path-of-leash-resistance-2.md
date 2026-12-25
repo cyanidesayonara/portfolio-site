@@ -41,4 +41,4 @@ The 3D sequel to [Path of Leash Resistance](/projects/path-of-leash-resistance).
 
 ## Vila de Gràcia and beyond
 
-The current M3 vertical slice models five connected Gràcia squares (Plaça del Sol, Plaça del Diamant, Plaça de la Virreina, Plaça de la Vila de Gràcia and Plaça del Raspall), with active campaign work expanding across seven Barcelona barris linked by the Metro, nine playable dogs, short films, and Catalan and Spanish translations. Read more in the [Building PoLR 2](/blog/building-polr-2-why-a-sequel) and [Giving the rope height](/blog/building-polr-2-giving-the-rope-height) posts.
+The current M3 vertical slice models five connected Gràcia squares (Plaça del Sol, Plaça del Diamant, Plaça de la Virreina, Plaça de la Vila de Gràcia and Plaça del Raspall), while the campaign in development covers eleven areas linked by the Metro, from Tibidabo and the Sagrada Família to Badalona and Santa Coloma, with nine playable dogs, short films, and Catalan and Spanish translations. Read more in the [Building PoLR 2](/blog/building-polr-2-why-a-sequel) and [Giving the rope height](/blog/building-polr-2-giving-the-rope-height) posts.
