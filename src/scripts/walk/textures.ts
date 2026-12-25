@@ -813,6 +813,34 @@ export function concreteTexture(base = '#d8d2c4') {
   });
 }
 
+/*
+  Smooth poured concrete for the seafront's big slabs: clouds from the trowel and fine
+  aggregate, with no joints. patchPavement() cuts those in world space.
+*/
+export function smoothConcreteTexture() {
+  return memo('smooth-concrete', () => {
+  const S = 512, c = canvas(S), g = c.getContext('2d')!, r = rng(47);
+  g.fillStyle = '#d2cdc3';
+  g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 46; i++) {
+    const x = r() * S, y = r() * S, rad = 30 + r() * 80;
+    const tone = r() > 0.5 ? '255,253,247' : '96,90,80';
+    // Drawn on every side it hangs over, so the texture repeats without a seam.
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+      const cx = x + ox, cy = y + oy;
+      if (cx < -rad || cx > S + rad || cy < -rad || cy > S + rad) continue;
+      const cloud = g.createRadialGradient(cx, cy, 0, cx, cy, rad);
+      cloud.addColorStop(0, `rgba(${tone},0.075)`);
+      cloud.addColorStop(1, `rgba(${tone},0)`);
+      g.fillStyle = cloud;
+      g.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+    }
+  }
+  speckle(g, S, S, 5200, ['rgba(84,78,68,0.13)', 'rgba(255,255,252,0.16)', 'rgba(60,56,50,0.08)'], 1.2, r);
+  return { map: tex(c, 1), tileMeters: 4 };
+  });
+}
+
 /* Beige stone-look wall panels for the underpass (~0.6 × 0.4 m). Canvas covers 2.4 × 1.6 m. */
 export function wallPanelTextures() {
   const S = 256, c = canvas(S), h = heightCanvas(S);
