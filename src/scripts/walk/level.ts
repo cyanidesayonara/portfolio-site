@@ -1764,24 +1764,16 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     g.beginPath(); g.moveTo(70, 150); g.lineTo(120, 80); g.lineTo(186, 150); g.moveTo(120, 80); g.lineTo(170, 80); g.lineTo(186, 150); g.stroke();
   });
   const glyphMat = new THREE.MeshBasicMaterial({ map: cycleGlyph, transparent: true, depthWrite: false, color: 0xdddddd });
-  // The lane itself: a strip of red resin over the slabs with white edge lines and a dashed
-  // middle line, from the Montgat side to where the strip's buildings begin.
+  // The lane itself: white edge lines and a dashed middle line painted on the slabs, as in the
+  // real town, from the Montgat side to where the strip's buildings begin.
   {
     const LANE_Z0 = -6.9, LANE_Z1 = -4.5;
-    const laneMat = new THREE.MeshStandardMaterial({
-      color: 0xa95a50, map: conc.map, normalMap: asphalt.normalMap, normalScale: new THREE.Vector2(0.35, 0.35),
-      roughnessMap: asphalt.roughnessMap, roughness: 0.88,
-    });
-    laneMat.userData.noFade = true;
-    patchPavement(laneMat, 'lane');
-    wetMats.push(laneMat);
     const lineM = M(0xeeeae0, 0.75);
     const LANE_X0 = -96, LANE_X1 = 96;
     const dl = SEAFRONT_DISTILLERY;
     const spans = ([[LANE_X0, Math.min(LANE_X1, dl.x0 - 2)], [Math.max(LANE_X0, dl.x1 + 2), LANE_X1]] as [number, number][])
       .filter(([a, b]) => b - a > 2);
     for (const [x0, x1] of spans) {
-      root.add(ground(x0, x1, LANE_Z0, LANE_Z1, GROUND_Y + 0.006, laneMat, 4));
       for (const lz of [LANE_Z0 + 0.08, LANE_Z1 - 0.08]) {
         const line = box(x1 - x0, 0.004, 0.1, lineM);
         line.position.set((x0 + x1) / 2, GROUND_Y + 0.008, lz);

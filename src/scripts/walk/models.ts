@@ -965,7 +965,7 @@ export function makeBike(style: BikeStyle, rider: PersonModel) {
   const group = new THREE.Group();
   addBody(group, { x0: -0.55, x1: 0.55, r: 0.24, top: 1.6 });
   const tyre = M(0x1b1b1f, 0.7);
-  const frameCol = style === 'shared' ? 0xe5492b : style === 'road' ? 0xe5487a : style === 'courier' ? 0x2a2f3d : style === 'scooter' ? 0x2a2f3d : 0x3d73c7;
+  const frameCol = style === 'shared' ? 0xd8322b : style === 'road' ? 0xe5487a : style === 'courier' ? 0x2a2f3d : style === 'scooter' ? 0x2a2f3d : 0x3d73c7;
   const frame = M(frameCol, 0.45, 0.3);
   const wheels: THREE.Object3D[] = [];
   if (style === 'scooter') {
@@ -998,15 +998,12 @@ export function makeBike(style: BikeStyle, rider: PersonModel) {
     group.add(rod(V(-0.52, 0.34, 0), bb, 0.022, frame));
     group.add(rod(bb, seat, 0.025, frame));
     group.add(rod(bb, head, 0.026, frame));
-    // The shared bikes (AmbGos, props.ts) have a low step-through tube and navy mudguards.
+    // The shared bikes (AmbGos, props.ts): one low tube to step through and a shell on the back wheel.
     if (style === 'shared') {
-      group.add(rod(bb.clone().setY(0.42), V(0.4, 0.8, 0), 0.036, frame));
-      for (const x of [-0.52, 0.52]) {
-        const guard = new THREE.Mesh(G('bg', () => new THREE.TorusGeometry(0.385, 0.026, 5, 12, 2.1)), M(0x1f2f58, 0.5, 0.1));
-        guard.position.set(x, 0.34, 0);
-        guard.rotation.z = x < 0 ? 0.75 : 0.45;
-        group.add(guard);
-      }
+      group.add(rod(bb.clone().setY(0.42), V(0.4, 0.8, 0), 0.042, frame));
+      const shell = new THREE.Mesh(G('sbshell', () => new THREE.CylinderGeometry(0.385, 0.385, 0.13, 14, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2)), M(0x2b2f86, 0.5, 0.1));
+      shell.position.set(-0.52, 0.34, 0);
+      group.add(shell);
     } else group.add(rod(seat.clone().setY(0.84), head.clone().setY(0.9), 0.024, frame));
     group.add(rod(V(-0.52, 0.34, 0), seat.clone().setY(0.84), 0.018, frame));
     group.add(rod(head, V(0.52, 0.34, 0), 0.02, frame));
@@ -1016,7 +1013,7 @@ export function makeBike(style: BikeStyle, rider: PersonModel) {
     saddle.position.copy(seat).add(V(0, 0.03, 0));
     group.add(saddle);
     if (style === 'shared' || style === 'city') {
-      const basket = box(0.26, 0.18, 0.3, M(style === 'shared' ? 0x1f2f58 : 0x6b5a48, 0.7));
+      const basket = box(0.26, 0.18, 0.3, M(style === 'shared' ? 0x2b2f86 : 0x6b5a48, 0.7));
       basket.position.set(0.62, 0.9, 0);
       group.add(basket);
     }
