@@ -110,6 +110,11 @@ export function makeTerrace() {
   return g;
 }
 
+/** The chairs of a makeTerrace() at (x, z), as boxes to block: they go where the terrace goes. */
+export function terraceChairs(x: number, z: number, y: number) {
+  return [[-1.4, -0.8], [-0.2, -0.8], [0.2, 0.8], [1.4, 0.8]].map(([cx, cz]) => ({ x0: x + cx - 0.2, x1: x + cx + 0.2, z0: z + cz - 0.2, z1: z + cz + 0.2, top: y + 0.87, kind: 'chair' }));
+}
+
 /** Tamarisk: a shaggy, feathery beach tree. */
 export function makeTamarisk(seed: number) {
   const r = rng(seed);

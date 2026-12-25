@@ -12,7 +12,7 @@
 */
 import { freeTree } from './world';
 import * as THREE from 'three';
-import { M, box, cyl, shadowed, makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeKiosk, makeCafeSet, makeFruitCrate } from './models';
+import { M, box, cyl, shadowed, makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeKiosk, makeCafeSet, cafeChairs, makeFruitCrate } from './models';
 import { makePlayTower, makeSpringRider } from './yardProps';
 import { makeLanternPost, makeBunting, makeFingerpost } from './props';
 import { makeShrub } from './foliage';
@@ -234,8 +234,10 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     );
     place(barSign, 40, Y + 3.3, 195.25);
     for (const tx of [37, 43]) {
-      place(makeCafeSet(0x2f6b4f), tx, Y, 193.6, r() * 3);
+      const chairRy = r() * 3;
+      place(makeCafeSet(0x2f6b4f), tx, Y, 193.6, chairRy);
       addCircle(tx, 193.6, 0.5, Y + 0.8, 'table', false, false);
+      for (const [cx, cz] of cafeChairs(tx, 193.6, chairRy)) addCircle(cx, cz, 0.24, Y + 0.87, 'chair', false, false);
     }
     for (const [lx, lz] of [[MS.x0 + 1, MS.z0 + 13], [MS.x1 - 1, MS.z0 + 13], [MS.x0 + 1, MS.z1 - 1], [MS.x1 - 1, MS.z1 - 1]]) {
       const lamp = makeLanternPost();
@@ -438,8 +440,10 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   place(makeKiosk(0x2a5aa8), K.x, Y, K.z, Math.PI / 2);
   addBox({ x0: K.x - 0.9, x1: K.x + 0.9, z0: K.z - 1.3, z1: K.z + 1.3, top: Y + 2.8, kind: 'kiosk' });
   for (const [x, z] of PLAZA.tables) {
-    place(makeCafeSet(0xf4f1ea), x, Y, z, r() * 3);
+    const chairRy = r() * 3;
+    place(makeCafeSet(0xf4f1ea), x, Y, z, chairRy);
     addCircle(x, z, 0.5, Y + 0.8, 'table', false, false);
+    for (const [cx, cz] of cafeChairs(x, z, chairRy)) addCircle(cx, cz, 0.24, Y + 0.87, 'chair', false, false);
   }
   const cafeSign = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, 2.6), new THREE.MeshStandardMaterial({ map: signTexture('Cafè', 'Terrace', '#8bcb3c', { aspect: 2.6 / 0.7 }), roughness: 0.7 }));
   place(cafeSign, -19.9, Y + 3.4, 128.8);

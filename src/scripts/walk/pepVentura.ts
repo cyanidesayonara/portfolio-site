@@ -6,7 +6,7 @@
   playground, kiosks and lamps. Walkable shapes: pepVenturaGeom.ts.
 */
 import * as THREE from 'three';
-import { makeBench, makeCafeSet, makeFountain, makeKiosk, makePlaneTree } from './models';
+import { makeBench, makeCafeSet, cafeChairs, makeFountain, makeKiosk, makePlaneTree } from './models';
 import { makeLanternPost, makePlanterPot, makeBikeStation } from './props';
 import { makePlayTower, makeSpringRider } from './yardProps';
 import { lawnMat, layLawns } from './gorgPark';
@@ -104,8 +104,10 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
       place(churros, 221, Y + 3.3, 179.75);
       // Café tables outside the Xurreria, a drinking fountain by the playground, and avenue planters/benches.
       for (const tx of [219, 223]) {
-        place(makeCafeSet(0xe86a1a), tx, Y, 177.2, tx * 0.5);
+        const chairRy = tx * 0.5;
+        place(makeCafeSet(0xe86a1a), tx, Y, 177.2, chairRy);
         addCircle(tx, 177.2, 0.5, Y + 0.8, 'table', false, false);
+        for (const [cx, cz] of cafeChairs(tx, 177.2, chairRy)) addCircle(cx, cz, 0.24, Y + 0.87, 'chair', false, false);
       }
       place(makeFountain(), 209.5, Y, 159.5, Math.PI / 2);
       addCircle(209.5, 159.5, 0.25, Y + 1.1, 'fountain', true, false);

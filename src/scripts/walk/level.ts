@@ -58,7 +58,7 @@ import {
   M, box, cyl, rod, sphere, shadowed,
   makeBench, makeBollard, makeBin, makeContainers, makeKiosk, makeBeachUmbrella, makeTowel,
   makeLifeguardTower, makeHeras, makeCone, makeFountain, makePlaneTree,
-  makeWaterBowl, makeHurdle, makeSandMound, makeMonkeyStatue, makeCafeSet,
+  makeWaterBowl, makeHurdle, makeSandMound, makeMonkeyStatue, makeCafeSet, cafeChairs,
 } from './models';
 import { makePlatformKit, makeStationHouse, STATION } from './stationHouse';
 import { makeArcade, makeCatBed, GAMES as ARCADE_GAMES, CAT_SCREEN } from './arcade';
@@ -66,7 +66,7 @@ import { makeRadioStation, RADIO_STATION } from './radioStation';
 import pedRoutes from './data/ped-routes.json';
 import { makeExcavator, makeSkip } from './yardProps';
 import {
-  makeLanternPost, makeSpotMast, makeTerrace, makeTamarisk, makeDatePalm, makeChimney, makeXemeneies,
+  makeLanternPost, makeSpotMast, makeTerrace, terraceChairs, makeTamarisk, makeDatePalm, makeChimney, makeXemeneies,
   makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makeBeachBar, makePottedPalm, railFenceGeometry, makeFingerpost, makePlanterPot, makeParkedBike, makeBikeStation,
 } from './props';
 import {
@@ -673,8 +673,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     root.add(sign);
     for (let i = 0; i < tables; i++) {
       const tx = x0 + (w * (i + 0.5)) / tables;
-      place(makeCafeSet(new THREE.Color(accent).getHex()), tx, GROUND_Y, -11.4, r() * 3);
+      const chairRy = r() * 3;
+      place(makeCafeSet(new THREE.Color(accent).getHex()), tx, GROUND_Y, -11.4, chairRy);
       addCircle(tx, -11.4, 0.5, GROUND_Y + 0.8, 'table', false, false);
+      for (const [cx, cz] of cafeChairs(tx, -11.4, chairRy)) addCircle(cx, cz, 0.24, GROUND_Y + 0.87, 'chair', false, false);
     }
   };
   namedFront(100, 107, 'Club de Rem', 'Rem · Caiac', '#2a5aa8');
@@ -1220,6 +1222,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       addCircle(tx, tz, 0.15, GROUND_Y + 2.4, 'umbrella', true, false);
       addCircle(tx - 0.8, tz - 0.8, 0.45, GROUND_Y + 0.8, 'table', false, false);
       addCircle(tx + 0.8, tz + 0.8, 0.45, GROUND_Y + 0.8, 'table', false, false);
+      boxes.push(...terraceChairs(tx, tz, GROUND_Y));
       if (r() < 0.7) terraceSeats.push({ x: tx - 0.8 + 0.6, z: tz - 0.8, ry: Math.PI });
       if (r() < 0.5) terraceSeats.push({ x: tx + 0.8 - 0.6, z: tz + 0.8, ry: 0 });
     }
@@ -1703,7 +1706,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     fountains.push({ x: -138, z: -2 });
     const xirY = sandFloor(-30);
     place(makeBeachBar('Xiringuito Montgat', 0x3b8eea), -140, xirY, -30);
-    boxes.push({ x0: -140 - 3.6, x1: -140 + 3.6, z0: -32.2, z1: -27.8, top: xirY + 3.2, kind: 'bar' });
+    boxes.push({ x0: -140 - 2.1, x1: -140 + 2.1, z0: -31.75, z1: -28.4, top: xirY + 3.2, kind: 'bar' });
 
     // The seaward strip between the walk and the sand (z -12..-19), in the gaps between the beach
     // ramps so they stay clear: an outdoor gym, ping-pong tables, tamarisk groves and a bike rack.
@@ -1952,8 +1955,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     root.add(cup);
   };
   for (const [tx, tz, col] of [[-13.8, -8.8, 0x1fc9b7]] as [number, number, number][]) {
-    place(makeCafeSet(col), tx, GROUND_Y, tz, tx);
+    const chairRy = tx;
+    place(makeCafeSet(col), tx, GROUND_Y, tz, chairRy);
     addCircle(tx, tz, 0.5, GROUND_Y + 0.8, 'table', false, false);
+    for (const [cx, cz] of cafeChairs(tx, tz, chairRy)) addCircle(cx, cz, 0.24, GROUND_Y + 0.87, 'chair', false, false);
     addCup(tx + 0.1, tz - 0.06);
   }
   const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.03, 6, 14, Math.PI), M(0x2a2f3d, 0.4, 0.6));
@@ -1964,8 +1969,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   boxes.push({ x0: -18.4, x1: -16.3, z0: -9.0, z1: -8.0, top: GROUND_Y + 1.0, kind: 'bike' });
   // About: a little terrace + welcome A-frame board in front of the café.
   for (const tx of [24, 31]) {
-    place(makeCafeSet(0x8bcb3c), tx, GROUND_Y, -9.8, r() * 3);
+    const chairRy = r() * 3;
+    place(makeCafeSet(0x8bcb3c), tx, GROUND_Y, -9.8, chairRy);
     addCircle(tx, -9.8, 0.5, GROUND_Y + 0.8, 'table', false, false);
+    for (const [cx, cz] of cafeChairs(tx, -9.8, chairRy)) addCircle(cx, cz, 0.24, GROUND_Y + 0.87, 'chair', false, false);
     addCup(tx - 0.08, -9.72);
   }
   {
@@ -2114,8 +2121,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   place(bar, -6, SAND_Y, -31);
   boxes.push({ x0: -8.2, x1: -3.8, z0: -32.8, z1: -31.6, top: SAND_Y + 1.2, kind: 'counter' });
   for (const [tx, tz] of [[-8, -28.5], [-4, -28.5]]) {
-    place(makeCafeSet(0xf4f1ea), tx, SAND_Y + 0.12, tz, r() * 3);
+    const chairRy = r() * 3;
+    place(makeCafeSet(0xf4f1ea), tx, SAND_Y + 0.12, tz, chairRy);
     addCircle(tx, tz, 0.5, SAND_Y + 0.9, 'table', false, false);
+    for (const [cx, cz] of cafeChairs(tx, tz, chairRy)) addCircle(cx, cz, 0.24, SAND_Y + 0.87, 'chair', false, false);
   }
   place(makeLifeguardTower(), 8, sandFloor(-46), -46);
   addCircle(8, -46, 0.8, sandFloor(-46) + 2.2, 'tower', false, false);

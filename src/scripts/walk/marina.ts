@@ -12,7 +12,7 @@ import { freeTree } from './world';
 import * as THREE from 'three';
 import {
   M, box, cyl, shadowed,
-  makeBench, makeWaterBowl, makeFountain, makeBollard, makeCafeSet, makeHeras,
+  makeBench, makeWaterBowl, makeFountain, makeBollard, makeCafeSet, cafeChairs, makeHeras,
 } from './models';
 import { makeLanternPost, makeFingerpost, makeLetterSign, makePottedPalm } from './props';
 import { DirectBuilder } from './meshbuilder';
@@ -255,8 +255,10 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   place(capSign, (CX0 + CX1) / 2, Y + 3.88, CZ0 - 1.95);
 
   for (const [tx, tz] of [[-114.6, -7.2], [-109.2, -7.2]] as [number, number][]) {
-    place(makeCafeSet(0x284c75), tx, Y, tz, r() * 3);
+    const chairRy = r() * 3;
+    place(makeCafeSet(0x284c75), tx, Y, tz, chairRy);
     addCircle(tx, tz, 0.5, Y + 0.8, 'table', false, false);
+    for (const [cx, cz] of cafeChairs(tx, tz, chairRy)) addCircle(cx, cz, 0.24, Y + 0.87, 'chair', false, false);
   }
   for (const [bx, bz] of [[-112, -15.6], [-136, -15.6], [-186, -16.2]]) {
     place(makeBench(), bx, Y, bz, 0);
