@@ -773,6 +773,61 @@ export function flagstoneTexture() {
   });
 }
 
+/** Rubble wall: rounded tan and pinkish stones of all sizes in wide pale mortar. Covers 2.2 x 2.2 m. */
+export function rubbleTextures() {
+  return memo('rubble', () => {
+  const S = 256, N = 9, cell = S / N, c = canvas(S), h = heightCanvas(S), r = rng(1912);
+  const g = c.getContext('2d')!, hg = h.getContext('2d')!;
+  const px = Array.from({ length: N * N }, () => [0.15 + r() * 0.7, 0.15 + r() * 0.7]);
+  const tone = Array.from({ length: N * N }, () => new THREE.Color(['#b89f7c', '#a98f70', '#c0a98a', '#b08d76', '#9c8a72'][Math.floor(r() * 5)]).multiplyScalar(0.9 + r() * 0.2));
+  const img = g.createImageData(S, S), him = hg.createImageData(S, S), mortar = new THREE.Color('#d3c6ab');
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    // Nearest and second nearest stone, on a grid that wraps round.
+    const cx = Math.floor(x / cell), cy = Math.floor(y / cell);
+    let a = 1e9, b = 1e9, who = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const k = ((cy + j + N) % N) * N + ((cx + i + N) % N);
+      const d = Math.hypot((cx + i + px[k][0]) * cell - x, (cy + j + px[k][1]) * cell - y);
+      if (d < a) { b = a; a = d; who = k; } else if (d < b) b = d;
+    }
+    const edge = Math.min(1, Math.max(0, (b - a - 2.2) / 3)), n = 1 + (r() - 0.5) * 0.12, o = (y * S + x) * 4, t = tone[who];
+    for (const [q, key] of (['r', 'g', 'b'] as const).entries()) img.data[o + q] = Math.pow(mortar[key] * (1 - edge) + t[key] * edge, 1 / 2.2) * 255 * n;
+    him.data[o] = him.data[o + 1] = him.data[o + 2] = 70 + 130 * edge * n;
+    img.data[o + 3] = him.data[o + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  hg.putImageData(him, 0, 0);
+  return { map: tex(c, 1), normalMap: heightToNormalTexture(h, 2), roughnessMap: roughnessFromHeight(h, 0.82, 0.98), tileMeters: 2.2 };
+  });
+}
+
+/** Red paint on old iron after years by the sea: faded in clouds, with rust coming through. Covers 2 x 2 m. */
+export function wornRedTexture() {
+  return memo('worn-red', () => {
+  const S = 256, c = canvas(S), g = c.getContext('2d')!, r = rng(25);
+  g.fillStyle = '#87393c';
+  g.fillRect(0, 0, S, S);
+  const blot = (n: number, rgb: string, alpha: number, r0: number, r1: number) => {
+    for (let i = 0; i < n; i++) {
+      const x = r() * S, y = r() * S, rad = r0 + r() * (r1 - r0);
+      for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+        if (x + ox < -rad || x + ox > S + rad || y + oy < -rad || y + oy > S + rad) continue;
+        const cloud = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad);
+        cloud.addColorStop(0, `rgba(${rgb},${alpha})`);
+        cloud.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = cloud;
+        g.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2);
+      }
+    }
+  };
+  blot(28, '172,106,102', 0.34, 18, 52);
+  blot(18, '92,28,34', 0.28, 14, 40);
+  blot(60, '98,58,38', 0.6, 3, 13);
+  speckle(g, S, S, 900, ['rgba(96,54,34,0.45)', 'rgba(214,150,140,0.2)', 'rgba(60,24,24,0.25)'], 2, r);
+  return tex(c, 1);
+  });
+}
+
 export function concreteTexture(base = '#d8d2c4') {
   return memo(`concrete:${base}`, () => {
   const S = 256, c = canvas(S), h = heightCanvas(S);

@@ -714,6 +714,10 @@ export const GAME_TEXT: Record<string, Entry> = {
   'Flip-flop': ['Chancla', 'Xancleta'],
   'Anglers': ['Pescadores', 'Pescadors'],
 
+  // ---- Fur-goneta ----
+  'Bark at the Fur-goneta': ['Ladra a la Fur-goneta', 'Borda a la Fur-goneta'],
+  'Van honk!': ['¡Bocina de furgoneta!', 'Botzina de furgoneta!'],
+
   // ---- Eat Prey Nap palettes ----
   'Straw': ['Paja', 'Palla'],
   'Night': ['Noche', 'Nit'],

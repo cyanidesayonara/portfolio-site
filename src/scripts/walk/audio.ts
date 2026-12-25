@@ -513,6 +513,41 @@ export class WalkAudio {
     if (this.sample('honk', { at, vol: 0.6, ref: 14 })) return;
     this.tone(370, 0.3, 'square', 0.06); this.tone(466, 0.3, 'square', 0.05);
   }
+  /** Vintage klaxon "AWOOGA!" horn for the FUR-GONETA van, distance-attenuated. */
+  awooga(at?: { x: number; z: number }) {
+    if (!this.ctx || !this.on || !this.sfxBus) return;
+    let att = 1;
+    if (at) {
+      const d = Math.hypot(at.x - this.listener.x, at.z - this.listener.z);
+      if (d > 45) return;
+      att = 1 / (1 + Math.pow(d / 10, 1.4));
+    }
+    const c = this.ctx, t = c.currentTime;
+    const filt = c.createBiquadFilter();
+    filt.type = 'bandpass';
+    filt.frequency.setValueAtTime(620, t);
+    filt.frequency.linearRampToValueAtTime(1180, t + 0.24);
+    filt.frequency.linearRampToValueAtTime(520, t + 0.72);
+    filt.Q.value = 2.6;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.2 * att, t + 0.05);
+    g.gain.setValueAtTime(0.18 * att, t + 0.44);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.74);
+    filt.connect(g);
+    g.connect(this.sfxBus);
+    for (const detune of [1, 1.018]) {
+      const o = c.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(205 * detune, t);
+      o.frequency.exponentialRampToValueAtTime(435 * detune, t + 0.24);
+      o.frequency.setValueAtTime(415 * detune, t + 0.4);
+      o.frequency.exponentialRampToValueAtTime(190 * detune, t + 0.72);
+      o.connect(filt);
+      o.start(t);
+      o.stop(t + 0.76);
+    }
+  }
   /** Festive street drumline hit (bass thump + crisp snare rattle), distance-attenuated. */
   drum(at?: { x: number; z: number }) {
     if (!this.ctx || !this.on) return;

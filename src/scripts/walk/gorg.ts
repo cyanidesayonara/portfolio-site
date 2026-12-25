@@ -11,7 +11,7 @@ import { freeTree } from './world';
 import * as THREE from 'three';
 import {
   M,
-  makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeCafeSet, makeHeras,
+  makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeCafeSet, cafeChairs, makeHeras,
 } from './models';
 import { makeLanternPost, makeFingerpost, makeDatePalm } from './props';
 import { DirectBuilder } from './meshbuilder';
@@ -290,8 +290,10 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     place(galSign, G.x1 + 2.3, Y + 4.62, (G.z0 + G.z1) / 2);
   }
   for (const [tx, tz] of [[-184.5, 48.0], [-184.5, 76.0]] as [number, number][]) {
-    place(makeCafeSet(0x1fc9b7), tx, Y, tz, r() * 3);
+    const chairRy = r() * 3;
+    place(makeCafeSet(0x1fc9b7), tx, Y, tz, chairRy);
     addCircle(tx, tz, 0.5, Y + 0.8, 'table', false, false);
+    for (const [cx, cz] of cafeChairs(tx, tz, chairRy)) addCircle(cx, cz, 0.24, Y + 0.87, 'chair', false, false);
   }
   // Arcade planters and waste bins along the Galeria del Canal esplanade.
   for (const pz of [43, 55, 68, 82]) {

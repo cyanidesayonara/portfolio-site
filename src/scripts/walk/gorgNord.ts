@@ -6,8 +6,8 @@
   trees, benches, kiosk, café tables and lamps. Walkable shapes: gorgNordGeom.ts.
 */
 import * as THREE from 'three';
-import { M, box, makeBench, makeBin, makeCafeSet, makeFountain, makeKiosk, makePlaneTree } from './models';
-import { makeLanternPost, makeParkedBike, makePlanterPot, makeTerrace } from './props';
+import { M, box, makeBench, makeBin, makeCafeSet, cafeChairs, makeFountain, makeKiosk, makePlaneTree } from './models';
+import { makeLanternPost, makeParkedBike, makePlanterPot, makeTerrace, terraceChairs } from './props';
 import { signTexture } from './textures';
 import { lawnMat, layLawns } from './gorgPark';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
@@ -72,6 +72,7 @@ export function makeGorgNordDistrict(env: GorgNordEnv): District {
         addCircle(tx, tz, 0.15, Y + 2.4, 'umbrella', true, false);
         addCircle(tx - 0.8, tz - 0.8, 0.45, Y + 0.8, 'table', false, false);
         addCircle(tx + 0.8, tz + 0.8, 0.45, Y + 0.8, 'table', false, false);
+        for (const chair of terraceChairs(tx, tz, Y)) addBox(chair);
       }
       for (const [px, pz] of [[GN_STREET.x0 + 2.2, 110.5], [GN_STREET.x1 - 2.2, 110.5], [GN_SQUARE.x0 + 6, 155], [GN_SQUARE.x1 - 6, 155]] as const) {
         place(makePlanterPot(0xe5487a), px, Y, pz);
@@ -142,8 +143,10 @@ export function makeGorgNordDistrict(env: GorgNordEnv): District {
       addBox({ x0: 322.4, x1: 325.6, z0: 185.3, z1: 187.7, top: Y + 3, kind: 'kiosk' });
       place(cafe, 324, Y + 3.3, 185.25);
       for (const tx of [321, 327]) {
-        place(makeCafeSet(0xb5700a), tx, Y, 183.4, tx * 0.7);
+        const chairRy = tx * 0.7;
+        place(makeCafeSet(0xb5700a), tx, Y, 183.4, chairRy);
         addCircle(tx, 183.4, 0.5, Y + 0.8, 'table', false, false);
+        for (const [cx, cz] of cafeChairs(tx, 183.4, chairRy)) addCircle(cx, cz, 0.24, Y + 0.87, 'chair', false, false);
       }
       yield;
 

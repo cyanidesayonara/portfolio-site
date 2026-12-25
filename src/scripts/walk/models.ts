@@ -1363,6 +1363,9 @@ export function makeKiosk(accent = 0xe5487a) {
   return g;
 }
 
+/** Where the two chairs of a makeCafeSet() at (x, z) turned by ry stand: block them there, so they turn with it. */
+export const cafeChairs = (x: number, z: number, ry: number) => [0.6, -0.6].map((d) => [x + Math.cos(ry) * d, z - Math.sin(ry) * d] as const);
+
 export function makeCafeSet(accent: number) {
   const g = new THREE.Group();
   const base = cyl(0.16, 0.22, 0.045, iron(), 10);

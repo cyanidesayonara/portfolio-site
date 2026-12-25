@@ -136,7 +136,7 @@ export function makeTrain(cars = 3) {
     nose(group, half, x, d, 1.35, 1.5, 3.95, 0.5, 0.75, dark, 0.03);
     for (const z of [-0.85, 0.85]) { const lamp = put(sphere(0.14, LAMP, 10, 7), x + d * 1.08, 1.35, z); lamp.scale.set(0.7, 0.8, 1.5); }
     put(box(0.4, 0.22, 0.3, under), x + d * 1.45, 0.62, 0);
-    pantograph(group, x - d * 8.4, 3.98, dark, 0.95);
+    pantograph(group, x - d * 8.4, 3.98, dark, 0.5);
   }
   shadowed(group);
   return { group, length: cars * (carLen + 0.5), doors };

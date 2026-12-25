@@ -4,7 +4,7 @@
   ticket machine and overhead wire. Everything is in Gorg's local frame (gorg.ts).
 */
 import * as THREE from 'three';
-import { M, box, cyl, rod, shadowed, makeBench, makeCafeSet, makeKiosk, makePlaneTree } from './models';
+import { M, box, cyl, rod, shadowed, makeBench, makeCafeSet, cafeChairs, makeKiosk, makePlaneTree } from './models';
 import { grassTufts, makeShrub } from './foliage';
 import { makeFlowerBed } from './yardProps';
 import { grassTextures, signTexture } from './textures';
@@ -143,7 +143,7 @@ export function* buildGorgPark(k: ParkKit): Generator<void, void, void> {
   // ---- The kiosk and its terrace, by the avenue ----
   k.place(makeKiosk(0x1fc9b7), -109.5, Y, 48.5, -Math.PI / 2);
   k.addBox({ x0: -110.9, x1: -108.1, z0: 47.0, z1: 50.0, top: Y + 2.8, kind: 'kiosk' });
-  for (const [i, [x, z]] of ([[-113.4, 44.2], [-116.2, 47.6], [-113.6, 52.8]] as const).entries()) { k.place(makeCafeSet([0xf2b84a, 0x1fc9b7, 0xe5487a][i]), x, Y, z, i * 1.3); k.addCircle(x, z, 0.5, Y + 0.8, 'table', false, false); }
+  for (const [i, [x, z]] of ([[-113.4, 44.2], [-116.2, 47.6], [-113.6, 52.8]] as const).entries()) { k.place(makeCafeSet([0xf2b84a, 0x1fc9b7, 0xe5487a][i]), x, Y, z, i * 1.3); k.addCircle(x, z, 0.5, Y + 0.8, 'table', false, false); for (const [cx, cz] of cafeChairs(x, z, i * 1.3)) k.addCircle(cx, cz, 0.24, Y + 0.87, 'chair', false, false); }
   k.place(makeFlowerBed(6, 1.5, 9), -127.5, Y, 43.4); k.addBox({ x0: -130.5, x1: -124.5, z0: 42.65, z1: 44.15, top: Y + 0.6, kind: 'planter' });
   for (const [x, z, ry] of [[-117.2, 62, -Math.PI / 2], [-117.2, 75, -Math.PI / 2], [-206, 26.9, 0]] as const) {
     k.place(makeBench(), x, Y, z, ry);

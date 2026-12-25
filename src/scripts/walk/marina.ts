@@ -12,13 +12,14 @@ import { freeTree } from './world';
 import * as THREE from 'three';
 import {
   M, box, cyl, shadowed,
-  makeBench, makeWaterBowl, makeFountain, makeBollard, makeCafeSet, makeHeras,
+  makeBench, makeWaterBowl, makeFountain, makeBollard, makeCafeSet, cafeChairs, makeHeras,
 } from './models';
-import { makeLanternPost, makeFingerpost, makeLetterSign, makePottedPalm } from './props';
+import { makeLanternPost, makeFingerpost, makeLetterSign, makeSmallSquarePalm } from './props';
+import { patchPavement } from './facadeShaders';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, type DistrictData, type InstanceSink } from './layout';
-import { signTexture, slabTexture, plasterTextures } from './textures';
+import { signTexture, slabTexture, plasterTextures, asphaltTextures } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import {
@@ -27,6 +28,7 @@ import {
   marinaFloor as marinaFloorLocal, marinaSurface as marinaSurfaceLocal, inMarinaPipica as inMarinaPipicaLocal,
 } from './marinaGeom';
 import { MARINA_DX, shiftX } from './marinaOffset';
+import { PORT_ROUNDABOUT, BOAT_YARD_HULLS } from './hotelGeom';
 import { addPanes } from './canalParts';
 import { makeClubhouse } from './landmarkHouses';
 
@@ -149,14 +151,42 @@ export function makeMarinaDistrict(env: MarinaEnv): District {
 let cachedPortSquareMat: THREE.MeshStandardMaterial | undefined;
 function getPortSquareMat() {
   if (!cachedPortSquareMat) {
-    const s = slabTexture('#dcc6a0', 'rgba(95,82,62,0.38)');
+    const s = slabTexture('#e3c782', 'rgba(105,86,52,0.36)');
     cachedPortSquareMat = new THREE.MeshStandardMaterial({
-      map: s.map, normalMap: s.normalMap, normalScale: new THREE.Vector2(0.7, 0.7),
-      roughnessMap: s.roughnessMap, roughness: 0.9,
+      map: s.map, normalMap: s.normalMap, normalScale: new THREE.Vector2(0.6, 0.6),
+      roughnessMap: s.roughnessMap, roughness: 0.88,
     });
     cachedPortSquareMat.userData.noFade = true;
+    patchPavement(cachedPortSquareMat, 'marina-yellow-sq');
   }
   return cachedPortSquareMat;
+}
+
+let cachedBoatYardMat: THREE.MeshStandardMaterial | undefined;
+function getBoatYardMat() {
+  if (!cachedBoatYardMat) {
+    const s = slabTexture('#a4a9af', 'rgba(64,68,74,0.34)');
+    cachedBoatYardMat = new THREE.MeshStandardMaterial({
+      map: s.map, normalMap: s.normalMap, normalScale: new THREE.Vector2(0.55, 0.55),
+      roughnessMap: s.roughnessMap, roughness: 0.92,
+    });
+    cachedBoatYardMat.userData.noFade = true;
+    patchPavement(cachedBoatYardMat, 'marina-boat-yard');
+  }
+  return cachedBoatYardMat;
+}
+
+let cachedRoundaboutAsphaltMat: THREE.MeshStandardMaterial | undefined;
+function getRoundaboutAsphaltMat() {
+  if (!cachedRoundaboutAsphaltMat) {
+    const a = asphaltTextures();
+    cachedRoundaboutAsphaltMat = new THREE.MeshStandardMaterial({
+      map: a.map, normalMap: a.normalMap, normalScale: new THREE.Vector2(0.55, 0.55),
+      roughnessMap: a.roughnessMap, roughness: 0.94,
+    });
+    cachedRoundaboutAsphaltMat.userData.noFade = true;
+  }
+  return cachedRoundaboutAsphaltMat;
 }
 
 let cachedArmorRockMat: THREE.MeshStandardMaterial | undefined;
@@ -255,8 +285,10 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   place(capSign, (CX0 + CX1) / 2, Y + 3.88, CZ0 - 1.95);
 
   for (const [tx, tz] of [[-114.6, -7.2], [-109.2, -7.2]] as [number, number][]) {
-    place(makeCafeSet(0x284c75), tx, Y, tz, r() * 3);
+    const chairRy = r() * 3;
+    place(makeCafeSet(0x284c75), tx, Y, tz, chairRy);
     addCircle(tx, tz, 0.5, Y + 0.8, 'table', false, false);
+    for (const [cx, cz] of cafeChairs(tx, tz, chairRy)) addCircle(cx, cz, 0.24, Y + 0.87, 'chair', false, false);
   }
   for (const [bx, bz] of [[-112, -15.6], [-136, -15.6], [-186, -16.2]]) {
     place(makeBench(), bx, Y, bz, 0);
@@ -309,15 +341,62 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   addBox({ x0: -149.2, x1: -146.8, z0: -6.5, z1: -5.9, top: Y + 0.28, kind: 'log' });
   yield;
 
-  // ---- The Port Badalona square at the port's corner, in front of the hotel ----
-  // The promenade comes in from the beach past the hotel: two rows of palms in white planters
-  // first, then the big blue letters on their white plinth at the back of the square (Santtu's
-  // walk-through note), facing the promenade, with the kickabout's quay and the masts beyond.
-  // The breakwater promenade starts to their left, and a seafood restaurant has a made-up name
-  // (businesses in the game parody real ones rather than use them).
-  const portSq = env.ground(-214, -206.3, -14, 3.6, Y + 0.004, getPortSquareMat(), 2.4);
+  // ---- The Port Badalona square, roundabout behind the hotel, and gray boat yard ----
+  // Continues the yellow-paved small-palm square from Hotel Marinada's front (level.ts) across
+  // x = 258 (local -214), with the blue "Port Badalona" letters facing the promenade, the small
+  // roundabout at the end of Carrer d'Eduard Maristany behind the hotel's harbor corner, and the
+  // gray poured-concrete boat yard (varador) toward the breakwater (ICGC 2025 aerial).
+  const portSq = env.ground(-214, -204.2, -15.4, -2.4, Y + 0.005, getPortSquareMat(), 2.4);
   portSq.userData.baked = true;
   root.add(portSq);
+  // Gray industrial poured-concrete boat yard (varador) on West Quay beside the breakwater.
+  const boatYard = env.ground(-214, -180, -26, -15.4, Y + 0.004, getBoatYardMat(), 3.2);
+  boatYard.userData.baked = true;
+  root.add(boatYard);
+  // Subtle yellow-and-white painted haul-out & dry-dock bay markings on the boat yard apron.
+  const yardMarkCol = 0xe6c352;
+  builder.addBox(-205.4, Y + 0.005, -25.4, -181.2, Y + 0.015, -25.28, yardMarkCol, { cast: false });
+  builder.addBox(-205.4, Y + 0.005, -22.2, -181.2, Y + 0.015, -22.08, yardMarkCol, { cast: false });
+  for (const bx of [-200.2, -191.8, -183.4]) {
+    builder.addBox(bx - 0.06, Y + 0.005, -25.3, bx + 0.06, Y + 0.015, -22.1, yardMarkCol, { cast: false });
+  }
+  // Small roundabout (rotunda) where Carrer d'Eduard Maristany curves behind Hotel Marinada.
+  {
+    const RX = PORT_ROUNDABOUT.x, RZ = PORT_ROUNDABOUT.z;
+    const rd = env.ground(PORT_ROUNDABOUT.x0, PORT_ROUNDABOUT.x1, PORT_ROUNDABOUT.z0, PORT_ROUNDABOUT.z1, Y + 0.006, getRoundaboutAsphaltMat(), 4);
+    rd.userData.baked = true;
+    root.add(rd);
+    // Raised circular stone island with a compact coastal olive/shrub centerpiece (merges into
+    // marina's vertex-colored batch without pulling an extra foliage shader bucket into marina).
+    const island = cyl(0.95, PORT_ROUNDABOUT.islandR, 0.16, M(0xd6d0c2, 0.85), 18);
+    place(island, RX, Y + 0.08, RZ);
+    const soil = cyl(0.74, 0.74, 0.18, M(0x524232, 0.95), 14);
+    place(soil, RX, Y + 0.09, RZ);
+    const bush = cyl(0.42, 0.56, 0.42, M(0x4b6e3f, 0.92), 10);
+    place(bush, RX, Y + 0.36, RZ);
+    const topCap = cyl(0.18, 0.42, 0.22, M(0x587d4a, 0.9), 10);
+    place(topCap, RX, Y + 0.66, RZ);
+    addCircle(RX, RZ, PORT_ROUNDABOUT.islandR, Y + 0.85, 'planter', true, false);
+    // White ring segments around the roundabout & crosswalk into the port promenade.
+    const lineM = M(0xf2efe6, 0.8);
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2;
+      const dash = box(0.42, 0.01, 0.1, lineM);
+      dash.position.set(RX + Math.cos(a) * 1.75, Y + 0.012, RZ + Math.sin(a) * 1.75);
+      dash.rotation.y = -a + Math.PI / 2;
+      root.add(dash);
+    }
+    for (let z = -1.7; z <= 2.9; z += 0.85) {
+      const stripe = box(1.5, 0.01, 0.38, lineM);
+      stripe.position.set(-207.7, Y + 0.013, z);
+      root.add(stripe);
+    }
+    // Bollards keeping vehicles off the port promenade past the roundabout.
+    for (const bz of [-1.7, -0.2, 1.3, 2.8]) {
+      builder.addBox(-206.38, Y, bz - 0.08, -206.22, Y + 0.78, bz + 0.08, 0x2f3644);
+      addCircle(-206.3, bz, 0.14, Y + 0.8, 'bollard', true, true);
+    }
+  }
   yield;
   {
     const letters = yield* makeLetterSign([{ text: 'Port', indent: 0.35 }, { text: 'Badalona' }], { color: 0x2f86d6, height: 1.45, depth: 0.32 });
@@ -329,29 +408,51 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     letters.mesh.position.y = 0.55;
     sign.add(letters.mesh);
     // Facing -x (toward the promenade), reading toward +z: the breakwater is on the left.
-    const sz = -7, sx = -207.9;
+    const sz = -8.4, sx = -205.8;
     place(sign, sx, Y, sz, -Math.PI / 2);
     addBox({ x0: sx - 0.6, x1: sx + 0.6, z0: sz - plinthW / 2, z1: sz + plinthW / 2, top: Y + 0.55 + letters.height, kind: 'statue' });
   }
+  // Continuation of the yellow square's neat grid of small palms (clear of the crates and the
+  // viewing apron directly in front of the "Port Badalona" letters).
   const palmRows: [number, number][] = [];
-  for (const px of [-212.4, -210.2]) for (const pz of [-11.4, -8.0, -4.6, -1.2]) palmRows.push([px, pz]);
-  for (const [i, [px, pz]] of palmRows.entries()) {
-    place(makePottedPalm(7 + i), px, Y, pz, i * 1.3);
-    addCircle(px, pz, 0.62, Y + 0.8, 'tree', true, false);
-    if (i % 2) yield;
+  for (const px of [-212.4, -210.0, -207.6]) {
+    for (const pz of [-14.0, -11.4, -8.8, -6.2, -3.6]) {
+      if (pz < -12.5 && px > -211) continue; // clear of fish & rope crates
+      if (px > -208.5 && pz > -10.5 && pz < -5.2) continue; // clear apron in front of the letters
+      palmRows.push([px, pz]);
+    }
   }
+  for (const [i, [px, pz]] of palmRows.entries()) {
+    const palm = makeSmallSquarePalm(70 + i * 13);
+    place(palm.group, px, Y, pz, i * 1.1);
+    addCircle(px, pz, palm.radius, Y + 2.8, 'tree', true, false);
+    if (i % 3 === 2) yield;
+  }
+  // La Barca Torta seafood pavilion behind the port square: white coastal walls, dark glazed front,
+  // slatted timber pergola overhang, and blue trim.
   {
     const TX0 = -203, TX1 = -195.5, TZ0 = -0.3, TZ1 = 3.5;
     builder.addBox(TX0, Y, TZ0, TX1, Y + 3.2, TZ1, 0xf2eee4);
-    builder.addBox(TX0 - 0.2, Y + 3.2, TZ0 - 0.2, TX1 + 0.2, Y + 3.45, TZ1 + 0.2, 0x2a5aa8);
-    builder.addBox(TX0 + 0.6, Y + 0.6, TZ0 - 0.05, TX1 - 0.6, Y + 2.4, TZ0 + 0.01, 0x2c3850);
-    builder.addBox(TX0, Y + 2.55, TZ0 - 1.3, TX1, Y + 2.7, TZ0, 0x2a5aa8);
+    builder.addBox(TX0 - 0.16, Y + 3.2, TZ0 - 0.16, TX1 + 0.16, Y + 3.45, TZ1 + 0.16, 0x2a5aa8);
+    builder.addBox(TX0 + 0.55, Y + 0.35, TZ0 - 0.05, TX1 - 0.55, Y + 2.45, TZ0 + 0.02, 0x223248);
+    for (const mx of [-201.0, -199.25, -197.5]) {
+      builder.addBox(mx - 0.04, Y + 0.35, TZ0 - 0.07, mx + 0.04, Y + 2.45, TZ0 + 0.02, 0x383e4a, { cast: false });
+    }
+    // Slatted timber pergola shade canopy over the terrace front.
+    builder.addBox(TX0, Y + 2.55, TZ0 - 1.35, TX1, Y + 2.7, TZ0 - 1.2, 0x2a5aa8);
+    for (let sx = TX0 + 0.3; sx <= TX1 - 0.25; sx += 0.48) {
+      builder.addBox(sx - 0.05, Y + 2.58, TZ0 - 1.28, sx + 0.05, Y + 2.68, TZ0, 0xb28558);
+    }
+    for (const px of [TX0 + 0.14, TX1 - 0.14]) {
+      builder.addBox(px - 0.07, Y, TZ0 - 1.32, px + 0.07, Y + 2.6, TZ0 - 1.18, 0x383e4a);
+      addCircle(px, TZ0 - 1.25, 0.12, Y + 2.6, 'pole', true, false);
+    }
     addBox({ x0: TX0, x1: TX1, z0: TZ0, z1: TZ1, top: Y + 3.6, kind: 'building' });
     const tSign = new THREE.Mesh(
       new THREE.BoxGeometry(4.6, 0.55, 0.08),
       new THREE.MeshStandardMaterial({ map: signTexture('La Barca Torta', 'Peix · Tapes', '#2a5aa8', { aspect: 4.6 / 0.55 }), roughness: 0.6 }),
     );
-    place(tSign, (TX0 + TX1) / 2, Y + 2.95, TZ0 - 1.35);
+    place(tSign, (TX0 + TX1) / 2, Y + 2.95, TZ0 - 1.36);
   }
   yield;
 
@@ -366,14 +467,53 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   for (const px of [-139.2, -125]) {
     builder.addBox(px + 0.14, Y + 1.25, -5.85, px + 0.22, Y + 1.75, -5.35, 0xf26c22);
   }
-  // Boat-lift crane (Grua) matching the stand-in landmark at x -212..-208, z -25..-21.
-  const craneYel = 0xe8b42c, craneBlue = 0x2a5aa8, steelDark = 0x383e4a;
-  for (const [lx, lz] of [[-211.8, -24.8], [-208.2, -24.8], [-211.8, -21.2], [-208.2, -21.2]]) {
-    builder.addBox(lx - 0.25, Y, lz - 0.25, lx + 0.25, Y + 7.4, lz + 0.25, craneYel);
+  // Marine Travelift boat-lift gantry crane (Grua) matching the stand-in landmark at x -212..-208, z -25..-21.
+  const craneYel = 0xe0aa28, craneBlue = 0x2a5aa8, steelDark = 0x383e4a;
+  // Ground wheeled bogie beams + four chunky rubber tires.
+  for (const bx of [-211.8, -208.2]) {
+    builder.addBox(bx - 0.26, Y + 0.32, -25.0, bx + 0.26, Y + 0.92, -21.0, craneYel);
+    for (const wz of [-24.5, -21.5]) {
+      builder.addBox(bx - 0.34, Y, wz - 0.42, bx + 0.34, Y + 0.78, wz + 0.42, 0x24282e);
+    }
   }
-  builder.addBox(-212.1, Y + 7.4, -25.1, -205.5, Y + 8.3, -20.9, craneYel);
-  builder.addBox(-211.6, Y + 8.3, -24.4, -208.4, Y + 9.2, -21.6, craneBlue);
-  addBox({ x0: -212.1, x1: -207.9, z0: -25.1, z1: -20.9, top: Y + 9.2, kind: 'crane' });
+  // Slender steel uprights + side cross-beams.
+  for (const [lx, lz] of [[-211.8, -24.7], [-208.2, -24.7], [-211.8, -21.3], [-208.2, -21.3]]) {
+    builder.addBox(lx - 0.18, Y + 0.85, lz - 0.18, lx + 0.18, Y + 7.5, lz + 0.18, craneYel);
+  }
+  for (const bx of [-211.8, -208.2]) {
+    builder.addBox(bx - 0.14, Y + 4.0, -24.7, bx + 0.14, Y + 4.35, -21.3, craneYel);
+    builder.addBox(bx - 0.22, Y + 7.45, -25.1, bx + 0.22, Y + 8.15, -20.9, craneYel);
+  }
+  // Twin overhead cross-girders, winch housing, operator cab, and hanging blue lifting slings.
+  for (const gz of [-24.6, -21.4]) {
+    builder.addBox(-212.1, Y + 7.55, gz - 0.26, -207.9, Y + 8.25, gz + 0.26, craneYel);
+  }
+  builder.addBox(-211.4, Y + 8.25, -24.1, -208.6, Y + 9.0, -21.9, craneBlue);
+  // Operator cab tucked on the +x gantry side.
+  builder.addBox(-208.1, Y + 1.5, -22.2, -207.2, Y + 3.1, -20.95, 0xf2eee4);
+  builder.addBox(-208.0, Y + 2.1, -22.25, -207.3, Y + 2.9, -20.9, 0x1f3550, { cast: false });
+  for (const sz of [-24.1, -21.9]) {
+    for (const sx of [-210.9, -209.1]) {
+      builder.addBox(sx - 0.05, Y + 2.2, sz - 0.08, sx + 0.05, Y + 7.55, sz + 0.08, craneBlue, { cast: false });
+    }
+    builder.addBox(-210.9, Y + 2.1, sz - 0.1, -209.1, Y + 2.26, sz + 0.1, craneBlue, { cast: false });
+  }
+  addBox({ x0: -212.15, x1: -207.15, z0: -25.1, z1: -20.9, top: Y + 9.2, kind: 'crane' });
+  // Two dry-docked boat hulls resting on timber cradles along the seaward boat yard wall
+  // (clear of KICK_AREA z0 = -23 and all bollards).
+  for (const { x: hx, z: hz, halfW, halfD, stripe } of BOAT_YARD_HULLS) {
+    // Timber cradle stands
+    for (const dx of [-1.2, 1.2]) {
+      builder.addBox(hx + dx - 0.14, Y, hz - 0.65, hx + dx + 0.14, Y + 0.65, hz + 0.65, 0x7c5a3a);
+    }
+    // Lower keel & hull body + blue/red waterline stripe + cabin roof
+    builder.addBox(hx - 1.85, Y + 0.55, hz - 0.62, hx + 1.85, Y + 1.15, hz + 0.62, 0x263448);
+    builder.addBox(hx - 2.05, Y + 1.15, hz - 0.78, hx + 2.05, Y + 1.32, hz + 0.78, stripe);
+    builder.addBox(hx - 2.1, Y + 1.32, hz - 0.82, hx + 2.1, Y + 1.85, hz + 0.82, 0xf3f1ec);
+    builder.addBox(hx - 0.85, Y + 1.85, hz - 0.55, hx + 0.75, Y + 2.38, hz + 0.55, 0xf3f1ec);
+    builder.addBox(hx - 0.7, Y + 1.95, hz - 0.57, hx + 0.6, Y + 2.28, hz + 0.57, 0x22384e, { cast: false });
+    addBox({ x0: hx - halfW, x1: hx + halfW, z0: hz - halfD, z1: hz + halfD, top: Y + 2.4, kind: 'boat' });
+  }
   // Fish & rope crates on West Quay (where the marina gulls perch).
   builder.addBox(-210.4, Y, -15.0, -207.8, Y + 0.95, -13.0, 0x8c6442);
   builder.addBox(-210.2, Y + 0.95, -14.6, -208.6, Y + 1.45, -13.4, 0x284c75);

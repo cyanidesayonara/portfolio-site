@@ -1,3 +1,4 @@
+import { RAILWAY_WIRE } from './patiDeVelaGeom';
 import { freeTree } from './world';
 /*
   Where the town goes on past the map's ends, so neither end rail looks out over nothing: the
@@ -104,7 +105,7 @@ export function makeTownEdge(env: EdgeEnv): District {
     const steel = M(0x9aa0a8, 0.3, 0.9), wire = M(0x3a3a40, 0.5, 0.6), mast = M(0x3a3f48, 0.5, 0.6), fence = M(0x1f2a24, 0.5, 0.5);
     for (const tz of [7.4, 10.6]) {
       for (const dz of [-0.72, 0.72]) put(box(rl, 0.12, 0.08, steel), rm, Y + 0.28, tz + dz);
-      put(box(rl, 0.03, 0.03, wire), rm, Y + 5.8, tz);
+      put(box(rl, 0.03, 0.03, wire), rm, Y + RAILWAY_WIRE, tz);
       // Sleepers as far as they can be told apart.
       for (let i = 0; i < 80; i++) put(box(0.24, 0.1, 2.5, M(0x7a7368, 0.9)), env.railEnd + s * i * 0.75, Y + 0.17, tz);
     }

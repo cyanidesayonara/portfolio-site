@@ -76,6 +76,8 @@ import { createPepVenturaLife, PV_QUESTS, type PepVenturaItem } from './pepVentu
 import { createMontgatLife, MONTGAT_QUESTS, type MontgatItem } from './montgatLife';
 import { createDimoniBoss } from './dimoniBoss';
 import { createTabalers } from './tabalers';
+import { buildFurgoneta } from './furgoneta';
+import { FURGONETA_WORD_TIME } from './furgonetaGeom';
 import { bakeStatic, collapseRig } from './bake';
 import { DirectBuilder } from './meshbuilder';
 import { applyNearFade, fadeUniforms } from './fade';
@@ -768,6 +770,14 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     },
     busy: () => !!chase || offLeash || dimoniBoss.active || marina.busy() || hill.busy() || gorg.busy() || ronda.busy() || fabrica.busy() || santpau.busy(),
   });
+  const furgoneta = buildFurgoneta(GROUND_Y, {
+    onHonk: (firstTime, at) => {
+      audio.awooga(at);
+      hud.say('furgoneta', 'AWOOGA!', FURGONETA_WORD_TIME, 'loud');
+      if (firstTime) addBones(2, 'Van honk!');
+    },
+  });
+  scene.add(furgoneta.group);
   if (doneKeys.size) {
     dimoniBoss.restore(doneKeys);
     tabalers.restore(doneKeys);
@@ -1113,6 +1123,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       bones += streak;
       bumpGoal('mark', marked);
     }
+    if (best?.kind === 'furgoneta') furgoneta.poke(time);
   };
 
   const doBark = () => {
@@ -1131,6 +1142,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     pepVentura.bark();
     montgat.bark();
     strays.bark();
+    furgoneta.bark(dog.x, dog.z, time);
     if (canCounterBark()) {
       gullThreat.active = false;
       gullThreat.cd = 0.7;
@@ -2795,6 +2807,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     strays.update(dt, time);
     tabalers.update(dt, time);
     dimoniBoss.update(dt, time);
+    furgoneta.update(dt, time, dog.x, dog.y, dog.z, skySys.getMode() === 'night' ? 1 : skySys.getMode() === 'sunset' ? 0.45 : 0);
     for (const w of walkers) {
       if (w.saidT > 0) w.saidT -= dt;
       const wVis = Math.hypot(w.x - dog.x, w.z - dog.z) < 52;
@@ -3277,6 +3290,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     { const fbp = fabrica.barkPrompt(); if (fbp) prompts.push({ key: 'E', label: fbp }); }
     { const sp = santpau.prompt(); if (sp) prompts.push({ key: 'G', label: sp }); }
     { const sbp = santpau.barkPrompt(); if (sbp) prompts.push({ key: 'E', label: sbp }); }
+    { const fgp = furgoneta.barkPrompt(dog.x, dog.z); if (fgp) prompts.push({ key: 'E', label: fgp }); }
     { const pp = pepVentura.prompt(); if (pp) prompts.push({ key: 'G', label: pp }); }
     { const mp = montgat.prompt(); if (mp) prompts.push({ key: 'G', label: mp }); }
     if (montgat.digPrompt()) prompts.push({ key: 'Space', label: 'Dig' });
@@ -3559,6 +3573,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     place('sweeper', sw.x, RAMBLA_Y + 2.8, sw.z);
     place('dimoni', level.dimoni.x, level.floor(level.dimoni.x, level.dimoni.z, 0) + 4.8, level.dimoni.z);
     place('tabalers', tabalers.state.x, GROUND_Y + 2.2, tabalers.state.z);
+    { const fp = furgoneta.bubblePos(); place('furgoneta', fp.x, fp.y, fp.z); }
     for (const w of walkers) place(w.id, w.x, w.m.group.position.y + 2.1, w.z);
     for (const r of riders) place(`r${r.x | 0}`, r.x, 2.3, r.z);
     for (const b of life.bubbles()) place(b.id, b.x, b.y, b.z);
@@ -3907,6 +3922,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       dimoni: dimoniBoss,
       get castellers() { return plaza.debug.castellers; },
       tabalers,
+      furgoneta,
       get area() { return goalSys.getArea(); },
       get whirl() { return whirl; },
       get yank() { return yank; },
