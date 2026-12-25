@@ -125,10 +125,10 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
       yield;
 
       // Shared bikes between the benches on the -x side, clear of the quests by the metro stairs.
-      const ambgos = makeBikeStation([true, false, true, true, false]);
-      place(ambgos.group, 202.7, Y, 171.2, Math.PI / 2);
-      addBox({ x0: 201.9, x1: 203.7, z0: 171.2 - ambgos.half, z1: 171.2 + ambgos.half, top: Y + 1, kind: 'bike' });
-      addCircle(202.7 + ambgos.totem.z, 171.2 - ambgos.totem.x, ambgos.totem.r, Y + ambgos.totem.top, 'pole', true, false);
+      const ambigos = makeBikeStation([true, false, true, true, false]);
+      place(ambigos.group, 202.7, Y, 171.2, Math.PI / 2);
+      addBox({ x0: 201.9, x1: 203.7, z0: 171.2 - ambigos.half, z1: 171.2 + ambigos.half, top: Y + 1, kind: 'bike' });
+      addCircle(202.7 + ambigos.totem.z, 171.2 - ambigos.totem.x, ambigos.totem.r, Y + ambigos.totem.top, 'pole', true, false);
       yield;
 
       // A small playground on a soft red floor: a climbing tower with a slide, and a spring rider.

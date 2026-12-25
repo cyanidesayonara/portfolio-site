@@ -998,7 +998,7 @@ export function makeBike(style: BikeStyle, rider: PersonModel) {
     group.add(rod(V(-0.52, 0.34, 0), bb, 0.022, frame));
     group.add(rod(bb, seat, 0.025, frame));
     group.add(rod(bb, head, 0.026, frame));
-    // The shared bikes (AmbGos, props.ts): one low tube to step through and a shell on the back wheel.
+    // The shared bikes (AmbiGos, props.ts): one low tube to step through and a shell on the back wheel.
     if (style === 'shared') {
       group.add(rod(bb.clone().setY(0.42), V(0.4, 0.8, 0), 0.042, frame));
       const shell = new THREE.Mesh(G('sbshell', () => new THREE.CylinderGeometry(0.385, 0.385, 0.13, 14, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2)), M(0x2b2f86, 0.5, 0.1));

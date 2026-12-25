@@ -471,7 +471,7 @@ const sharedBikeShell = () => new THREE.CylinderGeometry(0.37, 0.37, 0.13, 14, 1
 /** Its open basket, wider at the top. */
 const sharedBikeBasket = () => new THREE.CylinderGeometry(0.22, 0.15, 0.24, 4, 2, true).rotateY(Math.PI / 4);
 
-/** AmbGos ("with dog"), the shared electric bike: one stout low tube to step through, a big shell on the back wheel. */
+/** AmbiGos (AMBici, "amb gos", "amigos"), the shared electric bike: one stout low tube to step through, a big shell on the back wheel. */
 export function makeSharedBike() {
   const g = new THREE.Group();
   const tireM = M(0x1f2228, 0.85), silver = M(0xc3c8cf, 0.35, 0.7), trimM = M(0x23262e, 0.8), grey = M(0x8f949b, 0.6, 0.2);
@@ -520,7 +520,7 @@ export function makeSharedBike() {
 }
 
 /**
- * An AmbGos station: separate posts in a row along x, one beside each front wheel (-z), some of
+ * An AmbiGos station: separate posts in a row along x, one beside each front wheel (-z), some of
  * them empty, and a totem with a solar panel at the +x end. `docks` says which hold a bike.
  */
 export function makeBikeStation(docks: readonly boolean[]) {
@@ -557,7 +557,7 @@ export function makeBikeStation(docks: readonly boolean[]) {
   g.add(band);
   const sign = new THREE.Mesh(
     new THREE.PlaneGeometry(0.58, 0.29),
-    new THREE.MeshStandardMaterial({ map: signTexture('AmbGos', 'Bici compartida', '#2b2f86', { bg: '#2b2f86', fg: '#ffffff', aspect: 2 }), roughness: 0.6 }),
+    new THREE.MeshStandardMaterial({ map: signTexture('AmbiGos', 'Bici compartida', '#2b2f86', { bg: '#2b2f86', fg: '#ffffff', aspect: 2 }), roughness: 0.6 }),
   );
   sign.position.set(tx, 1.7, -0.415);
   g.add(sign);

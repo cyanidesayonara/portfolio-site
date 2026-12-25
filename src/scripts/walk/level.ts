@@ -1376,10 +1376,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   place(station, STATION_X, GROUND_Y, 14.2 + stD / 2);
   boxes.push({ x0: STATION_X - stW / 2, x1: STATION_X + stW / 2, z0: 14.2, z1: 14.2 + stD, top: GROUND_Y + stH, kind: 'building' });
   // Shared bikes beside the station, along the railing.
-  const ambgos = makeBikeStation([true, true, false, true, true]);
-  place(ambgos.group, 58.4, GROUND_Y, 15.5);
-  boxes.push({ x0: 58.4 - ambgos.half, x1: 58.4 + ambgos.half, z0: 14.7, z1: 16.5, top: GROUND_Y + 1, kind: 'bike' });
-  addCircle(58.4 + ambgos.totem.x, 15.5 + ambgos.totem.z, ambgos.totem.r, GROUND_Y + ambgos.totem.top, 'pole', true, false);
+  const ambigos = makeBikeStation([true, true, false, true, true]);
+  place(ambigos.group, 58.4, GROUND_Y, 15.5);
+  boxes.push({ x0: 58.4 - ambigos.half, x1: 58.4 + ambigos.half, z0: 14.7, z1: 16.5, top: GROUND_Y + 1, kind: 'bike' });
+  addCircle(58.4 + ambigos.totem.x, 15.5 + ambigos.totem.z, ambigos.totem.r, GROUND_Y + ambigos.totem.top, 'pole', true, false);
   stops0.push({ id: 'station', label: 'Estació', kind: 'Train to 2D street', href: '/?via=train', color: '#e5302a', x: STATION_X, z: 14.2 + stD + 2.2, r: 5.5 });
 
   // ---- Metro entrances where the real L2 stations are (metro.ts): off Carrer Major, in the square on
