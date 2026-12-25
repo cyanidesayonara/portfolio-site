@@ -67,10 +67,10 @@ import pedRoutes from './data/ped-routes.json';
 import { makeExcavator, makeSkip } from './yardProps';
 import {
   makeLanternPost, makeSpotMast, makeTerrace, makeTamarisk, makeDatePalm, makeChimney, makeXemeneies,
-  makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makeBeachBar, makePottedPalm, railFenceGeometry, makeFingerpost, makePlanterPot, makeParkedBike,
+  makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makeBeachBar, makePottedPalm, railFenceGeometry, makeFingerpost, makePlanterPot, makeParkedBike, makeBikeStation,
 } from './props';
 import {
-  badalonaPaverTextures, sandTextures, deckTextures, plasterTextures, asphaltTextures, ballastTextures, grassTextures, lampHaloTexture, signTexture, rng,
+  sidewalkTextures, sandTextures, deckTextures, plasterTextures, asphaltTextures, ballastTextures, grassTextures, lampHaloTexture, signTexture, rng,
   slabTexture, smoothConcreteTexture, flagstoneTexture, concreteTexture, wallPanelTextures, tileFloorTextures, muralTexture, paintTexture,
 } from './textures';
 
@@ -288,11 +288,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     roughnessMap: flag.roughnessMap, roughness: 0.90,
   });
   yield 'Textures';
-  const panot = badalonaPaverTextures();
+  const panot = sidewalkTextures();
   const panotMat = new THREE.MeshStandardMaterial({
     map: panot.map, normalMap: panot.normalMap, normalScale: new THREE.Vector2(0.9, 0.9),
     roughnessMap: panot.roughnessMap, roughness: 0.92,
-    // Slightly toned down so the sunlit pavers stay warm stone instead of blowing out to white.
+    // Slightly toned down so the sunlit tiles stay gray instead of blowing out to white.
     color: 0xeee9e0,
   });
   yield 'Textures';
@@ -342,7 +342,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   grassMat.userData.noFade = true;
   yield 'Ground';
 
-  // Town: flagstones down Carrer del Mar, panots in the side streets.
+  // Town: flagstones down Carrer del Mar, four-pad sidewalk tiles in the side streets.
   root.add(ground(-3.5, 3.5, 34, 101, GROUND_Y + 0.002, flagMat, flag.tileMeters));
   root.add(ground(-41, 41, 34, 101, GROUND_Y, panotMat, panot.tileMeters));
   // Behind the town's houses: the back square (-x), and a yard only in view past the street ends (+x).
@@ -1375,6 +1375,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   shadowed(station);
   place(station, STATION_X, GROUND_Y, 14.2 + stD / 2);
   boxes.push({ x0: STATION_X - stW / 2, x1: STATION_X + stW / 2, z0: 14.2, z1: 14.2 + stD, top: GROUND_Y + stH, kind: 'building' });
+  // Shared bikes beside the station, along the railing.
+  const ambgos = makeBikeStation([true, true, false, true, true]);
+  place(ambgos.group, 58.4, GROUND_Y, 15.5);
+  boxes.push({ x0: 58.4 - ambgos.half, x1: 58.4 + ambgos.half, z0: 14.7, z1: 16.5, top: GROUND_Y + 1, kind: 'bike' });
+  addCircle(58.4 + ambgos.totem.x, 15.5 + ambgos.totem.z, ambgos.totem.r, GROUND_Y + ambgos.totem.top, 'pole', true, false);
   stops0.push({ id: 'station', label: 'Estació', kind: 'Train to 2D street', href: '/?via=train', color: '#e5302a', x: STATION_X, z: 14.2 + stD + 2.2, r: 5.5 });
 
   // ---- Metro entrances where the real L2 stations are (metro.ts): off Carrer Major, in the square on

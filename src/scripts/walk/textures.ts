@@ -148,60 +148,45 @@ export function roughnessFromHeight(heightCanvas: HTMLCanvasElement, minRough = 
 }
 
 /*
-  Badalona urban paving: staggered 60 × 30 cm pale Mediterranean stone-concrete pavers.
-  4 rows × 2 columns on a 512 × 512 canvas (covers 1.8 m). Returns color, normal, and
-  roughness maps so sunlight catches worn paver centers while joints stay matte.
+  The sidewalk tile in Badalona's own street projects: gray cement, 20 x 20 cm, four square
+  pads (panot de 4 pastilles). One canvas holds 8 x 8 tiles (1.6 m), each from a slightly
+  different batch, the odd one replaced since. Returns color, normal and roughness maps.
 */
-export function badalonaPaverTextures(base = '#cfc9be') {
-  return memo(`badalona:${base}`, () => {
-  const S = 512, rows = 4, cols = 2, rh = S / rows, cw = S / cols;
+export function sidewalkTextures(base = '#bdbab3') {
+  return memo(`sidewalk:${base}`, () => {
+  const S = 512, n = 8, T = S / n, P = T / 2;
   const col = canvas(S), h = heightCanvas(S);
-  const g = col.getContext('2d')!, hg = h.getContext('2d')!;
-  const r = rng(19);
-  g.fillStyle = '#7b756b';
+  const g = col.getContext('2d')!, hg = h.getContext('2d')!, r = rng(19);
+  g.fillStyle = '#8b8780';
   g.fillRect(0, 0, S, S);
-  hg.fillStyle = '#262626';
+  hg.fillStyle = '#303030';
   hg.fillRect(0, 0, S, S);
-
-  const baseColor = new THREE.Color(base);
-  for (let y = 0; y < rows; y++) {
-    const off = y % 2 ? cw / 2 : 0;
-    for (let x = -1; x < cols + 1; x++) {
-      const px = x * cw + off, py = y * rh;
-      const shade = 0.93 + r() * 0.14;
-      const warm = (r() - 0.5) * 0.025;
-      const c = baseColor.clone().multiplyScalar(shade).offsetHSL(warm, 0, 0);
-      g.fillStyle = `#${c.getHexString()}`;
-      g.fillRect(px + 2.5, py + 2.5, cw - 5, rh - 5);
-      // Chamfered highlight & subtle shadow on each paver edge.
-      g.fillStyle = 'rgba(255,252,245,0.20)';
-      g.fillRect(px + 2.5, py + 2.5, cw - 5, 2);
-      g.fillRect(px + 2.5, py + 2.5, 2, rh - 5);
-      g.fillStyle = 'rgba(40,36,30,0.14)';
-      g.fillRect(px + 2.5, py + rh - 4.5, cw - 5, 2);
-      g.fillRect(px + cw - 4.5, py + 2.5, 2, rh - 5);
-
-      const hv = 195 + Math.floor((r() - 0.5) * 28);
+  const baseColor = new THREE.Color(base), tone = new THREE.Color();
+  for (let ty = 0; ty < n; ty++) {
+    for (let tx = 0; tx < n; tx++) {
+      const swapped = r() < 0.05;
+      tone.copy(baseColor).multiplyScalar(swapped ? 1.1 : 0.95 + r() * 0.08).offsetHSL((r() - 0.5) * 0.02, 0, 0);
+      const hv = 196 + Math.floor((r() - 0.5) * 22);
+      // The tile's body shows in the groove between its pads; the joints around it are darker.
+      g.fillStyle = `#${tone.clone().multiplyScalar(0.77).getHexString()}`;
+      g.fillRect(tx * T + 1.5, ty * T + 1.5, T - 3, T - 3);
+      hg.fillStyle = '#6a6a6a';
+      hg.fillRect(tx * T + 1.5, ty * T + 1.5, T - 3, T - 3);
+      g.fillStyle = `#${tone.getHexString()}`;
       hg.fillStyle = `rgb(${hv},${hv},${hv})`;
-      hg.fillRect(px + 3, py + 3, cw - 6, rh - 6);
+      for (const oy of [0, 1]) for (const ox of [0, 1]) {
+        g.fillRect(tx * T + ox * P + 3, ty * T + oy * P + 3, P - 6, P - 6);
+        hg.fillRect(tx * T + ox * P + 3, ty * T + oy * P + 3, P - 6, P - 6);
+      }
     }
   }
-  speckle(g, S, S, 7500, ['rgba(55,50,44,0.12)', 'rgba(255,252,246,0.15)', 'rgba(105,98,88,0.10)'], 1.6, r);
-  speckle(hg, S, S, 5000, ['rgba(120,120,120,0.22)', 'rgba(235,235,235,0.18)'], 1.5, r);
-  // Subtle pedestrian wear patches.
-  for (let i = 0; i < 16; i++) {
-    const wx = r() * S, wy = r() * S, rad = 14 + r() * 34;
-    const grd = g.createRadialGradient(wx, wy, 0, wx, wy, rad);
-    grd.addColorStop(0, r() > 0.45 ? 'rgba(65,58,48,0.06)' : 'rgba(255,252,246,0.07)');
-    grd.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = grd;
-    g.fillRect(0, 0, S, S);
-  }
+  speckle(g, S, S, 6000, ['rgba(62,58,52,0.12)', 'rgba(255,253,248,0.13)', 'rgba(105,98,88,0.10)'], 1.3, r);
+  speckle(hg, S, S, 3600, ['rgba(120,120,120,0.18)', 'rgba(235,235,235,0.14)'], 1.3, r);
   return {
     map: tex(col, 1),
-    normalMap: heightToNormalTexture(h, 2.3),
-    roughnessMap: roughnessFromHeight(h, 0.66, 0.96),
-    tileMeters: 1.8,
+    normalMap: heightToNormalTexture(h, 1.8),
+    roughnessMap: roughnessFromHeight(h, 0.7, 0.96),
+    tileMeters: 1.6,
   };
   });
 }
