@@ -3,22 +3,22 @@
     "path-of-leash-resistance": {
       "repo": "cyanidesayonara/path-of-leash-resistance",
       "defaultBranch": "main",
-      "latestTag": "v1.88",
-      "latestCommitSha": "3b08a9e",
-      "latestCommitDate": "2026-12-24",
-      "commits": 2895,
-      "mergedPrs": 874,
+      "latestTag": "v1.89",
+      "latestCommitSha": "5701687",
+      "latestCommitDate": "2026-12-25",
+      "commits": 2935,
+      "mergedPrs": 880,
       "walksTotal": 56,
       "mainWalks": 55,
       "bossCount": 5,
-      "testFiles": 357
+      "testFiles": 363
     },
     "path-of-leash-resistance-2": {
       "repo": "cyanidesayonara/path-of-leash-resistance-2",
       "defaultBranch": "main",
       "latestTag": null,
-      "latestCommitSha": "74d1816",
-      "latestCommitDate": "2026-12-22"
+      "latestCommitSha": "f6caef0",
+      "latestCommitDate": "2026-12-25"
     },
     "leash-fiesta": {
       "repo": "cyanidesayonara/polr-roblox",
@@ -31,15 +31,15 @@
       "repo": "cyanidesayonara/check-1-2",
       "defaultBranch": "master",
       "latestTag": null,
-      "latestCommitSha": "5db7507",
-      "latestCommitDate": "2026-12-24"
+      "latestCommitSha": "0bc676c",
+      "latestCommitDate": "2026-12-25"
     },
     "glorious-intersection": {
       "repo": "cyanidesayonara/glorious-intersection",
       "defaultBranch": "main",
       "latestTag": null,
-      "latestCommitSha": "019af86",
-      "latestCommitDate": "2026-12-24"
+      "latestCommitSha": "0f607f3",
+      "latestCommitDate": "2026-12-25"
     },
     "stemma": {
       "repo": "cyanidesayonara/stemma",
