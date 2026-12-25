@@ -72,7 +72,7 @@ import { ColliderGrid, inBounds, makeFollowerDistrict, type District } from './w
 import {
   M, box, cyl, rod, sphere, shadowed,
   makeBench, makeBollard, makeBin, makeContainers, makeKiosk, makeBeachUmbrella, makeTowel,
-  makeLifeguardTower, makeHeras, makeCone, makeFountain, makePlaneTree,
+  makeLifeguardTower, makeHeras, makeFountain, makePlaneTree,
   makeWaterBowl, makeHurdle, makeSandMound, makeMonkeyStatue, makeCafeSet, cafeChairs,
 } from './models';
 import { makePlatformKit, makeStationHouse, STATION } from './stationHouse';
@@ -82,8 +82,9 @@ import pedRoutes from './data/ped-routes.json';
 import { makeExcavator, makeSkip } from './yardProps';
 import {
   makeLanternPost, makeSpotMast, makeTerrace, terraceChairs, makeTamarisk, makeDatePalm, makeChimney, makeXemeneies,
-  makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makeBeachBar, makeSmallSquarePalm, makeCoastalTree, railFenceGeometry, makeFingerpost, makePlanterPot, makeParkedBike, makeBikeStation,
+  makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makeBeachBar, makeSmallSquarePalm, makeCoastalTree, railFenceGeometry, makeFingerpost, makeParkedBike, makeBikeStation,
 } from './props';
+import type { ToppleSpec } from './toppleLogic';
 import {
   sidewalkTextures, sandTextures, deckTextures, plasterTextures, asphaltTextures, ballastTextures, grassTextures, lampHaloTexture, signTexture, rng,
   slabTexture, smoothConcreteTexture, flagstoneTexture, concreteTexture, wallPanelTextures, tileFloorTextures, muralTexture, paintTexture,
@@ -255,6 +256,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const inst = new Instancer();
   const boxes: BoxCollider[] = [];
   const circles: CircleCollider[] = [];
+  const toppleSpecs: ToppleSpec[] = [];
   const lampSpots: THREE.Vector3[] = [];
   const lampGlass: THREE.MeshStandardMaterial[] = [];
   const wetMats: THREE.MeshStandardMaterial[] = [];
@@ -1166,9 +1168,19 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     boxes.push({ x0: Math.min(x0, x1) - 0.15, x1: Math.max(x0, x1) + 0.15, z0: Math.min(z0, z1) - 0.15, z1: Math.max(z0, z1) + 0.15, top: 9, kind: 'fence' });
     if (cones) for (let i = 0; i <= n; i += 2) {
       const t = i / n;
-      place(makeCone(), x0 + (x1 - x0) * t - Math.sin(ang) * 0.9, y, z0 + (z1 - z0) * t + Math.cos(ang) * 0.9);
+      toppleSpecs.push({
+        id: `cone-${toppleSpecs.length}`,
+        kind: 'cone',
+        x: x0 + (x1 - x0) * t - Math.sin(ang) * 0.9,
+        y,
+        z: z0 + (z1 - z0) * t + Math.cos(ang) * 0.9,
+      });
     }
   };
+  // Light traffic cones at works edges and the underpass mouth, toppleable at zoomies speed.
+  for (const [cx, cz] of [[-2.9, -4.4], [2.9, -4.4], [33.2, 50.8]] as const) {
+    toppleSpecs.push({ id: `cone-${toppleSpecs.length}`, kind: 'cone', x: cx, y: GROUND_Y, z: cz });
+  }
   // (The top of Carrer del Mar is open now: it leads on to Plaça del Mercat, plaza.ts.)
   // Side street B's -x end is open too: it leads into the back square.
   for (const z of [53, 71, 89]) {
@@ -2080,8 +2092,31 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     [-39, -10.2, 0xffb020],
     [-9.5, -10.2, 0x1fc9b7],
   ] as [number, number, number][]) {
-    place(makePlanterPot(fc), fx, GROUND_Y, fz, fx);
-    addCircle(fx, fz, 0.34, GROUND_Y + 0.9, 'pot', true, false);
+    toppleSpecs.push({ id: `pot-${toppleSpecs.length}`, kind: 'pot', x: fx, y: GROUND_Y, z: fz, ry: fx, color: fc });
+  }
+  // Freestanding wooden café A-frame menu boards tucked beside promenade and Rambla café fronts.
+  for (const [bx, bz, ry, col] of [
+    [113.8, -10.45, 0.15, 0x3d73c7],
+    [127.4, -10.45, -0.18, 0xb5700a],
+    [175.2, -10.45, 0.12, 0x8a2f2c],
+    [204.6, -10.45, -0.14, 0xe5487a],
+    [-26.5, 32.8, Math.PI + 0.16, 0x2f6b4f],
+    [20.5, 32.8, Math.PI - 0.12, 0x2a5aa8],
+    [140.5, 32.8, Math.PI + 0.1, 0xb5700a],
+  ] as const) {
+    toppleSpecs.push({ id: `board-${toppleSpecs.length}`, kind: 'board', x: bx, y: GROUND_Y, z: bz, ry, color: col });
+  }
+  // Light plastic sand buckets on the dry beach sand, toppleable at zoomies speed.
+  for (const [bx, bz, col] of [
+    [-26, -30, 0xe5487a],
+    [-16, -34, 0x1fc9b7],
+    [15, -32, 0xffb020],
+    [39, -29, 0x3d73c7],
+    [118, -33, 0xe5487a],
+    [194, -30, 0xffb020],
+    [218, -31, 0x1fc9b7],
+  ] as const) {
+    toppleSpecs.push({ id: `bucket-${toppleSpecs.length}`, kind: 'bucket', x: bx, y: sandFloor(bz), z: bz, ry: bx * 0.7, color: col });
   }
   const addCup = (x: number, z: number) => {
     const cup = cyl(0.04, 0.03, 0.1, M(0xf4f1ea, 0.5), 8);
@@ -2145,8 +2180,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   for (const sx of [-(podPav.w / 2 - 0.14), podPav.w / 2 - 0.14]) {
     addCircle(podPav.x + sx, podPav.z1 + RADIO_STATION.canopy - 0.14, 0.06, GROUND_Y + RADIO_STATION.height, 'post', true, true);
   }
-  place(makePlanterPot(0xd94ca6), podPav.x - podPav.w / 2 - 0.55, GROUND_Y, podPav.z1 - 0.1, 0.7);
-  addCircle(podPav.x - podPav.w / 2 - 0.55, podPav.z1 - 0.1, 0.34, GROUND_Y + 0.9, 'pot', true, false);
+  toppleSpecs.push({ id: `pot-${toppleSpecs.length}`, kind: 'pot', x: podPav.x - podPav.w / 2 - 0.55, y: GROUND_Y, z: podPav.z1 - 0.1, ry: 0.7, color: 0xd94ca6 });
   stops0.push({
     id: podPav.id,
     label: podPav.title,
@@ -3243,6 +3277,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     /** Where the build time goes (ms): building props, splitting into districts, instancing + baking. */
     timings: { build: tBuilt - T0, split: tSplit - tBuilt, bake: tBaked - tSplit },
     waterMat, updateSailboats, sea, sunbathers, beachTowels, fishers, hurdles, bowls, fountains, humanBench, terraceSeats,
+    toppleSpecs,
     dimoni: { ...dimoni, x: 24, z: -38, glow: dimoniGlow },
     fishBucket: fishBucketPos,
     pierEnd: { x: PIER_X, z: PIER.ring.cz - ringMid },

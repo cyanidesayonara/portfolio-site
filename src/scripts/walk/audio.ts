@@ -548,6 +548,27 @@ export class WalkAudio {
       o.stop(t + 0.76);
     }
   }
+  /** Light prop bump/topple clatter (plastic cone/bucket, wooden board, or terracotta pot). */
+  clatter(kind: 'cone' | 'pot' | 'board' | 'bucket', at?: { x: number; z: number }) {
+    if (!this.ctx || !this.on || !this.sfxBus) return;
+    let att = 1;
+    if (at) {
+      const d = Math.hypot(at.x - this.listener.x, at.z - this.listener.z);
+      if (d > 28) return;
+      att = 1 / (1 + Math.pow(d / 7, 1.5));
+    }
+    if (kind === 'pot') {
+      this.tone(240, 0.11, 'triangle', 0.18 * att, 130);
+      this.hiss(0.09, 900, 1.6, 0.12 * att, 'bandpass', 500, 0.04);
+    } else if (kind === 'board') {
+      this.tone(175, 0.09, 'triangle', 0.18 * att, 95);
+      this.tone(220, 0.08, 'triangle', 0.12 * att, 120, 0.13);
+    } else {
+      // Hollow plastic tumble for cones and beach buckets
+      this.tone(360, 0.07, 'triangle', 0.14 * att, 240);
+      this.tone(430, 0.06, 'triangle', 0.09 * att, 290, 0.11);
+    }
+  }
   /** Festive street drumline hit (bass thump + crisp snare rattle), distance-attenuated. */
   drum(at?: { x: number; z: number }) {
     if (!this.ctx || !this.on) return;
