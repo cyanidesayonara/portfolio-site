@@ -36,7 +36,8 @@ import { RONDA, inRondaPipica, makeRondaDistrict } from './ronda';
 import { MARINA_CLAMP } from './marinaGeom';
 import { GORG_DX, RONDA_DZ } from './marinaOffset';
 import { SANTPAU, inSantPauPipica, makeSantPauDistrict } from './santpau';
-import { PATI, PATI_LAWN, PATI_STATUE, PATI_BRIDGE, PATI_STAIRS, PATI_CROSSING, PATI_GROUND_Y, lawnY, patiFloor, onPatiSteel, patiWaypoint } from './patiDeVelaGeom';
+import { PATI, PATI_LAWN, PATI_STATUE, PATI_CROSSING, PATI_GROUND_Y, RAILWAY_WIRE, lawnY, patiFloor, onPatiSteel, onPatiSpan, patiWaypoint } from './patiDeVelaGeom';
+import { buildPontVermell } from './pontVermell';
 import { HILL_DX } from './hillOffset';
 import { GORG_CLAMP } from './gorgGeom';
 import { RONDA_CLAMP } from './rondaGeom';
@@ -690,35 +691,70 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   namedFront(206, 210, 'Pizzeria Vesuvi', 'Forn de llenya', '#b5700a', 2);
   namedFront(231, 235, 'Tapes i Més', 'Bar', '#2a5aa8', 2);
   namedFront(239, 246, 'Antiga Fàbrica', 'Futur museu del còmic', '#5a5f66');
+  // Footpaths drawn as outlines (x, z): gray sidewalk tiles, and a stone curb along an edge.
+  const pave = (points: [number, number][]) => {
+    const g = new THREE.ShapeGeometry(new THREE.Shape(points.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2);
+    const P = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, P.getX(i) / panot.tileMeters, -P.getZ(i) / panot.tileMeters);
+    const m = new THREE.Mesh(g, panotMat);
+    m.position.y = GROUND_Y + 0.009;
+    m.receiveShadow = true;
+    root.add(m);
+  };
+  const paveCurb = (points: [number, number][]) => {
+    for (let i = 0; i + 1 < points.length; i++) {
+      const [xa, za] = points[i], [xb, zb] = points[i + 1];
+      const curb = box(Math.hypot(xb - xa, zb - za) + 0.1, 0.1, 0.18, M(0xc9c4b8, 0.85));
+      curb.position.set((xa + xb) / 2, GROUND_Y + 0.05, (za + zb) / 2);
+      curb.rotation.y = -Math.atan2(zb - za, xb - xa);
+      curb.receiveShadow = true;
+      root.add(curb);
+    }
+  };
   // ---- Carrer d'Eduard Maristany: the street behind the strip ---------------------------------
   // As in the real town, a footpath and a two-lane street run between the strip's buildings and
-  // the railway fence (Santtu's walk-through notes; keep it wide open, never a squeezed lane).
+  // the railway fence (Santtu's walk-through notes: keep it wide open to walk, never squeezed).
   // The strip stands 4 m seaward of the old promenade line to make the room, and the gaps
-  // between its blocks lead through. The street ends at the hotel.
+  // between its blocks lead through. The street ends at the Port Badalona square, past the hotel.
   {
-    const SX0 = 96, SX1 = 249, FOOT0 = -4, FOOT1 = -1.8, ROAD1 = 3.95;
+    const SX0 = 96, SX1 = 257.6, FOOT0 = -4, FOOT1 = -1.8, ROAD1 = 3.95;
     root.add(ground(SX0, SX1, FOOT1, ROAD1, GROUND_Y + 0.006, asphaltMat, 4));
-    const curb = box(SX1 - SX0, 0.1, 0.2, M(0xc9c4b8, 0.85));
-    curb.position.set((SX0 + SX1) / 2, GROUND_Y + 0.05, FOOT1);
-    root.add(curb);
+    paveCurb([[SX0, FOOT1], [SX1 - 3.6, FOOT1]]);
+    // A narrow footpath along the railway fence too. It widens under Pont Vermell's stairs, which
+    // stand on it (Santtu's note), and the road is a single lane there.
+    const RAIL_FOOT = 3.05, WIDE = 0.95, bx0 = 213.6, bx1 = 240.8;
+    const railEdge: [number, number][] = [[SX0, RAIL_FOOT], [bx0 - 2, RAIL_FOOT], [bx0, WIDE], [bx1, WIDE], [bx1 + 2, RAIL_FOOT], [SX1 - 3.6, RAIL_FOOT]];
+    pave([...railEdge, [SX1, RAIL_FOOT], [SX1, ROAD1 - 0.1], [SX0, ROAD1 - 0.1]]);
+    paveCurb(railEdge);
     // A dashed centre line between the two lanes, and solid edge lines.
     const lineM = M(0xf2efe6, 0.8);
-    const mid = (FOOT1 + ROAD1) / 2;
-    for (let x = SX0 + 1; x < SX1 - 3; x += 5) {
+    const mid = (FOOT1 + RAIL_FOOT) / 2;
+    for (let x = SX0 + 1; x < SX1 - 6; x += 5) {
+      if (x + 2.6 > bx0 - 3 && x < bx1 + 3) continue;
       const dash = box(2.6, 0.01, 0.12, lineM);
       dash.position.set(x + 1.3, GROUND_Y + 0.012, mid);
       root.add(dash);
     }
-    for (const ez of [FOOT1 + 0.35, ROAD1 - 0.35]) {
-      const edgeLine = box(SX1 - SX0 - 1, 0.01, 0.1, lineM);
-      edgeLine.position.set((SX0 + SX1) / 2, GROUND_Y + 0.012, ez);
+    for (const [ex0, ex1, ez] of [[SX0 + 0.5, SX1 - 3.8, FOOT1 + 0.3], [SX0 + 0.5, bx0 - 2, RAIL_FOOT - 0.3], [bx0, bx1, WIDE - 0.3], [bx1 + 2, SX1 - 3.8, RAIL_FOOT - 0.3]]) {
+      const edgeLine = box(ex1 - ex0, 0.01, 0.1, lineM);
+      edgeLine.position.set((ex0 + ex1) / 2, GROUND_Y + 0.012, ez);
       root.add(edgeLine);
+    }
+    // The end: a zebra crossing to the port's square, and bollards to keep the cars out of it.
+    for (let z = FOOT1 + 0.3; z < RAIL_FOOT - 0.4; z += 0.9) {
+      const stripe = box(2.4, 0.01, 0.45, lineM);
+      stripe.position.set(SX1 - 2.2, GROUND_Y + 0.013, z + 0.22);
+      root.add(stripe);
+    }
+    for (const bz of [-1.4, 0.1, 1.6, 3.1]) {
+      seafrontBuilder.addBox(SX1 - 0.08, GROUND_Y, bz - 0.08, SX1 + 0.08, GROUND_Y + 0.78, bz + 0.08, 0x2f3644);
+      circles.push({ x: SX1, z: bz, r: 0.14, top: GROUND_Y + 0.8, kind: 'bollard', canPee: true, canWhirl: true, marked: false });
     }
     // Street furniture along Eduard Maristany's footpath so the 150 m corridor feels lived-in
     // while keeping both car lanes and the footpath clear for walking.
     const sb = seafrontBuilder;
     const postCol = 0x2f3644, potCol = 0xb86446, bushCol = 0x4f7f44, woodCol = 0x8a5e3c, binCol = 0x4a5364;
-    for (const lx of [104, 128, 152, 176, 198, 232]) {
+    for (const lx of [104, 128, 152, 176, 198, 232, 253]) {
       const lz = FOOT1 - 0.25;
       sb.addBox(lx - 0.07, GROUND_Y, lz - 0.07, lx + 0.07, GROUND_Y + 4.4, lz + 0.07, postCol);
       sb.addBox(lx - 0.06, GROUND_Y + 4.25, lz - 0.06, lx + 0.06, GROUND_Y + 4.4, lz + 0.65, postCol);
@@ -761,8 +797,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // ---- Plaça del Pati de Vela ------------------------------------------------------------
   // Where the unmarked block between Pizzeria Vesuvi and Tapes i Més stood (Santtu's walk-through
   // note): a small square open to the promenade, a grassy incline rising to a low back wall, a
-  // bronze statue on a tall plinth, and a small red footbridge over the railway to the Rambla,
-  // with a stair along the tracks on each side (walkable shapes in patiDeVelaGeom.ts).
+  // bronze statue on a tall plinth, and behind the street Pont Vermell, the red footbridge over the
+  // railway to the Rambla (pontVermell.ts; walkable shapes in patiDeVelaGeom.ts).
   {
     if (Math.abs(PATI_GROUND_Y - GROUND_Y) > 1e-9) throw new Error('patiDeVelaGeom ground level is out of step');
     // Light sandstone paving marks the square off the promenade's pavers.
@@ -827,118 +863,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     );
     place(namePlate, st.x, GROUND_Y + 1.6, st.z - 0.67);
 
-    // The red footbridge: deck, side parapets and posts at both ends.
-    const red = M(0xc8322a, 0.5, 0.35);
-    const B = PATI_BRIDGE, bw = B.x1 - B.x0, bl = B.z1 - B.z0, bcx = (B.x0 + B.x1) / 2, bcz = (B.z0 + B.z1) / 2;
-    const deck = box(bw, 0.3, bl, red);
-    deck.position.set(bcx, B.y - 0.15, bcz);
-    root.add(deck);
-    const tread = box(bw - 0.1, 0.02, bl - 0.1, M(0x8a8c90, 0.7, 0.3));
-    tread.position.set(bcx, B.y + 0.01, bcz);
-    root.add(tread);
-    // The stairs join the deck on its -x side, so that side's parapet stops at each stair top.
-    const sides: [number, number, number][] = [
-      [B.x1 - 0.04, B.z0, B.z1],
-      [B.x0 + 0.04, PATI_STAIRS[0].z1, PATI_STAIRS[1].z0],
-    ];
-    for (const [px, pz0, pz1] of sides) {
-      const len = pz1 - pz0, pcz = (pz0 + pz1) / 2;
-      const parapet = box(0.06, 1.0, len, red);
-      parapet.position.set(px, B.y + 0.5, pcz);
-      root.add(parapet);
-      const rail = box(0.1, 0.06, len, M(0xe0ddd5, 0.4, 0.6));
-      rail.position.set(px, B.y + 1.03, pcz);
-      root.add(rail);
-      // Rails stop walkers stepping off the deck; they only act up at deck height (walkers below pass).
-      // The -x rail's collider sits just outside the deck edge: someone turning off a stair top
-      // onto the deck then meets its side and slides along it, instead of its end face head-on.
-      const [cx0, cx1] = px < bcx ? [B.x0 - 0.3, B.x0 - 0.14] : [px - 0.08, px + 0.08];
-      boxes.push({ x0: cx0, x1: cx1, z0: pz0, z1: pz1, top: B.y + 1.1, minY: B.y - 1.0, kind: 'wall' });
-    }
-    for (const pz of [B.z0 + 0.3, B.z1 - 0.3]) {
-      for (const px of [B.x0 + 0.2, B.x1 - 0.2]) {
-        const post = box(0.3, B.y - GROUND_Y, 0.3, red);
-        post.position.set(px, (B.y + GROUND_Y) / 2, pz);
-        root.add(post);
-        addCircle(px, pz, 0.22, B.y, 'pole', true, false);
-      }
-    }
-    // The ends of the deck are closed by parapet too; the stairs join it from the side.
-    for (const ez of [B.z0, B.z1]) {
-      const end = box(bw, 1.0, 0.06, red);
-      end.position.set(bcx, B.y + 0.5, ez);
-      root.add(end);
-      // Overlapping the stair sides at the corners, so nobody slips out through the seam.
-      boxes.push({ x0: B.x0 - 0.3, x1: B.x1, z0: ez - 0.08, z1: ez + 0.08, top: B.y + 1.1, minY: B.y - 1.0, kind: 'wall' });
-    }
-    // The stairs: treads on two red stringers, with side parapets; open only at the low end.
-    const treadM = M(0x8a8c90, 0.7, 0.3);
-    for (const S of PATI_STAIRS) {
-      const run = S.x1 - S.x0, rise = B.y - GROUND_Y, sw = S.z1 - S.z0, scz = (S.z0 + S.z1) / 2;
-      const steps = Math.round(rise / 0.18);
-      for (let i = 0; i < steps; i++) {
-        const t = box(run / steps + 0.02, 0.05, sw - 0.1, treadM);
-        t.position.set(S.x0 + (i + 0.5) * (run / steps), GROUND_Y + ((i + 1) * rise) / steps - 0.025, scz);
-        root.add(t);
-      }
-      const len = Math.hypot(run, rise), ang = Math.atan2(rise, run);
-      for (const sz of [S.z0 + 0.05, S.z1 - 0.05]) {
-        const stringer = box(len, 0.28, 0.08, red);
-        stringer.position.set((S.x0 + S.x1) / 2, GROUND_Y + rise / 2 - 0.1, sz);
-        stringer.rotation.z = ang;
-        root.add(stringer);
-        const parapet = box(len, 0.9, 0.05, red);
-        parapet.position.set((S.x0 + S.x1) / 2, GROUND_Y + rise / 2 + 0.55, sz);
-        parapet.rotation.z = ang;
-        root.add(parapet);
-        // Full-height sides: nobody walks onto a stair from the side, or under it.
-        // The outer side runs on past the stair top to overlap the deck's end wall (no seam).
-        const outer = sz === (S === PATI_STAIRS[0] ? S.z0 + 0.05 : S.z1 - 0.05);
-        boxes.push({ x0: S.x0 + 0.4, x1: S.x1 + (outer ? 0.3 : 0), z0: sz - 0.08, z1: sz + 0.08, top: B.y + 1.1, kind: 'wall' });
-      }
-      // Under the high end, a screen keeps walkers out from beneath the stair.
-      boxes.push({ x0: S.x0 + 2.5, x1: S.x0 + 2.7, z0: S.z0, z1: S.z1, top: GROUND_Y + 0.9, kind: 'wall', minY: -1 });
-    }
-    // Overhead red steel portal frames & top longitudinal truss beams over the railway span,
-    // making the overpass unmistakable from both the seafront and the Rambla.
-    const portalZs = [3.6, 9.0, 14.2];
-    const portalTop = B.y + 2.55;
-    for (const pz of portalZs) {
-      for (const px of [B.x0 + 0.06, B.x1 - 0.06]) {
-        const upright = box(0.12, 2.55, 0.14, red);
-        upright.position.set(px, B.y + 1.275, pz);
-        root.add(upright);
-      }
-      const header = box(bw, 0.18, 0.16, red);
-      header.position.set(bcx, portalTop, pz);
-      root.add(header);
-    }
-    for (const px of [B.x0 + 0.06, B.x1 - 0.06]) {
-      const topChord = box(0.1, 0.12, portalZs[2] - portalZs[0], red);
-      topChord.position.set(px, portalTop, (portalZs[0] + portalZs[2]) / 2);
-      root.add(topChord);
-      for (let i = 0; i < portalZs.length - 1; i++) {
-        const zA = portalZs[i], zB = portalZs[i + 1];
-        root.add(rod(new THREE.Vector3(px, B.y + 1.0, zA), new THREE.Vector3(px, portalTop, zB), 0.045, red, 6));
-        root.add(rod(new THREE.Vector3(px, portalTop, zA), new THREE.Vector3(px, B.y + 1.0, zB), 0.045, red, 6));
-      }
-    }
-    // Bridge wayfinding plaques at both stair entrances (seafront square & Rambla side).
-    const bridgeSignMat = new THREE.MeshStandardMaterial({
-      map: signTexture('Passarel·la', 'Pati de Vela · Rambla', '#c8322a', { aspect: 1.5 / 0.36 }),
-      roughness: 0.55,
-    });
-    for (const S of PATI_STAIRS) {
-      const scz = (S.z0 + S.z1) / 2;
-      const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 1.5), bridgeSignMat);
-      plaque.position.set(S.x0 + 0.12, GROUND_Y + 2.35, scz);
-      root.add(plaque);
-      for (const sz of [S.z0 + 0.08, S.z1 - 0.08]) {
-        const leg = box(0.08, 2.55, 0.08, red);
-        leg.position.set(S.x0 + 0.12, GROUND_Y + 1.275, sz);
-        root.add(leg);
-      }
-    }
+    // Pont Vermell, the red footbridge behind the square.
+    buildPontVermell(root, boxes);
   }
 
   // Two basketball courts between the bars and the distillery.
@@ -1094,22 +1020,25 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     ]), EDGE.promE - 8, GROUND_Y, -8);
     addCircle(EDGE.promE - 8, -8, 0.14, GROUND_Y + 3.2, 'pole', true, true);
   }
-  // The hotel at the root of the port closes the promenade (Hotel Marinada, a made-up name like
+  // The hotel at the root of the port, last in the strip's row of buildings with the street running
+  // on behind it to the port (Santtu's note: it used to stand across the street; Hotel Marinada, a made-up name like
   // every business in the game): a slim white tower with
   // blue window bands over a low white pavilion with a planted roof. The Port Badalona square and
   // its sign are just beyond, on the port's corner (marina.ts).
   {
-    const H = { x0: 249, x1: 257.6, z0: -6, z1: 3.6 };
-    const T = { x0: 249.6, x1: 256.8, z0: -1.6, z1: 3.4, top: GROUND_Y + 22 };
+    const H = { x0: 249, x1: 257.6, z0: -10, z1: -4 };
+    const T = { x0: 249.6, x1: 257.0, z0: -8, z1: -4.2, top: GROUND_Y + 22 };
     const white = facadeMat(0xf1efe9), trim = M(0xe6e2d8, 0.75), blue = M(0x2f5f9e, 0.35, 0.2), glass = M(0x1f3550, 0.3, 0.3);
     const tower = box(T.x1 - T.x0, T.top - GROUND_Y, T.z1 - T.z0, white);
     tower.position.set((T.x0 + T.x1) / 2, (T.top + GROUND_Y) / 2, (T.z0 + T.z1) / 2);
     root.add(tower);
-    // Window bands and slim balcony ledges on the three faces that show (the back faces the tracks).
+    // Window bands and slim balcony ledges on all four faces.
     for (let y = GROUND_Y + 5.4; y < T.top - 1; y += 2.5) {
-      const front = box(T.x1 - T.x0 - 0.8, 1.1, 0.06, blue);
-      front.position.set((T.x0 + T.x1) / 2, y, T.z0 - 0.03);
-      root.add(front);
+      for (const fz of [T.z0 - 0.03, T.z1 + 0.03]) {
+        const front = box(T.x1 - T.x0 - 0.8, 1.1, 0.06, blue);
+        front.position.set((T.x0 + T.x1) / 2, y, fz);
+        root.add(front);
+      }
       const ledge = box(T.x1 - T.x0 + 0.28, 0.14, T.z1 - T.z0 + 0.28, trim);
       ledge.position.set((T.x0 + T.x1) / 2, y - 0.65, (T.z0 + T.z1) / 2);
       root.add(ledge);
@@ -1123,16 +1052,26 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     crown.position.set((T.x0 + T.x1) / 2, T.top + 0.8, (T.z0 + T.z1) / 2);
     root.add(crown);
     // The pavilion in front, glazed toward the promenade, with a green roof, canopy, and palms.
-    const pav = box(H.x1 - H.x0, 4.2, T.z0 - H.z0, white);
-    pav.position.set((H.x0 + H.x1) / 2, GROUND_Y + 2.1, (H.z0 + T.z0) / 2);
+    const pav = box(H.x1 - H.x0, 4.2, H.z1 - H.z0, white);
+    pav.position.set((H.x0 + H.x1) / 2, GROUND_Y + 2.1, (H.z0 + H.z1) / 2);
     root.add(pav);
     const pavGlass = box(H.x1 - H.x0 - 1.2, 2.6, 0.06, glass);
     pavGlass.position.set((H.x0 + H.x1) / 2, GROUND_Y + 1.5, H.z0 - 0.03);
     root.add(pavGlass);
+    // The way in from the street: glass doors under a small canopy, and a row of windows.
+    const cx = (H.x0 + H.x1) / 2;
+    for (const [dx, w, h, y] of [[0, 2.4, 2.5, 1.25], [-2.9, 1.8, 1.2, 1.9], [2.9, 1.8, 1.2, 1.9]]) {
+      const pane = box(w, h, 0.06, glass);
+      pane.position.set(cx + dx, GROUND_Y + y, H.z1 + 0.03);
+      root.add(pane);
+    }
+    const porch = box(3.2, 0.12, 0.9, M(0x2a2f3d, 0.4, 0.6));
+    porch.position.set(cx, GROUND_Y + 2.8, H.z1 + 0.45);
+    root.add(porch);
     const canopy = box(H.x1 - H.x0 - 0.6, 0.12, 1.1, M(0x2a2f3d, 0.4, 0.6));
     canopy.position.set((H.x0 + H.x1) / 2, GROUND_Y + 2.95, H.z0 - 0.55);
     root.add(canopy);
-    const roofGreen = box(H.x1 - H.x0 - 0.3, 0.12, T.z0 - H.z0 - 0.3, grassMat);
+    const roofGreen = box(H.x1 - H.x0 - 0.3, 0.12, T.z0 - H.z0 - 0.2, grassMat);
     roofGreen.position.set((H.x0 + H.x1) / 2, GROUND_Y + 4.26, (H.z0 + T.z0) / 2);
     root.add(roofGreen);
     for (const [i, px] of [[0, H.x0 + 1.4], [1, (H.x0 + H.x1) / 2], [2, H.x1 - 1.4]] as const) {
@@ -1146,6 +1085,41 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     );
     place(hotelSign, (H.x0 + H.x1) / 2, GROUND_Y + 3.4, H.z0 - 0.08);
     boxes.push({ x0: H.x0, x1: H.x1, z0: H.z0, z1: H.z1, top: T.top + 2, kind: 'building' });
+  }
+  // ---- The little street on the inland side of Pont Vermell ------------------------------------
+  // One lane, down from Carrer de la República Argentina and along the tracks toward the port, with
+  // the stairs on a narrow footpath between it and the fence (Santtu's note). That there is a street
+  // is his; its line and width are guesses.
+  {
+    const LX0 = 211.2, LX1 = 214.4, Z0 = 17.3, Z1 = 20.4, END = 251.2, lineM = M(0xf2efe6, 0.8);
+    root.add(ground(LX0, LX1, Z0, 34, GROUND_Y + 0.006, asphaltMat, 4));
+    root.add(ground(LX1, END, Z0, Z1, GROUND_Y + 0.006, asphaltMat, 4));
+    pave([[LX0 - 1.4, 14.25], [END, 14.25], [END, Z0], [LX0, Z0], [LX0, 34], [LX0 - 1.4, 34]]);
+    pave([[LX1, Z1], [END, Z1], [END, Z1 + 1.1], [LX1 + 1.4, Z1 + 1.1], [LX1 + 1.4, 34], [LX1, 34]]);
+    const crossings = [[219, 221.4], [241.5, 243.9]];
+    for (const [cx0, cx1] of crossings) {
+      for (let z = Z0 + 0.25; z < Z1 - 0.3; z += 0.75) {
+        const stripe = box(cx1 - cx0, 0.01, 0.4, lineM);
+        stripe.position.set((cx0 + cx1) / 2, GROUND_Y + 0.013, z + 0.2);
+        root.add(stripe);
+      }
+    }
+    paveCurb([[LX0, 33.9], [LX0, Z0], [crossings[0][0], Z0]]);
+    paveCurb([[LX1, 33.9], [LX1, Z1], [crossings[0][0], Z1]]);
+    for (const z of [Z0, Z1]) { paveCurb([[crossings[0][1], z], [crossings[1][0], z]]); paveCurb([[crossings[1][1], z], [END, z]]); }
+    // One way: an arrow on the asphalt each side of the bridge.
+    for (const ax of [224.5, 247]) {
+      const shaft = box(1.5, 0.01, 0.12, lineM);
+      shaft.position.set(ax, GROUND_Y + 0.012, (Z0 + Z1) / 2);
+      root.add(shaft);
+      const head = new THREE.Mesh(new THREE.CircleGeometry(0.34, 3).rotateX(-Math.PI / 2), lineM);
+      head.position.set(ax + 0.9, GROUND_Y + 0.016, (Z0 + Z1) / 2);
+      root.add(head);
+    }
+    for (const bz of [17.7, 18.85, 20.0]) {
+      townBuilder.addBox(END - 0.08, GROUND_Y, bz - 0.08, END + 0.08, GROUND_Y + 0.78, bz + 0.08, 0x2f3644);
+      circles.push({ x: END, z: bz, r: 0.14, top: GROUND_Y + 0.8, kind: 'bollard', canPee: true, canWhirl: true, marked: false });
+    }
   }
   place(makeExcavator(), 97, GROUND_Y, 22, -1.4);
   // Rock breakwaters close the beach.
@@ -1209,6 +1183,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     for (const dx of [-5, 5]) {
       const bx = x + dx;
       if (ramblaSouthOpen(bx) || bx < -196 || bx > 246) continue;
+      if (Math.abs(bx - 239) < 1) continue; // the foot of Pont Vermell's stairs
       place(makeBench(), bx, GROUND_Y, 15.8, Math.PI);
       boxes.push({ x0: bx - 0.9, x1: bx + 0.9, z0: 15.4, z1: 16.1, top: GROUND_Y + 0.5, kind: 'bench', face: [0, -1] });
     }
@@ -1216,8 +1191,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Café terraces under square cream umbrellas along central and extended Rambla.
   const terraceSeats: { x: number; z: number; ry: number }[] = [];
   for (const tx of [-182, -176, -108, -102, -68, -62, -30, -24, -18, 12, 18, 24, 50, 56, 138, 144, 166, 172, 198, 238]) {
-    for (const tz of [21, 26.5]) {
+    for (const row of [21, 26.5]) {
       if (r() < 0.25) continue;
+      // Clear of the little street by Pont Vermell.
+      const tz = tx === 238 && row === 21 ? 23.2 : row;
       place(makeTerrace(), tx, GROUND_Y, tz);
       addCircle(tx, tz, 0.15, GROUND_Y + 2.4, 'umbrella', true, false);
       addCircle(tx - 0.8, tz - 0.8, 0.45, GROUND_Y + 0.8, 'table', false, false);
@@ -1274,13 +1251,14 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     root.add(rod(new THREE.Vector3(x, GROUND_Y, 13.2), new THREE.Vector3(x, GROUND_Y + 7, 13.2), 0.14, mastM, 6));
     root.add(rod(new THREE.Vector3(x, GROUND_Y + 6.4, 13.2), new THREE.Vector3(x, GROUND_Y + 6.4, TRAIN_Z - 2.2), 0.06, mastM, 4));
     root.add(rod(new THREE.Vector3(x, GROUND_Y + 7.0, 13.2), new THREE.Vector3(x, GROUND_Y + 6.4, TRAIN_Z - 1), 0.04, mastM, 4));
+    for (const tz of [TRAIN_Z - 1.6, TRAIN_Z + 1.6]) root.add(rod(new THREE.Vector3(x, GROUND_Y + 6.4, tz), new THREE.Vector3(x, GROUND_Y + RAILWAY_WIRE, tz), 0.03, mastM, 4));
     const weights = box(0.25, 1.2, 0.25, M(0x5a5f68, 0.6, 0.5));
     weights.position.set(x + 0.3, GROUND_Y + 4.5, 13.2);
     root.add(weights);
   }
   for (const tz of [TRAIN_Z - 1.6, TRAIN_Z + 1.6]) {
     const wire = box(EDGE.trackE - EDGE.trackW, 0.025, 0.025, M(0x3a3a40, 0.5, 0.6));
-    wire.position.set((EDGE.trackE + EDGE.trackW) / 2, GROUND_Y + 5.8, tz);
+    wire.position.set((EDGE.trackE + EDGE.trackW) / 2, GROUND_Y + RAILWAY_WIRE, tz);
     wire.userData.owner = 'railway';
     root.add(wire);
   }
@@ -2625,7 +2603,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     return sandFloor(z);
   };
   const seafrontSurface = (x: number, z: number, y: number): Surface => {
-    if (onPatiSteel(x, z, y)) return 'deck';
+    if (onPatiSpan(x, z, y)) return 'deck';
     if (onApron(PIER, x, z)) return 'paving';
     if ((onPierDeck(PIER, x, z) && y > pierDeckY(z) - 0.9) || (onPierRing(PIER, x, z) && y > PIER.high - 0.9)) return 'deck';
     if (z >= -20 || (Math.abs(x) <= CUT.x && z < CUT.rambla0 && z > CUT.sea1)) return z < -10 && z >= -20 ? 'deck' : 'paving';
@@ -2643,7 +2621,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     {
       id: 'rambla', outOfSight: inBackSquare, label: layoutById.get('rambla')!.label, bounds: layoutById.get('rambla')!.bounds, root: new THREE.Group(),
       floor: (x, z, y) => patiFloor(x, z, y) ?? (inCut(x, z) ? cutY(z) : GROUND_Y),
-      surface: (x, z, y) => (onPatiSteel(x, z, y) ? 'deck' : 'paving'), built: true, baked: false, state: 'live',
+      surface: (x, z, y) => (onPatiSpan(x, z, y) ? 'deck' : 'paving'), built: true, baked: false, state: 'live',
     },
     { id: 'town', label: layoutById.get('town')!.label, bounds: layoutById.get('town')!.bounds, root: new THREE.Group(), floor: () => GROUND_Y, surface: () => 'paving', built: true, baked: false, state: 'live' },
     // The tracks past the Rambla's end, and the long rails themselves. After the others, so it owns only what they do not.

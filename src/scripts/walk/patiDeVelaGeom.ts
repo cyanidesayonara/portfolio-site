@@ -1,8 +1,8 @@
 /*
   Walkable shapes for Plaça del Pati de Vela on the seafront strip (Santtu's walk-through note):
   the square where the unmarked block between Pizzeria Vesuvi and Tapes i Més stood, a grassy
-  incline rising toward its back wall, and a small red footbridge over the railway to the Rambla,
-  with a stair on each side running along the tracks. Pure numbers, no Three.js, so node --test
+  incline rising toward its back wall, and behind it Pont Vermell, the red footbridge of 1912 over
+  the railway, with two stairs at each end going down either way along the tracks. Pure numbers, no Three.js, so node --test
   can check the heights.
 */
 
@@ -14,21 +14,37 @@ export const PATI = { x0: 211, x1: 230, z0: -10, z1: -4 };
 export const PATI_LAWN = { x0: 211.6, x1: 216.2, z0: -9.6, z1: -4.45, rise: 1.0 };
 /** The bronze statue on its tall plinth, in front of the stair. */
 export const PATI_STATUE = { x: 222.4, z: -8.0, plinth: 3.2 };
-/** The footbridge deck (with a landing at each end), high enough to clear the catenary at 5.8. */
-export const PATI_BRIDGE = { x0: 228.2, x1: 229.8, z0: -5.9, z1: 16.2, y: PATI_GROUND_Y + 6.6 };
-/** The two stairs, each rising toward +x up to the deck: on the square, and on the Rambla. */
-export const PATI_STAIRS = [
-  { x0: 216.6, x1: 228.2, z0: -5.9, z1: -4.3 },
-  { x0: 216.6, x1: 228.2, z0: 14.6, z1: 16.2 },
-] as const;
+/** Pont Vermell's walkable deck, low over the trains like the real one (the wire is at RAILWAY_WIRE). */
+export const PATI_BRIDGE = { x0: 226.25, x1: 228.15, z0: 2.02, z1: 15.98, y: PATI_GROUND_Y + 5.2 };
+/** Height of the contact wire over the ground: it has to pass under the bridge. */
+export const RAILWAY_WIRE = 4.85;
+const CX = (PATI_BRIDGE.x0 + PATI_BRIDGE.x1) / 2;
+/** A flight along the tracks: up from its foot, a landing half way, and on up to `top`, level from there to the deck. */
+const FLIGHT = { top: 1.2, run: 4.05, landing: 1.0 };
+const REACH = FLIGHT.top + FLIGHT.run * 2 + FLIGHT.landing;
+export type PatiStair = { x0: number; x1: number; z0: number; z1: number; /** The foot, and which way is up (+1 toward +x). */ foot: number; up: 1 | -1; end: 0 | 1 };
+const flights = (z0: number, z1: number, end: 0 | 1): PatiStair[] => [
+  { x0: CX - REACH, x1: PATI_BRIDGE.x0, z0, z1, foot: CX - REACH, up: 1, end },
+  { x0: PATI_BRIDGE.x1, x1: CX + REACH, z0, z1, foot: CX + REACH, up: -1, end },
+];
+/** Four stairs, two at each end going down either way along the tracks: beside the street, and on the Rambla. */
+export const PATI_STAIRS: readonly PatiStair[] = [...flights(2.02, 3.42, 0), ...flights(14.58, 15.98, 1)];
 /** Where the bridge crosses the fences and tracks (their colliders are lowered here). */
-export const PATI_CROSSING = { x0: 228.0, x1: 230.0 };
+export const PATI_CROSSING = { x0: PATI_BRIDGE.x0 - 0.2, x1: PATI_BRIDGE.x1 + 0.2 };
 
 const inRect = (r: { x0: number; x1: number; z0: number; z1: number }, x: number, z: number) =>
   x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
 
-export const stairY = (s: (typeof PATI_STAIRS)[number], x: number) =>
-  PATI_GROUND_Y + Math.max(0, Math.min(1, (x - s.x0) / (s.x1 - s.x0))) * (PATI_BRIDGE.y - PATI_GROUND_Y);
+/** Height along a stair: how far x is from the foot, less the level landing half way. */
+export const stairY = (s: PatiStair, x: number) => {
+  const d = (x - s.foot) * s.up, { run, landing } = FLIGHT;
+  const climbed = d < run ? d : d < run + landing ? run : d - landing;
+  return PATI_GROUND_Y + Math.max(0, Math.min(1, climbed / (run * 2))) * (PATI_BRIDGE.y - PATI_GROUND_Y);
+};
+/** Where the profile of a stair bends, from the foot to the deck: distances from the bridge's middle and heights over the ground. */
+export const PATI_PROFILE: readonly (readonly [number, number])[] = [
+  [REACH, 0], [REACH - FLIGHT.run, 2.6], [FLIGHT.top + FLIGHT.run, 2.6], [FLIGHT.top, 5.2],
+];
 
 export const lawnY = (z: number) =>
   PATI_GROUND_Y + Math.max(0, Math.min(1, (z - PATI_LAWN.z0) / (PATI_LAWN.z1 - PATI_LAWN.z0))) * PATI_LAWN.rise;
@@ -49,54 +65,54 @@ export function patiFloor(x: number, z: number, y: number): number | null {
   return null;
 }
 
-/** True on the bridge deck or a stair (at their height), for the deck footstep sound. */
+/** True on the bridge or its stairs (at their height), where the railway's bounds do not apply. */
 export function onPatiSteel(x: number, z: number, y: number): boolean {
   if (inRect(PATI_BRIDGE, x, z) && y > PATI_BRIDGE.y - 0.9) return true;
   return PATI_STAIRS.some((s) => inRect(s, x, z) && y > stairY(s, x) - 0.9 && stairY(s, x) > PATI_GROUND_Y + 0.3);
 }
 
+/** True on the iron span itself, for the footstep sound: the stairs are masonry. */
+export const onPatiSpan = (x: number, z: number, y: number) =>
+  inRect(PATI_BRIDGE, x, z) && z > PATI_STAIRS[0].z1 && z < PATI_STAIRS[2].z0 && y > PATI_BRIDGE.y - 0.9;
+
 type Body = { x: number; y: number; z: number };
-const stairZ = (s: (typeof PATI_STAIRS)[number]) => (s.z0 + s.z1) / 2;
-const onStairAt = (s: (typeof PATI_STAIRS)[number], p: Body) => inRect(s, p.x, p.z) && p.y > stairY(s, p.x) - 0.9;
+const stairZ = (s: PatiStair) => (s.z0 + s.z1) / 2;
+const onStairAt = (s: PatiStair, p: Body) => inRect(s, p.x, p.z) && p.y > stairY(s, p.x) - 0.9;
 const onDeckAt = (p: Body) => inRect(PATI_BRIDGE, p.x, p.z) && p.y > PATI_BRIDGE.y - 0.9;
-/** Where on the deck each stair joins it. */
-const junction = (s: (typeof PATI_STAIRS)[number]) => ({ x: PATI_BRIDGE.x0 + 0.8, z: stairZ(s) });
+const footDist = (s: PatiStair, p: Body) => Math.hypot(p.x - s.foot, p.z - stairZ(s));
+const nearestStair = (p: Body) => PATI_STAIRS.reduce((a, b) => (footDist(b, p) < footDist(a, p) ? b : a));
+/** Where on the deck a stair joins it, and just past its foot on the ground. */
+const junction = (s: PatiStair) => ({ x: CX, z: stairZ(s) });
+const pastFoot = (s: PatiStair) => ({ x: s.foot - 0.6 * s.up, z: stairZ(s) });
 
 /**
  * Where the human should walk next to follow Millie across the footbridge, or null to head
  * straight for her. The human otherwise aims directly at the dog, and on the bridge that line
  * cuts the corner between a stair and the deck and runs into the walls; this keeps them on the
- * stair's and the deck's centerlines through the turns.
+ * stairs' and the deck's centerlines through the turns.
  */
 export function patiWaypoint(human: Body, dog: Body): { x: number; z: number } | null {
-  const hs = PATI_STAIRS.findIndex((s) => onStairAt(s, human));
-  const hDeck = onDeckAt(human);
-  const ds = PATI_STAIRS.findIndex((s) => onStairAt(s, dog));
-  const dDeck = onDeckAt(dog);
-  if (hs < 0 && !hDeck && ds < 0 && !dDeck) return null;
-  // The stair Millie is on, or (if she is on the ground) the one whose foot is nearer her.
-  const footDist = (s: (typeof PATI_STAIRS)[number], p: Body) => Math.hypot(p.x - s.x0, p.z - stairZ(s));
-  const dogStair = ds >= 0 ? ds : dDeck ? -1 : (footDist(PATI_STAIRS[0], dog) <= footDist(PATI_STAIRS[1], dog) ? 0 : 1);
-  if (hs >= 0) {
-    const s = PATI_STAIRS[hs];
+  const hs = PATI_STAIRS.find((s) => onStairAt(s, human)), ds = PATI_STAIRS.find((s) => onStairAt(s, dog));
+  const hDeck = onDeckAt(human), dDeck = onDeckAt(dog);
+  if (!hs && !hDeck && !ds && !dDeck) return null;
+  // The stair Millie is on, or (if she is on the ground) the one whose foot is nearest her.
+  const dogStair = ds ?? (dDeck ? null : nearestStair(dog));
+  if (hs) {
     if (ds === hs) return null;
-    // Millie went back down this stair: follow her down it.
-    if (!dDeck && ds < 0 && dogStair === hs) return { x: s.x0 - 0.6, z: stairZ(s) };
-    // Otherwise climb on along the stair and step out onto the deck.
-    return human.x < s.x1 - 0.3 ? { x: s.x1 + 0.6, z: stairZ(s) } : junction(s);
+    // Millie went back down this stair, or down the other one at this end before the human was
+    // half way up: down it. Otherwise climb on and step out onto the deck.
+    const down = !ds && dogStair && (dogStair === hs || (dogStair.end === hs.end && human.y < PATI_GROUND_Y + 2.5));
+    return down ? pastFoot(hs) : junction(hs);
   }
   if (hDeck) {
-    if (dDeck) return null;
-    const s = PATI_STAIRS[dogStair];
-    const j = junction(s);
+    if (!dogStair) return null;
     // Walk the deck to that stair's top, then turn onto it and head down its middle.
-    if (Math.abs(human.z - j.z) > 0.35) return j;
-    return { x: s.x0 - 0.6, z: stairZ(s) };
+    const j = junction(dogStair);
+    return Math.abs(human.z - j.z) > 0.35 ? j : pastFoot(dogStair);
   }
-  // On the ground with Millie up on the bridge: go round to the foot of the nearer stair first.
-  const s = PATI_STAIRS[footDist(PATI_STAIRS[0], human) <= footDist(PATI_STAIRS[1], human) ? 0 : 1];
-  const inLane = Math.abs(human.z - stairZ(s)) < 0.45 && human.x >= s.x0 - 1.2 && human.x <= s.x1;
-  if (inLane) return { x: s.x1 + 0.6, z: stairZ(s) };
-  if (Math.hypot(human.x - s.x0, human.z - stairZ(s)) > 12) return null;
-  return { x: s.x0 - 0.6, z: stairZ(s) };
+  // On the ground with Millie up on the bridge: round to the foot of her stair, or of the nearest.
+  const s = ds && footDist(ds, human) <= 12 ? ds : nearestStair(human);
+  const along = (human.x - s.foot) * s.up;
+  if (Math.abs(human.z - stairZ(s)) < 0.45 && along > -1.2 && along < REACH) return junction(s);
+  return footDist(s, human) > 12 ? null : pastFoot(s);
 }
