@@ -40,6 +40,7 @@ import { PATI, PATI_STATUE, PATI_CROSSING, PATI_GROUND_Y, RAILWAY_WIRE, DOG_PARK
 import { buildPontVermell } from './pontVermell';
 import { buildHotelMarinada } from './hotelMarinada';
 import { HOTEL_BOUNDS, ESPLANADE_X0, COASTAL_TREES, HOTEL_PALM_XS, HOTEL_PALM_ZS } from './hotelGeom';
+import { FURGONETA_BOUNDS, FURGONETA_WHEELS, FURGONETA_WHEEL_R } from './furgonetaGeom';
 import { HILL_DX } from './hillOffset';
 import { GORG_CLAMP } from './gorgGeom';
 import { RONDA_CLAMP } from './rondaGeom';
@@ -916,6 +917,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       );
       place(sign, sx, GROUND_Y + 1.5, sz - 0.05, Math.PI);
       circles.push({ x: sx, z: sz, r: 0.12, top: GROUND_Y + 1.7, kind: 'pole', canPee: true, canWhirl: true, marked: false });
+    }
+    // FUR-GONETA mobile grooming van parked beside the Rambla dog park (visuals + animation in furgoneta.ts).
+    boxes.push({ ...FURGONETA_BOUNDS, kind: 'furgoneta' });
+    for (const w of FURGONETA_WHEELS) {
+      circles.push({ x: w.x, z: w.z, r: FURGONETA_WHEEL_R, top: GROUND_Y + FURGONETA_WHEEL_R * 2, kind: 'furgoneta', canPee: true, canWhirl: false, marked: false });
     }
   }
 
