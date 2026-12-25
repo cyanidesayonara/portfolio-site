@@ -435,7 +435,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   };
 
   const particleSys = createParticles(scene);
-  const { burst, addStain } = particleSys;
+  const { burst, addStain, ripple } = particleSys;
+  const nextRipple = { dog: 0, human: 0 };
 
   // ---- Collectibles ---------------------------------------------------------------------
   const bonesList = boneSpots(level.layout).flatMap((g) => g.spots).map(([x, z]) => {
@@ -2585,6 +2586,15 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     if (humanSwimming && Math.random() < dt * (Math.hypot(human.vx, human.vz) > 0.2 ? 14 : 4)) {
       burst(human.x + rand(-0.2, 0.2), WATER_Y + 0.04, human.z + rand(-0.2, 0.2), 0xe8f7ff, 2, 0.7, 0.45, 0.35, 2.5);
     }
+
+    // Rings run out from whoever swims, closer together the faster they go.
+    const ringsFrom = (who: 'dog' | 'human', x: number, z: number, speed: number, size: number) => {
+      if (time < nextRipple[who]) return;
+      nextRipple[who] = time + (speed > 0.3 ? 0.3 : 0.85);
+      ripple(x, WATER_Y + 0.03, z, size);
+    };
+    if (dogSwimming) ringsFrom('dog', dog.x, dog.z, sp, 0.95);
+    if (humanSwimming) ringsFrom('human', human.x, human.z, Math.hypot(human.vx, human.vz), 1.35);
 
     // Digging on the beach.
     if (dog.digging && dog.onGround) {

@@ -180,8 +180,8 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     grid.addCircle(c);
   };
 
-  // ---- Ground: panot de flor across the square and streets, sand in the pipicà ----
-  root.add(env.ground(-20, 20, 101, 139, Y + 0.002, mats.panot, mats.panotTile));
+  // ---- Ground: flagstones on the square, pavers elsewhere, sand in the pipicà ----
+  root.add(env.ground(-20, 20, 101, 139, Y + 0.002, mats.flag, mats.flagTile));
   root.add(env.ground(-65, 62, 139, 161, Y, mats.panot, mats.panotTile));
   // The yards behind the market square's houses (the -x one is open, see clampBounds).
   for (const [x0, x1] of [[-70, -41], [41, 70]]) root.add(env.ground(x0, x1, 101, 139, Y, mats.panot, mats.panotTile));
