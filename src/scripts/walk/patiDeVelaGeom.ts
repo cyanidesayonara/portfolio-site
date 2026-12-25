@@ -1,29 +1,37 @@
 /*
   Walkable shapes for Plaça del Pati de Vela on the seafront strip (Santtu's walk-through note):
-  the square where the unmarked block between Pizzeria Vesuvi and Tapes i Més stood, a grassy
-  incline rising toward its back wall, and behind it Pont Vermell, the red footbridge of 1912 over
+  the square between Pizzeria Vesuvi and Antiga Fàbrica, a dog park on a sloped lawn there and
+  another on the Rambla side, and between them Pont Vermell, the red footbridge of 1912 over
   the railway, with two stairs at each end going down either way along the tracks. Pure numbers, no Three.js, so node --test
   can check the heights.
 */
 
 /** Promenade, street and Rambla level (level.ts GROUND_Y). */
 export const PATI_GROUND_Y = 0.12;
-/** The square, between the pizzeria's block (to x 211) and Tapes i Més (from x 230). */
-export const PATI = { x0: 211, x1: 230, z0: -10, z1: -4 };
-/** The grassy incline: level with the square at its front, LAWN.rise higher at the back wall. */
-export const PATI_LAWN = { x0: 211.6, x1: 216.2, z0: -9.6, z1: -4.45, rise: 1.0 };
+/** The square, between the pizzeria's block (to x 211) and Antiga Fàbrica (from x 237.5). */
+export const PATI = { x0: 211, x1: 237.4, z0: -10, z1: -4 };
 /**
- * The dog park on the Rambla side of the bridge, twin of the one above (Santtu's note): a wedge of
- * grass, level with the paving at its front (z0) and rising toward the buildings. The 2025 aerial
- * photo (ICGC) shows both as triangles with a stepped long side, so each column here is a step
- * shorter than the last. How high they are and which way they slope is a guess.
+ * A dog park (Santtu's note): a wedge of grass, level with the paving at its front (z0) and rising
+ * toward its walls. The 2025 aerial photo (ICGC) shows one on each side of the bridge, triangles
+ * about as long as the bridge's own stairs with a stepped long side, so each column here (`ends`,
+ * its back edge) is a step shorter than the last. How high they are and which way they slope is a
+ * guess.
  */
-export const DOG_PARK = { x0: 216.8, z0: 23.2, step: 1.7, rise: 1.0, depth: 6.8, ends: [30, 28.6, 27.2, 25.8, 24.8] };
-/** Its columns, [x0, x1, back edge]. */
-export const DOG_PARK_COLUMNS = DOG_PARK.ends.map((z1, i) => [DOG_PARK.x0 + i * DOG_PARK.step, DOG_PARK.x0 + (i + 1) * DOG_PARK.step, z1] as const);
-export const dogParkY = (z: number) => PATI_GROUND_Y + Math.max(0, Math.min(1, (z - DOG_PARK.z0) / DOG_PARK.depth)) * DOG_PARK.rise;
+export type DogPark = { x0: number; z0: number; step: number; depth: number; rise: number; ends: readonly number[] };
+/** On the square, its high back toward the street. */
+export const PATI_LAWN: DogPark = { x0: 211.6, z0: -9.8, step: 2.9, depth: 5.35, rise: 1.1, ends: [-4.45, -4.45, -5.4, -6.3, -7.2, -8] };
+/** On the Rambla, its high back toward the buildings. */
+export const RAMBLA_LAWN: DogPark = { x0: 215.8, z0: 22.2, step: 3.2, depth: 8, rise: 1.2, ends: [30.2, 28.9, 27.6, 26.4, 25.2, 24.2] };
+export const DOG_PARKS: readonly DogPark[] = [PATI_LAWN, RAMBLA_LAWN];
+/** A lawn's columns, [x0, x1, back edge]. */
+export const lawnColumns = (l: DogPark) => l.ends.map((z1, i) => [l.x0 + i * l.step, l.x0 + (i + 1) * l.step, z1] as const);
+export const lawnY = (l: DogPark, z: number) => PATI_GROUND_Y + Math.max(0, Math.min(1, (z - l.z0) / l.depth)) * l.rise;
+const onLawn = (l: DogPark, x: number, z: number) => {
+  const i = Math.floor((x - l.x0) / l.step);
+  return z >= l.z0 && i >= 0 && i < l.ends.length && z <= l.ends[i];
+};
 /** The bronze statue on its tall plinth, in front of the stair. */
-export const PATI_STATUE = { x: 222.4, z: -8.0, plinth: 3.2 };
+export const PATI_STATUE = { x: 233.4, z: -8.0, plinth: 3.2 };
 /** Pont Vermell's walkable deck, low over the trains like the real one (the wire is at RAILWAY_WIRE). */
 export const PATI_BRIDGE = { x0: 226.25, x1: 228.15, z0: 2.02, z1: 15.98, y: PATI_GROUND_Y + 5.2 };
 /** Height of the contact wire over the ground: it has to pass under the bridge. */
@@ -56,9 +64,6 @@ export const PATI_PROFILE: readonly (readonly [number, number])[] = [
   [REACH, 0], [REACH - FLIGHT.run, 2.6], [FLIGHT.top + FLIGHT.run, 2.6], [FLIGHT.top, 5.2],
 ];
 
-export const lawnY = (z: number) =>
-  PATI_GROUND_Y + Math.max(0, Math.min(1, (z - PATI_LAWN.z0) / (PATI_LAWN.z1 - PATI_LAWN.z0))) * PATI_LAWN.rise;
-
 /**
  * The floor here for someone at height y, or null where Plaça del Pati de Vela adds nothing.
  * The deck and the stairs only carry someone already near their height, so walkers under the
@@ -71,8 +76,7 @@ export function patiFloor(x: number, z: number, y: number): number | null {
     const sy = stairY(s, x);
     if (y > sy - 0.9) return sy;
   }
-  if (inRect(PATI_LAWN, x, z)) return lawnY(z);
-  if (z >= DOG_PARK.z0 && DOG_PARK_COLUMNS.some(([x0, x1, z1]) => x >= x0 && x <= x1 && z <= z1)) return dogParkY(z);
+  for (const l of DOG_PARKS) if (onLawn(l, x, z)) return lawnY(l, z);
   return null;
 }
 

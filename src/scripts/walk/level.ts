@@ -36,7 +36,7 @@ import { RONDA, inRondaPipica, makeRondaDistrict } from './ronda';
 import { MARINA_CLAMP } from './marinaGeom';
 import { GORG_DX, RONDA_DZ } from './marinaOffset';
 import { SANTPAU, inSantPauPipica, makeSantPauDistrict } from './santpau';
-import { PATI, PATI_LAWN, PATI_STATUE, PATI_CROSSING, PATI_GROUND_Y, RAILWAY_WIRE, DOG_PARK, DOG_PARK_COLUMNS, dogParkY, lawnY, patiFloor, onPatiSteel, onPatiSpan, patiWaypoint } from './patiDeVelaGeom';
+import { PATI, PATI_STATUE, PATI_CROSSING, PATI_GROUND_Y, RAILWAY_WIRE, DOG_PARKS, lawnColumns, lawnY, patiFloor, onPatiSteel, onPatiSpan, patiWaypoint } from './patiDeVelaGeom';
 import { buildPontVermell } from './pontVermell';
 import { HILL_DX } from './hillOffset';
 import { GORG_CLAMP } from './gorgGeom';
@@ -689,7 +689,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   namedFront(195, 199, 'Aroma de Sal', 'Arrossos', '#4f6f7a', 2);
   namedFront(201, 204, 'Dolcetta', 'Gelateria', '#e5487a', 1);
   namedFront(206, 210, 'Pizzeria Vesuvi', 'Forn de llenya', '#b5700a', 2);
-  namedFront(231, 235, 'Tapes i Més', 'Bar', '#2a5aa8', 2);
+  r(); r(); // A bar's two tables stood here: the draws stay, so everything built later does too.
   namedFront(239, 246, 'Antiga Fàbrica', 'Futur museu del còmic', '#5a5f66');
   // Footpaths drawn as outlines (x, z): gray sidewalk tiles, and a stone curb along an edge.
   const pave = (points: [number, number][]) => {
@@ -795,8 +795,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
   }
   // ---- Plaça del Pati de Vela ------------------------------------------------------------
-  // Where the unmarked block between Pizzeria Vesuvi and Tapes i Més stood (Santtu's walk-through
-  // note): a small square open to the promenade, a grassy incline rising to a low back wall, a
+  // Between Pizzeria Vesuvi and Antiga Fàbrica (Santtu's walk-through note): a square open to the
+  // promenade, a dog park on a sloped lawn, a
   // bronze statue on a tall plinth, and behind the street Pont Vermell, the red footbridge over the
   // railway to the Rambla (pontVermell.ts; walkable shapes in patiDeVelaGeom.ts).
   {
@@ -811,22 +811,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     const patiGround = ground(PATI.x0, PATI.x1, PATI.z0, PATI.z1, GROUND_Y + 0.004, patiStoneMat, patiSlab.tileMeters);
     patiGround.userData.baked = true;
     root.add(patiGround);
-    root.add(ground(PATI_LAWN.x0, PATI_LAWN.x1, PATI_LAWN.z0, PATI_LAWN.z1, 0, grassMat, 3, 2, 6, (_x, z) => lawnY(z) + 0.01));
-    root.add(grassTufts(17, [[PATI_LAWN.x0, PATI_LAWN.x1, PATI_LAWN.z0, PATI_LAWN.z1]], (_x, z) => lawnY(z) + 0.01, 0.6));
     const stoneM = M(0xd8d0c0, 0.85);
-    // The back retaining wall and the side edging that follows the slope.
-    const wallTop = GROUND_Y + PATI_LAWN.rise + 0.15;
-    const wall = box(PATI_LAWN.x1 - PATI_LAWN.x0 + 0.3, wallTop - GROUND_Y, 0.35, stoneM);
-    wall.position.set((PATI_LAWN.x0 + PATI_LAWN.x1) / 2, (wallTop + GROUND_Y) / 2, PATI_LAWN.z1 + 0.15);
-    root.add(wall);
-    boxes.push({ x0: PATI_LAWN.x0 - 0.15, x1: PATI_LAWN.x1 + 0.15, z0: PATI_LAWN.z1, z1: PATI_LAWN.z1 + 0.35, top: wallTop, kind: 'wall' });
-    for (const ex of [PATI_LAWN.x0 - 0.1, PATI_LAWN.x1 + 0.1]) {
-      const len = PATI_LAWN.z1 - PATI_LAWN.z0;
-      const edge = box(0.2, 0.2, Math.hypot(len, PATI_LAWN.rise), stoneM);
-      edge.position.set(ex, GROUND_Y + PATI_LAWN.rise / 2 + 0.05, (PATI_LAWN.z0 + PATI_LAWN.z1) / 2);
-      edge.rotation.x = -Math.atan2(PATI_LAWN.rise, len);
-      root.add(edge);
-    }
     // The bronze statue on its tall stone plinth (an unnamed figure), with the square's name plate.
     const st = PATI_STATUE;
     const plinth = box(1.3, st.plinth, 1.3, stoneM);
@@ -866,36 +851,43 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     // Pont Vermell, the red footbridge behind the square.
     buildPontVermell(root, boxes);
 
-    // The dog park on its Rambla side: a sloped lawn held by a wall that steps down along its long edge.
+    // The two dog parks: sloped lawns held by a wall that steps down along the long edge.
     const parkWall = (x0: number, x1: number, z0: number, z1: number, height: number) => {
       const w = box(x1 - x0, height, z1 - z0, stoneM);
       w.position.set((x0 + x1) / 2, GROUND_Y + height / 2, (z0 + z1) / 2);
+      w.castShadow = true;
       root.add(w);
       if (height > 0.3) boxes.push({ x0, x1, z0, z1, top: GROUND_Y + height, kind: 'wall' });
     };
-    const parkH = (z: number) => dogParkY(z) - GROUND_Y + 0.1, half = 0.13;
-    for (const [i, [x0, x1, z1]] of DOG_PARK_COLUMNS.entries()) {
-      root.add(ground(x0, x1, DOG_PARK.z0, z1, 0, grassMat, 3, 1, 3, (_x, z) => dogParkY(z) + 0.01));
-      parkWall(x0 - half, x1 + half, z1 - half, z1 + half, parkH(z1));
-      const next = DOG_PARK_COLUMNS[i + 1]?.[2] ?? DOG_PARK.z0;
-      for (let z = next; z < z1 - 0.01; z += 0.7) parkWall(x1 - half, x1 + half, z, Math.min(z1, z + 0.7), parkH(Math.min(z1, z + 0.7)));
-    }
-    for (let z = DOG_PARK.z0; z < DOG_PARK.ends[0] - 0.01; z += 0.85) parkWall(DOG_PARK.x0 - half, DOG_PARK.x0 + half, z, z + 0.85, parkH(z + 0.85));
-    root.add(grassTufts(23, DOG_PARK_COLUMNS.map(([x0, x1, z1]) => [x0 + 0.1, x1 - 0.1, DOG_PARK.z0, z1 - 0.2] as const), (_x, z) => dogParkY(z) + 0.01, 0.6));
-    for (const [i, [tx, tz]] of [[218.4, 28.2], [219.9, 26.4], [223, 24.6]].entries()) {
-      const shrub = makeShrub(300 + i, 0.42, 0.5);
-      place(shrub, tx, dogParkY(tz) + 0.35, tz);
-      circles.push({ x: tx, z: tz, r: 0.36, top: dogParkY(tz) + 0.8, kind: 'bush', canPee: true, canWhirl: false, marked: false });
-    }
-    // A sign and a bag post at the foot of each lawn.
-    for (const [sx, sz, face] of [[216.8, -9.75, Math.PI], [216.2, 22.8, Math.PI]] as const) {
-      const post = cyl(0.04, 0.04, 1.6, M(0x2f3644, 0.6, 0.4), 8);
-      place(post, sx, GROUND_Y + 0.8, sz);
+    for (const [k, lawn] of DOG_PARKS.entries()) {
+      const cols = lawnColumns(lawn), half = 0.13, h = (z: number) => lawnY(lawn, z) - GROUND_Y + 0.1;
+      // A side wall climbs with the grass in short lengths.
+      const side = (x: number, z0: number, z1: number) => {
+        const n = Math.max(1, Math.round((z1 - z0) / 0.8)), d = (z1 - z0) / n;
+        for (let i = 0; i < n; i++) parkWall(x - half, x + half, z0 + i * d, z0 + (i + 1) * d, h(z0 + (i + 1) * d));
+      };
+      for (const [i, [x0, x1, z1]] of cols.entries()) {
+        root.add(ground(x0, x1, lawn.z0, z1, 0, grassMat, 3, 1, 3, (_x, z) => lawnY(lawn, z) + 0.01));
+        parkWall(x0 - half, x1 + half, z1 - half, z1 + half, h(z1));
+        const next = cols[i + 1]?.[2] ?? lawn.z0;
+        if (next < z1) side(x1, next, z1);
+      }
+      side(lawn.x0, lawn.z0, lawn.ends[0]);
+      root.add(grassTufts(17 + k * 6, cols.map(([x0, x1, z1]) => [x0 + 0.1, x1 - 0.1, lawn.z0, z1 - 0.2] as const), (_x, z) => lawnY(lawn, z) + 0.01, 0.6));
+      // A few shrubs up against the wall, and a sign at the foot of the grass.
+      for (const [i, c] of [0, 2, 3, 5].entries()) {
+        const [x0, x1, z1] = cols[c], tx = x0 + (x1 - x0) * (0.3 + 0.13 * i), tz = z1 - 0.7, big = 0.42 + 0.05 * (i % 3);
+        const y = lawnY(lawn, tz);
+        place(makeShrub(300 + k * 10 + i, big, big * 1.15), tx, y + big * 0.8, tz);
+        circles.push({ x: tx, z: tz, r: big * 0.85, top: y + big * 1.8, kind: 'bush', canPee: true, canWhirl: false, marked: false });
+      }
+      const sx = lawn.x0 + lawn.step * lawn.ends.length + 0.7, sz = lawn.z0 + 0.4;
+      place(cyl(0.04, 0.04, 1.6, M(0x2f3644, 0.6, 0.4), 8), sx, GROUND_Y + 0.8, sz);
       const sign = new THREE.Mesh(
         new THREE.BoxGeometry(0.72, 0.3, 0.04),
         new THREE.MeshStandardMaterial({ map: signTexture('Àrea de gossos', 'Gespa · Pipicà', '#3f7a4a', { aspect: 0.72 / 0.3 }), roughness: 0.6 }),
       );
-      place(sign, sx, GROUND_Y + 1.5, sz - 0.05, face);
+      place(sign, sx, GROUND_Y + 1.5, sz - 0.05, Math.PI);
       circles.push({ x: sx, z: sz, r: 0.12, top: GROUND_Y + 1.7, kind: 'pole', canPee: true, canWhirl: true, marked: false });
     }
   }

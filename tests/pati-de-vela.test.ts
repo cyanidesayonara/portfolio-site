@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PATI, PATI_LAWN, PATI_BRIDGE, PATI_STAIRS, PATI_GROUND_Y, PATI_PROFILE, RAILWAY_WIRE, DOG_PARK, DOG_PARK_COLUMNS,
+  PATI, PATI_LAWN, PATI_BRIDGE, PATI_STAIRS, PATI_GROUND_Y, PATI_PROFILE, RAILWAY_WIRE, RAMBLA_LAWN, DOG_PARKS, lawnColumns,
   patiFloor, onPatiSteel, onPatiSpan, stairY, patiWaypoint, type PatiStair,
 } from '../src/scripts/walk/patiDeVelaGeom.ts';
 
@@ -11,16 +11,26 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 describe('Plaça del Pati de Vela', () => {
   it('sits in the strip, open to the boardwalk, with the lawn inside it and the bridge clear of it', () => {
     assert.ok(PATI.z0 <= -10 + 1e-9 && PATI.z1 <= -4 + 1e-9);
-    assert.ok(PATI_LAWN.x0 >= PATI.x0 && PATI_LAWN.x1 <= PATI.x1 && PATI_LAWN.z0 >= PATI.z0 && PATI_LAWN.z1 <= PATI.z1);
+    for (const [x0, x1, z1] of lawnColumns(PATI_LAWN)) {
+      assert.ok(x0 >= PATI.x0 && x1 <= PATI.x1 && PATI_LAWN.z0 >= PATI.z0 && z1 <= PATI.z1);
+    }
     assert.ok(PATI_STAIRS[0].z0 > PATI.z1 + 4, 'the street stays wide open between the square and the stairs');
   });
 
-  it('the lawn rises from the square toward its back wall', () => {
-    const mx = (PATI_LAWN.x0 + PATI_LAWN.x1) / 2;
-    assert.ok(near(patiFloor(mx, PATI_LAWN.z0, G)!, G));
-    assert.ok(near(patiFloor(mx, PATI_LAWN.z1, G)!, G + PATI_LAWN.rise));
-    const mid = patiFloor(mx, (PATI_LAWN.z0 + PATI_LAWN.z1) / 2, G)!;
-    assert.ok(mid > G && mid < G + PATI_LAWN.rise);
+  it('the dog parks start level with the paving, rise to their walls, and are as long as the stairs', () => {
+    for (const lawn of DOG_PARKS) {
+      const cols = lawnColumns(lawn);
+      assert.ok(cols.at(-1)![1] - cols[0][0] > 16);
+      for (const [x0, x1, z1] of cols) {
+        const x = (x0 + x1) / 2;
+        assert.ok(near(patiFloor(x, lawn.z0, G)!, G));
+        const top = patiFloor(x, z1, G)!;
+        assert.ok(top > G + 0.2 && top <= G + lawn.rise + 1e-9);
+        assert.equal(patiFloor(x, z1 + 0.05, G), null);
+      }
+      assert.ok(near(patiFloor((cols[0][0] + cols[0][1]) / 2, cols[0][2], G)!, G + lawn.rise));
+    }
+    assert.ok(RAMBLA_LAWN.z0 > PATI_STAIRS[2].z1 + 5, 'the little street and its footpaths fit between the stairs and the grass');
   });
 
   it('has two stairs at each end, down either way along the tracks', () => {
@@ -112,13 +122,4 @@ describe('Plaça del Pati de Vela', () => {
       assert.ok(Math.hypot(human.x - path[3][0], human.z - path[3][1]) <= 2.01, `reached the foot at x ${b.foot}`);
     }
   });
-});
-
-it('the Rambla dog park starts level with the paving and never rises more than a lawn should', () => {
-  for (const [x0, x1, z1] of DOG_PARK_COLUMNS) {
-    const x = (x0 + x1) / 2;
-    assert.ok(Math.abs(patiFloor(x, DOG_PARK.z0, PATI_GROUND_Y)! - PATI_GROUND_Y) < 1e-9);
-    assert.ok(patiFloor(x, z1, PATI_GROUND_Y)! <= PATI_GROUND_Y + DOG_PARK.rise + 1e-9);
-    assert.equal(patiFloor(x, z1 + 0.05, PATI_GROUND_Y), null);
-  }
 });
