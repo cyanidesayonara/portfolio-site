@@ -2,7 +2,7 @@
   Phase 7: Canal i Galeria / Gorg (west of the Rambla and north of El Port's railway).
   Features a navigable turquoise canal with twin pedestrian bridges, a grass-verge
   Mediterranean tramway and Parada Canal stop, the sunlit Galeria del Canal arcade,
-  the Pista streetball court + Pavelló arena, and a fifth off-leash pipicà.
+  the Pista streetball court with flats behind it, and a fifth off-leash pipicà.
 
   Streamable district: builds in small slices when Millie heads west along the
   Rambla and tears down geometry and colliders on unload.
@@ -16,16 +16,16 @@ import {
 import { makeLanternPost, makeFingerpost, makeDatePalm } from './props';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
-import { addPanes, makeCanalBridge, makeGaleria, makeHoop, makePavello, makeQuayWall, type Pane } from './canalParts';
+import { addPanes, makeCanalBridge, makeGaleria, makeHoop, makeQuayWall, type Pane } from './canalParts';
 import { makeRowboat } from './boats';
 import { buildGorgPark, lawnMat } from './gorgPark';
 import { makeShrub } from './foliage';
-import { SEAFRONT_LAYOUT, type DistrictData, type InstanceSink } from './layout';
-import { signTexture, plasterTextures } from './textures';
+import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
+import { signTexture, plasterTextures, rng } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import {
-  GORG_CANAL, GORG_COURT, GORG_GALLERY, GORG_PAVELLO,
+  GORG_CANAL, GORG_COURT, GORG_GALLERY,
   GORG_PIPICA, GORG_TRAM, GORG_WATER_Y, gorgFloor as gorgFloorLocal, gorgSurface as gorgSurfaceLocal, inGorgPipica as inGorgPipicaLocal, onGorgBridge as onGorgBridgeLocal,
 } from './gorgGeom';
 import { GORG_DX, shiftX } from './marinaOffset';
@@ -95,6 +95,7 @@ export interface GorgEnv {
     deck: THREE.Material;
     sand: THREE.Material;
     water: THREE.Material;
+    wall: THREE.MeshStandardMaterial;
     litWindow: THREE.Material;
     darkWindow: THREE.Material;
     iron: THREE.Material;
@@ -175,7 +176,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
 
   // ---- Paving, turquoise canal basin, masonry walls & twin timber bridges ----
   // East bank (-162..-104) & West bank (-220..-178), plus north canal cap (96..102) and the seam
-  // strip (102..108) that runs the paving on to Ronda i Parc behind the Pavelló.
+  // strip (102..108) that runs the paving on to Rambla del Gorg behind the flats.
   for (const [gx0, gx1, gz0, gz1] of [[-162, -104, 14, 102]] as const) {
     root.add(env.ground(gx0, gx1, gz0, gz1, Y + 0.002, mats.panot, mats.panotTile));
   }
@@ -316,7 +317,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   }
   yield;
 
-  // ---- Streetball Court (Pista) & Pavelló Arena ----
+  // ---- Streetball court (Pista), and the flats behind it ----
   {
     const C = GORG_COURT;
     const courtOuter = env.ground(C.x0, C.x1, C.z0, C.z1, Y + 0.014, getCourtMat(0x3a6494), 3.2);
@@ -353,26 +354,12 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     }
     yield;
 
-    const P = GORG_PAVELLO;
-    const pav = makePavello(P, 0);
-    place(pav.group, (P.x0 + P.x1) / 2, Y, (P.z0 + P.z1) / 2);
-    windows(pav.panes, (P.x0 + P.x1) / 2, (P.z0 + P.z1) / 2);
-    // Its concrete base stands out from the metal walls.
-    addBox({ x0: P.x0 - 0.16, x1: P.x1 + 0.16, z0: P.z0 - 0.16, z1: P.z1 + 0.16, top: Y + 12.8, kind: 'building' });
-    const pavSign = new THREE.Mesh(
-      new THREE.BoxGeometry(6.4, 0.95, 0.1),
-      new THREE.MeshStandardMaterial({ map: signTexture('Pavelló', 'Esports · Pista', '#3d73c7', { aspect: 6.4 / 0.95 }), roughness: 0.65 }),
-    );
-    place(pavSign, -137, Y + 5.2, P.z0 - 2.1, Math.PI);
-    // Bike rack and planters flanking the Pavelló plaza entrance.
-    for (let i = 0; i < 4; i++) {
-      const rx = -146.5 + i * 0.68;
-      builder.addBox(rx - 0.04, Y, P.z0 - 1.55, rx + 0.04, Y + 0.72, P.z0 - 1.10, 0x2a2f3d);
-    }
-    for (const px of [-143.5, -130.5]) {
-      builder.addBox(px - 0.45, Y, P.z0 - 1.4, px + 0.45, Y + 0.54, P.z0 - 0.5, 0xb86446);
-      place(makeShrub(px > -137 ? 3 : 1, 0.42, 0.42), px, Y + 0.74, P.z0 - 0.95);
-    }
+    // Flats between the court and Rambla del Gorg, on seeded numbers of their own.
+    const boxes: BoxCollider[] = [], flats = buildDistrictBlocksSteps(shiftX(env.layout, -GORG_DX), {
+      groundY: Y, builder, wallMat: mats.wall, inst, boxes, litWindowMat: mats.litWindow, darkWindowMat: mats.darkWindow, ironMat: mats.iron, r: rng(318), dx: -GORG_DX,
+    });
+    while (!flats.next().done) yield;
+    for (const q of boxes) addBox(q);
   }
   yield;
 
@@ -440,7 +427,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   addCircle(GORG_LOCAL.drink.x, GORG_LOCAL.drink.z, 0.25, Y + 1.1, 'fountain', true, false);
   place(makeFingerpost([
     { title: 'Rambla', sub: 'Centre · Estació', color: '#ffb020', angle: Math.PI },
-    { title: 'Galeria · Pavelló', sub: 'Nord del canal', color: '#1fc9b7', angle: Math.PI / 2 },
+    { title: 'Galeria · Pista', sub: 'Nord del canal', color: '#1fc9b7', angle: Math.PI / 2 },
   ]), -156, Y, 30.8);
   addCircle(-156, 30.8, 0.14, Y + 3.4, 'pole', true, true);
   yield;

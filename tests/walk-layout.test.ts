@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { boneSpots, mapPlaceMarks, poiPos } from '../src/scripts/walk/placements.ts';
 import { GOAL_DEFS } from '../src/scripts/walk/goalDefs.ts';
 import { AREAS, loadProgress } from '../src/scripts/walk/progress.ts';
-import { PV_SQUARE, PV_STREET, clampPepVentura, inPepVentura } from '../src/scripts/walk/pepVenturaGeom.ts';
+import { PV_NOVA, PV_PLACA, PV_SQUARE, PV_STREET, clampPepVentura, inPepVentura } from '../src/scripts/walk/pepVenturaGeom.ts';
+import { standing } from '../src/scripts/walk/sideWalls.ts';
 import { GN_LINK, GN_SQUARE, GN_STREET, clampGorgNord, inGorgNord } from '../src/scripts/walk/gorgNordGeom.ts';
 import { HILL_DX, shiftX } from '../src/scripts/walk/hillOffset.ts';
 import { MARINA_DX } from '../src/scripts/walk/marinaOffset.ts';
@@ -240,23 +241,30 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     assert.deepEqual({ ...PV_SQUARE }, { x0: sq.x0, x1: sq.x1, z0: sq.z0, z1: sq.z1 });
     assert.equal(st.z0, byId.get('rambla')!.bounds.z1 + 0.5, 'starts at the Rambla');
     assert.equal(st.z1, sq.z0, 'ends at the square');
-    const pr = byId.get('progres')! as unknown as { blocks: Rect[] };
-    for (const k of pr.blocks) {
+    for (const [id, r] of [['pepVenturaNova', PV_NOVA], ['pepVenturaPlaca', PV_PLACA]] as const) { const q = z(id); assert.deepEqual({ ...r }, { x0: q.x0, x1: q.x1, z0: q.z0, z1: q.z1 }); }
+    const pr = byId.get('progres')! as unknown as { blocks: (Rect & { instead?: Rect[] })[] };
+    for (const k of standing(pr.blocks)) {
       const overlaps = (r: Rect) => k.x0 < r.x1 && k.x1 > r.x0 && k.z0 < r.z1 && k.z1 > r.z0;
-      assert.ok(!overlaps(st) && !overlaps(sq), `a block stands in the street or square at x ${k.x0}..${k.x1}, z ${k.z0}..${k.z1}`);
+      assert.ok(![st, sq, PV_NOVA, PV_PLACA].some(overlaps), `a block stands in the street or square at x ${k.x0}..${k.x1}, z ${k.z0}..${k.z1}`);
     }
     // Walking up the street lands in the square; walking off the side stays in the street.
     assert.ok(inPepVentura(213, 40) && inPepVentura(200, 170) && !inPepVentura(200, 120));
     assert.deepEqual(clampPepVentura(205, 120), { x: PV_STREET.x0 + 0.4, z: 120 });
-    assert.deepEqual(clampPepVentura(230, 190), { x: PV_SQUARE.x1 - 0.4, z: PV_SQUARE.z1 - 0.4 });
+    assert.deepEqual(clampPepVentura(230, 198), { x: PV_SQUARE.x1 - 0.4, z: PV_SQUARE.z1 - 0.4 });
+    // The side streets are open from the square, and close at their far ends.
+    assert.ok(inPepVentura(185, 156) && inPepVentura(185, 191) && !inPepVentura(185, 175));
+    for (const [x, zz] of [[198, 158], [198, 191], [209.2, 153]]) assert.deepEqual(clampPepVentura(x, zz), { x, z: zz }, 'nothing in the way between them');
+    assert.deepEqual(clampPepVentura(176.8, 155), { x: PV_NOVA.x0 + 0.4, z: 155 });
   });
 
-  it('puts every metro station on one inland line, each in a square of its own', () => {
+  it('puts the metro entrances close to real ones, each in a square of its own', () => {
     const metros = (layout as unknown as { metros: (Rect & { id: string })[] }).metros;
     const plaza = metros.find((m) => m.id === 'plaza')!, pv = metros.find((m) => m.id === 'progres')!;
-    assert.ok(Math.abs(pv.z0 - plaza.z0) < 5, 'Pep Ventura is in line with Pompeu Fabra');
     const gorg = metros.find((m) => m.id === 'gorg')!;
-    assert.ok(Math.abs(gorg.z0 - plaza.z0) < 5, 'Gorg is in line with Pompeu Fabra');
+    // Entrances on OpenStreetMap, in the walk's scale: La Creu, Plaça Països Catalans, Antoni Bori.
+    for (const [m, x, zz, r] of [[plaza, 49, 185, 22], [pv, 222, 194, 6], [gorg, 293, 182, 8]] as const) {
+      assert.ok(Math.hypot((m.x0 + m.x1) / 2 - x, (m.z0 + m.z1) / 2 - zz) < r, `metro ${m.id}`);
+    }
     assert.ok(gorg.x0 > GN_SQUARE.x0 && gorg.x1 < GN_SQUARE.x1 && gorg.z0 > GN_SQUARE.z0 && gorg.z1 < GN_SQUARE.z1, 'Gorg inside its square');
     assert.ok(pv.x0 > PV_SQUARE.x0 && pv.x1 < PV_SQUARE.x1 && pv.z0 > PV_SQUARE.z0 && pv.z1 < PV_SQUARE.z1, 'inside its square');
   });

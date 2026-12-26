@@ -62,13 +62,6 @@ export const GORG_GALLERY = {
   z1: 86,
 } as const;
 
-export const GORG_PAVELLO = {
-  x0: -154,
-  x1: -120,
-  z0: 78,
-  z1: 98,
-} as const;
-
 export const inGorgPipica = (x: number, z: number): boolean =>
   x > GORG_PIPICA.x0 && x < GORG_PIPICA.x1 && z > GORG_PIPICA.z0 && z < GORG_PIPICA.z1;
 

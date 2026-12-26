@@ -59,7 +59,7 @@ describe('Gorg canal, TRAM corridor and Rambla del Gorg upgrades', () => {
   });
 
   it('keeps Rambla del Gorg pergolas and civic totem clear of pedestrian loop and lawns', () => {
-    const ped = [[308, 108], [308, 150], [296, 160], [296, 182], [320, 182], [320, 160], [308, 150], [308, 108]];
+    const ped = [[308, 108], [308, 172], [294, 172], [308, 172], [308, 187.6], [308, 172], [322, 172], [308, 172], [308, 108]];
     assert.ok(minDistToPath(GORG_NORD_TOTEM.x, GORG_NORD_TOTEM.z, ped) > 1.2);
     for (const p of GORG_NORD_PERGOLAS) {
       for (const px of [p.x0 + 0.14, p.x1 - 0.14]) {
@@ -119,7 +119,7 @@ describe('Town center civic squares (Mercat & Pep Ventura)', () => {
   });
 
   it('keeps Pep Ventura pergolas, totem and tree curbs clear of pedestrian loop and playground', () => {
-    const pvPed = [[213, 36], [213, 150], [205, 172], [221, 172], [213, 150], [213, 36]];
+    const pvPed = [[213, 36], [213, 152], [182, 156], [213, 152], [209.4, 176], [209.4, 188.5], [180, 190], [209.4, 188.5], [209.4, 176], [213, 150], [213, 36]];
     assert.ok(minDistToPath(PV_CIVIC_TOTEM.x, PV_CIVIC_TOTEM.z, pvPed) > 1.8);
     for (const p of PV_PERGOLAS) {
       for (const px of [p.x0 + 0.14, p.x1 - 0.14]) {

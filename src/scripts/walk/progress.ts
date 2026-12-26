@@ -22,7 +22,7 @@ export const AREAS: Area[] = [
   { id: 'seafront', label: 'Seafront and beach', districts: ['seafront'] },
   { id: 'marina', label: 'The Marina', districts: ['marina'] },
   { id: 'gorg', label: 'Canal i Galeria', districts: ['gorg'] },
-  { id: 'ronda', label: 'Ronda i Parc', districts: ['ronda'] },
+  { id: 'ronda', label: 'Palau i Parc', districts: ['ronda'] },
   { id: 'fabrica', label: 'La Fàbrica', districts: ['fabrica'] },
   { id: 'santpau', label: 'Sant Pau i Prim', districts: ['santpau'] },
   { id: 'progres', label: 'Pep Ventura', districts: ['progres'] },

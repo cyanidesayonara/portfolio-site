@@ -12,6 +12,8 @@ import { makeCar } from './vehicles';
 import { asphaltTextures, rng } from './textures';
 import { bakeSteps } from './bake';
 import { makeFarBlocks, type FarBlock } from './farBlocks';
+import { layAvenue } from './avenue';
+import { AVENUE_WIDTH, AVENUE_X1, AVENUE_Z } from './avenueGeom';
 import type { District } from './world';
 
 type Ground = (x0: number, x1: number, z0: number, z1: number, y: number, mat: THREE.Material, tile: number, segX?: number, segZ?: number, heightFn?: (x: number, z: number) => number) => THREE.Mesh;
@@ -126,13 +128,17 @@ export function makeTownEdge(env: EdgeEnv): District {
       // Out here the streets are plain, so each row is broken at its own places.
       let x = first + s * (row % 2 ? 0 : 3);
       while (Math.abs(x - near) < OUT - 40) {
-        const w = 15 + r() * 13, floors = 3 + Math.floor(r() * (row === 0 ? 4 : 6)), depth = 15 + r() * 5;
+        const w = 15 + r() * 13, floors = 3 + Math.floor(r() * (row === 0 ? 4 : 6)), deep = 15 + r() * 5;
+        // The avenue runs on between two rows.
+        const depth = !west && z < AVENUE_Z ? Math.min(deep, Math.max(8, AVENUE_Z - AVENUE_WIDTH / 2 - z)) : deep;
         const [bx, ex] = span(x, x + s * w);
         blocks.push({ x0: bx, x1: ex, z0: z, z1: z + depth, y0: Y, h: 4.8 + floors * 3.05, color: COLORS[Math.floor(r() * COLORS.length)], faces: [...faces, west ? '-x' : '+x'] });
         x += s * (w + (r() < 0.3 ? 9 : 0.3));
       }
     }
     root.add(makeFarBlocks(blocks));
+    yield;
+    if (!west) layAvenue(root, env.ground, Y, near, AVENUE_X1, AVENUE_Z);
     yield;
 
     const heads: [number, number, number][] = [];

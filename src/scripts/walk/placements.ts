@@ -58,7 +58,7 @@ const MAP_PLACES: (Ref & { color: string; label: string; kind: 'place' | 'threat
   { district: 'marina', poi: 'lighthouse', color: '#5eea8c', label: 'Far del Port', kind: 'place' },
   { district: 'gorg', poi: 'canal', color: '#1fc9b7', label: 'Canal', kind: 'place' },
   { district: 'gorg', poi: 'galeria', color: '#ffb020', label: 'Galeria', kind: 'place' },
-  { district: 'gorg', poi: 'pavello', color: '#3d73c7', label: 'Pavelló', kind: 'place' },
+  { district: 'ronda', poi: 'palau', color: '#d9d79a', label: "Palau d'Esports", kind: 'place' },
   { district: 'gorg', poi: 'tram', color: '#5eea8c', label: 'Tramvia', kind: 'place' },
   { district: 'gorg', poi: 'pipica5', color: '#8bcb3c', label: 'Pipicà', kind: 'place' },
   { at: shiftX(CARTS_MAP_POS, GORG_DX), color: '#ff6b5a', label: 'Carts', kind: 'threat' },

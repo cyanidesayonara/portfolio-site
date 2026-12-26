@@ -13,13 +13,13 @@ export { shiftX, shiftXZ } from './hillOffset.ts';
 export const MARINA_DX = 472;
 
 /**
- * Canal i Galeria and Ronda i Parc share the port's frame: Gorg's canal runs straight inland
+ * Canal i Galeria and Palau i Parc share the port's frame: Gorg's canal runs straight inland
  * from the port's canal, as the real one does, and Ronda sits north of Gorg.
  */
 export const GORG_DX = MARINA_DX;
 export const RONDA_DX = MARINA_DX;
 /**
- * Ronda i Parc (the C-31 stand-in) sits further inland than its frame: world z = local z +
+ * Palau i Parc sits further inland than its frame: world z = local z +
  * RONDA_DZ. Moving it inland (roadmap Phase C) freed the band north of Gorg for Rambla del
  * Gorg and the Gorg metro square, on the same inland line as the other stations.
  */

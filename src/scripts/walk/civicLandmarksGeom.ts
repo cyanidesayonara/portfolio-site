@@ -24,8 +24,8 @@ export const MERCAT_FOUNTAIN_RING = { x: 0, z: 114, r: 3.55 } as const;
 /** Playground perimeter bounds in Plaça dels Països Catalans (matches pepVentura.ts). */
 export const PV_PLAYGROUND = { x0: 200.5, x1: 207.5, z0: 158.5, z1: 164.5 } as const;
 
-/** Civic Pl. Països Catalans / Metro L2 Pep Ventura totem centered cleanly at the south entry. */
-export const PV_CIVIC_TOTEM = { x: 213.0, z: 157.4 } as const;
+/** Civic Pl. Països Catalans / Metro L2 Pep Ventura totem at the square's south entry. */
+export const PV_CIVIC_TOTEM = { x: 216.6, z: 158.6 } as const;
 
 /** Flat white shelters over the benches on the bare side of Plaça dels Països Catalans. */
 export const PV_PERGOLAS: readonly { x0: number; x1: number; z0: number; z1: number }[] = [
@@ -34,7 +34,7 @@ export const PV_PERGOLAS: readonly { x0: number; x1: number; z0: number; z1: num
   { x0: 198.7, x1: 201.2, z0: 175.2, z1: 178.8 },
 ];
 
-/** Paved trees in the garden half of Plaça dels Països Catalans, clear of Mercat Torner's front. */
+/** Paved trees in the garden half of Plaça dels Països Catalans. */
 export const PV_TREE_CURB_SPOTS: readonly [number, number][] = [
   [219.4, 158.2], [219.4, 163], [222.2, 157.4], [226.3, 177.6],
 ];

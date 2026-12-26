@@ -1,10 +1,11 @@
 /*
   Pep Ventura (district id `progres`, roadmap Phase C): Carrer de la República Argentina runs
   inland from the Rambla to Plaça dels Països Catalans, the square with the Pep Ventura metro
-  entrance, on the same inland line as the other stations. After the ICGC aerial photo and a street
+  entrance at its inland end. After the ICGC aerial photo and a street
   photo: one half is bare pale concrete with a basketball hoop, red squares and flat white shelters,
   the other a garden of latticed paving with dark trees, a round hedge and a blue-floored playground.
-  Landmarks from the streets around stand on it (pepVenturaHouses.ts). Blocks and street paving come
+  Off it toward Montgat, Mercat Torner stands on Carrer d'Alfons XII, and Casa Agustí and Casa Antoni
+  Lleal on Plaça de Pep Ventura (pepVenturaHouses.ts). Blocks and street paving come
   from the layout data (blocksDistrict.ts). Walkable shapes: pepVenturaGeom.ts.
 */
 import * as THREE from 'three';
@@ -20,7 +21,8 @@ import { signTexture, concreteTexture, paintTexture } from './textures';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
-import { PV_BED, PV_COURT, PV_GARDEN, PV_HOOP, PV_SQUARE, PV_STREET } from './pepVenturaGeom';
+import { PV_BED, PV_COURT, PV_GARDEN, PV_HOOP, PV_NOVA, PV_PLACA, PV_SQUARE, PV_STREET } from './pepVenturaGeom';
+import { addPlanter, evenShadows } from './civicKit';
 import { addWallMurals } from './murals';
 import { buildPepVenturaCivicExtras } from './civicLandmarks';
 import { PV_TREE_CURB_SPOTS } from './civicLandmarksGeom';
@@ -75,10 +77,11 @@ export const PEP_VENTURA = {
   id: ID,
   lamps: [
     [PV_STREET.x0 + 0.5, 48], [PV_STREET.x1 - 0.5, 86], [PV_STREET.x0 + 0.5, 128],
-    [PV_SQUARE.x0 + 1, PV_SQUARE.z0 + 1], [PV_SQUARE.x1 - 1, PV_SQUARE.z0 + 1], [PV_SQUARE.x0 + 1, PV_SQUARE.z1 - 1], [PV_SQUARE.x1 - 1, PV_SQUARE.z1 - 1],
+    [PV_SQUARE.x0 + 1, PV_SQUARE.z0 + 7], [PV_SQUARE.x1 - 1, PV_SQUARE.z0 + 1], [PV_SQUARE.x0 + 3, PV_SQUARE.z1 - 1], [PV_SQUARE.x1 - 1, PV_SQUARE.z1 - 1],
+    [PV_NOVA.x0 + 3, PV_NOVA.z1 - 0.8], [PV_PLACA.x0 + 9, PV_PLACA.z1 - 0.8],
   ] as [number, number][],
   pedPaths: [
-    [[213, 36], [213, 150], [205, 172], [221, 172], [213, 150], [213, 36]],
+    [[213, 36], [213, 152], [182, 156], [213, 152], [209.4, 176], [209.4, 188.5], [180, 190], [209.4, 188.5], [209.4, 176], [213, 150], [213, 36]],
   ] as [number, number][][],
 };
 
@@ -121,7 +124,7 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
       addCircle(H.x, H.z, 0.25, Y + 3.5, 'hoop', true, true);
       for (const [x, z] of [[205.4, 167.6], [207.2, 169.4]]) flat(x, z, 1.3, 1.3, red);
       yield;
-      // Plane trees round the garden, leaving Mercat Torner's front open to the square.
+      // Plane trees round the garden.
       let seed = 300;
       for (const [x, z] of PV_TREE_CURB_SPOTS) {
         const t = makePlaneTree(seed++);
@@ -199,18 +202,34 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
       for (const [i, [dx, dz, h]] of ([[-0.9, 0.3, 8.6], [1.0, -0.4, 7.4]] as const).entries()) { place(makeDatePalm(140 + i, h).group, B.x + dx, Y + 0.38, B.z + dz, i * 2.4); yield; }
 
       // ---- Mercat Torner, Casa Agustí and Casa Antoni Lleal, on the blocks marked `landmark` ----
-      const set = function* (o: { group: THREE.Group; panes?: Pane[] }, x: number, z: number, side: boolean) {
+      const set = function* (o: { group: THREE.Group; panes?: Pane[] }, x: number, z: number, inland: boolean) {
         // Each merged on its own: they stand across the district's chunk lines.
         yield* bakeSteps(o.group, 0, false);
-        place(o.group, x, Y, z, side ? Math.PI / 2 : 0);
-        if (o.panes) addPanes(inst, side ? o.panes.map((p) => ({ ...p, x: p.z, z: -p.x, ry: p.ry + Math.PI / 2 })) : o.panes, x, Y, z, env.mats.litWindow, env.mats.darkWindow);
+        // `inland`: facing the hills (+z) rather than the sea.
+        place(o.group, x, Y, z, inland ? Math.PI : 0);
+        if (o.panes) addPanes(inst, inland ? o.panes.map((p) => ({ ...p, x: -p.x, z: -p.z, ry: p.ry + Math.PI })) : o.panes, x, Y, z, env.mats.litWindow, env.mats.darkWindow);
         yield;
       };
-      yield* set(yield* makeMercatTorner(24, 24), 228, 168, true);
-      yield* set(yield* makeCasaAgusti(19, 10, env.mats.iron), 207.5, 186, false);
-      yield* set(yield* makeCasaLleal(11, 10, env.mats.iron), 222.5, 186, false);
+      yield* set(yield* makeMercatTorner(24, 24), 189, PV_NOVA.z0, true);
+      yield* set(yield* makeCasaAgusti(22, 10, env.mats.iron), 187, PV_PLACA.z0, true);
+      yield* set(yield* makeCasaLleal(11, 10, env.mats.iron), 183.5, PV_PLACA.z1, false);
       const torner = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.5, 0.08), new THREE.MeshStandardMaterial({ map: signTexture('Mercat Torner', 'Plaça Nova', '#3f9a86', { aspect: 6.4 }), roughness: 0.7 }));
-      place(torner, 227.1, Y + 2.98, 168, -Math.PI / 2);
+      place(torner, 189, Y + 2.98, PV_NOVA.z0 + 0.9);
+      // Casa Lleal's yard wall, up to the next street's houses.
+      _builder.addBox(176, Y, 197, 178, Y + 2.3, 197.3, 0xcfc4a8);
+      yield;
+
+      // Benches facing the market and the houses, and planters across the ends nobody walks past:
+      // Alfons XII toward Montgat, and Carrer de la República Argentina where the avenue crosses it.
+      for (const [bx, bz, ry] of [[186, 159.4, 0], [192, 159.4, 0], [193.5, 194.9, 0], [201.6, 194.9, 0]] as const) {
+        place(makeBench(), bx, Y, bz, ry);
+        addBox({ x0: bx - 0.95, x1: bx + 0.95, z0: bz - 0.35, z1: bz + 0.35, top: Y + 0.5, kind: 'bench' });
+      }
+      const ends = new THREE.Group(), kit = { groundY: Y, addBox, addCircle };
+      for (const [i, z] of [152.2, 156, 159.8].entries()) addPlanter(ends, 177.6, z, 3.4, 1, kit, true, 11 + i * 5, i % 2 ? 'cypress' : 'leaves');
+      for (const [i, x] of [210.6, 215.4].entries()) addPlanter(ends, x, 195.4, 3.9, 1, kit, false, 41 + i * 5);
+      evenShadows(ends);
+      place(ends, 0, Y, 0);
 
       // Lamps along the street and at the square's corners.
       for (const [x, z] of PEP_VENTURA.lamps) {

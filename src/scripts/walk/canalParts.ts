@@ -1,6 +1,6 @@
 /*
   What stands around the canal in Gorg: the footbridges, the quay walls and what hangs on them,
-  the Galeria's glazed front, the Pavelló, and the court's hoops. Built from the shared M()
+  the Galeria's glazed front, and the court's hoops. Built from the shared M()
   materials, so the scenery bake merges it. Window glass is the town's instanced windows: a
   building returns where its panes go, and the district adds them.
 */
@@ -117,40 +117,6 @@ export function makeGaleria(G: { x0: number; x1: number; z0: number; z1: number 
   put(new THREE.Mesh(slab([[-5, 0], [5, 0], [5, 0.7], [0, 2.4], [-5, 0.7]], L, 0).rotateY(0), glass), 1, H + 0.75, 0);
   for (let z = -L / 2; z <= L / 2 + 0.01; z += L / 8) for (const s of [-1, 1]) g.add(rod(V(1 + s * 5.02, H + 1.45, z), V(1, H + 3.17, z), 0.06, frame, 5));
   put(box(0.16, 0.14, L + 0.2, frame), 1, H + 3.17, 0);
-  shadowed(g, true, true);
-  return { group: g, panes };
-}
-
-/** The Pavelló: a ribbed metal hall on a concrete base, a barrel roof, glazed doors toward -z. */
-export function makePavello(P: { x0: number; x1: number; z0: number; z1: number }, doorX: number) {
-  const g = new THREE.Group(), put = adder(g);
-  const W = P.x1 - P.x0, D = P.z1 - P.z0, H = 9.4;
-  const metal = M(0xd5dce3, 0.45, 0.25), rib = M(0xe6ebef, 0.4, 0.25), base = M(0xb9b4aa, 0.92), blue = M(0x3a69b4, 0.5, 0.15), dark = M(0x2f3a46, 0.45, 0.4), pale = M(0xe2dccf, 0.75);
-  put(box(W, H, D, metal), 0, H / 2, 0);
-  const near = (x: number) => Math.abs(x - doorX) < 5.4;
-  for (const s of [-1, 1]) {
-    for (let x = -W / 2 + 0.3; x < W / 2; x += 0.62) put(box(0.14, s < 0 && near(x) ? H - 4.5 : H - 2.4, 0.1, rib), x, s < 0 && near(x) ? (H + 4.5) / 2 : (H + 2.4) / 2, s * (D / 2 + 0.05));
-    for (let z = -D / 2 + 0.3; z < D / 2; z += 0.62) put(box(0.1, H - 2.4, 0.14, rib), s * (W / 2 + 0.05), (H + 2.4) / 2, z);
-    put(box(0.16, 2.4, D + 0.3, base), s * (W / 2 + 0.06), 1.2, 0);
-    put(box(0.22, 0.1, D + 0.4, blue), s * (W / 2 + 0.08), 2.44, 0);
-  }
-  put(box(W + 0.3, 2.4, 0.16, base), 0, 1.2, D / 2 + 0.06);
-  for (const [a, b] of [[-W / 2 - 0.15, doorX - 5], [doorX + 5, W / 2 + 0.15]]) { put(box(b - a, 2.4, 0.16, base), (a + b) / 2, 1.2, -D / 2 - 0.06); put(box(b - a, 0.1, 0.22, blue), (a + b) / 2, 2.44, -D / 2 - 0.08); }
-  // The roof: a shallow barrel with a deep blue edge at each end, and seams across it.
-  const arc = (r: number, rise: number, low: number): [number, number][] => { const p: [number, number][] = [[r, low], [r, 0]]; for (let i = 1; i < 16; i++) { const t = i / 16; p.push([r - 2 * r * t, Math.sin(Math.PI * t) * rise]); } p.push([-r, 0], [-r, low]); return p; };
-  put(new THREE.Mesh(slab(arc(D / 2 + 0.3, 2.6, -0.4), W, 0).rotateY(Math.PI / 2), blue), 0, H + 0.3, 0);
-  for (const s of [-1, 1]) put(new THREE.Mesh(slab(arc(D / 2 + 0.7, 2.75, -0.55), 0.7, 0.03).rotateY(Math.PI / 2), M(0x274c86, 0.5, 0.15)), s * W / 2, H + 0.3, 0);
-  // Entrance: a glazed screen in a concrete portal, steps, and a canopy.
-  const z = -D / 2;
-  const panes = glazing(g, { x: doorX, z: z - 0.05, ry: Math.PI, len: 9.4, y: 2.15, h: 3.9, n: 6, seed: 2, frame: dark });
-  for (const s of [-1, 1]) put(box(0.6, 4.4, 1.0, base), doorX + s * 5, 2.2, z - 0.35);
-  put(box(12.4, 0.28, 2.4, blue), doorX, 4.5, z - 1.1);
-  put(box(12.0, 0.06, 2.2, pale), doorX, 4.34, z - 1.1);
-  for (const s of [-1, 1]) put(cyl(0.07, 0.07, 4.3, dark, 8), doorX + s * 5.6, 2.15, z - 2.1);
-  for (const x of [-2.4, -0.8, 0.8, 2.4]) put(cyl(0.02, 0.02, 0.5, M(0xc9d0d6, 0.3, 0.8), 6), doorX + x, 1.1, z - 0.2);
-  // High windows for the hall, and three plain banners.
-  panes.push(...glazing(g, { x: doorX + 10.6, z: z - 0.1, ry: Math.PI, len: 12, y: 7.6, h: 1.5, n: 8, seed: 1, frame: dark }));
-  for (const [i, c] of [0xe5487a, 0xffb020, 0x1fc9b7].entries()) { put(box(1.1, 4.2, 0.05, M(c, 0.8)), doorX - 7.6 - i * 1.7, 6.3, z - 0.22); put(cyl(0.03, 0.03, 1.3, dark, 6), doorX - 7.6 - i * 1.7, 8.44, z - 0.22).rotation.z = Math.PI / 2; }
   shadowed(g, true, true);
   return { group: g, panes };
 }

@@ -3,12 +3,12 @@
 
   - The C-31 (district `c31`, x -228..252, z 256..290): the motorway runs in a sunken trench
     behind Parc de Can Solei, Dalt de la Vila and Pep Ventura, with grass verges, railings, traffic and tunnel
-    portals at both ends (beyond them it goes on as Ronda i Parc's trench and off the map).
+    portals at both ends (beyond them it goes on under cover and off the map).
   - Màgica (district `magica`, x 252..368, z 284..324): the big shopping center beyond Ronda i
     Parc at the bottom right of the map, with its name in big letters. A made-up name, like
     every business in the game (AGENTS.md rule 6).
 
-  Both are scenery seen from the hilltop, Pep Ventura and Ronda i Parc; nobody walks in them.
+  Both are scenery seen from the hilltop, Pep Ventura and Palau i Parc; nobody walks in them.
 */
 import * as THREE from 'three';
 import { M, box, cyl } from './models';
@@ -162,7 +162,7 @@ export function makeMagicaDistrict(env: Omit<BlocksEnv, 'extra'>): District {
     *extra(root) {
       const B = MAGICA;
       const white = M(0xeceae4, 0.7), red = M(0xd8342c, 0.6), conc = M(0xb9b4aa, 0.9);
-      // The forecourt toward Ronda i Parc, and the ground around the building.
+      // The forecourt toward Palau i Parc, and the ground around the building.
       root.add(env.ground(252, 368, 284, 324, Y + 0.002, env.mats.panot, env.mats.panotTile));
       // The building: a long white box with a glazed front, a red entrance volume and a cinema block.
       const body = box(B.x1 - B.x0, B.height, B.z1 - B.z0, white);
@@ -180,10 +180,10 @@ export function makeMagicaDistrict(env: Omit<BlocksEnv, 'extra'>): District {
       const cinema = box(18, B.height + 6, 18, conc);
       cinema.position.set(B.x1 - 10, Y + (B.height + 6) / 2, (B.z0 + B.z1) / 2 + 2);
       root.add(cinema);
-      // The name in big letters over the entrance, facing Ronda i Parc.
+      // The name in big letters over the entrance, facing Palau i Parc.
       const letters = yield* makeLetterSign([{ text: 'MÀGICA' }], { color: 0xffffff, height: 3.2, depth: 0.5 });
       letters.mesh.position.set(300, Y + B.height - 1.5, B.z0 - 3.8);
-      letters.mesh.rotation.y = Math.PI; // face Ronda i Parc (-z), reading left to right from there
+      letters.mesh.rotation.y = Math.PI; // face Palau i Parc (-z), reading left to right from there
       root.add(letters.mesh);
       yield;
       // Palms in planters along the forecourt.

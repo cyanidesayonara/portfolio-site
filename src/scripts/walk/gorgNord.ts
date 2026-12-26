@@ -1,8 +1,8 @@
 /*
   Rambla del Gorg (district `gorgnord`, roadmap Phase C): the band north of Canal i Galeria that
-  Ronda i Parc freed when it moved inland. A tree-lined rambla runs from the gap in Gorg's north
-  fence up to the Gorg metro square, on the same inland line as the other stations, and on to
-  Ronda i Parc. Blocks and paving come from the layout data (blocksDistrict.ts); this adds the
+  Palau i Parc freed when it moved inland. A tree-lined rambla runs from the gap in Gorg's north
+  fence up to the Gorg metro square and on to
+  Palau i Parc. Blocks and paving come from the layout data (blocksDistrict.ts); this adds the
   trees, benches, kiosk, café tables and lamps. Walkable shapes: gorgNordGeom.ts.
 */
 import * as THREE from 'three';
@@ -28,7 +28,7 @@ export const GORG_NORD = {
     [GN_SQUARE.x0 + 1, GN_SQUARE.z0 + 1], [GN_SQUARE.x1 - 1, GN_SQUARE.z0 + 1], [GN_SQUARE.x0 + 1, GN_SQUARE.z1 - 1], [GN_SQUARE.x1 - 1, GN_SQUARE.z1 - 1],
   ] as [number, number][],
   pedPaths: [
-    [[308, 108], [308, 150], [296, 160], [296, 182], [320, 182], [320, 160], [308, 150], [308, 108]],
+    [[308, 108], [308, 172], [294, 172], [308, 172], [308, 187.6], [308, 172], [322, 172], [308, 172], [308, 108]],
   ] as [number, number][][],
 };
 

@@ -1239,7 +1239,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   ]), -112, GROUND_Y, 31.6);
   addCircle(-112, 31.6, 0.14, GROUND_Y + 3.2, 'pole', true, true);
   place(makeFingerpost([
-    { title: 'Canal · Galeria', sub: 'Tramvia · Pavelló', color: '#1fc9b7', angle: 0 },
+    { title: 'Canal · Galeria', sub: 'Tramvia · Pista', color: '#1fc9b7', angle: 0 },
     { title: 'Rambla · Centre', sub: 'Metro · Estació', color: '#ffb020', angle: Math.PI },
   ]), EDGE.ramblaE - 8, GROUND_Y, 31.6);
   addCircle(EDGE.ramblaE - 8, 31.6, 0.14, GROUND_Y + 3.2, 'pole', true, true);
@@ -3076,7 +3076,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     groundY: GROUND_Y, grid, layout: layoutById.get('gorg')!, ground, newInstancer: () => new Instancer(), r,
     mats: {
       conc: concMat, concTile: conc.tileMeters, panot: panotMat, panotTile: panot.tileMeters,
-      deck: deckMat, sand: sandMat, water: canalMat,
+      deck: deckMat, sand: sandMat, water: canalMat, wall: wallPlasterMat,
       litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM, lampGlass: gorgGlass,
     },
   });
@@ -3084,7 +3084,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   root.add(gorg.root);
   bowls.push({ ...GORG.bowl });
   fountains.push({ ...GORG.drink });
-  // Ronda i Parc (ronda.ts): streams in north of Canal i Galeria.
+  // Palau i Parc (ronda.ts): streams in north of Canal i Galeria.
   const rondaGlass = makeLanternPost().glass;
   lampGlass.push(rondaGlass);
   for (const [x, z] of RONDA.lamps) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 4.4, z));
@@ -3126,7 +3126,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   districts.push(progres);
   root.add(progres.root);
   // Rambla del Gorg (gorgNord.ts): from the gap in Gorg's north fence up to the Gorg metro square
-  // and on to Ronda i Parc, in the band Ronda freed when it moved inland (RONDA_DZ).
+  // and on to Palau i Parc, in the band Ronda freed when it moved inland (RONDA_DZ).
   const gnGlass = makeLanternPost().glass;
   lampGlass.push(gnGlass);
   const gorgNord = makeGorgNordDistrict({
@@ -3138,7 +3138,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   districts.push(gorgNord);
   root.add(gorgNord.root);
   // The inland edge (c31.ts): the C-31 motorway in its trench behind the hill and Pep Ventura, and
-  // Màgica, the shopping center beyond Ronda i Parc. Scenery: nobody walks there.
+  // Màgica, the shopping center beyond Palau i Parc. Scenery: nobody walks there.
   const blocksMats = { panot: panotMat, panotTile: panot.tileMeters, wall: wallPlasterMat, litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM };
   // Behind Sant Pau i Prim: Avinguda del President Companys and Parc de Can Solei i Ca l'Arnús.
   const csGlass = makeLanternPost().glass;
@@ -3241,7 +3241,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     // Up on the Pati de Vela footbridge (or its stairs) over the railway: the deck's own rails
     // keep walkers on it, and the track band below must not push them off.
     if (onPatiSteel(p.x, p.z, p.y)) return;
-    // Canal i Galeria and Ronda i Parc, inland of the port (they share its frame).
+    // Canal i Galeria and Palau i Parc, inland of the port (they share its frame).
     if (p.x > GORG.minX - 0.4 && p.z >= GORG_CLAMP.enterZ0 && p.z <= GORG_CLAMP.enterZ1) {
       p.x = Math.min(GORG_CLAMP.x1 + GORG_DX, p.x);
       p.z = Math.max(GORG_CLAMP.z0, Math.min(GORG_CLAMP.z1, p.z));
@@ -3256,7 +3256,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       p.x = c.x; p.z = c.z;
       return;
     }
-    // Ronda i Parc, inland of Rambla del Gorg (its frame is shifted inland by RONDA_DZ).
+    // Palau i Parc, inland of Rambla del Gorg (its frame is shifted inland by RONDA_DZ).
     if (p.x > RONDA.minX - 0.4 && p.z > RONDA_CLAMP.enterZ0 + RONDA_DZ && p.z <= RONDA_CLAMP.enterZ1 + RONDA_DZ) {
       p.x = Math.max(RONDA_CLAMP.x0 + GORG_DX, Math.min(RONDA_CLAMP.x1 + GORG_DX, p.x));
       p.z = Math.max(RONDA_CLAMP.z0 + RONDA_DZ, Math.min(RONDA_CLAMP.z1 + RONDA_DZ, p.z));

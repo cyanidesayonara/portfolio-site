@@ -4,6 +4,8 @@
   like the streets between La Fàbrica and Canal i Galeria. A district can also carve
   holes in its paving for metro stairwells, which the resident level builds.
 */
+import { layAvenue } from './avenue';
+import { AVENUE_HALF } from './avenueGeom';
 import { freeTree } from './world';
 import * as THREE from 'three';
 import { DirectBuilder } from './meshbuilder';
@@ -43,8 +45,15 @@ function streetRects(d: DistrictData): [number, number, number, number][] {
   for (const s of d.streets) {
     const [[ax, az], [bx, bz]] = s.points as [number, number][];
     const h = s.width / 2;
-    if (az === bz) out.push([Math.min(ax, bx), Math.max(ax, bx), az - h, az + h]);
-    else out.push([ax - h, ax + h, Math.min(az, bz), Math.max(az, bz)]);
+    if (az === bz && s.road) for (const [z0, z1] of [[az - h, az - AVENUE_HALF], [az + AVENUE_HALF, az + h]]) out.push([Math.min(ax, bx), Math.max(ax, bx), z0, z1]);
+    else if (az === bz) out.push([Math.min(ax, bx), Math.max(ax, bx), az - h, az + h]);
+    else {
+      // A street that the avenue cuts across is paved up to its pavements on both sides.
+      let z = Math.min(az, bz);
+      const end = Math.max(az, bz);
+      for (const r of d.streets) if (r.road) { const m = r.points[0][1], w = r.width / 2; if (m - w > z && m + w < end) { out.push([ax - h, ax + h, z, m - w]); z = m + w; } }
+      out.push([ax - h, ax + h, z, end]);
+    }
   }
   return out;
 }
@@ -77,6 +86,7 @@ export function makeBlocksDistrict(env: BlocksEnv): District {
       const pieces = holes.length ? groundAroundMetro(x0, x1, z0, z1, holes[0]) : [[x0, x1, z0, z1] as [number, number, number, number]];
       for (const [gx0, gx1, gz0, gz1] of pieces) d.root.add(env.ground(gx0, gx1, gz0, gz1, Y + 0.002, mats.panot, mats.panotTile));
     }
+    for (const s of L.streets) if (s.road) layAvenue(d.root, env.ground, Y, Math.min(s.points[0][0], s.points[1][0]), Math.max(s.points[0][0], s.points[1][0]), s.points[0][1]);
     yield;
     const builder = new DirectBuilder((L.bounds.z0 + L.bounds.z1) / 2);
     const inst = env.newInstancer();

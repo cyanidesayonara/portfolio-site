@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { RONDA_BRIDGE, RONDA_PIPICA, RONDA_SKATE, RONDA_TRENCH, inRondaPark, onRondaBridge } from '../src/scripts/walk/rondaGeom.ts';
+import { RONDA_PIPICA, RONDA_SKATE, inRondaPark } from '../src/scripts/walk/rondaGeom.ts';
+import { CROSSING, ROAD, ROUNDABOUT, onRoad } from '../src/scripts/walk/avenueGeom.ts';
+import { PALAU, PALAU_DOORS, PALAU_STEPS, palauStep, palauWalls } from '../src/scripts/walk/palauGeom.ts';
 import { SCOOTER_HIT_R, SCOOTER_LANES } from '../src/scripts/walk/rondaLogic.ts';
-import {
-  RONDA_APPROACH_PLANTERS, RONDA_BLEACHER, RONDA_BRIDGE_BENCHES, RONDA_BRIDGE_PLANTERS, RONDA_BRIDGE_SIDES, RONDA_GANTRIES,
-  RONDA_PATHS, RONDA_PLANTER, RONDA_WALL_LIGHTS,
-} from '../src/scripts/walk/rondaLandmarksGeom.ts';
+import { RONDA_APPROACH_PLANTERS, RONDA_BLEACHER, RONDA_PATHS, RONDA_PAVED_TREES } from '../src/scripts/walk/rondaLandmarksGeom.ts';
 import { SANTPAU_PIPICA, SANTPAU_PLACETA, SANTPAU_STREET } from '../src/scripts/walk/santpauGeom.ts';
 import { BOTTLE_END_Z } from '../src/scripts/walk/santpauLogic.ts';
 import { SANTPAU_BOLLARDS, SANTPAU_ORANGES, SANTPAU_PERGOLA, SANTPAU_SEAT_R, SANTPAU_SEAT_TREE, SANTPAU_TABLE } from '../src/scripts/walk/santpauLandmarksGeom.ts';
@@ -20,7 +19,7 @@ type R = { x0: number; x1: number; z0: number; z1: number };
 const touch = (a: R, b: R) => a.x0 <= b.x1 && b.x0 <= a.x1 && a.z0 <= b.z1 && b.z0 <= a.z1;
 const seafront = JSON.parse(readFileSync(new URL('../src/scripts/walk/data/seafront.json', import.meta.url), 'utf8')) as { ramps: number[] };
 
-describe('Ronda i Parc details', () => {
+describe('Palau i Parc details', () => {
   it('joins every park path to another path or the skate pad, on the lawn', () => {
     RONDA_PATHS.forEach((p, i) => {
       const others = [...RONDA_PATHS.filter((_, k) => k !== i), RONDA_SKATE];
@@ -29,24 +28,40 @@ describe('Ronda i Parc details', () => {
     });
   });
 
-  it('starts the paths at the footbridge and reaches the pipicà gate', () => {
-    assert.ok(RONDA_PATHS.some((p) => p.z0 < RONDA_BRIDGE.z1 + 0.5 && p.x0 > RONDA_BRIDGE.x0 && p.x1 < RONDA_BRIDGE.x1));
-    assert.ok(RONDA_PATHS.some((p) => p.x0 === RONDA_PIPICA.x1 && p.z0 <= RONDA_PIPICA.gateZ0 && p.z1 >= RONDA_PIPICA.gateZ1));
+  it('starts the paths at the crossing and reaches the steps of the Palau', () => {
+    assert.ok(RONDA_PATHS.some((p) => p.z0 < CROSSING.z1 + 0.5 && p.x0 >= CROSSING.x0 && p.x1 <= CROSSING.x1));
+    assert.ok(RONDA_PATHS.some((p) => p.x0 < PALAU.x - PALAU_STEPS.half && p.x1 > PALAU.x + PALAU_STEPS.half && Math.abs(p.z1 - (PALAU.z + PALAU_STEPS.front - PALAU_STEPS.run)) < 0.6));
   });
 
-  it('keeps the footbridge planters and benches out of the scooter lanes', () => {
-    for (const x of RONDA_BRIDGE_SIDES) {
-      for (const lane of SCOOTER_LANES) assert.ok(Math.abs(x - lane) - RONDA_PLANTER.wid / 2 > SCOOTER_HIT_R, `x ${x} clear of lane ${lane}`);
-      for (const z of [...RONDA_BRIDGE_PLANTERS, ...RONDA_BRIDGE_BENCHES]) assert.ok(onRondaBridge(x, z));
+  it('keeps the pipicà on the approach, its gate open to the pavement', () => {
+    const P = RONDA_PIPICA;
+    assert.ok(P.z1 < ROAD.z0 && P.z0 > 108 && P.x0 > ROAD.x0);
+    for (const [x, z] of [...RONDA_APPROACH_PLANTERS, ...RONDA_PAVED_TREES]) assert.ok(x > P.x1 + 1 || z > P.z1 + 1, `(${x}, ${z}) is out of the pipicà`);
+    for (const [x, z] of RONDA_APPROACH_PLANTERS) assert.ok(x > P.x1 + 8 || z - 0.6 > P.gateZ1 + 1.5);
+  });
+
+  it('climbs the Palau steps evenly to the doors, and nowhere else', () => {
+    const { x, z } = PALAU, S = PALAU_STEPS;
+    assert.equal(palauStep(x, z + S.front), S.h);
+    assert.equal(palauStep(x, z + PALAU_DOORS.z), S.h);
+    assert.ok(Math.abs(palauStep(x, z + S.front - S.run / 2) - S.h / 2) < 1e-9);
+    assert.ok(Math.abs(palauStep(x + S.half + S.run / 2, z + S.front + 1) - S.h / 2) < 1e-9);
+    for (const [px, pz] of [[x, z + S.front - S.run - 0.1], [x + S.half + S.run + 0.1, z - 15], [x, z], [-165, 160]]) assert.equal(palauStep(px, pz), 0);
+    // The walls leave the landing open up to the doors, and close the rest.
+    const inWall = (px: number, pz: number) => palauWalls().some((b) => px > b.x0 && px < b.x1 && pz > b.z0 && pz < b.z1);
+    for (let dx = -4.6; dx <= 4.6; dx += 0.4) for (let dz = -22; dz < -12.3; dz += 0.4) assert.ok(!inWall(x + dx, z + dz), `(${dx}, ${dz}) is open`);
+    for (const [dx, dz] of [[0, 0], [0, 14], [-13, 0], [13, 0], [9, -12], [-8, -12], [12, -12]]) assert.ok(inWall(x + dx, z + dz), `(${dx}, ${dz}) is closed`);
+    for (const b of palauWalls()) assert.ok(b.x0 > -218 && b.z1 < 193.5 && b.x1 < -186.9);
+  });
+
+  it('keeps the approach planters off the scooters\' run-up, and everything off the road', () => {
+    for (const [x, z] of [...RONDA_APPROACH_PLANTERS, ...RONDA_PAVED_TREES]) {
+      assert.ok(!onRoad(x, z) && Math.hypot(x - ROUNDABOUT.x, z - ROUNDABOUT.z) > ROUNDABOUT.walk + 0.8, `(${x}, ${z}) is off the road`);
+      assert.ok(x > CROSSING.x1 || x < CROSSING.x0 || z < 120, `(${x}, ${z}) leaves the way to the crossing open`);
     }
-    const all = [...RONDA_BRIDGE_PLANTERS.map((z) => [z, RONDA_PLANTER.len / 2]), ...RONDA_BRIDGE_BENCHES.map((z) => [z, 0.92])].sort((a, b) => a[0] - b[0]);
-    for (let i = 1; i < all.length; i++) assert.ok(all[i][0] - all[i][1] >= all[i - 1][0] + all[i - 1][1], 'planters and benches do not overlap');
-  });
-
-  it('keeps gantries and wall lights off the footbridge and planters off the scooters\' run-up', () => {
-    for (const { x } of RONDA_GANTRIES) assert.ok(x > RONDA_TRENCH.x0 + 2 && x < RONDA_TRENCH.x1 - 2 && (x < RONDA_BRIDGE.x0 - 4 || x > RONDA_BRIDGE.x1 + 4));
-    for (const x of RONDA_WALL_LIGHTS) assert.ok(!onRondaBridge(x, 140));
     for (const [x] of RONDA_APPROACH_PLANTERS) for (const lane of SCOOTER_LANES) assert.ok(Math.abs(x - lane) > 2.1 + SCOOTER_HIT_R);
+    for (const lane of SCOOTER_LANES) assert.ok(lane > CROSSING.x0 - 3 && lane < CROSSING.x1 + 3);
+    assert.ok(CROSSING.x1 + 3 < ROUNDABOUT.x - ROUNDABOUT.r, 'the crossing is clear of the roundabout');
     assert.ok(RONDA_BLEACHER.x0 > RONDA_SKATE.x1, 'seating stands beside the skate pad, not on it');
   });
 });
