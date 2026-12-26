@@ -24,6 +24,7 @@ import { makeChurch } from './church';
 import { makeMuseum } from './museum';
 import { addPanes } from './canalParts';
 import { HILL_DX, shiftX } from './hillOffset';
+import { buildHillOldTownExtras } from './hillLandmarks';
 
 const BASE_Y = 0.12;
 const MID_Y = 5.2;
@@ -588,6 +589,15 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
     { title: 'Museu', sub: 'Terrassa', color: '#ffb020', angle: 0 },
   ]), -5.2, BASE_Y, 175.4);
   addCircle(-5.2, 175.4, 0.12, BASE_Y + 3.5, 'pole', true, true, BASE_Y - 0.2);
+  yield;
+  buildHillOldTownExtras(root, {
+    baseY: BASE_Y,
+    midY: MID_Y,
+    topY: TOP_Y,
+    floorAt: hillFloorLocal,
+    addBox,
+    addCircle,
+  });
   yield;
 
   yield* builder.flushSteps(root);

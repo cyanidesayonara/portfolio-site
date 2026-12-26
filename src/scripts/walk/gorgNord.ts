@@ -14,6 +14,7 @@ import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import { GN_SQUARE, GN_STREET } from './gorgNordGeom';
+import { buildGorgNordCivicExtras } from './gorgLandmarks';
 
 export { GN_LINK, GN_SQUARE, GN_STREET, clampGorgNord, inGorgNord } from './gorgNordGeom';
 
@@ -163,6 +164,8 @@ export function makeGorgNordDistrict(env: GorgNordEnv): District {
         place(lamp.group, x, Y, z);
         addCircle(x, z, lamp.radius, Y + 9, 'lamp', true, true);
       }
+      yield;
+      buildGorgNordCivicExtras(root, { groundY: Y, addCircle });
     },
   });
 }

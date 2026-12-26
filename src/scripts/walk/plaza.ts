@@ -28,6 +28,7 @@ import type { BoxCollider, CircleCollider } from './level';
 import { HILL_DX } from './hillOffset';
 import { groundAroundMetro } from './metro';
 import { buildBaetuloSite, buildPompeuFabraAndCurbs } from './plazaLandmarks';
+import { buildMercatCivicExtras } from './civicLandmarks';
 
 const PIP = SEAFRONT_LAYOUT.pipica2;
 
@@ -478,6 +479,8 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   ]), HILL_DX + 3.6, Y, 160.4);
   addCircle(HILL_DX + 3.6, 160.4, 0.12, Y + 3.5, 'pole', true, true);
   shadowed(sign);
+  yield;
+  buildMercatCivicExtras(root, { groundY: Y, addCircle });
   yield;
 
   yield* builder.flushSteps(root);
