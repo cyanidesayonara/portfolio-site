@@ -29,6 +29,7 @@ import {
   GORG_PIPICA, GORG_TRAM, GORG_WATER_Y, gorgFloor as gorgFloorLocal, gorgSurface as gorgSurfaceLocal, inGorgPipica as inGorgPipicaLocal, onGorgBridge as onGorgBridgeLocal,
 } from './gorgGeom';
 import { GORG_DX, shiftX } from './marinaOffset';
+import { buildGorgCanalAndTramExtras } from './gorgLandmarks';
 
 /** The metro entrance by the tram stop, in Gorg's local frame (layout data `metros`, id gorg). */
 
@@ -432,6 +433,8 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     { title: 'Galeria · Pavelló', sub: 'Nord del canal', color: '#1fc9b7', angle: Math.PI / 2 },
   ]), -156, Y, 30.8);
   addCircle(-156, 30.8, 0.14, Y + 3.4, 'pole', true, true);
+  yield;
+  buildGorgCanalAndTramExtras(root, { groundY: Y, addCircle });
 
   // Outer borders: the west edge opens onto the Rambla (z 14..38.8), the north fence
   // (100.5) has a gap toward Ronda, and the far east edge is closed for now. The west and east edges
