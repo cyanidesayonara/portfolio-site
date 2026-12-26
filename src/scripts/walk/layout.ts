@@ -72,6 +72,11 @@ export interface BlockDef {
   groundFloorSkipFaces?: Face[];
   /** Like `groundFloorSkip`, for one face: nothing is built there (a mural covers the wall). */
   mural?: { face: Face; range: [number, number] };
+  /**
+    A hand-built landmark stands here instead (the town hall), solid up to this many meters: only
+    the collider, the side walls' windows and the far stand-in are made from the block.
+  */
+  landmark?: number;
   /** Hand-placed signs: the bays behind one sell that trade and get no board of their own. */
   shops?: { face: Face; at: number; trade: Trade }[];
 }
@@ -129,7 +134,6 @@ export interface TownLayout {
   mapBounds: BoundsData;
   swim: { x0: number; x1: number; z: number; shoreZ: number };
   pipica: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
-  pipica2: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
   pipica3: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
   pipica4: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
   pipica5?: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
@@ -446,9 +450,13 @@ function emitFacade(b: BlockDef, h: number, ctx: BlockBuildCtx) {
 }
 
 export function* buildDistrictBlocksSteps(district: DistrictData, ctx: BlockBuildCtx): Generator<string, void, void> {
-  const { groundY, builder, wallMat, boxes } = ctx;
+  const { groundY, wallMat, boxes } = ctx, shown = ctx;
   for (let i = 0; i < district.blocks.length; i++) {
     const b = district.blocks[i];
+    // A landmark's block still runs through the generator, so the shared random numbers behind every
+    // other block stay the same; all it makes is thrown away but the side walls' windows.
+    const ctx = b.landmark ? { ...shown, builder: new DirectBuilder(b.z0), inst: { add() {} }, boxes: [] } : shown;
+    const { builder } = ctx;
     const y0 = groundY + (b.baseY ?? 0);
     const h = 4.2 + b.floors * 3.05 + 0.6;
     builder.addBuilding(b.x0, y0, b.z0, b.x1, y0 + h, b.z1, parseHex(b.color), parseHex(b.roofColor), wallMat, {
@@ -457,7 +465,7 @@ export function* buildDistrictBlocksSteps(district: DistrictData, ctx: BlockBuil
     });
     boxes.push({ x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, top: y0 + h, kind: 'building', district: district.id });
     emitFacade(b, h, ctx);
-    emitSides(b, ctx);
+    emitSides(b, shown); // Uses no random numbers, and a landmark's bare side walls want it too.
     const bw = b.x1 - b.x0, bd = b.z1 - b.z0;
     if (bw >= 6 && bd >= 6) {
       const stacks = 1 + (ctx.r() < 0.45 ? 1 : 0);
@@ -478,10 +486,15 @@ export function* buildDistrictBlocksSteps(district: DistrictData, ctx: BlockBuil
 }
 
 /** Every apartment block on the map as a solid box, for what it hides (occlusion.ts). Not the glass-fronted single-story shops. */
-export const solidBlocks = (l: TownLayout, groundY: number): OccluderBlock[] => l.districts.flatMap((d) => d.blocks.filter((b) => b.floors > 1).map((b) => ({
-  x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, // Down into the ground a little, which hides things just as well.
-  y0: groundY + (b.baseY ?? 0) - 1.5, y1: groundY + blockTop(b), district: d.id,
-})));
+export const solidBlocks = (l: TownLayout, groundY: number): OccluderBlock[] => l.districts.flatMap((d) => d.blocks.filter((b) => b.floors > 1).map((b) => {
+  // A landmark's front has real depth (the town hall's porch), so it hides things from a little further in.
+  const open = (f: Face) => (b.landmark && b.faces.includes(f) ? 2.2 : 0);
+  return {
+    x0: b.x0 + open('-x'), x1: b.x1 - open('+x'), z0: b.z0 + open('-z'), z1: b.z1 - open('+z'),
+    // Down into the ground a little, which hides things just as well.
+    y0: groundY + (b.baseY ?? 0) - 1.5, y1: groundY + (b.landmark ? (b.baseY ?? 0) + b.landmark : blockTop(b)), district: d.id,
+  };
+}));
 
 /** Build a single vertex-colored stand-in mesh per district from its layout blocks, pavilions and landmarks. */
 export function buildDistrictStandin(d: DistrictData, groundY: number): THREE.Group | undefined {

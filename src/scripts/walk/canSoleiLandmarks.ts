@@ -1,16 +1,17 @@
 /*
   Parc de Can Solei i Ca l'Arnús: the lake with its castle, iron footbridge and rockwork, the
   clock and water towers, the gazebo, and the sandy square beside Can Solei. Where things stand and
-  how big they are follows the ICGC 2025 aerial photo (canSoleiGeom.ts); the castle, gazebo and
-  water tower were shaped from photos of them. The clock tower's look is a guess. Everything is placed relative to y 0 inside
+  how big they are follows the ICGC 2025 aerial photo (canSoleiGeom.ts); the castle, gazebo, water
+  tower and clock tower were shaped from photos of them. Everything is placed relative to y 0 inside
   `g`; the district bakes it. Own seeded generator, never the shared one.
 */
+import { brick, wallUV } from './brickwork';
 import * as THREE from 'three';
 import { M, box, cyl, makePalm, rod, shadowed, sphere } from './models';
 import { makeCanalBridge, type Pane } from './canalParts';
 import { slab } from './clutter';
 import { foliageMaterial, makeShrub } from './foliage';
-import { tileRoof, windowAt } from './landmarkHouses';
+import { windowAt } from './landmarkHouses';
 import { makeDuck, makeReeds } from './yardProps';
 import { brickTextures, masonryTextures, rng } from './textures';
 import { put, type LandmarkCtx } from './civicKit';
@@ -308,42 +309,116 @@ export function* buildCsGrotto(g: THREE.Object3D, ctx: LandmarkCtx): Generator<v
   ctx.addBox({ ...G, top: ctx.groundY + 3, kind: 'rocks' });
 }
 
-/** The clock tower: brick corners on pale walls, four dials, an open belfry and a tiled roof. */
+/**
+  The clock tower (Torre del Rellotge), after photos: a weather station of 1883 from the Teatre
+  Líric's gardens in Barcelona. Pale quoined stone with brick panels below, a tall timber door
+  between a barometer and a thermometer case; above, brick between dark timber pilasters round one
+  tall panel with the clock, the calendar and the moon; a square weather dial in the dormer, a fan
+  of glass over it and a scaled roof. Its front faces the sea (-z). The back is a guess.
+*/
 export function buildCsClockTower(g: THREE.Object3D, ctx: LandmarkCtx, panes: Pane[]) {
-  const { x: X, z: Z, half } = CS_CLOCK, W = half * 2 - 0.3, H = 10.4;
-  const wall = M(0xe9dcc0, 0.88), brick = M(0xa9573e, 0.9), stone = STONE(), dial = M(0xf7f3e6, 0.5), ink = M(0x23262c, 0.5), tile = M(0xb2563a, 0.9), bronze = M(0x8a6a34, 0.5, 0.5);
-  put(g, box(W, H, W, wall), X, H / 2, Z);
-  put(g, box(half * 2, 0.8, half * 2, stone), X, 0.4, Z);
-  for (const y of [3.9, 7.1, H]) put(g, box(W + 0.3, 0.2, W + 0.3, stone), X, y, Z);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    for (let i = 0; i < 22; i++) put(g, box(i % 2 ? 0.34 : 0.5, 0.4, i % 2 ? 0.5 : 0.34, brick), X + sx * (W / 2 - (i % 2 ? 0.14 : 0.22)), 1.02 + i * 0.43, Z + sz * (W / 2 - (i % 2 ? 0.22 : 0.14)));
-    put(g, box(0.42, 1.9, 0.42, brick), X + sx * (W / 2 - 0.2), H + 1.0, Z + sz * (W / 2 - 0.2));
+  const { x: X, z: Z, half } = CS_CLOCK, B = half * 2 - 0.3, H1 = 3.9, U = B - 0.55, H2 = 2.5, y2 = H1 + 0.3;
+  const stone = M(0xd9d0bf, 0.9), brickM = brick('#a85c40', '#a08370', 0xf0d6ca), wood = M(0x6b3a26, 0.6), dark = M(0x3a241c, 0.55), dial = M(0xf4f3ec, 0.45), ink = M(0x23262c, 0.5);
+  const panel = M(0xb9c3c2, 0.5), gilt = M(0xb08a4a, 0.55, 0.2), night = M(0x24364a, 0.35, 0.2), scale = M(0x5e4436, 0.85), glass = M(0xa9c8c4, 0.2, 0.15), frame = M(0xdfe5e0, 0.6);
+  const f = put(g, new THREE.Group(), X, 0, Z, Math.PI);
+  const wall = (w: number, h: number, d: number, y: number) => put(f, wallUV(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), brickM), 0.8), 0, y, 0);
+  const round = (r: number, t: number, m: THREE.Material, x: number, y: number, z: number) => { put(f, cyl(r, r, t, m, 28), x, y, z).rotation.x = Math.PI / 2; };
+  const hands = (x: number, y: number, z: number, h: [number, number], m: [number, number]) => f.add(rod(V(x, y, z), V(x + h[0], y + h[1], z), 0.02, ink, 5), rod(V(x, y, z), V(x + m[0], y + m[1], z), 0.014, ink, 5));
+  const F = B / 2;
+
+  // Below: a plinth on a step, brick panels, quoins at the corners, a frieze with brick insets, a cornice.
+  put(f, box(half * 2, 0.16, half * 2, stone), 0, 0.08, 0);
+  put(f, box(B + 0.16, 0.5, B + 0.16, stone), 0, 0.4, 0);
+  wall(B, H1, B, H1 / 2);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let i = 0; i < 9; i++) {
+    const w = i % 2 ? 0.44 : 0.58;
+    put(f, box(w, 0.27, w, stone), sx * (F + 0.05 - w / 2), 0.79 + i * 0.29, sz * (F + 0.05 - w / 2));
   }
+  put(f, box(B + 0.1, 0.5, B + 0.1, stone), 0, H1 - 0.36, 0);
+  for (let i = 0; i < 4; i++) for (const [u, w] of [[-0.98, 0.36], [0, 0.96], [0.98, 0.36]] as const) {
+    const a = (i * Math.PI) / 2, p = put(f, box(w, 0.16, 0.03, brickM), Math.sin(a) * (F + 0.06) + Math.cos(a) * u, H1 - 0.34, Math.cos(a) * (F + 0.06) - Math.sin(a) * u);
+    p.rotation.y = a;
+  }
+  for (const [y, o] of [[H1 - 0.06, 0.24], [H1 + 0.06, 0.42], [H1 + 0.18, 0.3]] as const) put(f, box(B + o, 0.12, B + o, stone), 0, y, 0);
+
+  // The door: two paneled leaves and a fanlight in a stone arch.
+  const dw = 0.5, spring = 2.2;
+  put(f, box(dw * 2 + 0.44, spring, 0.12, stone), 0, spring / 2, F + 0.03);
+  put(f, new THREE.Mesh(new THREE.CylinderGeometry(dw + 0.22, dw + 0.22, 0.12, 24, 1, false, Math.PI / 2, Math.PI), stone), 0, spring, F + 0.03).rotation.x = -Math.PI / 2;
+  put(f, new THREE.Mesh(new THREE.CylinderGeometry(dw, dw, 0.05, 24, 1, false, Math.PI / 2, Math.PI), M(0x1d2228, 0.3)), 0, spring, F + 0.09).rotation.x = -Math.PI / 2;
+  put(f, new THREE.Mesh(new THREE.TorusGeometry(dw - 0.03, 0.045, 5, 20, Math.PI), wood), 0, spring, F + 0.11);
+  for (let i = 1; i < 6; i++) { const a = (i / 6) * Math.PI; f.add(rod(V(0, spring, F + 0.12), V(Math.cos(a) * dw, spring + Math.sin(a) * dw, F + 0.12), 0.018, wood, 5)); }
+  for (const k of [-1, 1]) {
+    put(f, box(dw - 0.015, spring - 0.16, 0.06, wood), k * dw / 2, spring / 2 + 0.08, F + 0.1);
+    for (const [y, h] of [[0.45, 0.42], [1.05, 0.56], [1.75, 0.56]] as const) put(f, box(dw - 0.2, h, 0.03, dark), k * dw / 2, y, F + 0.13);
+    put(f, sphere(0.025, gilt, 8, 6), k * 0.06, 1.15, F + 0.16);
+    // A round dial and a glazed case on either side.
+    const x = k * 1.0;
+    round(0.24, 0.12, dark, x, 2.28, F + 0.1);
+    round(0.195, 0.14, dial, x, 2.28, F + 0.1);
+    hands(x, 2.28, F + 0.18, [0, 0], [k > 0 ? 0.1 : 0.01, 0.12]);
+    put(f, box(0.42, 0.06, 0.16, dark), x, 1.93, F + 0.1);
+    put(f, box(0.36, 0.92, 0.12, dark), x, 1.45, F + 0.08);
+    put(f, box(0.26, 0.76, 0.02, panel), x, 1.47, F + 0.15);
+    if (k > 0) for (let i = 0; i < 6; i++) round(0.055, 0.02, dial, x + (i % 2 ? 0.065 : -0.065), 1.72 - Math.floor(i / 2) * 0.2, F + 0.165);
+    else { put(f, box(0.1, 0.62, 0.015, dial), x, 1.47, F + 0.165); put(f, box(0.018, 0.42, 0.012, M(0xb8342e, 0.5)), x, 1.4, F + 0.178); }
+  }
+  windowAt(g, panes, X + F, 1.9, Z, Math.PI / 2, 0.5, 0.9, stone, null, 4);
+  windowAt(g, panes, X - F, 1.9, Z, -Math.PI / 2, 0.5, 0.9, stone, null, 6);
+
+  // Above: brick in a dark timber frame.
+  const u = U / 2, yt = y2 + H2;
+  wall(U, H2, U, y2 + H2 / 2);
   for (let i = 0; i < 4; i++) {
-    const ry = (i * Math.PI) / 2, c = Math.cos(ry), s = Math.sin(ry), f = put(g, new THREE.Group(), X + (W / 2) * s, 0, Z + (W / 2) * c, ry);
-    const rim = put(f, cyl(0.98, 0.98, 0.1, stone, 28), 0, 8.75, 0.03);
-    const face = put(f, cyl(0.85, 0.85, 0.1, dial, 28), 0, 8.75, 0.07);
-    rim.rotation.x = face.rotation.x = Math.PI / 2;
-    for (let k = 0; k < 12; k++) {
-      const a = (k / 12) * Math.PI * 2, tick = put(f, box(k % 3 ? 0.04 : 0.07, 0.16, 0.03, ink), Math.sin(a) * 0.72, 8.75 + Math.cos(a) * 0.72, 0.125);
-      tick.rotation.z = -a;
+    const a = (i * Math.PI) / 2, q = put(f, new THREE.Group(), Math.sin(a) * u, 0, Math.cos(a) * u, a);
+    for (const x of i ? [-u + 0.07, -0.48, 0.48, u - 0.07] : [-u + 0.07, -0.6, 0.6, u - 0.07]) {
+      put(q, box(0.15, H2, 0.1, wood), x, y2 + H2 / 2, 0.04);
+      put(q, box(0.22, 0.2, 0.14, wood), x, y2 + 0.1, 0.05);
+      put(q, box(0.21, 0.12, 0.15, dark), x, yt - 0.2, 0.05);
     }
-    // Ten past ten.
-    f.add(rod(V(0, 8.75, 0.14), V(-0.35, 8.96, 0.14), 0.035, ink, 5), rod(V(0, 8.75, 0.15), V(0.54, 9.06, 0.15), 0.025, ink, 5));
-    put(f, box(1.2, 0.5, 0.2, brick), 0, H + 1.72, -0.2);
-    if (i !== 2) windowAt(g, panes, X + (W / 2) * s, 5.5, Z + (W / 2) * c, ry, 0.6, 1.4, stone, null, 4 + i);
-    else {
-      put(f, box(1.3, 2.4, 0.1, stone), 0, 1.2, 0.05);
-      put(f, box(1.0, 2.2, 0.12, M(0x3f5a4a, 0.75)), 0, 1.1, 0.08);
-      windowAt(g, panes, X + (W / 2) * s, 5.5, Z + (W / 2) * c, ry, 0.6, 1.4, stone, null, 6);
-    }
+    for (const x of [-(u + 0.5) / 2, (u + 0.5) / 2]) put(q, box(u - 0.55, 0.08, 0.07, wood), x, y2 + 0.85, 0.03);
+    if (i === 1 || i === 3) windowAt(q, [], 0, y2 + 1.35, 0, 0, 0.42, 0.95, M(0xa8623e, 0.7), null, i);
+    if (i === 1 || i === 3) put(q, box(0.42, 0.95, 0.02, M(0x1d2a33, 0.15, 0.3)), 0, y2 + 1.35, 0.01);
   }
-  put(g, cyl(0.2, 0.42, 0.62, bronze, 14), X, H + 1.1, Z);
-  put(g, box(W + 0.24, 0.18, W + 0.24, stone), X, H + 2.02, Z);
-  put(g, tileRoof(W + 0.8, W + 0.8, 1.9, tile), X, H + 2.1, Z);
-  put(g, cyl(0.02, 0.03, 1.1, ink, 5), X, H + 4.5, Z);
-  g.add(rod(V(X - 0.4, H + 4.75, Z), V(X + 0.4, H + 4.75, Z), 0.018, ink, 4));
-  ctx.addBox({ x0: X - half, x1: X + half, z0: Z - half, z1: Z + half, top: ctx.groundY + H, kind: 'building' });
+  put(f, box(U + 0.24, 0.12, U + 0.24, dark), 0, yt - 0.02, 0);
+  put(f, box(U + 0.42, 0.1, U + 0.42, wood), 0, yt + 0.09, 0);
+  // The tall panel: a tiled border, the clock, two small dials, the pendulum's window and the night sky.
+  const pz = u + 0.03, cy = y2 + 1.78;
+  put(f, box(1.04, H2 - 0.1, 0.06, gilt), 0, y2 + H2 / 2, pz);
+  for (let i = 0; i < 18; i++) for (const x of [-0.47, 0.47]) put(f, box(0.055, 0.055, 0.02, dark), x, y2 + 0.14 + i * 0.131, pz + 0.035).rotation.z = Math.PI / 4;
+  put(f, box(0.82, H2 - 0.26, 0.06, panel), 0, y2 + H2 / 2, pz + 0.02);
+  round(0.37, 0.08, dark, 0, cy, pz + 0.07);
+  round(0.31, 0.1, dial, 0, cy, pz + 0.07);
+  round(0.13, 0.102, panel, 0, cy, pz + 0.07);
+  for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; put(f, box(0.022, 0.09, 0.01, ink), Math.sin(a) * 0.25, cy + Math.cos(a) * 0.25, pz + 0.123).rotation.z = -a; }
+  hands(0, cy, pz + 0.135, [-0.13, 0.08], [0.21, 0.12]);
+  for (const x of [-0.27, 0.27]) { round(0.09, 0.05, dark, x, cy - 0.45, pz + 0.06); round(0.06, 0.06, x > 0 ? dial : night, x, cy - 0.45, pz + 0.06); for (const y of [0.68, 0.8]) put(f, box(0.2, 0.07, 0.02, dial), x, cy - y, pz + 0.055); }
+  put(f, box(0.16, 0.44, 0.02, night), 0, cy - 0.68, pz + 0.055);
+  round(0.05, 0.03, gilt, 0, cy - 0.76, pz + 0.07);
+  put(f, box(0.7, 0.36, 0.02, night), 0, y2 + 0.36, pz + 0.055);
+  for (let i = 0; i < 5; i++) put(f, cyl(0.11, 0.11, 0.015, M(0x6d7f8a, 0.6), 14), -0.27 + i * 0.135, y2 + 0.2 + (i % 2) * 0.05, pz + 0.07).rotation.x = Math.PI / 2;
+
+  // The roof: a steep scaled mansard with the dormer and its fan of glass in front.
+  const y3 = yt + 0.14, RH = 1.5;
+  const roof = new THREE.CylinderGeometry((U * 0.62) / Math.SQRT2, (U + 0.2) / Math.SQRT2, RH, 4, 1, false, Math.PI / 4).toNonIndexed();
+  roof.computeVertexNormals();
+  put(f, new THREE.Mesh(roof, scale), 0, y3 + RH / 2, 0);
+  for (let i = 1; i < 7; i++) { const w = U + 0.24 - (i / 7) * (U * 0.38 + 0.2); put(f, box(w, 0.035, w, wood), 0, y3 + (i / 7) * RH, 0); }
+  put(f, box(U * 0.62 + 0.2, 0.1, U * 0.62 + 0.2, dark), 0, y3 + RH + 0.04, 0);
+  put(f, box(1.0, 1.0, 0.9, wood), 0, y3 + 0.5, u - 0.42);
+  for (const x of [-0.46, 0.46]) { put(f, box(0.12, 1.02, 0.14, dark), x, y3 + 0.51, u + 0.05); put(f, box(0.1, 0.5, 0.4, wood), x * 1.45, y3 + 0.25, u - 0.1).rotation.z = x > 0 ? 0.5 : -0.5; }
+  put(f, box(0.72, 0.72, 0.05, gilt), 0, y3 + 0.48, u + 0.05);
+  put(f, box(0.6, 0.6, 0.06, dial), 0, y3 + 0.48, u + 0.07);
+  for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; put(f, box(0.014, 0.05, 0.01, ink), Math.sin(a) * 0.23, y3 + 0.48 + Math.cos(a) * 0.23, u + 0.105).rotation.z = -a; }
+  f.add(rod(V(-0.17, y3 + 0.42, u + 0.115), V(0.17, y3 + 0.54, u + 0.115), 0.014, ink, 5));
+  put(f, box(1.3, 0.1, 1.0, dark), 0, y3 + 1.05, u - 0.36);
+  const fan = (r: number, t: number, m: THREE.Material, z: number) => { put(f, new THREE.Mesh(new THREE.CylinderGeometry(r, r, t, 28, 1, false, Math.PI / 2, Math.PI), m), 0, y3 + 1.1, z).rotation.x = -Math.PI / 2; };
+  fan(0.8, 0.05, glass, u);
+  for (const r of [0.8, 0.52, 0.26]) put(f, new THREE.Mesh(new THREE.TorusGeometry(r, r > 0.7 ? 0.05 : 0.02, 5, 26, Math.PI), frame), 0, y3 + 1.1, u + 0.03);
+  for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI; f.add(rod(V(Math.cos(a) * 0.26, y3 + 1.1 + Math.sin(a) * 0.26, u + 0.03), V(Math.cos(a) * 0.8, y3 + 1.1 + Math.sin(a) * 0.8, u + 0.03), 0.016, frame, 5)); }
+  put(f, cyl(0.016, 0.025, 1.0, ink, 5), 0, y3 + RH + 0.55, -0.1);
+  f.add(rod(V(-0.3, y3 + RH + 0.8, -0.1), V(0.3, y3 + RH + 0.8, -0.1), 0.014, ink, 4));
+  ctx.addBox({ x0: X - half, x1: X + half, z0: Z - half, z1: Z + half, top: ctx.groundY + yt + RH, kind: 'building' });
 }
 
 /** The gazebo, after a photo: a wide eight-sided slate roof on slim dark posts, over a flush floor. Walkers can stand in it. */

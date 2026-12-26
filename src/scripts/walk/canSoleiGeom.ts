@@ -15,8 +15,7 @@ export const CS_PARK = { x0: -228, x1: -110, z0: 182, z1: 254 } as const;
   The park's layout follows the ICGC 2025 aerial photo, turned to the walk's axes and squeezed to
   fit: the lake with its castle at the inland end on the Barcelona side (+x), the Torre Arnús on
   the Montgat side (-x), Can Solei beside an open sandy square, and two avenues of plane trees
-  that meet in a T. The buildings are shaped from photos;
-  the clock tower's look is a guess, and its place is a small square roof in the aerial photo.
+  that meet in a T. The buildings are shaped from photos.
 */
 interface Rect { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number }
 
@@ -63,7 +62,7 @@ export const CS_CASTLE = { x: -140.5, z: 240.2, half: 2.7 } as const;
 export const CS_GROTTO: Rect = { x0: -150.6, x1: -140.2, z0: 248.6, z1: 253.6 };
 export const CS_TORRE: Rect = { x0: -212, x1: -198, z0: 230, z1: 244 };
 export const CS_MASIA: Rect = { x0: -172, x1: -154, z0: 190, z1: 204 };
-export const CS_CLOCK = { x: -189, z: 242, half: 1.5 } as const;
+export const CS_CLOCK = { x: -189, z: 242, half: 1.75 } as const;
 /** The brick water tower between the lake and the Torre Arnús: its middle, and the radius to its corners. */
 export const CS_WATER_TOWER = { x: -169.5, z: 246.6, r: 2.3 } as const;
 export const CS_BANDSTAND = { x: -180, z: 235.4, r: 2.3 } as const;

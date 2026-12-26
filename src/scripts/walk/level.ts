@@ -28,7 +28,7 @@ import solids from './data/solids.json';
 import { bakeStatic, bakeSteps, collapseRig, drain } from './bake';
 import { DirectBuilder } from './meshbuilder';
 import { beaconPoints, makeCitySkyline, makeInlandHills, makeSantRocHorizon } from './horizon';
-import { PLAZA, inPlazaPipica, makePlazaDistrict } from './plaza';
+import { PLAZA, makePlazaDistrict } from './plaza';
 import { HILL, hillFloor, inHillPipica, makeChurchLandmark, makeHillDistrict } from './hill';
 import { MARINA, inMarinaPipica, makeMarinaDistrict, BREAKWATER_Y } from './marina';
 import { GORG, inGorgPipica, makeGorgDistrict } from './gorg';
@@ -59,7 +59,7 @@ import {
 } from './swimClubGeom';
 import { buildBeachBoatYard, buildEstacioExtras, buildSwimClub } from './swimClub';
 import { WEST_RAMBLA_PALMS } from './ramblaHeritageGeom';
-import { buildRamblaPergolas, buildRocaIPiMonument } from './ramblaHeritage';
+import { buildLeapfrog, buildRamblaPergolas, buildRocaIPiMonument } from './ramblaHeritage';
 import { HILL_DX } from './hillOffset';
 import { GORG_CLAMP } from './gorgGeom';
 import { RONDA_CLAMP } from './rondaGeom';
@@ -83,6 +83,7 @@ import {
   makeLifeguardTower, makeHeras, makeFountain, makePlaneTree,
   makeWaterBowl, makeHurdle, makeSandMound, makeMonkeyStatue, makeCafeSet, cafeChairs,
 } from './models';
+import { brick } from './brickwork';
 import { makePlatformKit, makeStationHouse, STATION } from './stationHouse';
 import { makeArcade, makeCatBed, GAMES as ARCADE_GAMES, CAT_SCREEN } from './arcade';
 import { makeRadioStation, RADIO_STATION } from './radioStation';
@@ -374,10 +375,17 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Behind the town's houses: the back square (-x), and a yard only in view past the street ends (+x).
   root.add(ground(-104, -41, 60, 101, GROUND_Y, panotMat, panot.tileMeters));
   root.add(ground(41, 98, 60, 104.3, GROUND_Y - 0.004, panotMat, panot.tileMeters));
-  // A drainage line down the middle of Carrer del Mar.
-  const drain = box(0.25, 0.01, 64, M(0x2a2b2e, 0.6, 0.4));
-  drain.position.set(0, GROUND_Y + 0.008, 66);
-  root.add(drain);
+  // Carrer del Mar is one flat floor from wall to wall, no curbs and no gutter (photos on Pobles de
+  // Catalunya, 2007 to 2024): only small square covers set flush along the middle.
+  {
+    const lid = M(0x6f6e6b, 0.7, 0.25), rim = M(0x4a4a49, 0.7, 0.3);
+    for (const [x, z, w] of [[0.5, 39.6, 0.62], [-0.9, 47.8, 0.44], [0.3, 57.2, 0.62], [1.1, 66.4, 0.44], [-0.4, 74.9, 0.62], [0.7, 84.3, 0.44], [-0.6, 93.1, 0.62]] as const) {
+      const a = box(w, 0.006, w, rim), b = box(w - 0.07, 0.008, w - 0.07, lid);
+      a.position.set(x, GROUND_Y + 0.006, z); b.position.set(x, GROUND_Y + 0.007, z);
+      a.receiveShadow = b.receiveShadow = true;
+      root.add(a, b);
+    }
+  }
   // The Rambla's slabs, the promenade's concrete, the boardwalk's planks.
   // Leave holes where the underpass cuts down below street level.
   root.add(ground(EDGE.west, EDGE.ramblaE, CUT.rambla0, 34, GROUND_Y, ramblaMat, smooth.tileMeters));
@@ -1390,10 +1398,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   for (let x = -188; x <= 244; x += 16) {
     if (ramblaSouthOpen(x)) continue;
     addLamp(makeLanternPost(), x, GROUND_Y, 15.4);
-    for (const dx of [-5, 5]) {
+    // Two together in the middle of every second gap between palms, clear of the tree pits.
+    for (const dx of [-6.3, 6.3]) {
       const bx = x + dx;
       if (ramblaSouthOpen(bx) || bx < -196 || bx > 246) continue;
-      if (Math.abs(bx - 239) < 1) continue; // the foot of Pont Vermell's stairs
+      if (Math.abs(bx - 239) < 2.5) continue; // the foot of Pont Vermell's stairs
       place(makeBench(), bx, GROUND_Y, 15.8, Math.PI);
       boxes.push({ x0: bx - 0.9, x1: bx + 0.9, z0: 15.4, z1: 16.1, top: GROUND_Y + 0.5, kind: 'bench', face: [0, -1] });
     }
@@ -1418,6 +1427,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   }
   // Monument a Roca i Pi (1894) and Badalona's white café shade pergolas along La Rambla.
   buildRocaIPiMonument(root, boxes, { groundY: GROUND_Y, place, addCircle });
+  buildLeapfrog(root, boxes, { groundY: GROUND_Y, place, addCircle });
   buildRamblaPergolas(root, boxes, { groundY: GROUND_Y, place, addCircle });
   const fountains = [{ x: -140, z: 18 }, { x: -8, z: 30 }, { x: 30, z: 18 }, { x: 156, z: 29 }, { x: 234, z: 29 }, { x: -44, z: -2 }, { x: 30, z: -3 }];
   for (const f of fountains) {
@@ -1541,12 +1551,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     place(makePlatformKit(), STATION_X, GROUND_Y + 0.7, (pz0 + pz1) / 2, pz0 > 8 ? Math.PI : 0);
   }
   const { w: stW, d: stD, h: stH } = STATION;
-  const house = makeStationHouse(facadeMat(0x8c4a42), lampGlass[0]);
+  const house = makeStationHouse(brick('#7f2f33', '#8c4a48', 0xf2dcd8), lampGlass[0]);
   // Its light hangs out over the pavement, clear of the wall; the globes by the doors are what glows.
   const stationLight = new THREE.Vector3(STATION_X, GROUND_Y + 3.4, 14.2 + stD + 3.4);
   lampSpots.push(stationLight);
   const station = house.group;
-  for (const w of house.windows) inst.add(w.lit ? 'winL' : 'winD', winGeo, w.lit ? litWindowMat : darkWindowMat, mtx(STATION_X + w.x, GROUND_Y + w.y, 14.2 + stD / 2 + w.z, w.ry), false);
+  for (const w of house.windows) inst.add(w.lit ? 'winL' : 'winD', winGeo, w.lit ? litWindowMat : darkWindowMat, mtx(STATION_X + w.x, GROUND_Y + w.y, 14.2 + stD / 2 + w.z, w.ry).scale(new THREE.Vector3(w.w, w.h, 1)), false);
   // Circular station clock mounted on the pediment front.
   const stClockBezel = cyl(0.55, 0.55, 0.1, M(0x2a2f3d, 0.45, 0.55), 18);
   stClockBezel.rotation.x = Math.PI / 2;
@@ -2968,13 +2978,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const plaza = makePlazaDistrict({
     groundY: GROUND_Y, grid, layout: layoutById.get('plaza')!, ground, newInstancer: () => new Instancer(), r,
     mats: {
-      flag: flagMat, flagTile: flag.tileMeters, panot: panotMat, panotTile: panot.tileMeters, sand: sandMat,
+      flag: flagMat, flagTile: flag.tileMeters, panot: panotMat, panotTile: panot.tileMeters,
       wall: wallPlasterMat, litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM, lampGlass: plazaGlass,
     },
   });
   districts.push(plaza);
   root.add(plaza.root);
-  bowls.push({ ...PLAZA.bowl });
   fountains.push({ ...PLAZA.drink });
   // Dalt de la Vila (hill.ts): streams in beyond Carrer Major.
   const hillGlass = makeLanternPost().glass;
@@ -3110,7 +3119,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     root.add(d.root);
   }
   // Sant Pau i Prim (santpau.ts): the old streets northeast of Carrer del Mar, off the Rambla,
-  // with the Placeta and the eighth pipicà.
+  // with the Placeta and a pipicà.
   const santpauGlass = makeLanternPost().glass;
   lampGlass.push(santpauGlass);
   for (const [x, z] of SANTPAU.lamps) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 4.4, z));
@@ -3151,23 +3160,21 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   /** Add a collider after the build (props placed by the game's systems). */
   const addRuntimeCircle = (c: CircleCollider) => { c.district = districtAt(c.x, c.z).id; circles.push(c); grid.addCircle(c); };
 
-  /** Which pipicà (x, z) is in: 0 beach, 1 Plaza, 2 Hill, 3 Marina, 4 Gorg, 5 Ronda, 6 La Fàbrica, 7 Sant Pau i Prim, -1 neither. */
+  /** Which pipicà (x, z) is in: 0 beach, 1 Hill, 2 Marina, 3 Gorg, 4 Ronda, 5 La Fàbrica, 6 Sant Pau i Prim, -1 neither. */
   const pipicaAt = (x: number, z: number) => (
     x > P.x0 && x < P.x1 && z > P.z0 && z < P.z1 ? 0
-      : inPlazaPipica(x, z) ? 1
-      : inHillPipica(x, z) ? 2
-      : inMarinaPipica(x, z) ? 3
-      : inGorgPipica(x, z) ? 4
-      : inRondaPipica(x, z) ? 5
-      : inFabricaPipica(x, z) ? 6
-      : inSantPauPipica(x, z) ? 7
+      : inHillPipica(x, z) ? 1
+      : inMarinaPipica(x, z) ? 2
+      : inGorgPipica(x, z) ? 3
+      : inRondaPipica(x, z) ? 4
+      : inFabricaPipica(x, z) ? 5
+      : inSantPauPipica(x, z) ? 6
       : -1
   );
   const inPipica = (x: number, z: number) => pipicaAt(x, z) >= 0;
   /** Where Millie's human waits while she's off the leash in each pipicà. */
   const pipicaBenches: { x: number; z: number; heading?: number }[] = [
     humanBench,
-    PLAZA.pipicaBench,
     { ...HILL.pipicaBench, heading: Math.PI },
     { ...MARINA.pipicaBench, heading: Math.PI },
     { ...GORG.pipicaBench, heading: Math.PI },

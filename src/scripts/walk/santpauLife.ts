@@ -1,6 +1,6 @@
 /*
   Sant Pau i Prim at runtime: the neighbor's blown-away bedsheet, the accordion player in
-  the Placeta, the knife sharpener's whistle on Carrer de Prim, the eighth pipicà's
+  the Placeta, the knife sharpener's whistle on Carrer de Prim, the pipicà's
   resident dog, and storm runoff surging down Carrer de Sant Pau's gutters when the drains overflow.
 */
 import * as THREE from 'three';
@@ -268,7 +268,7 @@ export function createSantPauLife(ctx: SantPauCtx) {
       }
     }
 
-    // The eighth pipicà's resident dog.
+    // The pipicà's resident dog.
     playmate.t -= dt;
     if (playmate.t <= 0) {
       playmate.t = rand(1.3, 3.4);

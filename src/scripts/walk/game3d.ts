@@ -532,7 +532,6 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     scene, level, hud, audio, feel, dog, human, addBones, completeGoal, bumpGoal, burst,
     onDone: markDone,
     humanSay: (t, ttl, tone) => humanSay(t, ttl, tone),
-    offLeash: () => offLeash,
     chaseFree: () => !chase && chaseCooldown <= 0 && !offLeash,
     chaseEnded: () => { chaseCooldown = 10; },
     collide: (p, r, y) => collide(p, r, y),

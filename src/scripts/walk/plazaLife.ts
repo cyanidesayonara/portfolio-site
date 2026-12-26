@@ -7,7 +7,7 @@
   - Newspaper: pick up the paper at the newsstand, drop it by the grandpa's bench.
   - Terrace: bark the pigeons off the café terrace from outside it; charging through
     the tables only annoys the waiter and the pigeons come back.
-  - Fetch: in the second pipicà, bring the regular's frisbee back three times.
+  - Fetch: in the open corner by the flower stall, bring the regular's frisbee back three times.
   Chase: snatch the botifarra off the butcher's counter and get away with it.
 */
 import * as THREE from 'three';
@@ -43,7 +43,7 @@ export interface PlazaLayout {
   butcher: P;
   florist: P;
   grab: P;
-  pipica: { x0: number; x1: number; z0: number; z1: number };
+  fetch: { x0: number; x1: number; z0: number; z1: number };
   regular: P;
   castellers: P;
   fountainLocals: { x: number; z: number; heading: number }[];
@@ -66,7 +66,7 @@ export const V1_PLAZA_LAYOUT: PlazaLayout = {
   butcher: PLAZA.butcher,
   florist: PLAZA.florist,
   grab: PLAZA.grab,
-  pipica: PLAZA.pipica,
+  fetch: PLAZA.fetch,
   regular: PLAZA.regular,
   castellers: CASTELLERS_POS,
   fountainLocals: [
@@ -88,7 +88,6 @@ export interface PlazaCtx {
   bumpGoal: (id: string, n: number) => void;
   onDone?: (key: string) => void;
   burst: (x: number, y: number, z: number, color: number, n?: number, spd?: number, up?: number, life?: number, g?: number) => void;
-  offLeash: () => boolean;
   /** No other chase running and none just finished. */
   chaseFree: () => boolean;
   /** Tell the game a chase is over (starts the shared cooldown). */
@@ -112,7 +111,7 @@ export function createPlazaLife(ctx: PlazaCtx) {
   const { scene, hud, audio, dog } = ctx;
   const L = ctx.layout ?? V1_PLAZA_LAYOUT;
   const Y = L.groundY;
-  const inPipica = (x: number, z: number) => x > L.pipica.x0 && x < L.pipica.x1 && z > L.pipica.z0 && z < L.pipica.z1;
+  const inFetch = (x: number, z: number) => x > L.fetch.x0 && x < L.fetch.x1 && z > L.fetch.z0 && z < L.fetch.z1;
   const all: THREE.Object3D[] = [];
   const add = <T extends THREE.Object3D>(o: T) => { scene.add(o); all.push(o); return o; };
   const person = (look: Parameters<typeof makePerson>[0], x: number, z: number, heading: number) => {
@@ -289,12 +288,12 @@ export function createPlazaLife(ctx: PlazaCtx) {
 
   // ---- Fetch ---------------------------------------------------------------------------
   const throwFrisbee = () => {
-    const pp = L.pipica;
+    const pp = L.fetch;
     let tx = 0, tz = 0;
     for (let k = 0; k < 20; k++) {
       tx = rand(pp.x0 + 1.5, pp.x1 - 1.5); tz = rand(pp.z0 + 1.5, pp.z1 - 1.5);
       const at = { x: tx, z: tz };
-      ctx.collide(at, 0.3, Y); // not in the agility gear, where Millie cannot get it
+      ctx.collide(at, 0.3, Y); // not in anything solid, where Millie cannot get it
       if (Math.hypot(at.x - tx, at.z - tz) < 0.01 && Math.hypot(tx - L.regular.x, tz - L.regular.z) > 4) break;
     }
     fris.inHand = false;
@@ -405,8 +404,8 @@ export function createPlazaLife(ctx: PlazaCtx) {
     }
     if (terraceGrumbleT > 0) terraceGrumbleT -= dt;
 
-    // Fetch in the second pipicà.
-    const inPip = inPipica(dog.x, dog.z);
+    // Fetch in the square's open corner, on the leash.
+    const inPlay = inFetch(dog.x, dog.z);
     if (fris.flight) {
       const f = fris.flight;
       f.t += dt;
@@ -418,13 +417,13 @@ export function createPlazaLife(ctx: PlazaCtx) {
     } else if (fris.held) {
       hold(frisM, [0.05, -0.01, 0]);
       fris.x = frisM.position.x; fris.y = frisM.position.y; fris.z = frisM.position.z;
-      if (!inPip || !ctx.offLeash()) { // took it out of the park: the regular gets it back
+      if (!inPlay) { // walked off with it: the regular gets it back
         fris.held = false; dog.carrying = null; fris.inHand = true;
         say('regular', 'Ei, el meu frisbi!', 1.6);
       }
     } else if (fris.inHand) {
       fris.x = L.regular.x + 0.35; fris.z = L.regular.z - 0.2; fris.y = Y + 1.0;
-      if (inPip && ctx.offLeash()) {
+      if (inPlay) {
         fris.throwT -= dt;
         if (fris.throwT <= 0) {
           if (fris.count === 0) say('regular', 'Vols jugar? Agafa!', 1.6, 'paper', 20);
