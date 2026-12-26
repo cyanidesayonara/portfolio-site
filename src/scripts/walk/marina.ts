@@ -277,7 +277,9 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     place(club.group, (CX0 + CX1) / 2, Y, (CZ0 + CZ1) / 2);
     addPanes(inst, club.panes, (CX0 + CX1) / 2, Y, (CZ0 + CZ1) / 2, mats.litWindow, mats.darkWindow);
   }
-  addBox({ x0: CX0, x1: CX1, z0: CZ0, z1: CZ1, top: Y + 6.6, kind: 'building' });
+  addBox({ x0: CX0 - 0.1, x1: CX1 + 0.1, z0: CZ0 - 0.15, z1: CZ1 + 0.1, top: Y + 6.6, kind: 'building' });
+  // The colonnade that carries the deck in front (makeClubhouse).
+  for (let i = 0; i < 7; i++) addCircle(CX0 + 0.4 + i * ((CX1 - CX0 - 0.8) / 6), CZ0 - 1.65, 0.18, Y + 3.1, 'pillar', false, false);
   const capSign = new THREE.Mesh(
     new THREE.BoxGeometry(5.6, 0.8, 0.1),
     new THREE.MeshStandardMaterial({ map: signTexture('PORT · CAPITANIA', 'Nàutic', '#3d73c7', { aspect: 5.6 / 0.8 }), roughness: 0.6 }),
@@ -302,6 +304,7 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     const ly = z < -27 ? BREAKWATER_Y : Y;
     place(lamp.group, x, ly, z);
     addCircle(x, z, lamp.radius, ly + 9, 'lamp', true, true);
+    addCircle(x, z, lamp.foot.r, ly + lamp.foot.h, 'lampFoot', false, false);
   }
   yield;
 
@@ -625,7 +628,10 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   const rockMat = getArmorRockMat();
   for (let z = -30; z >= -104; z -= 2.3) {
     const s = 1.05 + (Math.abs(z * 13) % 7) * 0.14;
-    inst.add('mrock', rockGeo, rockMat, mtx(-215.7 - (Math.abs(z * 5) % 3) * 0.4, MARINA_WATER_Y + s * 0.45, z, z * 0.4, s * 1.25, s * 0.95, s));
+    const x = -215.7 - (Math.abs(z * 5) % 3) * 0.4;
+    inst.add('mrock', rockGeo, rockMat, mtx(x, MARINA_WATER_Y + s * 0.45, z, z * 0.4, s * 1.25, s * 0.95, s));
+    // Millie swims no farther out than z -64 here (level.ts, clampBounds).
+    if (z > -67) addCircle(x, z, s, MARINA_WATER_Y + s * 1.4, 'rock', true, false);
   }
   for (let x = -214; x <= -158; x += 2.3) {
     const s = 1.05 + (Math.abs(x * 11) % 7) * 0.14;
@@ -637,17 +643,20 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     builder.addBox(bx - 0.25, BREAKWATER_Y + 0.42, bz - 0.9, bx + 0.25, BREAKWATER_Y + 0.50, bz + 0.9, 0x8a5e3c);
     builder.addBox(bx - 0.22, BREAKWATER_Y, bz - 0.78, bx + 0.22, BREAKWATER_Y + 0.42, bz - 0.64, 0x383e4a);
     builder.addBox(bx - 0.22, BREAKWATER_Y, bz + 0.64, bx + 0.22, BREAKWATER_Y + 0.42, bz + 0.78, 0x383e4a);
+    addBox({ x0: bx - 0.3, x1: bx + 0.3, z0: bz - 0.95, z1: bz + 0.95, top: BREAKWATER_Y + 0.5, kind: 'bench' });
   }
   for (const lz of [-36, -54, -74, -92]) {
     const lx = BREAKWATER.x1 - 0.35;
     builder.addBox(lx - 0.05, BREAKWATER_Y, lz - 0.05, lx + 0.05, BREAKWATER_Y + 1.45, lz + 0.05, 0x383e4a);
     builder.addBox(lx - 0.16, BREAKWATER_Y + 0.95, lz - 0.16, lx + 0.16, BREAKWATER_Y + 1.38, lz + 0.16, 0xf26c22);
+    addCircle(lx, lz, 0.22, BREAKWATER_Y + 1.45, 'post', false, false);
   }
   for (const ax of [-198, -182]) {
     const az = BREAKWATER.armZ0 + 1.05;
     builder.addBox(ax - 0.9, BREAKWATER_Y + 0.42, az - 0.25, ax + 0.9, BREAKWATER_Y + 0.50, az + 0.25, 0x8a5e3c);
     builder.addBox(ax - 0.78, BREAKWATER_Y, az - 0.22, ax - 0.64, BREAKWATER_Y + 0.42, az + 0.22, 0x383e4a);
     builder.addBox(ax + 0.64, BREAKWATER_Y, az - 0.22, ax + 0.78, BREAKWATER_Y + 0.42, az + 0.22, 0x383e4a);
+    addBox({ x0: ax - 0.95, x1: ax + 0.95, z0: az - 0.3, z1: az + 0.3, top: BREAKWATER_Y + 0.5, kind: 'bench' });
   }
   yield;
 

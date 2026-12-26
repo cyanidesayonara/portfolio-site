@@ -95,7 +95,7 @@ import { makeRadioStation, RADIO_STATION } from './radioStation';
 import { buildMontgatExtras } from './montgatLandmarks';
 import { buildKiteHouse } from './murals';
 import pedRoutes from './data/ped-routes.json';
-import { makeExcavator, makeSkip } from './yardProps';
+import { EXCAVATOR_ROUNDS, makeExcavator, makeSkip } from './yardProps';
 import {
   makeLanternPost, makeSpotMast, makeTerrace, terraceChairs, makeTamarisk, makeDatePalm, makeChimney, makeXemeneies,
   makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makeBeachBar, makeSmallSquarePalm, makeCoastalTree, railFenceGeometry, makeFingerpost, makeParkedBike, makeBikeStation,
@@ -301,11 +301,18 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     circles.push(c);
     return c;
   };
-  const addLamp = (lamp: { group: THREE.Group; glass: THREE.MeshStandardMaterial; lightY: number; radius: number }, x: number, y: number, z: number, ry = 0, minY?: number) => {
+  const addLamp = (lamp: { group: THREE.Group; glass: THREE.MeshStandardMaterial; lightY: number; radius: number; foot?: { r: number; h: number } }, x: number, y: number, z: number, ry = 0, minY?: number) => {
     place(lamp.group, x, y, z, ry);
     lampGlass.push(lamp.glass);
     lampSpots.push(new THREE.Vector3(x, y + lamp.lightY, z));
     addCircle(x, z, lamp.radius, y + 9, 'lamp', true, true, minY !== undefined ? { minY } : {});
+    if (lamp.foot) addCircle(x, z, lamp.foot.r, y + lamp.foot.h, 'lampFoot', false, false, minY !== undefined ? { minY } : {});
+  };
+
+  const placeExcavator = (x: number, z: number, ry: number) => {
+    place(makeExcavator(), x, GROUND_Y, z, ry);
+    const c = Math.cos(ry), s = Math.sin(ry);
+    for (const [lx, lz, rr, top] of EXCAVATOR_ROUNDS) addCircle(x + lx * c + lz * s, z - lx * s + lz * c, rr, GROUND_Y + top, 'excavator', false, false);
   };
 
   const stops0: Stop[] = [];
@@ -1222,7 +1229,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     obresLine(34, z - 3, 34, z + 3, false);
   }
   place(makeSkip(), 37, GROUND_Y, 71, Math.PI / 2);
-  place(makeExcavator(), -38, GROUND_Y, 89, 1.2);
+  placeExcavator(-38, 89, 1.2);
   // The Rambla's -x end is closed; its +x end runs on past Avinguda de la Fàbrica (fabrica.ts) and the
   // streets of Carrer del Progrés into Canal i Galeria (gorg.ts), with a fingerpost before the canal.
   obresLine(EDGE.west, 14.6, EDGE.west, 33.4);
@@ -1311,7 +1318,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       circles.push({ x: END, z: bz, r: 0.14, top: GROUND_Y + 0.8, kind: 'bollard', canPee: true, canWhirl: true, marked: false });
     }
   }
-  place(makeExcavator(), 97, GROUND_Y, 22, -1.4);
+  placeExcavator(97, 22, -1.4);
   // Rock breakwaters close the beach.
   const rockGeo = new THREE.IcosahedronGeometry(1, 0);
   const rockMats = [M(0xb8b4aa, 0.95, 0, { flatShading: true }), M(0x9a968e, 0.95, 0, { flatShading: true }), M(0xc9c4b8, 0.95, 0, { flatShading: true })];
@@ -1599,7 +1606,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   station.add(stSign);
   shadowed(station);
   place(station, STATION_X, GROUND_Y, 14.2 + stD / 2);
-  boxes.push({ x0: STATION_X - stW / 2, x1: STATION_X + stW / 2, z0: 14.2, z1: 14.2 + stD, top: GROUND_Y + stH, kind: 'building' });
+  // A little wider than its walls: the stone plinth and the piers stand out from the brick.
+  boxes.push({ x0: STATION_X - stW / 2 - 0.25, x1: STATION_X + stW / 2 + 0.25, z0: 14.2, z1: 14.2 + stD + 0.25, top: GROUND_Y + stH, kind: 'building' });
   // Shared bikes beside the station, along the railing.
   const ambigos = makeBikeStation([true, true, false, true, true]);
   place(ambigos.group, 58.4, GROUND_Y, 15.5);

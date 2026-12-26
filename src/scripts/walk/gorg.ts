@@ -283,7 +283,15 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     const gal = makeGaleria(G);
     place(gal.group, (G.x0 + G.x1) / 2, Y, (G.z0 + G.z1) / 2);
     windows(gal.panes, (G.x0 + G.x1) / 2, (G.z0 + G.z1) / 2);
-    addBox({ x0: G.x0, x1: G.x1 + 0.1, z0: G.z0, z1: G.z1, top: Y + 11.8, kind: 'building' });
+    addBox({ x0: G.x0, x1: G.x1 + 0.12, z0: G.z0 - 0.12, z1: G.z1 + 0.12, top: Y + 11.8, kind: 'building' });
+    // The fins between its bays (makeGaleria): six bays on the canal side, four on each end.
+    const fin = (i: number, bays: number) => (i === 0 ? 0.16 : i === bays ? -0.16 : 0);
+    for (let i = 0; i <= 6; i++) { const z = G.z0 + (i / 6) * (G.z1 - G.z0) + fin(i, 6); addBox({ x0: G.x1, x1: G.x1 + 0.52, z0: z - 0.17, z1: z + 0.17, top: Y + 9.3, kind: 'pillar' }); }
+    for (let i = 0; i <= 4; i++) {
+      const x = G.x0 + (i / 4) * (G.x1 - G.x0) + fin(i, 4);
+      addBox({ x0: x - 0.17, x1: x + 0.17, z0: G.z0 - 0.52, z1: G.z0, top: Y + 9.3, kind: 'pillar' });
+      addBox({ x0: x - 0.17, x1: x + 0.17, z0: G.z1, z1: G.z1 + 0.52, top: Y + 9.3, kind: 'pillar' });
+    }
     const galSign = new THREE.Mesh(
       new THREE.BoxGeometry(0.12, 1.1, 8.0),
       new THREE.MeshStandardMaterial({ map: signTexture('Galeria del Canal', 'Comerç · Cafès', '#ffb020', { aspect: 8.0 / 1.1 }), roughness: 0.65 }),
@@ -349,7 +357,8 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     const pav = makePavello(P, 0);
     place(pav.group, (P.x0 + P.x1) / 2, Y, (P.z0 + P.z1) / 2);
     windows(pav.panes, (P.x0 + P.x1) / 2, (P.z0 + P.z1) / 2);
-    addBox({ x0: P.x0, x1: P.x1, z0: P.z0, z1: P.z1, top: Y + 12.8, kind: 'building' });
+    // Its concrete base stands out from the metal walls.
+    addBox({ x0: P.x0 - 0.16, x1: P.x1 + 0.16, z0: P.z0 - 0.16, z1: P.z1 + 0.16, top: Y + 12.8, kind: 'building' });
     const pavSign = new THREE.Mesh(
       new THREE.BoxGeometry(6.4, 0.95, 0.1),
       new THREE.MeshStandardMaterial({ map: signTexture('Pavelló', 'Esports · Pista', '#3d73c7', { aspect: 6.4 / 0.95 }), roughness: 0.65 }),
@@ -420,6 +429,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     lamp.group.traverse((o) => { const m = o as THREE.Mesh; if (m.material === lamp.glass) m.material = mats.lampGlass; });
     place(lamp.group, x, Y, z);
     addCircle(x, z, lamp.radius, Y + 9, 'lamp', true, true);
+    addCircle(x, z, lamp.foot.r, Y + lamp.foot.h, 'lampFoot', false, false);
   }
   for (const [bx, bz, ry] of [[-134, 48, Math.PI], [-160, 54, Math.PI / 2], [-180, 54, -Math.PI / 2], [-134, 24, 0]] as const) {
     place(makeBench(), bx, Y, bz, ry);

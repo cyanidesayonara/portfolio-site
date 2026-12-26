@@ -7,8 +7,9 @@
     node tools/solid-audit.mjs --check                  only list what the written file misses
 
   Needs Playwright with a Chromium. It samples every static mesh between 0.28 m and 0.95 m above
-  the floor into 0.2 m cells, keeps the cells where the game's own collide() lets a small body
-  stand, and does it twice, a while apart, so that anything that moves drops out.
+  the floor into 0.2 m cells and keeps the cells where the game's own collide() lets a small body
+  stand. Every spot is sampled in two separate loads of the page, and only what both saw counts:
+  anything that moves drops out, and so do seated customers, who sit elsewhere on every load.
 */
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -18,9 +19,10 @@ const { chromium } = require('playwright');
 const CHECK = process.argv.includes('--check');
 const URL_ = `http://127.0.0.1:${process.env.PORT ?? 4321}/walk?walktest&fx=off`;
 const OUT = new URL('../src/scripts/walk/data/solids.json', import.meta.url);
-const PAGES = 4, STEP = 60, CELL = 0.2;
+const LOADS = 2, PAGES = 2, STEP = 60, CELL = 0.2;
 const spots = [];
-for (let x = -240; x <= 330; x += STEP) for (let z = -30; z <= 240; z += STEP) spots.push([x, z]);
+// Out to every edge Millie can reach: the far side of the port, Gorg and Ronda, and the end of the pier.
+for (let x = -240; x <= 360; x += STEP) for (let z = -90; z <= 270; z += STEP) spots.push([x, z]);
 
 function sample([X, Z, C, check]) {
   const w = window.__walk, R = 31;
@@ -29,6 +31,8 @@ function sample([X, Z, C, check]) {
   const shown = (o) => { for (let n = o; n; n = n.parent) if (!n.visible || n.userData.detail || n.name === 'toppleProps') return false; return true; };
   const named = (o) => { for (let n = o; n; n = n.parent) if (n.name) return true; return false; };
   if (!check) w.level.grid.removeDistrict('solids');
+  // Nothing here looks at the picture, and drawing it is slow.
+  w.fx.render = () => {};
   const pass = () => {
     const S = new Map(), free = new Map();
     const pt = (x, y, z) => {
@@ -40,9 +44,12 @@ function sample([X, Z, C, check]) {
       if (s) { s.lo = Math.min(s.lo, y - f); s.hi = Math.max(s.hi, y); return; }
       let ok = free.get(k);
       if (ok === undefined) {
-        const t = { x: ix * C, z: iz * C };
+        const t = { x: ix * C, z: iz * C, y: f };
+        w.level.clampBounds(t);
+        const inside = Math.hypot(t.x - ix * C, t.z - iz * C) < 0.3; // Farther past the bounds Millie cannot touch it.
+        t.x = ix * C; t.z = iz * C;
         w.collide(t, 0.14, f);
-        ok = Math.hypot(t.x - ix * C, t.z - iz * C) < 1e-6 && w.level.surface(x, z, f) !== 'water';
+        ok = inside && Math.hypot(t.x - ix * C, t.z - iz * C) < 1e-6 && w.level.surface(x, z, f) !== 'water';
         free.set(k, ok);
       }
       if (ok) S.set(k, { ix, iz, f, lo: y - f, hi: y });
@@ -64,9 +71,9 @@ function sample([X, Z, C, check]) {
         if (Math.abs(q.x - X) > R + s || Math.abs(q.z - Z) > R + s) continue;
         for (let t = 0; t + 2 < n; t += 3) {
           a.fromBufferAttribute(P, v(t)).applyMatrix4(T);
-          if (Math.abs(a.x - X) > R + 25 || Math.abs(a.z - Z) > R + 25) continue;
           b.fromBufferAttribute(P, v(t + 1)).applyMatrix4(T);
           c.fromBufferAttribute(P, v(t + 2)).applyMatrix4(T);
+          if (Math.min(a.x, b.x, c.x) > X + R || Math.max(a.x, b.x, c.x) < X - R || Math.min(a.z, b.z, c.z) > Z + R || Math.max(a.z, b.z, c.z) < Z - R) continue;
           const L = Math.max(a.distanceTo(b), a.distanceTo(c), b.distanceTo(c));
           if (L > 60) continue;
           const u = Math.max(1, Math.ceil(L / 0.15));
@@ -81,23 +88,21 @@ function sample([X, Z, C, check]) {
   };
   w.teleport(X, Z);
   w.tick(200);
-  const one = pass();
-  w.tick(200);
-  const two = pass();
-  return [...one].filter(([k, s]) => s.lo <= 0.95 && two.has(k)).map(([k, s]) => ({ k, ...s }));
+  return [...pass()].filter(([, s]) => s.lo <= 0.95).map(([k, s]) => ({ k, ...s }));
 }
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const cells = new Map();
-let next = 0;
-await Promise.all(Array.from({ length: PAGES }, async () => {
+const found = Array.from({ length: LOADS }, () => new Map()), next = found.map(() => 0);
+await Promise.all(Array.from({ length: LOADS * PAGES }, async (_, i) => {
+  const load = i % LOADS, order = load ? [...spots].reverse() : spots;
   const p = await browser.newPage({ viewport: { width: 320, height: 240 } });
   p.on('pageerror', (e) => console.log(e.message));
   await p.goto(URL_);
   await p.waitForFunction(() => window.__walk && window.__walk.goals, null, { timeout: 120000 });
-  while (next < spots.length) for (const c of await p.evaluate(sample, [...spots[next++], CELL, CHECK])) cells.set(c.k, c);
+  while (next[load] < order.length) for (const c of await p.evaluate(sample, [...order[next[load]++], CELL, CHECK])) found[load].set(c.k, c);
 }));
 await browser.close();
+const cells = new Map([...found[0]].filter(([k]) => found.every((m) => m.has(k))));
 
 // Drop specks, then cover what is left with rectangles.
 const at = (ix, iz, f) => cells.get(`${ix},${iz},${f}`);

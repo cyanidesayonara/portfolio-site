@@ -88,6 +88,8 @@ function hedge(k: ParkKit, x0: number, z0: number, x1: number, z1: number) {
   const len = Math.hypot(x1 - x0, z1 - z0), n = Math.round(len / 1.45), along = Math.abs(x1 - x0) > Math.abs(z1 - z0), wall = box(along ? len : 0.5, 0.42, along ? 0.5 : len, M(0xcfc6b4, 0.9)), cap = box(along ? len : 0.62, 0.07, along ? 0.62 : len, M(0xe2dacb, 0.85));
   for (const [m, y] of [[wall, 0.21], [cap, 0.45]] as const) { m.castShadow = m.receiveShadow = true; k.place(m, (x0 + x1) / 2, k.Y + y, (z0 + z1) / 2); }
   for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; k.place(makeShrub(i * 3 + n, 0.98, 0.74), x0 + (x1 - x0) * t, k.Y + 1.0, z0 + (z1 - z0) * t, i * 2.1); }
+  const w = 0.7; // The leaves hang out past the wall.
+  k.addBox({ x0: Math.min(x0, x1) - (along ? 0 : w), x1: Math.max(x0, x1) + (along ? 0 : w), z0: Math.min(z0, z1) - (along ? w : 0), z1: Math.max(z0, z1) + (along ? w : 0), top: k.Y + 1.5, kind: 'hedge' });
 }
 
 let lawnM: THREE.MeshStandardMaterial | undefined;

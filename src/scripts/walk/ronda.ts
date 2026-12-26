@@ -361,6 +361,7 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
     });
     place(lamp.group, x, Y, z);
     addCircle(x, z, lamp.radius, Y + 9, 'lamp', true, true);
+    addCircle(x, z, lamp.foot.r, Y + lamp.foot.h, 'lampFoot', false, false);
   }
   for (const [bx, bz, ry] of [
     [-150, 118, 0], [-180, 118, Math.PI], [-140, 170, Math.PI / 2], [-180, 186, Math.PI],

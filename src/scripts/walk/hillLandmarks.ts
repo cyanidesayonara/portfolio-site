@@ -175,7 +175,8 @@ export function buildHillOldTownExtras(root: THREE.Group, ctx: HillLandmarkCtx):
     stoneFrag.position.set(lx + 0.42, midY + 0.89, lz);
     stoneFrag.rotation.y = 0.22;
     g.add(stoneFrag);
-    addBox({ x0: lx - 1.08, x1: lx + 1.08, z0: lz - 0.56, z1: lz + 0.56, top: midY + 1.85, kind: 'monument' });
+    // Back to the terrace wall behind it: the slot between them is too narrow for anyone.
+    addBox({ x0: lx - 1.08, x1: lx + 1.08, z0: lz - 0.56, z1: lz + 0.8, top: midY + 1.85, kind: 'monument' });
   }
 
   // ---- Historic stone wellhead (Pou de la Vila) on the east corner of the hilltop square ----
