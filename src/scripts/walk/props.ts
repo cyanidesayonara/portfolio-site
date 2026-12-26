@@ -17,11 +17,13 @@ let cachedLanternGlassMat: THREE.MeshStandardMaterial | null = null;
 let cachedSpotGlassMat: THREE.MeshStandardMaterial | null = null;
 
 /** Classic dark cast-iron lantern post (the Rambla), ~4.6 m. */
+/** The cast foot is wider than the post, but low: only what walks into it should feel it, not the leash. */
+const LANTERN_FOOT = { r: 0.26, h: 0.6 };
 export function makeLanternPost() {
   const g = new THREE.Group();
   const ironG = M(0x1f2a24, 0.45, 0.55);
-  const base = cyl(0.2, 0.26, 0.6, ironG, 10);
-  base.position.y = 0.3;
+  const base = cyl(0.2, LANTERN_FOOT.r, LANTERN_FOOT.h, ironG, 10);
+  base.position.y = LANTERN_FOOT.h / 2;
   g.add(base);
   const col = cyl(0.07, 0.1, 3.6, ironG, 10);
   col.position.y = 2.4;
@@ -47,7 +49,7 @@ export function makeLanternPost() {
   fin.position.y = 5.02;
   g.add(fin);
   shadowed(g);
-  return { group: g, glass: glassMat, lightY: 4.4, radius: 0.1 };
+  return { group: g, glass: glassMat, lightY: 4.4, radius: 0.1, foot: LANTERN_FOOT };
 }
 
 /** Tall grey mast with a cluster of spotlights (the seafront promenade). */

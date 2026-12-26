@@ -565,6 +565,7 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
     lamp.group.traverse((o) => { const m = o as THREE.Mesh; if (m.material === lamp.glass) m.material = mats.lampGlass; });
     place(lamp.group, x, y, z);
     addCircle(x, z, lamp.radius, y + 9, 'lamp', true, true, y - 0.2);
+    addCircle(x, z, lamp.foot.r, y + lamp.foot.h, 'lampFoot', false, false, y - 0.2);
   }
   // Hilltop benches: two along the mirador looking out to sea, two flanking the church square.
   const bench = (x: number, z: number, facing: '+z' | '-z' | '+x' | '-x', y: number) => {

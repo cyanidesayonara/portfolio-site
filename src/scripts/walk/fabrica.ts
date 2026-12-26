@@ -320,6 +320,7 @@ function* buildFabricaSteps(env: FabricaEnv, d: District): Generator<void, void,
     });
     place(lamp.group, x, Y, z);
     addCircle(x, z, lamp.radius, Y + 9, 'lamp', true, true);
+    addCircle(x, z, lamp.foot.r, Y + lamp.foot.h, 'lampFoot', false, false);
   }
   for (const [bx, bz, ry] of [
     [A.midX, 44.5, 0], [A.midX, 98, Math.PI], [136, 76, Math.PI / 2], [150, 92, Math.PI],

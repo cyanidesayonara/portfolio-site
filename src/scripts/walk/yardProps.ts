@@ -22,6 +22,16 @@ const put = <T extends THREE.Object3D>(g: THREE.Object3D, o: T, x: number, y: nu
 /** A steady pseudo-random number in 0..1. */
 const h = (i: number) => { const v = Math.sin(i * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); };
 
+/** The digger's outline as circles for colliders: [x, z, radius, top], before it is turned. */
+export const EXCAVATOR_ROUNDS: readonly (readonly [number, number, number, number])[] = [
+  // The tracks and the deck between them, then the blade in front.
+  ...[-1.15, 0, 1.15].flatMap((x) => [-0.8, 0.8].map((z) => [x, z, 0.62, 2.6] as const)), [0, 0, 0.9, 2.6],
+  ...[-0.8, 0, 0.8].map((z) => [1.75, z, 0.42, 0.7] as const),
+  // The house is turned by 0.5 on its tracks: the corners of its counterweight, and the bucket at the end of the arm.
+  ...([[-1.15, -0.5, 0.6, 2.6], [-1.15, 0.5, 0.6, 2.6], [3.3, -0.42, 0.45, 1.6]] as const).map(([x, z, r, top]) =>
+    [x * Math.cos(0.5) + z * Math.sin(0.5), z * Math.cos(0.5) - x * Math.sin(0.5), r, top] as const),
+];
+
 /** A small tracked digger, its arm folded down in front (+x). */
 export function makeExcavator() {
   const g = new THREE.Group();

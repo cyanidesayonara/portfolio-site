@@ -163,6 +163,7 @@ export function makeGorgNordDistrict(env: GorgNordEnv): District {
         lamp.group.traverse((o) => { const m = o as THREE.Mesh; if (m.material === lamp.glass) m.material = env.lampGlass; });
         place(lamp.group, x, Y, z);
         addCircle(x, z, lamp.radius, Y + 9, 'lamp', true, true);
+        addCircle(x, z, lamp.foot.r, Y + lamp.foot.h, 'lampFoot', false, false);
       }
       yield;
       buildGorgNordCivicExtras(root, { groundY: Y, addCircle });

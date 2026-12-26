@@ -29,6 +29,7 @@ import { signTexture, masonryTextures, concreteTexture, waterNormalTexture } fro
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import { HILL_DX } from './hillOffset';
+import { TRIP_STATUE } from './schoolTripLogic';
 import { groundAroundMetro } from './metro';
 import { buildBaetuloSite, buildPompeuFabraAndCurbs } from './plazaLandmarks';
 import { buildMercatCivicExtras } from './civicLandmarks';
@@ -254,6 +255,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
       lamp.group.traverse((o) => { const m = o as THREE.Mesh; if (m.material === lamp.glass) m.material = mats.lampGlass; });
       place(lamp.group, lx, Y, lz);
       addCircle(lx, lz, lamp.radius, Y + 9, 'lamp', true, true);
+      addCircle(lx, lz, lamp.foot.r, Y + lamp.foot.h, 'lampFoot', false, false);
     }
     yield;
     buildPompeuFabraAndCurbs(root, PLAZA.trees.slice(2), { groundY: Y, addBox, addCircle });
@@ -309,6 +311,9 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     place(museu.group, Q.x, Y, Q.z, turn);
     addPanes(inst, museu.panes.map((p) => ({ ...p, x: p.x * c + p.z * s, z: p.z * c - p.x * s, ry: p.ry + turn })), Q.x, Y, Q.z, mats.litWindow, mats.darkWindow);
     for (const [x0, x1, z0] of MUSEUM_STEPS) addBox({ x0, x1, z0, z1: Q.z, top: Y + 16.5, kind: 'building' });
+    // The marble legionary by the door; schoolTrip.ts places it, turned to face the class.
+    const lx = TRIP_STATUE.x + HILL_DX, lz = TRIP_STATUE.z;
+    addBox({ x0: lx - 0.55, x1: lx + 0.55, z0: lz - 0.75, z1: lz + 0.6, top: Y + 3, kind: 'monument' });
     addCircle(MUSEUM_POST.x, MUSEUM_POST.z, 0.12, Y + 2.85, 'pole', true, true);
     yield;
   }
@@ -411,6 +416,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     lamp.group.traverse((o) => { const m = o as THREE.Mesh; if (m.material === lamp.glass) m.material = mats.lampGlass; });
     place(lamp.group, x, Y, z);
     addCircle(x, z, lamp.radius, Y + 9, 'lamp', true, true);
+    addCircle(x, z, lamp.foot.r, Y + lamp.foot.h, 'lampFoot', false, false);
   }
   yield;
   // Benches: the grandpa's facing the fountain, two more on its sides.

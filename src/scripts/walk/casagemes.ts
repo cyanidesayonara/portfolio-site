@@ -104,6 +104,7 @@ export function buildCasagemes(env: BlocksEnv, lampGlass: THREE.Material) {
       lamp.group.traverse((o) => { const m = o as THREE.Mesh; if (m.material === lamp.glass) m.material = lampGlass; });
       put(g, lamp.group, x, 0, z);
       addCircle(x, z, lamp.radius, Y + 9, 'lamp', true, true);
+      addCircle(x, z, lamp.foot.r, Y + lamp.foot.h, 'lampFoot', false, false);
     }
     // Merged on its own: the square lies across the district's chunk lines.
     yield* bakeSteps(g, 0, false);
