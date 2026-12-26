@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { M, box, makeBench, makeFountain, makePlaneTree } from './models';
 import { addPanes, type Pane } from './canalParts';
-import { makeFarmhouse, makeTorreArnus } from './landmarkHouses';
+import { makeCanSolei, makeTorreArnus } from './landmarkHouses';
 import { makeFlowerBed, makePlayTower, makeSpringRider, makeSwings } from './yardProps';
 import { makeLanternPost } from './props';
 import { hillFloor } from './hill';
@@ -20,7 +20,7 @@ import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import { addCurbFrame, addPaths, evenShadows, onRects, type LandmarkCtx } from './civicKit';
-import { buildCsBandstand, buildCsBridge, buildCsCastle, buildCsClockTower, buildCsGrotto, buildCsHillWall, buildCsLake, buildCsSquare, lakeLawn, makeParkPalm } from './canSoleiLandmarks';
+import { buildCsBandstand, buildCsBridge, buildCsCastle, buildCsClockTower, buildCsGrotto, buildCsHillWall, buildCsLake, buildCsSquare, buildCsWaterTower, lakeLawn, makeParkPalm } from './canSoleiLandmarks';
 import {
   CS_AVENUE, CS_BANDSTAND, CS_BENCHES, CS_FLOWER_BEDS, CS_LAMPS, CS_MASIA, CS_PALMS, CS_PARK, CS_PATHS, CS_PLANES, CS_PLAYGROUND,
   CS_SQUARE, CS_TABLES, CS_TORRE, csLakeSpan,
@@ -145,6 +145,7 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
       yield;
       buildCsBandstand(g, ctx);
       buildCsSquare(g, ctx);
+      buildCsWaterTower(g, ctx);
       buildCsHillWall(g, ctx, P.x1, (z) => hillFloor(P.x1 + 0.1, z) - Y);
       yield;
 
@@ -163,9 +164,9 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
       addBox({ x0: V.x0, x1: V.x1, z0: V.z0, z1: V.z1, top: Y + 8, kind: 'building' });
 
       yield;
-      // Can Solei: the old white farmhouse with its gable roof, shutters, and chimney.
+      // Can Solei: the house with two floors of arches looking onto the plane-tree avenue.
       const F = CS_MASIA;
-      windows(makeFarmhouse(F.x1 - F.x0, F.z1 - F.z0), (F.x0 + F.x1) / 2, (F.z0 + F.z1) / 2);
+      windows(makeCanSolei(F.x1 - F.x0, F.z1 - F.z0), (F.x0 + F.x1) / 2, (F.z0 + F.z1) / 2);
       inst.build(() => root);
       addBox({ x0: F.x0, x1: F.x1, z0: F.z0, z1: F.z1, top: Y + 7, kind: 'building' });
       yield;

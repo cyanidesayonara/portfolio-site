@@ -13,7 +13,7 @@ import { SANTPAU_BOLLARDS, SANTPAU_ORANGES, SANTPAU_PERGOLA, SANTPAU_SEAT_R, SAN
 import { MONTGAT_LIFEBUOYS, MONTGAT_RIPRAP, MONTGAT_RIPRAP_TOP } from '../src/scripts/walk/montgatLandmarksGeom.ts';
 import {
   CS_BANDSTAND, CS_BENCHES, CS_BRIDGE, CS_CASTLE, CS_CLOCK, CS_FLOWER_BEDS, CS_GROTTO, CS_LAKE, CS_LAMPS, CS_MASIA, CS_PALMS, CS_PARK,
-  CS_PATHS, CS_PLANES, CS_PLAYGROUND, CS_ROUND_BEDS, CS_ROUND_BED_R, CS_SQUARE, CS_TABLES, CS_TORRE, CS_WALL, csLakeBoxes, csLakeOutline, csLakeSpan,
+  CS_PATHS, CS_PLANES, CS_PLAYGROUND, CS_ROUND_BEDS, CS_ROUND_BED_R, CS_SQUARE, CS_TABLES, CS_TORRE, CS_WALL, CS_WATER_TOWER, csLakeBoxes, csLakeOutline, csLakeSpan,
 } from '../src/scripts/walk/canSoleiGeom.ts';
 
 type R = { x0: number; x1: number; z0: number; z1: number };
@@ -91,7 +91,7 @@ describe('Parc de Can Solei i Ca l\'Arnús', () => {
   const water = csLakeBoxes(0);
   const lakeBox: R = { x0: Math.min(...water.map((b) => b.x0)), x1: Math.max(...water.map((b) => b.x1)), z0: CS_LAKE.z - CS_LAKE.rz, z1: CS_LAKE.z + CS_LAKE.rz };
   const solids: [string, R][] = [
-    ['torre', CS_TORRE], ['can solei', CS_MASIA], ['clock', round(CS_CLOCK.x, CS_CLOCK.z, CS_CLOCK.half)], ['gazebo', round(CS_BANDSTAND.x, CS_BANDSTAND.z, CS_BANDSTAND.r)],
+    ['torre', CS_TORRE], ['can solei', CS_MASIA], ['clock', round(CS_CLOCK.x, CS_CLOCK.z, CS_CLOCK.half)], ['water tower', round(CS_WATER_TOWER.x, CS_WATER_TOWER.z, CS_WATER_TOWER.r)], ['gazebo', round(CS_BANDSTAND.x, CS_BANDSTAND.z, CS_BANDSTAND.r)],
     ['grotto', CS_GROTTO], ['playground', CS_PLAYGROUND], ['wall', CS_WALL], ...CS_ROUND_BEDS.map(([x, z], i): [string, R] => [`palm bed ${i}`, round(x, z, CS_ROUND_BED_R)]),
   ];
 
