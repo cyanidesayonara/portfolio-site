@@ -2811,10 +2811,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   place(beacon.group, mastPos.x, PIER.high, mastPos.z);
   circles.push({ x: mastPos.x, z: mastPos.z, r: 0.17, top: 9, minY: 0.5, kind: 'lamp', canPee: true, canWhirl: true, marked: false, obstacle: { x: mastPos.x, z: mastPos.z, r: 0.17, kind: 'pole' } });
   // The bronze monkey (Susana Ruiz Blanch, 2012) seated on his concrete block beside the apron,
-  // on the Montgat side, a few metres before the gate, with the anise bottle in his left hand.
-  const monkeyPos = { x: PIER_X - 3.0, z: -22.8 };
-  place(makeMonkeyStatue(), monkeyPos.x, GROUND_Y, monkeyPos.z);
-  boxes.push({ x0: monkeyPos.x - 0.85, x1: monkeyPos.x + 0.85, z0: monkeyPos.z - 0.4, z1: monkeyPos.z + 0.4, top: GROUND_Y + 0.5, kind: 'statue' });
+  // on the Montgat side, a few metres before the gate, with the anise bottle in his left hand. He
+  // and his seat face along the shore toward Hotel Marinada (+x), as Santtu knows them.
+  const monkeyPos = { x: PIER_X - 2.6, z: -22.6 };
+  place(makeMonkeyStatue(), monkeyPos.x, GROUND_Y, monkeyPos.z, Math.PI / 2);
+  boxes.push({ x0: monkeyPos.x - 0.4, x1: monkeyPos.x + 0.4, z0: monkeyPos.z - 0.85, z1: monkeyPos.z + 0.85, top: GROUND_Y + 0.5, kind: 'statue' });
   const ringMid = (PIER.ring.rIn + PIER.ring.rOut) / 2;
   const fishers = [
     { x: PIER.x1 - 0.5, z: -70, ry: Math.PI },

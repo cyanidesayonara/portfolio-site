@@ -1,8 +1,8 @@
 /*
   Parc de Can Solei i Ca l'Arnús: the lake with its castle, iron footbridge and rockwork, the
-  clock tower, the round gazebo, and the sandy square beside Can Solei. Where things stand and
-  how big they are follows the ICGC 2025 aerial photo (canSoleiGeom.ts); the clock tower's look
-  and place, and the castle's openings, are guesses. Everything is placed relative to y 0 inside
+  clock and water towers, the gazebo, and the sandy square beside Can Solei. Where things stand and
+  how big they are follows the ICGC 2025 aerial photo (canSoleiGeom.ts); the castle, gazebo and
+  water tower were shaped from photos of them. The clock tower's look is a guess. Everything is placed relative to y 0 inside
   `g`; the district bakes it. Own seeded generator, never the shared one.
 */
 import * as THREE from 'three';
@@ -12,10 +12,10 @@ import { slab } from './clutter';
 import { foliageMaterial, makeShrub } from './foliage';
 import { tileRoof, windowAt } from './landmarkHouses';
 import { makeDuck, makeReeds } from './yardProps';
-import { masonryTextures, rng } from './textures';
+import { brickTextures, masonryTextures, rng } from './textures';
 import { put, type LandmarkCtx } from './civicKit';
 import {
-  CS_BANDSTAND, CS_BRIDGE, CS_CASTLE, CS_CLOCK, CS_GROTTO, CS_ROUND_BEDS, CS_ROUND_BED_R, CS_WALL,
+  CS_BANDSTAND, CS_BRIDGE, CS_CASTLE, CS_CLOCK, CS_GROTTO, CS_ROUND_BEDS, CS_ROUND_BED_R, CS_WALL, CS_WATER_TOWER,
   csLakeBoxes, csLakeOutline, csLakeSpan,
 } from './canSoleiGeom';
 
@@ -36,7 +36,7 @@ export function makeParkPalm(seed: number, height: number) {
 }
 
 const rockGeo = new THREE.IcosahedronGeometry(1, 0);
-const rocks = () => [M(0xb0a48c, 0.95), M(0x988c76, 0.95), M(0xc4b99f, 0.95)];
+const rocks = () => [M(0xbfb39b, 0.95), M(0xa69a83, 0.95), M(0xd0c6b0, 0.95)];
 
 let stoneMat: THREE.MeshStandardMaterial | undefined;
 function castleStone() {
@@ -55,10 +55,28 @@ function stoneBox(w: number, h: number, d: number, tile = 2.4) {
   }
   return shadowed(new THREE.Mesh(geo, castleStone()), true, true);
 }
-function stoneDrum(r: number, h: number, tile = 2.4) {
-  const geo = new THREE.CylinderGeometry(r, r, h, 18), uv = geo.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.round((r * Math.PI * 2) / tile), (uv.getY(i) * h) / tile);
-  return shadowed(new THREE.Mesh(geo, castleStone()), true, true);
+let brickMat: THREE.MeshStandardMaterial | undefined, graniteMat: THREE.MeshStandardMaterial | undefined;
+function redBrick() {
+  if (!brickMat) {
+    const t = brickTextures('#a4503b');
+    brickMat = new THREE.MeshStandardMaterial({ color: 0xe0a898, map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, roughness: 1 });
+  }
+  return brickMat;
+}
+function granite() {
+  if (!graniteMat) {
+    const t = masonryTextures('#8d8a82');
+    graniteMat = new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, roughness: 1 });
+  }
+  return graniteMat;
+}
+/** A tower wall with `sides` flat faces that leans in from radius `r0` at the foot to `r1`; courses keep one size. */
+function leaning(sides: number, r0: number, r1: number, h: number, mat: THREE.Material, tile: number) {
+  const round = sides > 12, geo = new THREE.CylinderGeometry(r1, r0, h, sides, 1, true, Math.PI / sides).toNonIndexed(), uv = geo.attributes.uv;
+  const around = Math.max(1, Math.round((2 * sides * Math.sin(Math.PI / sides) * r0) / tile));
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * around, (uv.getY(i) * h) / tile);
+  if (!round) geo.computeVertexNormals();
+  return shadowed(new THREE.Mesh(geo, mat), true, true);
 }
 
 /** The lawn over `x0..x1`, `z0..z1` as one piece with the lake cut out of it. */
@@ -134,82 +152,121 @@ const lancet = (w: number, h: number): [number, number][] => {
 };
 
 /**
-  The lake castle: a square battlemented tower on a rocky islet, a round turret with a pointed
-  roof at one corner, a landing stage toward the footbridge, and a lowered drawbridge to the
-  Barcelona-side shore, shut by a gate. Nobody walks on it.
+  The lake castle, after photos of it: a square red-brick tower that leans in a little over a sloped
+  gray stone foot in the water, a battlemented parapet carried on brick corbels, a round turret with a
+  slate cone at the inland corner, a landing stage, and a narrow gangway to a barred door in the
+  foot. A gate shuts the gangway's shore end. Nobody walks on it.
 */
 export function buildCsCastle(g: THREE.Object3D, ctx: LandmarkCtx, panes: Pane[]) {
-  const { x: X, z: Z, half: S } = CS_CASTLE, H = 8.2, r = rng(1904), rock = rocks();
-  const stone = STONE(), dark = M(0x4a3524, 0.8), floor = M(0xb8694a, 0.9), iron = M(0x2f343b, 0.5, 0.5), slate = M(0x5c6470, 0.7);
-  for (let i = 0; i < 22; i++) {
-    const a = (i / 22) * Math.PI * 2, d = (S + 0.45) / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), s = 0.5 + r() * 0.3;
-    const m = put(g, new THREE.Mesh(rockGeo, rock[i % 3]), X + Math.cos(a) * d * 0.96, -0.35 + r() * 0.1, Z + Math.sin(a) * d * 0.96);
-    m.scale.set(s * 1.2, s * 0.8, s);
-    m.rotation.set(r() * 3, r() * 3, r() * 3);
+  const { x: X, z: Z, half: S } = CS_CASTLE, FOOT = 1.1, H = 6.6, q = Math.SQRT2;
+  const brick = redBrick(), stone = M(0x8f8c84, 0.92), red = M(0x9a4a37, 0.9), floor = M(0xc07a5c, 0.9), iron = M(0x2f343b, 0.5, 0.5), slate = M(0x5b626c, 0.7), dark = M(0x1d2228, 0.5);
+  put(g, leaning(4, (S + 0.5) * q, (S + 0.08) * q, FOOT + 1, granite(), 2.2), X, (FOOT - 1) / 2, Z);
+  put(g, box(S * 2 + 0.26, 0.16, S * 2 + 0.26, stone), X, FOOT + 0.02, Z);
+  const top = S - 0.16;
+  put(g, leaning(4, S * q, top * q, H - FOOT, brick, 1.1), X, (FOOT + H) / 2, Z);
+  // The parapet stands out on corbels, with wide merlons, a slit in each, and thin stone copings.
+  const O = top + 0.32, parapet = (len: number, h: number, along: boolean) => {
+    const geo = new THREE.BoxGeometry(along ? len : 0.3, h, along ? 0.3 : len), uv = geo.attributes.uv, n = geo.attributes.normal;
+    for (let i = 0; i < uv.count; i++) {
+      const w = Math.abs(n.getX(i)) > 0.5 ? (along ? 0.3 : len) : along ? len : 0.3, up = Math.abs(n.getY(i)) > 0.5 ? 0.3 : h;
+      uv.setXY(i, (uv.getX(i) * w) / 1.1, (uv.getY(i) * up) / 1.1);
+    }
+    return shadowed(new THREE.Mesh(geo, brick), true, true);
+  };
+  put(g, box(O * 2 - 0.1, 0.14, O * 2 - 0.1, floor), X, H + 0.05, Z);
+  put(g, box(top * 2 + 0.16, 0.12, top * 2 + 0.16, red), X, H - 0.52, Z);
+  for (const s of [-1, 1]) {
+    for (const along of [true, false]) {
+      const at = (o: THREE.Object3D, u: number, y: number, out: number) => put(g, o, along ? X + u : X + s * out, y, along ? Z + s * out : Z + u);
+      at(parapet(O * 2 - (along ? 0 : 0.6), 0.72, along), 0, H + 0.36, O - 0.15);
+      for (let i = 0; i < 9; i++) {
+        const u = -O + 0.3 + (i * (O * 2 - 0.6)) / 8;
+        at(box(along ? 0.24 : 0.34, 0.24, along ? 0.34 : 0.24, red), u, H - 0.12, top + 0.15);
+        at(box(along ? 0.24 : 0.2, 0.22, along ? 0.2 : 0.24, red), u, H - 0.34, top + 0.07);
+      }
+      for (let i = 0; i < 4; i++) {
+        const w = 0.98, u = -O + w / 2 + (i * (O * 2 - w)) / 3;
+        at(parapet(w, 0.55, along), u, H + 0.99, O - 0.15);
+        at(box(along ? w + 0.08 : 0.4, 0.07, along ? 0.4 : w + 0.08, stone), u, H + 1.3, O - 0.15);
+        at(box(along ? 0.09 : 0.34, 0.36, along ? 0.34 : 0.09, dark), u, H + 0.9, O - 0.15);
+      }
+    }
   }
-  put(g, box(S * 2 + 0.8, 1.0, S * 2 + 0.8, M(0x988c76, 0.95)), X, -0.45, Z);
-  put(g, stoneBox(S * 2, H, S * 2), X, H / 2, Z);
-  put(g, stoneBox(S * 2 + 0.3, 0.7, S * 2 + 0.3), X, 0.35, Z);
-  for (const y of [3.4, H - 0.35]) put(g, box(S * 2 + 0.22, 0.18, S * 2 + 0.22, stone), X, y, Z);
-  // Battlements on a row of small corbels, round a tiled terrace.
-  const O = S + 0.24;
-  put(g, box(O * 2, 0.26, O * 2, stone), X, H + 0.02, Z);
-  put(g, box(O * 2 - 0.7, 0.03, O * 2 - 0.7, floor), X, H + 0.17, Z);
-  for (let i = 0; i < 9; i++) for (const s of [-1, 1]) {
-    const u = -O + 0.22 + i * ((O * 2 - 0.44) / 8);
-    put(g, box(0.2, 0.3, 0.26, stone), X + u, H - 0.2, Z + s * (S + 0.1));
-    put(g, box(0.26, 0.3, 0.2, stone), X + s * (S + 0.1), H - 0.2, Z + u);
-    put(g, stoneBox(i % 2 ? 0.62 : 0.42, i % 2 ? 0.42 : 1.0, 0.34), X + u, H + (i % 2 ? 0.34 : 0.63), Z + s * (O - 0.17));
-    put(g, stoneBox(0.34, i % 2 ? 0.42 : 1.0, i % 2 ? 0.62 : 0.42), X + s * (O - 0.17), H + (i % 2 ? 0.34 : 0.63), Z + u);
-  }
-  // Windows: a narrow round-headed pair on each floor, over the door on the drawbridge side.
+  // Plain square openings: one wide window up high and a small one low, set off center.
   for (let i = 0; i < 4; i++) {
     const ry = (i * Math.PI) / 2, c = Math.cos(ry), s = Math.sin(ry);
-    const wall = (u: number, out: number): [number, number] => [X + u * c + (S + out) * s, Z - u * s + (S + out) * c];
-    for (const u of [-0.85, 0.85]) {
-      const [x, z] = wall(u, 0);
-      windowAt(g, panes, x, 5.5, z, ry, 0.62, 1.7, stone, null, 3 + i);
-      const [hx, hz] = wall(u, 0.03), head = put(g, new THREE.Mesh(slab(lancet(0.94, 0.55), 0.16, 0), stone), hx, 6.4, hz);
-      head.rotation.y = ry;
-    }
-    if (i === 1 || i === 2) {
-      const [x, z] = wall(0, 0.02), frame = put(g, new THREE.Mesh(slab(lancet(1.9, 2.75), 0.16, 0), stone), x, 0.05, z);
-      frame.rotation.y = ry;
-      const [dx, dz] = wall(0, 0.05), leaf = put(g, new THREE.Mesh(slab(lancet(1.42, 2.45), 0.18, 0), dark), dx, 0.05, dz);
-      leaf.rotation.y = ry;
-    } else {
-      const [x, z] = wall(0, 0);
-      windowAt(g, panes, x, 2.1, z, ry, 0.5, 1.2, stone, null, 8 + i);
+    for (const [u, y, w, h] of [[i % 2 ? 0.7 : -0.5, 4.7, 1.0, 0.72], [i % 2 ? -1.1 : 1.3, 2.5, 0.42, 0.46]] as const) {
+      const out = S - 0.16 * ((y - h / 2 - FOOT) / (H - FOOT)) + 0.03, x = X + u * c + out * s, z = Z - u * s + out * c;
+      panes.push({ x, y, z, ry, w, h, lit: i !== 1 && w > 0.5 });
+      put(g, box(w + 0.24, 0.12, 0.14, red), x, y + h / 2 + 0.06, z, ry);
+      put(g, box(w + 0.2, 0.09, 0.2, stone), x, y - h / 2 - 0.05, z, ry);
     }
   }
   // The turret.
-  const tx = X - S + 0.1, tz = Z - S + 0.1, TH = 10.6;
-  put(g, stoneDrum(0.95, TH), tx, TH / 2 - 0.3, tz);
-  for (const y of [3.4, H + 0.02, TH - 0.4]) put(g, cyl(1.06, 1.06, 0.2, stone, 18), tx, y, tz);
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(1.24, 2.5, 18), slate);
-  put(g, cone, tx, TH + 0.95, tz);
-  put(g, cyl(0.02, 0.02, 0.9, iron, 5), tx, TH + 2.5, tz);
-  put(g, box(0.5, 0.24, 0.03, M(0xc02c26, 0.6)), tx + 0.27, TH + 2.75, tz);
-  for (const [a, y] of [[-2.4, 4.6], [-1.4, 7.0], [-2.4, 9.4], [-0.9, 9.4], [2.4, 9.4]] as const) {
-    const slit = put(g, box(0.2, 0.8, 0.12, M(0x1d2228, 0.5)), tx + Math.cos(a) * 0.92, y, tz + Math.sin(a) * 0.92);
+  const tx = X - S + 0.15, tz = Z + S - 0.15, R = 1.2, TH = 9.4;
+  put(g, leaning(20, R + 0.42, R + 0.12, FOOT + 1, granite(), 2.2), tx, (FOOT - 1) / 2, tz);
+  put(g, cyl(R + 0.16, R + 0.16, 0.16, stone, 20), tx, FOOT + 0.02, tz);
+  put(g, leaning(20, R + 0.06, R, TH - FOOT, brick, 1.1), tx, (FOOT + TH) / 2, tz);
+  put(g, cyl(R + 0.1, R + 0.1, 0.13, red, 20), tx, H - 0.2, tz);
+  put(g, cyl(R + 0.2, R + 0.06, 0.3, red, 20), tx, TH - 0.12, tz);
+  put(g, new THREE.Mesh(new THREE.ConeGeometry(R + 0.48, 2.5, 20), slate), tx, TH + 1.27, tz);
+  put(g, sphere(0.13, stone, 10, 8), tx, TH + 2.58, tz);
+  put(g, cyl(0.02, 0.025, 1.5, iron, 5), tx, TH + 3.3, tz);
+  for (const [a, y] of [[2.6, 5.5], [2.6, 8.2], [-2.4, 8.2], [0.6, 8.2], [-2.7, 3.4]] as const) {
+    const slit = put(g, box(0.36, 0.5, 0.12, dark), tx + Math.cos(a) * (R + 0.01), y, tz + Math.sin(a) * (R + 0.01));
     slit.rotation.y = -a + Math.PI / 2;
   }
-  // The landing stage, on the footbridge side: two steps down to the water and a mooring ring.
-  put(g, box(2.4, 0.5, 1.1, stone), X + 0.5, -0.2, Z - S - 0.7);
-  put(g, box(2.4, 0.3, 0.5, stone), X + 0.5, -0.36, Z - S - 1.45);
-  for (const s of [-1, 1]) put(g, cyl(0.07, 0.09, 0.6, iron, 8), X + 0.5 + s * 1.05, 0.3, Z - S - 1.05);
-  // The drawbridge: planks on two beams, chains up to the wall, and a gate at the shore end.
-  const x0 = X + S, x1 = csLakeSpan(Z)![1] + 0.25, len = x1 - x0, plank = M(0x8a6a45, 0.86), n = Math.round(len / 0.26);
-  for (const s of [-1, 1]) put(g, box(len, 0.16, 0.14, dark), (x0 + x1) / 2, -0.08, Z + s * 0.6);
-  for (let i = 0; i < n; i++) put(g, box(len / n - 0.025, 0.06, 1.6, plank), x0 + (i + 0.5) * (len / n), 0.03, Z);
+  // The landing stage, on the footbridge side: two steps down to the water and mooring posts.
+  put(g, box(2.4, 0.5, 1.1, stone), X + 0.5, -0.2, Z - S - 0.9);
+  put(g, box(2.4, 0.3, 0.5, stone), X + 0.5, -0.36, Z - S - 1.6);
+  for (const s of [-1, 1]) put(g, cyl(0.07, 0.09, 0.6, iron, 8), X + 0.5 + s * 1.05, 0.3, Z - S - 1.25);
+  // The gangway and the barred door it leads to.
+  const x0 = X + S + 0.1, x1 = csLakeSpan(Z)![1] + 0.25, len = x1 - x0;
+  put(g, box(0.2, 1.06, 1.5, stone), X + S + 0.2, 0.56, Z);
+  put(g, box(0.2, 0.94, 1.16, dark), X + S + 0.25, 0.5, Z);
+  for (let i = 0; i < 7; i++) put(g, cyl(0.016, 0.016, 0.92, iron, 5), X + S + 0.38, 0.5, Z - 0.5 + i * 0.167);
+  put(g, box(len, 0.14, 1.3, M(0xb5afa3, 0.92)), (x0 + x1) / 2, -0.03, Z);
   for (const s of [-1, 1]) {
-    g.add(rod(V(x0 + 0.02, 3.9, Z + s * 0.72), V(x0 + len * 0.62, 0.08, Z + s * 0.74), 0.025, iron, 5));
-    put(g, cyl(0.05, 0.05, 1.25, iron, 8), x1 - 0.1, 0.62, Z + s * 0.78);
-    put(g, sphere(0.08, iron, 8, 6), x1 - 0.1, 1.28, Z + s * 0.78);
+    const z = Z + s * 0.6, n = Math.max(2, Math.round(len / 1.1));
+    for (let i = 0; i <= n; i++) put(g, cyl(0.025, 0.025, 0.95, iron, 6), x0 + 0.25 + (i * (len - 0.4)) / n, 0.5, z);
+    for (const y of [0.35, 0.65, 0.96]) put(g, box(len - 0.3, 0.035, 0.035, iron), (x0 + x1) / 2, y, z);
   }
-  for (let i = 0; i < 9; i++) put(g, cyl(0.016, 0.016, 1.0, iron, 5), x1 - 0.1, 0.58, Z - 0.68 + i * 0.17);
-  for (const y of [0.14, 1.04]) put(g, box(0.04, 0.05, 1.5, iron), x1 - 0.1, y, Z);
-  ctx.addBox({ x0: x1 - 0.25, x1: x1 + 0.3, z0: Z - 0.9, z1: Z + 0.9, top: ctx.groundY + 1.25, kind: 'gate' });
+  for (let i = 0; i < 8; i++) put(g, cyl(0.016, 0.016, 1.0, iron, 5), x1 - 0.1, 0.58, Z - 0.53 + i * 0.15);
+  for (const y of [0.14, 1.04]) put(g, box(0.04, 0.05, 1.2, iron), x1 - 0.1, y, Z);
+  ctx.addBox({ x0: x1 - 0.25, x1: x1 + 0.3, z0: Z - 0.75, z1: Z + 0.75, top: ctx.groundY + 1.25, kind: 'gate' });
+}
+
+/**
+  The water tower of about 1887, after a photo: eight brick faces with stone corners on a stone
+  foot, a frieze of small arches under the cornice, and the round iron tank on top.
+*/
+export function buildCsWaterTower(g: THREE.Object3D, ctx: LandmarkCtx) {
+  const { x: X, z: Z, r: R } = CS_WATER_TOWER, stone = M(0xb9b1a1, 0.92), dark = M(0x1d2228, 0.5), rust = M(0x8b4a2e, 0.85), F = 2.5, H = 8.7;
+  const face = (i: number) => (i * Math.PI) / 4, mid = Math.cos(Math.PI / 8);
+  put(g, leaning(8, R, R - 0.06, F, granite(), 2.2), X, F / 2, Z);
+  put(g, leaning(8, R + 0.16, R + 0.16, 0.18, stone, 2), X, F, Z);
+  put(g, new THREE.Mesh(new THREE.CylinderGeometry(R + 0.16, R + 0.16, 0.02, 8, 1, false, Math.PI / 8), stone), X, F + 0.09, Z);
+  const r0 = R - 0.14, r1 = R - 0.34;
+  put(g, leaning(8, r0, r1, H - F, redBrick(), 1.1), X, (F + H) / 2, Z);
+  for (let i = 0; i < 8; i++) {
+    const a = face(i) + Math.PI / 8, b = face(i), out = r1 * mid;
+    g.add(rod(V(X + Math.sin(a) * (r0 - 0.04), F, Z + Math.cos(a) * (r0 - 0.04)), V(X + Math.sin(a) * (r1 - 0.04), H, Z + Math.cos(a) * (r1 - 0.04)), 0.16, stone, 6));
+    const f = put(g, new THREE.Group(), X + Math.sin(b) * out, 0, Z + Math.cos(b) * out, b), w = 2 * r1 * Math.sin(Math.PI / 8);
+    put(f, box(w, 0.2, 0.16, stone), 0, H - 0.1, 0.04);
+    for (let k = 0; k < 6; k++) put(f, box(0.1, 0.3, 0.14, stone), -w / 2 + (k + 0.5) * (w / 6), H - 0.34, 0.03);
+    if (i % 2 === 0) {
+      const y = 6.4, d = 0.09;
+      put(f, cyl(0.42, 0.42, 0.12, stone, 18), 0, y, d).rotation.x = Math.PI / 2;
+      put(f, cyl(0.27, 0.27, 0.14, dark, 18), 0, y, d + 0.01).rotation.x = Math.PI / 2;
+    }
+  }
+  const door = put(g, new THREE.Group(), X, 0, Z - R * mid, Math.PI);
+  put(door, box(1.2, 2.1, 0.12, stone), 0, 1.05, 0.02);
+  put(door, box(0.9, 1.9, 0.14, M(0x4d5b50, 0.75)), 0, 0.95, 0.04);
+  for (const [i, o] of [0.02, 0.2, 0.36].entries()) put(g, new THREE.Mesh(new THREE.CylinderGeometry(r1 + o, r1 + o - 0.08, 0.14, 8, 1, false, Math.PI / 8), stone), X, H + 0.07 + i * 0.13, Z);
+  put(g, cyl(r1 - 0.02, r1 - 0.02, 1.5, rust, 28), X, H + 1.15, Z);
+  for (const y of [0.5, 1.15, 1.88]) put(g, cyl(r1 + 0.02, r1 + 0.02, 0.05, M(0x6d3a25, 0.85), 28), X, H + y, Z);
+  ctx.addCircle(X, Z, R, ctx.groundY + H, 'building', true, false);
 }
 
 /** Artificial rockwork on the inland shore: a dark grotto mouth and a cascade beside it. */
@@ -289,36 +346,24 @@ export function buildCsClockTower(g: THREE.Object3D, ctx: LandmarkCtx, panes: Pa
   ctx.addBox({ x0: X - half, x1: X + half, z0: Z - half, z1: Z + half, top: ctx.groundY + H, kind: 'building' });
 }
 
-/** The round white gazebo: eight slim columns under a dome. Walkers can stand in it. */
+/** The gazebo, after a photo: a wide eight-sided slate roof on slim dark posts, over a flush floor. Walkers can stand in it. */
 export function buildCsBandstand(g: THREE.Object3D, ctx: LandmarkCtx) {
-  const { x: X, z: Z, r: R } = CS_BANDSTAND, white = M(0xf4f0e6, 0.6), stone = STONE(), H = 3.1;
-  put(g, cyl(R, R, 0.05, stone, 32), X, 0.02, Z);
-  const at = (a: number, d: number) => V(X + Math.cos(a) * d, 0, Z + Math.sin(a) * d);
-  for (let i = 0; i < 8; i++) {
-    const a = ((i + 0.5) / 8) * Math.PI * 2, b = ((i + 1.5) / 8) * Math.PI * 2, p = at(a, R - 0.24), q = at(b, R - 0.24);
-    put(g, cyl(0.06, 0.08, H, white, 10), p.x, H / 2, p.z);
-    put(g, box(0.28, 0.16, 0.28, white), p.x, 0.12, p.z, -a);
-    // Iron lace between the columns: a rail with drops that get longer toward each column.
-    g.add(rod(V(p.x, H - 0.45, p.z), V(q.x, H - 0.45, q.z), 0.022, white, 5));
-    for (let k = 1; k < 8; k++) {
-      const t = k / 8, x = p.x + (q.x - p.x) * t, z = p.z + (q.z - p.z) * t, drop = 0.12 + 0.34 * Math.pow(Math.abs(t - 0.5) * 2, 2);
-      g.add(rod(V(x, H, z), V(x, H - 0.45 - drop, z), 0.014, white, 4));
-    }
+  const { x: X, z: Z, r: R } = CS_BANDSTAND, iron = M(0x2f343b, 0.5, 0.5), slate = M(0x5b626c, 0.7), H = 2.7, N = 8;
+  put(g, new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.05, N, 1, false, Math.PI / N), M(0xb5afa3, 0.92)), X, 0.02, Z);
+  const at = (i: number, d: number, y: number) => { const a = ((i + 0.5) / N) * Math.PI * 2; return V(X + Math.sin(a) * d, y, Z + Math.cos(a) * d); };
+  for (let i = 0; i < N; i++) {
+    const p = at(i, R - 0.2, 0);
+    put(g, cyl(0.05, 0.05, H, iron, 8), p.x, H / 2, p.z);
+    put(g, cyl(0.1, 0.12, 0.1, iron, 8), p.x, 0.09, p.z);
+    g.add(rod(at(i, R - 0.2, H), at(i + 1, R - 0.2, H), 0.05, iron, 6), rod(at(i, R - 0.2, H - 0.3), at(i + 1, R - 0.2, H - 0.3), 0.025, iron, 5));
+    g.add(rod(at(i, R + 0.4, H + 0.06), at(i, 0.05, H + 1.92), 0.045, slate, 5));
     ctx.addCircle(p.x, p.z, 0.12, ctx.groundY + H, 'pole', true, true);
   }
-  put(g, cyl(R + 0.05, R + 0.05, 0.16, white, 32), X, H + 0.06, Z);
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(R + 0.02, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), M(0xf4f0e6, 0.6));
-  dome.scale.y = 0.62;
-  put(g, dome, X, H + 0.12, Z);
-  for (let i = 0; i < 8; i++) {
-    const a = ((i + 0.5) / 8) * Math.PI * 2;
-    for (let k = 0; k < 5; k++) {
-      const e = (n: number) => { const f = (n / 5) * (Math.PI / 2); const p = at(a, Math.cos(f) * (R + 0.04)); return V(p.x, H + 0.13 + Math.sin(f) * (R + 0.04) * 0.62, p.z); };
-      g.add(rod(e(k), e(k + 1), 0.028, stone, 5));
-    }
-  }
-  put(g, sphere(0.14, white, 10, 8), X, H + 0.25 + R * 0.62, Z);
-  put(g, cyl(0.015, 0.03, 0.5, white, 6), X, H + 0.55 + R * 0.62, Z);
+  const roof = new THREE.ConeGeometry(R + 0.42, 1.85, N, 1, true, Math.PI / N).toNonIndexed();
+  roof.computeVertexNormals();
+  put(g, new THREE.Mesh(roof, slate), X, H + 0.97, Z);
+  put(g, new THREE.Mesh(new THREE.CylinderGeometry(R + 0.4, R + 0.4, 0.05, N, 1, false, Math.PI / N), M(0x6b5a45, 0.85)), X, H + 0.06, Z);
+  put(g, sphere(0.1, iron, 10, 8), X, H + 1.95, Z);
 }
 
 /** The sandy square's round palm beds and the low wall with bougainvillea along its inland side. */

@@ -25,7 +25,8 @@ for (let x = -240; x <= 330; x += STEP) for (let z = -30; z <= 240; z += STEP) s
 function sample([X, Z, C, check]) {
   const w = window.__walk, R = 31;
   const V = w.camera.position.constructor, a = new V(), b = new V(), c = new V(), q = new V();
-  const shown = (o) => { for (let n = o; n; n = n.parent) if (!n.visible || n.userData.detail) return false; return true; };
+  // Props that Millie knocks over (topple.ts) must stay reachable, so they get no colliders.
+  const shown = (o) => { for (let n = o; n; n = n.parent) if (!n.visible || n.userData.detail || n.name === 'toppleProps') return false; return true; };
   const named = (o) => { for (let n = o; n; n = n.parent) if (n.name) return true; return false; };
   if (!check) w.level.grid.removeDistrict('solids');
   const pass = () => {

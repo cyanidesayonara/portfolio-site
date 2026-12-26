@@ -69,6 +69,9 @@ export function buildHillOldTownExtras(root: THREE.Group, ctx: HillLandmarkCtx):
     const len = t.x1 - t.x0;
     const segs = Math.max(2, Math.round(len / 2.6));
     const step = len / segs;
+    // The slopes run along z, so one box fits the whole wall.
+    const wallY = floorAt((t.x0 + t.x1) / 2, t.z);
+    addBox({ x0: t.x0, x1: t.x1, z0: t.z - 0.25, z1: t.z + 0.25, top: wallY + t.h + 0.08, kind: 'wall' });
     for (let i = 0; i < segs; i++) {
       const sx0 = t.x0 + i * step;
       const sx1 = sx0 + step;
