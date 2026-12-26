@@ -6,6 +6,7 @@
   plain parts into the meshes already there. No shared-rng calls.
 */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { M, box, cyl } from './models';
 import { foliageMaterial, makeShrub } from './foliage';
 import { sauloTexture, signTexture } from './textures';
@@ -30,6 +31,14 @@ export const put = <T extends THREE.Object3D>(g: THREE.Object3D, o: T, x: number
   lines) only take them, or a low sun speckles the ground just above. Textured parts stay as they are.
 */
 export function evenShadows(root: THREE.Object3D) {
+  root.updateWorldMatrix(true, true);
+  evenOut(root);
+}
+
+/** A slab whose middle is under this (world y; the town's ground is at 0.12) lies on the ground. */
+const GROUND_LEVEL = 0.2;
+
+function evenOut(root: THREE.Object3D) {
   if (root.userData.dynamic) return;
   const m = root as THREE.Mesh, mat = m.material as THREE.MeshStandardMaterial | undefined;
   if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh && !m.userData.baked && mat?.isMeshStandardMaterial && !mat.transparent) {
@@ -37,12 +46,38 @@ export function evenShadows(root: THREE.Object3D) {
     if (plain || mat === foliageMaterial('leaves')) {
       if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
       const size = m.geometry.boundingBox!.getSize(new THREE.Vector3()).multiply(m.scale);
-      const flat = size.y < 0.04 && Math.min(size.x, size.z) > 0.1 && !m.rotation.x && !m.rotation.z;
+      const flat = plain && mat.metalness < 0.6 && m.matrixWorld.elements[13] < GROUND_LEVEL && size.y < 0.04 && Math.min(size.x, size.z) > 0.1 && !m.rotation.x && !m.rotation.z;
       m.castShadow = !flat;
-      m.receiveShadow = flat || (plain && mat.metalness < 0.6);
-    }
+      m.receiveShadow = plain && mat.metalness < 0.6;
+    } else if (!mat.map && mat.emissive.getHex()) m.castShadow = false; // lamp glass: the lantern round it casts the shadow
   }
-  for (const c of root.children) evenShadows(c);
+  for (const c of root.children) evenOut(c);
+}
+
+/**
+  Join the mesh panels of straight works-fence runs (makeHeras) placed directly under `root`. They
+  are see-through, so the bake leaves each one as its own draw call. Panels of a run share a plane,
+  so one mesh per run draws the same picture.
+*/
+export function joinFenceNets(root: THREE.Object3D) {
+  const runs = new Map<string, THREE.Mesh[]>();
+  for (const panel of root.children) for (const o of panel.children) {
+    const m = o as THREE.Mesh, mat = m.material as THREE.MeshStandardMaterial | undefined;
+    if (!m.isMesh || !mat?.transparent || !mat.map || m.geometry.type !== 'PlaneGeometry') continue;
+    const along = Math.abs(Math.sin(panel.rotation.y)) > 0.5, line = along ? panel.position.x : panel.position.z;
+    const key = `${mat.uuid}|${along}|${line.toFixed(2)}`;
+    runs.set(key, [...(runs.get(key) ?? []), m]);
+  }
+  for (const nets of runs.values()) {
+    if (nets.length < 2) continue;
+    const parts = nets.map((m) => { m.updateMatrix(); m.parent!.updateMatrix(); return m.geometry.clone().applyMatrix4(m.matrix).applyMatrix4(m.parent!.matrix); });
+    const run = new THREE.Mesh(mergeGeometries(parts), nets[0].material);
+    run.castShadow = nets[0].castShadow;
+    run.receiveShadow = nets[0].receiveShadow;
+    for (const m of nets) { m.removeFromParent(); m.geometry.dispose(); }
+    for (const p of parts) p.dispose();
+    root.add(run);
+  }
 }
 
 /** Several sign faces of one size stacked in one texture, so a post of signs is one draw call. */

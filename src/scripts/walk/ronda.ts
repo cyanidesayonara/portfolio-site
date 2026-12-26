@@ -28,7 +28,7 @@ import {
 import { RONDA_DX, RONDA_DZ, shiftXZ } from './marinaOffset';
 import { buildRondaParkExtras, buildRondaRoadExtras } from './rondaLandmarks';
 import { RONDA_PATHS } from './rondaLandmarksGeom';
-import { evenShadows, onRects } from './civicKit';
+import { evenShadows, joinFenceNets, onRects } from './civicKit';
 
 export { RONDA_BRIDGE, RONDA_PIPICA, RONDA_SKATE, RONDA_TRENCH };
 
@@ -467,6 +467,7 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   buildRondaRoadExtras(root, extras);
   yield;
   evenShadows(root);
+  joinFenceNets(root);
 
   const flush = builder.flushSteps(root);
   while (!flush.next().done) yield;
