@@ -1,24 +1,32 @@
 /*
   Roadmap Phase D, the Montgat side: behind Sant Pau i Prim, Carrer de Sant Pau runs on north to
   Avinguda del President Companys, and across it lies Parc de Can Solei i Ca l'Arnús (district
-  `cansolei`): lawns and paths, a pond, the Ca l'Arnús villa and the old Can Solei farmhouse,
-  plane trees and palms, benches and a playground. The C-31 runs behind it (c31.ts). Public place
-  names are real (AGENTS.md rule 6). Walkable shapes: canSoleiGeom.ts.
+  `cansolei`): lawns and earth paths under avenues of plane trees, the lake with its castle and
+  footbridge, the Torre Arnús, the old Can Solei farmhouse on a sandy square, benches and a
+  playground. The C-31 runs behind it (c31.ts). Public place names are real (AGENTS.md rule 6).
+  Layout and walkable shapes: canSoleiGeom.ts. The lake and the smaller landmarks:
+  canSoleiLandmarks.ts. The two houses: landmarkHouses.ts.
 */
 import * as THREE from 'three';
-import { M, box, cyl, makeBench, makeFountain, makePalm, makePlaneTree } from './models';
+import { M, box, makeBench, makeFountain, makePlaneTree } from './models';
 import { addPanes, type Pane } from './canalParts';
-import { makeFarmhouse, makeVilla } from './landmarkHouses';
-import { makeFlowerBed, makePlayTower, makeSpringRider, makeSwings, makeDuck, makeReeds } from './yardProps';
+import { makeFarmhouse, makeTorreArnus } from './landmarkHouses';
+import { makeFlowerBed, makePlayTower, makeSpringRider, makeSwings } from './yardProps';
 import { makeLanternPost } from './props';
+import { hillFloor } from './hill';
 import { signTexture, asphaltTextures, grassTextures, concreteTexture } from './textures';
 import { grassTufts } from './foliage';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
-import { CS_AVENUE, CS_PARK, CS_POND } from './canSoleiGeom';
+import { addCurbFrame, addPaths, evenShadows, onRects, type LandmarkCtx } from './civicKit';
+import { buildCsBandstand, buildCsBridge, buildCsCastle, buildCsClockTower, buildCsGrotto, buildCsHillWall, buildCsLake, buildCsSquare, lakeLawn, makeParkPalm } from './canSoleiLandmarks';
+import {
+  CS_AVENUE, CS_BANDSTAND, CS_BENCHES, CS_FLOWER_BEDS, CS_LAMPS, CS_MASIA, CS_PALMS, CS_PARK, CS_PATHS, CS_PLANES, CS_PLAYGROUND,
+  CS_SQUARE, CS_TABLES, CS_TORRE, csLakeSpan,
+} from './canSoleiGeom';
 
-export { CS_AVENUE, CS_PARK, CS_POND, CS_PASSAGE, clampCanSolei, clampSantPau, inCanSolei } from './canSoleiGeom';
+export { CS_AVENUE, CS_PARK, CS_PASSAGE, clampCanSolei, clampSantPau, inCanSolei } from './canSoleiGeom';
 
 const ID = 'cansolei';
 
@@ -46,19 +54,6 @@ function getLawnMat() {
   }
   return csLawnMat;
 }
-let csPathMat: THREE.MeshStandardMaterial | undefined;
-function getPathMat() {
-  if (!csPathMat) {
-    const c = concreteTexture('#d8cdb2');
-    csPathMat = new THREE.MeshStandardMaterial({
-      map: c.map, normalMap: c.normalMap, normalScale: new THREE.Vector2(0.5, 0.5),
-      roughnessMap: c.roughnessMap, roughness: 0.94,
-    });
-    csPathMat.userData.noFade = true;
-  }
-  return csPathMat;
-}
-
 let csPlayMat: THREE.MeshStandardMaterial | undefined;
 function getPlayMat() {
   if (!csPlayMat) {
@@ -74,11 +69,9 @@ function getPlayMat() {
 
 export const CAN_SOLEI = {
   id: ID,
-  villa: { x0: -170, x1: -152, z0: 228, z1: 244 },
-  masia: { x0: -214, x1: -196, z0: 232, z1: 246 },
   pedPaths: [
-    [[-122, 176], [-122, 248], [-200, 214], [-122, 214], [-122, 176]],
-    [[-200, 186], [-130, 186], [-130, 248], [-200, 248], [-200, 186]],
+    [[-122, 176], [-122, 228], [-200, 228], [-200, 214], [-122, 214], [-122, 176]],
+    [[-200, 187.5], [-133, 187.5], [-133, 214], [-200, 214], [-200, 187.5]],
   ] as [number, number][][],
 };
 
@@ -96,6 +89,7 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
 
   return makeBlocksDistrict({
     ...env,
+    bakeZ: CS_PARK.z0,
     *extra(root) {
       const place = (o: THREE.Object3D, x: number, y: number, z: number, ry = 0) => {
         o.position.set(x, y, z);
@@ -122,129 +116,96 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
       yield;
       const lawn = getLawnMat();
       yield;
-      const path = getPathMat();
+      const ctx: LandmarkCtx = { groundY: Y, addCircle, addBox };
+      const g = new THREE.Group();
+      g.position.y = Y;
+      root.add(g);
+      const sheet = lakeLawn(P.x0 - 0.5, -104, P.z0, P.z1, 0.001, lawn, 4);
+      sheet.userData.baked = true;
+      g.add(sheet);
       yield;
-      // The lawn leaves the pond open (its water sits a little below the grass).
-      const W0 = CS_POND;
-      const lawnRects = [[P.x0 - 0.5, -104, P.z0, W0.z0], [P.x0 - 0.5, -104, W0.z1, P.z1], [P.x0 - 0.5, W0.x0, W0.z0, W0.z1], [W0.x1, -104, W0.z0, W0.z1]] as const;
-      for (const [x0, x1, z0, z1] of lawnRects) {
-        const m = env.ground(x0, x1, z0, z1, Y + 0.001, lawn, 4);
-        m.userData.baked = true;
-        root.add(m);
-      }
-      const pathRects = [[-126, -118, P.z0, P.z1 - 4], [-224, -114, 211, 217], [-204, -196, P.z0 + 2, 230], [-204, -126, 184, 188], [-160, -156, 217, 228]] as const;
-      // Tufts of longer grass over the lawns, kept off the paths and back from the pond's edge.
-      root.add(grassTufts(41, lawnRects, () => Y, 1.7, (x, z) =>
-        pathRects.some(([a, b, c, d]) => x > a - 0.6 && x < b + 0.6 && z > c - 0.6 && z < d + 0.6)
-        || (x > -142.5 && x < -131.5 && z > 189.5 && z < 200.5)
-        || (x > W0.x0 - 1 && x < W0.x1 + 1 && z > W0.z0 - 1 && z < W0.z1 + 1)));
-      for (const [x0, x1, z0, z1] of pathRects) {
-        const m = env.ground(x0, x1, z0, z1, Y + 0.003, path, 3);
-        m.userData.baked = true;
-        root.add(m);
-      }
+      const sandy = [...CS_PATHS, CS_SQUARE];
+      addPaths(g, env.ground, sandy);
+      // Tufts of longer grass over the lawn, kept off the paths, the houses and the lake.
+      const bare = [...sandy, CS_PLAYGROUND, CS_TORRE, CS_MASIA];
+      root.add(grassTufts(41, [[P.x0 - 0.5, -104, P.z0, P.z1]], () => Y, 1.7, (x, z) => {
+        const s = csLakeSpan(z);
+        return onRects(bare, x, z, 0.6) || (!!s && x > s[0] - 1 && x < s[1] + 1) || Math.hypot(x - CS_BANDSTAND.x, z - CS_BANDSTAND.z) < CS_BANDSTAND.r + 0.3;
+      }));
+      yield;
+      yield* buildCsLake(g, ctx, env.water);
+      yield;
+      buildCsBridge(g, ctx);
+      yield;
+      const panes: Pane[] = [];
+      buildCsCastle(g, ctx, panes);
+      yield;
+      yield* buildCsGrotto(g, ctx);
+      buildCsClockTower(g, ctx, panes);
+      yield;
+      buildCsBandstand(g, ctx);
+      buildCsSquare(g, ctx);
+      buildCsHillWall(g, ctx, P.x1, (z) => hillFloor(P.x1 + 0.1, z) - Y);
       yield;
 
-      // The pond, with a low stone rim and floating water-lily pads.
-      const W = CS_POND;
-      root.add(env.ground(W.x0, W.x1, W.z0, W.z1, Y - 0.25, env.water, 6));
-      const padM = M(0x427c3a, 0.85), padDark = M(0x35692e, 0.85), lotusM = M(0xf2a7ba, 0.6);
-      const padSpots: [number, number, number, boolean][] = [
-        [W.x0 + 2.4, W.z0 + 2.2, 0.36, true],
-        [W.x0 + 3.2, W.z0 + 2.9, 0.26, false],
-        [W.x0 + 4.1, W.z1 - 2.6, 0.34, false],
-        [W.x1 - 3.2, W.z0 + 3.4, 0.38, true],
-        [W.x1 - 2.3, W.z0 + 2.7, 0.28, false],
-        [W.x1 - 3.8, W.z1 - 2.4, 0.32, true],
-        [(W.x0 + W.x1) / 2 - 1.2, (W.z0 + W.z1) / 2 + 1.0, 0.34, false],
-      ];
-      for (let i = 0; i < padSpots.length; i++) {
-        const [lx, lz, lr, hasBloom] = padSpots[i];
-        place(cyl(lr, lr, 0.025, i % 2 ? padM : padDark, 10), lx, Y - 0.23, lz);
-        if (hasBloom) place(cyl(0.04, 0.11, 0.09, lotusM, 7), lx + 0.05, Y - 0.18, lz - 0.03);
-      }
-      for (const [rx, rz, n] of [[W.x0 + 1.1, W.z1 - 1.0, 26], [W.x1 - 1.0, W.z0 + 1.1, 30], [W.x1 - 1.4, W.z1 - 0.9, 18]] as const) place(makeReeds(n), rx, Y - 0.3, rz);
-      for (const [i, [dx, dz, ry]] of ([[-186.5, 199, 0.6], [-185.6, 199.8, 0.9], [-181, 203.5, 3.4]] as const).entries()) place(makeDuck(i !== 1), dx, Y - 0.24, dz, ry);
-      yield;
-      const rim = M(0xcfc3a8, 0.9), capM = M(0xdcd2ba, 0.85);
-      for (const [x0, z0, x1, z1] of [[W.x0 - 0.4, W.z0 - 0.4, W.x1 + 0.4, W.z0], [W.x0 - 0.4, W.z1, W.x1 + 0.4, W.z1 + 0.4], [W.x0 - 0.4, W.z0, W.x0, W.z1], [W.x1, W.z0, W.x1 + 0.4, W.z1]]) {
-        const r = box(x1 - x0, 0.34, z1 - z0, rim);
-        r.position.set((x0 + x1) / 2, Y + 0.17, (z0 + z1) / 2);
-        root.add(r);
-        // Capstones, one by one, wider than the wall they sit on.
-        const along = x1 - x0 > z1 - z0, len = Math.max(x1 - x0, z1 - z0), n = Math.round(len / 1.1);
-        for (let i = 0; i < n; i++) {
-          const t = (i + 0.5) / n;
-          place(box(along ? len / n - 0.03 : 0.56, 0.09, along ? 0.56 : len / n - 0.03, capM), along ? x0 + t * len : (x0 + x1) / 2, Y + 0.38, along ? (z0 + z1) / 2 : z0 + t * len);
-        }
-        addBox({ x0, x1, z0, z1, top: Y + 0.45, kind: 'wall' });
-      }
-      addBox({ x0: W.x0, x1: W.x1, z0: W.z0, z1: W.z1, top: Y + 0.45, kind: 'water' });
-
-      yield;
-      // Ca l'Arnús: the villa in its garden, ochre walls, a red tile roof and a corner tower.
-      const V = CAN_SOLEI.villa;
+      // Ca l'Arnús: the banker's house, looking toward the sea.
+      const V = CS_TORRE;
       const inst = env.newInstancer();
       const windows = (h: { group: THREE.Group; panes: Pane[] }, x: number, z: number) => {
         place(h.group, x, Y, z);
         addPanes(inst, h.panes, x, Y, z, env.mats.litWindow, env.mats.darkWindow);
       };
-      windows(makeVilla(V.x1 - V.x0, V.z1 - V.z0), (V.x0 + V.x1) / 2, (V.z0 + V.z1) / 2);
+      addPanes(inst, panes, 0, Y, 0, env.mats.litWindow, env.mats.darkWindow);
+      windows(makeTorreArnus(V.x1 - V.x0, V.z1 - V.z0), (V.x0 + V.x1) / 2, (V.z0 + V.z1) / 2);
       yield;
       const vSign = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.6, 0.08), new THREE.MeshStandardMaterial({ map: signTexture("Ca l'Arnús", 'Parc', '#5f8a46', { aspect: 3.6 / 0.6 }), roughness: 0.6 }));
-      place(vSign, V.x1 - 1.9, Y + 0.72, V.z0 - 1.4);
+      place(vSign, -192.6, Y + 0.72, 224.4, Math.PI);
       addBox({ x0: V.x0, x1: V.x1, z0: V.z0, z1: V.z1, top: Y + 8, kind: 'building' });
 
       yield;
       // Can Solei: the old white farmhouse with its gable roof, shutters, and chimney.
-      const F = CAN_SOLEI.masia;
+      const F = CS_MASIA;
       windows(makeFarmhouse(F.x1 - F.x0, F.z1 - F.z0), (F.x0 + F.x1) / 2, (F.z0 + F.z1) / 2);
       inst.build(() => root);
       addBox({ x0: F.x0, x1: F.x1, z0: F.z0, z1: F.z1, top: Y + 7, kind: 'building' });
       yield;
 
-      // Trees: plane trees along the avenue side and the paths, palms by the villa and the pond.
+      // The two avenues of plane trees, and palms round the lake and the Torre Arnús.
       let seed = 1100;
-      for (let x = P.x0 + 4; x < P.x1 - 2; x += 9) {
-        if (Math.abs(x + 122) < 6) continue;
-        const t = makePlaneTree(seed++);
-        place(t.group, x, Y, P.z0 + 2.5);
-        addCircle(x, P.z0 + 2.5, t.radius, Y + 4, 'tree', true, false);
-        yield;
-      }
-      for (const [x, z] of ([[-146.5, 194], [-150, 204], [-184, 224], [-212, 196], [-140, 238], [-176, 250], [-118, 232], [-212, 222]] as [number, number][])) {
+      for (const [x, z] of CS_PLANES) {
         const t = makePlaneTree(seed++);
         place(t.group, x, Y, z);
         addCircle(x, z, t.radius, Y + 4, 'tree', true, false);
         yield;
       }
-      for (const [x, z] of [[-150, 226], [-174, 232], [-206, 199], [-170, 196], [-170, 210]]) {
-        place(makePalm(seed++, 8).group, x, Y, z);
+      for (const [x, z] of CS_PALMS) {
+        place(makeParkPalm(seed++, 8), x, Y, z);
         addCircle(x, z, 0.3, Y + 4, 'palm', true, false);
       }
       yield;
-      // Benches along the paths.
-      for (const [bx, bz, ry] of [[-128.5, 196, -Math.PI / 2], [-128.5, 230, -Math.PI / 2], [-150, 219, Math.PI], [-182, 209.5, 0], [-206, 205, -Math.PI / 2]] as const) {
+      for (const [bx, bz, ry] of CS_BENCHES) {
         place(makeBench(), bx, Y, bz, ry);
-        const along = Math.abs(Math.sin(ry)) > 0.5;
-        addBox(along ? { x0: bx - 0.35, x1: bx + 0.35, z0: bz - 0.95, z1: bz + 0.95, top: Y + 0.5, kind: 'bench' } : { x0: bx - 0.95, x1: bx + 0.95, z0: bz - 0.35, z1: bz + 0.35, top: Y + 0.5, kind: 'bench' });
+        const alongZ = Math.abs(Math.sin(ry)) > 0.5;
+        addBox(alongZ ? { x0: bx - 0.35, x1: bx + 0.35, z0: bz - 0.95, z1: bz + 0.95, top: Y + 0.5, kind: 'bench' } : { x0: bx - 0.95, x1: bx + 0.95, z0: bz - 0.35, z1: bz + 0.35, top: Y + 0.5, kind: 'bench' });
       }
-      // A playground near the avenue entrance.
+      // The playground, on the Montgat side of Can Solei.
       yield;
-      const csPlay = env.ground(-142, -132, 190, 200, Y + 0.006, getPlayMat(), 3);
+      const K = CS_PLAYGROUND, kx = K.x0, kz = K.z0;
+      const csPlay = env.ground(K.x0, K.x1, K.z0, K.z1, Y + 0.03, getPlayMat(), 3);
       csPlay.userData.baked = true;
       root.add(csPlay);
-      place(makePlayTower(0x2f6f9e, 0x8bcb3c, 0xffb020), -138.5, Y, 193.5);
-      addBox({ x0: -139.35, x1: -137.65, z0: 192.65, z1: 194.35, top: Y + 2.6, kind: 'play' });
-      addBox({ x0: -137.65, x1: -135.2, z0: 193.15, z1: 193.85, top: Y + 0.7, kind: 'play' });
-      place(makeSwings(), -137, Y, 198);
-      for (const x of [-139.6, -134.4]) addBox({ x0: x - 0.12, x1: x + 0.12, z0: 197.1, z1: 198.9, top: Y + 2.4, kind: 'frame' });
-      place(makeSpringRider(0xe5487a), -134, Y, 196);
-      addCircle(-134, 196, 0.42, Y + 1, 'rider', false, false);
+      addCurbFrame(g, K);
+      place(makePlayTower(0x2f6f9e, 0x8bcb3c, 0xffb020), kx + 3.5, Y, kz + 3.5);
+      addBox({ x0: kx + 2.65, x1: kx + 4.35, z0: kz + 2.65, z1: kz + 4.35, top: Y + 2.6, kind: 'play' });
+      addBox({ x0: kx + 4.35, x1: kx + 6.8, z0: kz + 3.15, z1: kz + 3.85, top: Y + 0.7, kind: 'play' });
+      place(makeSwings(), kx + 5, Y, kz + 8);
+      for (const x of [kx + 2.4, kx + 7.6]) addBox({ x0: x - 0.12, x1: x + 0.12, z0: kz + 7.1, z1: kz + 8.9, top: Y + 2.4, kind: 'frame' });
+      place(makeSpringRider(0xe5487a), kx + 8, Y, kz + 6);
+      addCircle(kx + 8, kz + 6, 0.42, Y + 1, 'rider', false, false);
       // Park picnic tables, stone-bordered wildflower beds, and a drinking fountain near the playground.
       const timberM = M(0x98724e, 0.85);
       const legM = M(0x4b4640, 0.7, 0.3);
-      for (const [tx, tz] of [[-146, 206], [-158, 232], [-192, 228], [-210, 212]] as const) {
+      for (const [tx, tz] of CS_TABLES) {
         const top = box(2.0, 0.08, 0.86, timberM);
         top.position.set(tx, Y + 0.74, tz);
         top.castShadow = true;
@@ -262,21 +223,21 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
         }
         addBox({ x0: tx - 1.05, x1: tx + 1.05, z0: tz - 0.85, z1: tz + 0.85, top: Y + 0.8, kind: 'table' });
       }
-      for (const [i, [fx, fz]] of ([[-134, 208.5], [-168, 224], [-192, 238]] as const).entries()) {
+      for (const [i, [fx, fz]] of CS_FLOWER_BEDS.entries()) {
         place(makeFlowerBed(3.6, 1.8, i + 1), fx, Y, fz);
         addBox({ x0: fx - 1.85, x1: fx + 1.85, z0: fz - 0.95, z1: fz + 0.95, top: Y + 0.55, kind: 'planter' });
       }
-      place(makeFountain(), -132, Y, 201, Math.PI / 2);
-      addCircle(-132, 201, 0.25, Y + 1.1, 'fountain', true, false);
+      place(makeFountain(), -178.6, Y, 190.4, Math.PI / 2);
+      addCircle(-178.6, 190.4, 0.25, Y + 1.1, 'fountain', true, false);
       // Park waste bins, low timber path bollards, and a bike rack by the avenue entrance.
       const binM = M(0x3f4c45, 0.8);
       const postM = M(0x7c5a3c, 0.88);
-      for (const [wx, wz] of [[-128.5, 199], [-149, 217], [-182, 211.5], [-206, 208]] as const) {
+      for (const [wx, wz] of [[-128.2, 192.4], [-136.6, 225.8], [-195, 210.2], [-205.6, 207.6]] as const) {
         const bin = box(0.42, 0.82, 0.42, binM);
         bin.position.set(wx, Y + 0.41, wz);
         root.add(bin);
       }
-      for (const [px, pz] of [[-130, 187], [-155, 214], [-176, 214], [-198, 214]] as const) {
+      for (const [px, pz] of [[-128.2, 185.6], [-116.4, 210.4], [-205, 210.4], [-195.2, 220]] as const) {
         const post = box(0.16, 0.72, 0.16, postM);
         post.position.set(px, Y + 0.36, pz);
         root.add(post);
@@ -290,12 +251,13 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
       yield;
 
       // Lamps, (the blocks beyond the map's Montgat edge are in townEdges.ts).
-      for (const [x, z] of [[-117, 190], [-117, 222], [-117, 246], [-160, 216], [-200, 216], [-200, 186]]) {
+      for (const [x, z] of CS_LAMPS) {
         const lamp = makeLanternPost();
         lamp.group.traverse((o) => { const m = o as THREE.Mesh; if (m.material === lamp.glass) m.material = env.lampGlass; });
         place(lamp.group, x, Y, z);
         addCircle(x, z, lamp.radius, Y + 9, 'lamp', true, true);
       }
+      evenShadows(root);
     },
   });
 }

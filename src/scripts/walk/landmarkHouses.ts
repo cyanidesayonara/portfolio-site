@@ -1,5 +1,5 @@
 /*
-  Four buildings that stand alone and are seen from every side: the villa and the farmhouse in
+  Four buildings that stand alone and are seen from every side: the Torre Arnús and the farmhouse in
   Can Solei park, the yacht club in the port, and the Màgica shopping center. Each is built
   around the origin with its front toward -z, and returns where its window panes go (the town's
   instanced windows; canalParts.ts `Pane`).
@@ -80,51 +80,79 @@ function balustrade(g: THREE.Object3D, x0: number, z0: number, x1: number, z1: n
   }
 }
 
-/** The villa: ochre walls, stone corners, an arched porch with a terrace on it, and a corner tower at (-x, -z). */
-export function makeVilla(W: number, D: number) {
+/** The Torre Arnús: the side of its square body, how far the porch stands out, and floor heights. */
+const TORRE = { body: 11.2, porch: 2.4, floor1: 4.2, floor2: 7.7, attic: 9.4 } as const;
+
+/**
+  Ca l'Arnús, the banker's house in the park: a square neoclassical block of two floors and an
+  attic under a hipped roof with a glazed lantern, a porch on four columns with a terrace on it,
+  and lower terraced wings whose arches are walled up. `W` by `D` holds all of it; front at -z.
+*/
+export function makeTorreArnus(W: number, D: number) {
   const g = new THREE.Group(), put = adder(g), panes: Pane[] = [];
-  const ochre = M(0xdcb27a, 0.88), stone = M(0xe8dfc8, 0.85), tile = M(0xb2563a, 0.9), green = M(0x3f6b47, 0.8), wood = M(0x5c3d26, 0.75), base = M(0xa99f8e, 0.92), H = 7;
-  put(box(W, H, D, ochre), 0, H / 2, 0);
-  put(box(W + 0.16, 0.7, D + 0.16, base), 0, 0.35, 0);
-  put(box(W + 0.2, 0.22, D + 0.2, stone), 0, 3.6, 0);
-  put(box(W + 0.5, 0.26, D + 0.5, stone), 0, H - 0.05, 0);
-  for (const x of [-1, 1]) for (const z of [-1, 1]) for (let i = 0; i < 9; i++) put(box(i % 2 ? 0.55 : 0.85, 0.36, i % 2 ? 0.85 : 0.55, stone), x * (W / 2 - (i % 2 ? 0.2 : 0.35)), 0.95 + i * 0.72, z * (D / 2 - (i % 2 ? 0.35 : 0.2)));
-  put(tileRoof(W + 1.5, D + 1.5, 2.6, tile), 0, H + 0.08, 0);
-  for (let x = -W / 2; x <= W / 2; x += 0.9) for (const s of [-1, 1]) put(box(0.12, 0.16, 0.5, wood), x, H - 0.02, s * (D / 2 + 0.42));
+  const wall = M(0xe6d6b4, 0.88), fill = M(0xd8c6a0, 0.92), stone = M(0xefe8d6, 0.84), tile = M(0xb2563a, 0.9), floor = M(0xb8694a, 0.9), green = M(0x4d6b55, 0.8), wood = M(0x5c3d26, 0.75), base = M(0xa99f8e, 0.92);
+  const S = TORRE.body, F1 = TORRE.floor1, F2 = TORRE.floor2, H = TORRE.attic, zc = D / 2 - S / 2 - 0.2, front = zc - S / 2, wing = (W - S) / 2;
+  put(box(S, H, S, wall), 0, H / 2, zc);
+  put(box(S + 0.16, 0.6, S + 0.16, base), 0, 0.3, zc);
+  for (const [y, t, o] of [[F1, 0.24, 0.24], [F2, 0.26, 0.36], [H - 0.02, 0.3, 0.7], [H - 0.28, 0.2, 0.36]] as const) put(box(S + o, t, S + o, stone), 0, y, zc);
+  // Flat pilasters at the corners.
+  for (const x of [-1, 1]) for (const z of [-1, 1]) put(box(0.7, F2 - 0.6, 0.7, stone), x * (S / 2 - 0.27), (F2 + 0.6) / 2, zc + z * (S / 2 - 0.27));
+  put(tileRoof(S + 1.1, S + 1.1, 2.3, tile), 0, H + 0.13, zc);
+  // The lantern over the stairwell.
+  const LY = H + 1.75;
+  put(box(2.3, 1.5, 2.3, stone), 0, LY + 0.35, zc);
+  for (let i = 0; i < 4; i++) {
+    const ry = (i * Math.PI) / 2;
+    windowAt(g, panes, Math.sin(ry) * 1.15, LY + 0.62, zc + Math.cos(ry) * 1.15, ry, 1.5, 0.7, stone, null, 5 + i);
+  }
+  put(tileRoof(2.9, 2.9, 0.8, tile), 0, LY + 1.12, zc);
   let seed = 1;
-  const row = (len: number, off: number, ry: number, n: number, skip: (i: number, up: boolean) => boolean) => {
-    for (let i = 0; i < n; i++) for (const up of [false, true]) {
-      if (skip(i, up)) continue;
-      const u = -len / 2 + (i + 0.5) * (len / n);
-      windowAt(g, panes, u * Math.cos(ry) + off * Math.sin(ry), up ? 5.3 : 2.1, -u * Math.sin(ry) + off * Math.cos(ry), ry, 1.05, up ? 1.7 : 1.9, stone, green, seed++);
+  const face = (ry: number, skip: (i: number, y: number) => boolean) => {
+    const c = Math.cos(ry), s = Math.sin(ry), n = 5;
+    for (let i = 0; i < n; i++) for (const [k, [y, w, h]] of ([[2.2, 1.1, 2.0], [5.8, 1.05, 1.9], [8.5, 0.85, 0.75]] as const).entries()) {
+      if (skip(i, k)) continue;
+      const u = -S / 2 + 1.25 + i * ((S - 2.5) / (n - 1));
+      windowAt(g, panes, u * c + (S / 2) * s, y, zc - u * s + (S / 2) * c, ry, w, h, stone, k < 2 ? green : null, seed++);
+      if (k === 1) { const lintel = put(box(w + 0.6, 0.12, 0.34, stone), u * c + (S / 2 + 0.1) * s, y + h / 2 + 0.3, zc - u * s + (S / 2 + 0.1) * c); lintel.rotation.y = ry; }
     }
   };
-  // Seen from the front, u runs the other way: the tower is at its far end.
-  row(W, D / 2, Math.PI, 5, (i, up) => i === 4 || (i > 0 && i < 4 && !up));
-  row(W, D / 2, 0, 5, () => false);
-  row(D, W / 2, Math.PI / 2, 4, () => false);
-  row(D, W / 2, -Math.PI / 2, 4, (i) => i === 0);
-  // The porch: three arches in front, one at each side, and a terrace with a balustrade on top.
-  const PW = 9, PD = 2.2, z = -D / 2 - PD;
-  put(arcade(PW, 3.3, 3, 0.35, stone), 0, 0.12, z + 0.18);
-  for (const s of [-1, 1]) put(arcade(PD, 3.3, 1, 0.3, stone), s * (PW / 2 - 0.15), 0.12, -D / 2 - PD / 2).rotation.y = Math.PI / 2;
-  put(box(PW + 0.3, 0.24, PD + 0.2, stone), 0, 3.52, -D / 2 - PD / 2);
-  put(box(PW + 0.6, 0.12, PD + 0.6, base), 0, 0.06, -D / 2 - PD / 2);
-  balustrade(g, -PW / 2, z + 0.1, PW / 2, z + 0.1, 3.64, stone);
-  for (const s of [-1, 1]) balustrade(g, s * PW / 2, z + 0.1, s * PW / 2, -D / 2 - 0.1, 3.64, stone);
-  put(box(2.1, 2.8, 0.1, stone), 0, 1.5, -D / 2 - 0.05);
-  for (const s of [-1, 1]) { put(box(0.8, 2.5, 0.1, wood), s * 0.42, 1.37, -D / 2 - 0.09); for (const y of [0.8, 1.9]) put(box(0.52, 0.8, 0.04, M(0x6f4b30, 0.75)), s * 0.42, y, -D / 2 - 0.15); }
-  // The tower, a little proud of the corner.
-  const T = 4.2, tx = -W / 2 + T / 2 - 0.15, tz = -D / 2 + T / 2 - 0.15, TH = 11.2;
-  put(box(T, TH, T, ochre), tx, TH / 2, tz);
-  for (const y of [3.6, 7.3]) put(box(T + 0.2, 0.22, T + 0.2, stone), tx, y, tz);
-  put(box(T + 0.5, 0.3, T + 0.5, stone), tx, TH, tz);
-  put(tileRoof(T + 1.1, T + 1.1, 2.2, tile), tx, TH + 0.14, tz);
-  put(cyl(0.02, 0.03, 1.3, M(0x2a2f3d, 0.5, 0.5), 5), tx, TH + 2.9, tz);
+  face(Math.PI, (i, k) => k === 0 && i === 2);
+  face(0, () => false);
+  for (const s of [-1, 1]) face(s * Math.PI / 2, (i, k) => k === 0 && i > 0 && i < 4);
+  // The porch: four columns, a beam and a balustrade round the terrace over it.
+  const PW = 8.6, PD = TORRE.porch, pz = front - PD;
+  put(box(PW + 0.4, 0.14, PD + 0.2, base), 0, 0.07, front - PD / 2 + 0.1);
   for (let i = 0; i < 4; i++) {
-    const ry = i * Math.PI / 2;
-    windowAt(g, panes, tx + Math.sin(ry) * T / 2, 9.4, tz + Math.cos(ry) * T / 2, ry, 1.2, 1.7, stone, null, 3 + i);
-    if (i >= 2) for (const y of [2.1, 5.4]) windowAt(g, panes, tx + Math.sin(ry) * T / 2, y, tz + Math.cos(ry) * T / 2, ry, 0.9, 1.6, stone, green, 9 + i);
+    const x = -PW / 2 + 0.4 + i * ((PW - 0.8) / 3);
+    put(box(0.62, 0.2, 0.62, stone), x, 0.24, pz + 0.4);
+    put(cyl(0.21, 0.26, F1 - 0.8, stone, 14), x, 0.34 + (F1 - 0.8) / 2, pz + 0.4);
+    put(cyl(0.32, 0.22, 0.14, stone, 14), x, F1 - 0.4, pz + 0.4);
+    put(box(0.64, 0.12, 0.64, stone), x, F1 - 0.27, pz + 0.4);
+  }
+  put(box(PW, 0.42, PD, stone), 0, F1, front - PD / 2);
+  put(box(PW - 0.3, 0.03, PD - 0.3, floor), 0, F1 + 0.22, front - PD / 2);
+  balustrade(g, -PW / 2 + 0.14, pz + 0.16, PW / 2 - 0.14, pz + 0.16, F1 + 0.2, stone);
+  for (const s of [-1, 1]) balustrade(g, s * (PW / 2 - 0.14), pz + 0.16, s * (PW / 2 - 0.14), front - 0.12, F1 + 0.2, stone);
+  put(box(2.1, 3.1, 0.12, stone), 0, 1.65, front - 0.05);
+  for (const s of [-1, 1]) { put(box(0.8, 2.7, 0.1, wood), s * 0.42, 1.49, front - 0.1); for (const y of [0.85, 2.1]) put(box(0.52, 0.9, 0.04, M(0x6f4b30, 0.75)), s * 0.42, y, front - 0.16); }
+  // The wings: arches filled in with a paler wall, and a tiled terrace on top.
+  const WL = 8.4, arch = (r: number, h: number): [number, number][] => {
+    const p: [number, number][] = [[-r, 0], [r, 0]];
+    for (let i = 0; i <= 12; i++) { const a = (i / 12) * Math.PI; p.push([Math.cos(a) * r, h - r + Math.sin(a) * r]); }
+    return p;
+  };
+  for (const s of [-1, 1]) {
+    const x = s * (S / 2 + wing / 2 - 0.1), out = s * (S / 2 + wing - 0.2);
+    put(box(wing, F1 - 0.2, WL, wall), x, (F1 - 0.2) / 2, zc);
+    put(box(wing + 0.1, 0.6, WL + 0.1, base), x, 0.3, zc);
+    put(box(wing + 0.16, 0.22, WL + 0.2, stone), x, F1 - 0.2, zc);
+    put(box(wing - 0.3, 0.03, WL - 0.3, floor), x, F1 - 0.08, zc);
+    for (const k of [-1, 0, 1]) {
+      put(new THREE.Mesh(slab(arch(1.12, 3.2), 0.12, 0), stone), out, 0.35, zc + k * 2.7).rotation.y = Math.PI / 2;
+      put(new THREE.Mesh(slab(arch(0.92, 2.95), 0.18, 0), fill), out, 0.35, zc + k * 2.7).rotation.y = Math.PI / 2;
+    }
+    balustrade(g, out - s * 0.05, zc - WL / 2 + 0.1, out - s * 0.05, zc + WL / 2 - 0.1, F1 - 0.1, stone);
+    for (const k of [-1, 1]) balustrade(g, s * (S / 2 + 0.1), zc + k * (WL / 2 - 0.1), out - s * 0.05, zc + k * (WL / 2 - 0.1), F1 - 0.1, stone);
   }
   shadowed(g, true, true);
   return { group: g, panes };

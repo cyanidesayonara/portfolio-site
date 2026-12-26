@@ -26,6 +26,9 @@ import {
   inRondaPipica as inRondaPipicaLocal, onRondaBridge as onRondaBridgeLocal, rondaFloor as rondaFloorLocal, rondaSurface as rondaSurfaceLocal,
 } from './rondaGeom';
 import { RONDA_DX, RONDA_DZ, shiftXZ } from './marinaOffset';
+import { buildRondaParkExtras, buildRondaRoadExtras } from './rondaLandmarks';
+import { RONDA_PATHS } from './rondaLandmarksGeom';
+import { evenShadows, joinFenceNets, onRects } from './civicKit';
 
 export { RONDA_BRIDGE, RONDA_PIPICA, RONDA_SKATE, RONDA_TRENCH };
 
@@ -198,7 +201,7 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
     yield;
     // Longer grass along the edges, off the walks, the courts and the lawn where the ball flies.
     const keep = [[-168.5, -147.5, 150, 175], [PIP.x0 - 1, PIP.x1 + 1, PIP.z0 - 1, PIP.z1 + 1], [-168, -162, T.z1, 192], [-135, -117, 173, 185], [-219, -208, 162, 170]] as const;
-    root.add(grassTufts(61, [[-217, -113, T.z1 + 2.2, 191]], () => Y, 1.1, (x, z) => keep.some(([a, b, c, d]) => x > a && x < b && z > c && z < d)));
+    root.add(grassTufts(61, [[-217, -113, T.z1 + 2.2, 191]], () => Y, 1.1, (x, z) => onRects(RONDA_PATHS, x, z, 0.35) || keep.some(([a, b, c, d]) => x > a && x < b && z > c && z < d)));
   }
   // Pipica 6 sand + skate pad concrete.
   root.add(env.ground(PIP.x0, PIP.x1, PIP.z0, PIP.z1, Y + 0.008, mats.sand, 4));
@@ -456,6 +459,15 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   place(makeHeras(2.0), -104, Y, 109, Math.PI / 2);
   for (let z = 112; z <= 192; z += 4) place(makeHeras(4.0), -104, Y, z, Math.PI / 2);
   addBox({ x0: -104.2, x1: -103.8, z0: 108, z1: 196, top: 9, kind: 'fence' });
+
+  yield;
+  const extras = { groundY: Y, addCircle, addBox, ground: env.ground, lampGlass: mats.lampGlass };
+  buildRondaParkExtras(root, extras);
+  yield;
+  buildRondaRoadExtras(root, extras);
+  yield;
+  evenShadows(root);
+  joinFenceNets(root);
 
   const flush = builder.flushSteps(root);
   while (!flush.next().done) yield;

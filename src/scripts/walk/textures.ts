@@ -881,6 +881,33 @@ export function smoothConcreteTexture() {
   });
 }
 
+/*
+  Sauló, the compacted sandy earth of park paths: fine grit over faint, broad changes of tone,
+  so that a long path shows no repeat.
+*/
+export function sauloTexture() {
+  return memo('saulo', () => {
+  const S = 512, c = canvas(S), g = c.getContext('2d')!, r = rng(53);
+  g.fillStyle = '#d6bf98';
+  g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 34; i++) {
+    const x = r() * S, y = r() * S, rad = 50 + r() * 90, tone = r() > 0.5 ? '244,226,190' : '168,136,96';
+    // Drawn on every side it hangs over, so the texture repeats without a seam.
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+      const cx = x + ox, cy = y + oy;
+      if (cx < -rad || cx > S + rad || cy < -rad || cy > S + rad) continue;
+      const cloud = g.createRadialGradient(cx, cy, 0, cx, cy, rad);
+      cloud.addColorStop(0, `rgba(${tone},0.09)`);
+      cloud.addColorStop(1, `rgba(${tone},0)`);
+      g.fillStyle = cloud;
+      g.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+    }
+  }
+  speckle(g, S, S, 9000, ['rgba(112,84,52,0.22)', 'rgba(255,244,218,0.3)', 'rgba(84,72,58,0.16)'], 1.3, r);
+  return { map: tex(c, 1), tileMeters: 6 };
+  });
+}
+
 /* Beige stone-look wall panels for the underpass (~0.6 × 0.4 m). Canvas covers 2.4 × 1.6 m. */
 export function wallPanelTextures() {
   const S = 256, c = canvas(S), h = heightCanvas(S);

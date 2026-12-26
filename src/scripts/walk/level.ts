@@ -86,6 +86,7 @@ import {
 import { makePlatformKit, makeStationHouse, STATION } from './stationHouse';
 import { makeArcade, makeCatBed, GAMES as ARCADE_GAMES, CAT_SCREEN } from './arcade';
 import { makeRadioStation, RADIO_STATION } from './radioStation';
+import { buildMontgatExtras } from './montgatLandmarks';
 import pedRoutes from './data/ped-routes.json';
 import { makeExcavator, makeSkip } from './yardProps';
 import {
@@ -1973,6 +1974,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       place(makeParkedBike(col), bx, Y, -12.8, Math.PI / 2);
     }
   }
+  buildMontgatExtras(root, { groundY: GROUND_Y, sandFloor, addCircle, addBox: (b) => boxes.push(b) });
   // Painted cycle path on the promenade's land side.
   const cycleGlyph = paintTexture((g) => {
     g.strokeStyle = 'rgba(250,248,240,0.85)';

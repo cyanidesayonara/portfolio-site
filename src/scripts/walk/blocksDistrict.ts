@@ -33,6 +33,8 @@ export interface BlocksEnv {
   /** Extra build steps after the paving and blocks (squares, props, pipicàs), in world coordinates. */
   extra?: (root: THREE.Group, builder: DirectBuilder) => Generator<void, void, void>;
   r: () => number;
+  /** Where the bake's 36 m rows start (the middle of the district unless given), to avoid thin slivers. */
+  bakeZ?: number;
 }
 
 /** Axis-aligned paving rectangles along a district's streets (two-point, axis-aligned streets only). */
@@ -60,7 +62,7 @@ export function makeBlocksDistrict(env: BlocksEnv): District {
     baked: false,
     state: 'standin',
     build: () => build(),
-    bake: () => bakeSteps(d.root, (L.bounds.z0 + L.bounds.z1) / 2),
+    bake: () => bakeSteps(d.root, env.bakeZ ?? (L.bounds.z0 + L.bounds.z1) / 2),
     unload: () => {
       freeTree(d.root);
       d.root.clear();
