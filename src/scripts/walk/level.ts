@@ -11,7 +11,8 @@
                   strip of buildings stands at z −10 .. −4 (the boardwalk is its
                   promenade), then a footpath and the two-lane Carrer d'Eduard
                   Maristany up to the tracks
-    z −10 .. −20  a wooden boardwalk with the project pavilions
+    z −10 .. −20  the promenade with the project pavilions: concrete, then a strip of wooden
+                  boardwalk along the sand (z −16 .. −20)
     z −20 .. −60  the beach, then the sea; the old oil pier runs out at x 167, in front
                   of the old distillery (+x is southwest, toward the city)
 
@@ -38,6 +39,8 @@ import { GORG_DX, RONDA_DZ } from './marinaOffset';
 import { SANTPAU, inSantPauPipica, makeSantPauDistrict } from './santpau';
 import { PATI, PATI_STATUE, PATI_CROSSING, PATI_GROUND_Y, RAILWAY_WIRE, DOG_PARKS, lawnColumns, lawnY, patiFloor, onPatiSteel, onPatiSpan, patiWaypoint } from './patiDeVelaGeom';
 import { buildPontVermell } from './pontVermell';
+import { buildUnderpass } from './underpass';
+import { UNDERPASSES, UNDER_Y, pavedSpans, underpassAt, underpassFloor } from './underpassGeom';
 import { buildHotelMarinada } from './hotelMarinada';
 import { HOTEL_BOUNDS, ESPLANADE_X0, COASTAL_TREES, HOTEL_PALM_XS, HOTEL_PALM_ZS } from './hotelGeom';
 import { FURGONETA_BOUNDS, FURGONETA_WHEELS, FURGONETA_WHEEL_R } from './furgonetaGeom';
@@ -99,7 +102,7 @@ import {
 import type { ToppleSpec } from './toppleLogic';
 import {
   sidewalkTextures, sandTextures, deckTextures, plasterTextures, asphaltTextures, ballastTextures, grassTextures, lampHaloTexture, signTexture, rng,
-  slabTexture, smoothConcreteTexture, flagstoneTexture, concreteTexture, wallPanelTextures, tileFloorTextures, muralTexture, paintTexture,
+  slabTexture, smoothConcreteTexture, flagstoneTexture, concreteTexture, wallPanelTextures, tileFloorTextures, underpassMural, paintTexture,
 } from './textures';
 
 export interface BoxCollider { x0: number; x1: number; z0: number; z1: number; top: number; minY?: number; kind: string; face?: [number, number]; district?: string }
@@ -118,6 +121,8 @@ const SAND_Y = -0.4;
 export const TRAIN_Y = GROUND_Y + 0.35;
 export const TRAIN_Z = 9;
 const CUT = { x: 3, tunnelX: 2.85, rambla0: 22, rambla1: 14, sea0: 4, sea1: -4, floor: -2.7 };
+/** Landward edge of the boardwalk's planks. */
+const DECK_Z = -16;
 /**
  * Seams where the resident seafront and Rambla meet their streamed neighbors. The map
  * re-orientation (docs/superpowers/specs/2026-11-28-walk-reorientation-design.md) moves
@@ -389,20 +394,22 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
   }
   // The Rambla's slabs, the promenade's concrete, the boardwalk's planks.
-  // Leave holes where the underpass cuts down below street level.
+  // Leave holes where the underpasses' steps go down (underpassGeom.ts).
   root.add(ground(EDGE.west, EDGE.ramblaE, CUT.rambla0, 34, GROUND_Y, ramblaMat, smooth.tileMeters));
-  root.add(ground(EDGE.west, -CUT.x, 14, CUT.rambla0, GROUND_Y, ramblaMat, smooth.tileMeters));
-  root.add(ground(CUT.x, EDGE.ramblaE, 14, CUT.rambla0, GROUND_Y, ramblaMat, smooth.tileMeters));
-  root.add(ground(EDGE.west, EDGE.promE, -10, CUT.sea1, GROUND_Y, promMat, smooth.tileMeters));
+  for (const [a, b] of pavedSpans(EDGE.west, EDGE.ramblaE, 14, CUT.rambla0)) root.add(ground(a, b, 14, CUT.rambla0, GROUND_Y, ramblaMat, smooth.tileMeters));
+  for (const [a, b] of pavedSpans(EDGE.west, EDGE.promE, -10, CUT.sea1)) root.add(ground(a, b, -10, CUT.sea1, GROUND_Y, promMat, smooth.tileMeters));
   // West of the boardwalk the promenade runs on to the step down to the sand.
   root.add(ground(EDGE.west, EDGE.quayE, -20, -10, GROUND_Y, promMat, smooth.tileMeters));
-  root.add(ground(EDGE.west, -CUT.x, CUT.sea1, 4, GROUND_Y, promMat, smooth.tileMeters));
-  root.add(ground(CUT.x, EDGE.promE, CUT.sea1, 4, GROUND_Y, promMat, smooth.tileMeters));
+  for (const [a, b] of pavedSpans(EDGE.west, EDGE.promE, CUT.sea1, 4)) root.add(ground(a, b, CUT.sea1, 4, GROUND_Y, promMat, smooth.tileMeters));
+  // Concrete for the landward part of the promenade, wood only along the sand (Santtu's note and the ICGC aerial).
+  const seaSteps = Math.min(...UNDERPASSES.map((u) => u.sea1));
+  for (const [a, b] of pavedSpans(EDGE.quayE, ESPLANADE_X0, seaSteps, -10)) root.add(ground(a, b, seaSteps, -10, GROUND_Y, promMat, smooth.tileMeters));
+  root.add(ground(EDGE.quayE, ESPLANADE_X0, DECK_Z, seaSteps, GROUND_Y, promMat, smooth.tileMeters));
   const promCurb = box(ESPLANADE_X0 - EDGE.quayE, 0.05, 0.26, M(0xd8c3a5, 0.85));
-  promCurb.position.set((EDGE.quayE + ESPLANADE_X0) / 2, GROUND_Y + 0.025, -10.02);
+  promCurb.position.set((EDGE.quayE + ESPLANADE_X0) / 2, GROUND_Y + 0.025, DECK_Z - 0.02);
   promCurb.receiveShadow = true;
   root.add(promCurb);
-  const deck = ground(EDGE.quayE, ESPLANADE_X0, -20, -10, GROUND_Y + 0.01, deckMat, 3);
+  const deck = ground(EDGE.quayE, ESPLANADE_X0, -20, DECK_Z, GROUND_Y + 0.01, deckMat, 3);
   root.add(deck);
   // Past Plaça del Patí de Vela, the boardwalk opens into a big pale stone esplanade toward the
   // breakwater, with a warm yellow-paved palm square in front of Hotel Marinada (ICGC aerial).
@@ -863,7 +870,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       sb.addBox(px - 0.42, GROUND_Y, pz - 0.32, px + 0.42, GROUND_Y + 0.52, pz + 0.32, potCol);
       sb.addBox(px - 0.34, GROUND_Y + 0.48, pz - 0.24, px + 0.34, GROUND_Y + 0.92, pz + 0.24, bushCol);
     }
-    for (const bx of [133, 168, 191.5]) {
+    for (const bx of [133, 168]) {
       // Pedestrian bollards framing the wider passage openings onto the promenade.
       const bz = FOOT1 - 0.22;
       sb.addBox(bx - 0.08, GROUND_Y, bz - 0.08, bx + 0.08, GROUND_Y + 0.78, bz + 0.08, postCol);
@@ -1346,6 +1353,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     Math.abs(x) < 5 || (x > -172 && x < -116) || (x > 106 && x < 130) || (x > 205 && x < 221);
   const ramblaSouthOpen = (x: number) =>
     Math.abs(x) < 6 || (x > -17.5 && x < -6) || (x > 36 && x < 58) || (x > 213 && x < 233);
+  /** Where an underpass's steps leave no room for what is `w` meters to either side. */
+  const inSteps = (x: number, w: number) => UNDERPASSES.some((u) => Math.abs(x - u.x) < u.half + 0.3 + w);
   const ramblaPits = new THREE.Group();
   ramblaPits.name = 'ramblaPalmPits';
   ramblaPits.userData.owner = 'rambla';
@@ -1355,6 +1364,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     for (let x = -196 + off; x <= 246; x += 8) {
       if (rowZ > 25 ? ramblaNorthOpen(x) : ramblaSouthOpen(x)) continue;
       const palm = makeDatePalm(Math.floor(x * 13 + rowZ * 7 + 500), 10 + r() * 4);
+      if (rowZ < 25 && inSteps(x, 1)) continue;
       place(palm.group, x, GROUND_Y, rowZ);
       addCircle(x, rowZ, palm.radius, 14, 'palm', true, false);
       const earth = box(1.48, 0.02, 1.48, pitEarthM);
@@ -1405,6 +1415,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       const bx = x + dx;
       if (ramblaSouthOpen(bx) || bx < -196 || bx > 246) continue;
       if (Math.abs(bx - 239) < 2.5) continue; // the foot of Pont Vermell's stairs
+      if (inSteps(bx, 0.9)) continue;
       place(makeBench(), bx, GROUND_Y, 15.8, Math.PI);
       boxes.push({ x0: bx - 0.9, x1: bx + 0.9, z0: 15.4, z1: 16.1, top: GROUND_Y + 0.5, kind: 'bench', face: [0, -1] });
     }
@@ -1523,6 +1534,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
         { ...b, x0: PATI_CROSSING.x1 },
         { ...b, x0: PATI_CROSSING.x0, x1: PATI_CROSSING.x1, top: GROUND_Y + 2.2 });
     }
+  }
+  // The other underpasses run below the fences and the tracks.
+  for (const u of UNDERPASSES.slice(1)) for (let i = boxes.length - 1; i >= 0; i--) {
+    const b = boxes[i], x0 = u.x - u.half, x1 = u.x + u.half;
+    if ((b.kind === 'fence' || b.kind === 'tracks') && b.z0 >= 3.7 && b.z1 <= 14.3 && b.x0 < x0 && b.x1 > x1) boxes.splice(i, 1, { ...b, x1: x0 }, { ...b, x0: x1 }, { ...b, x0, x1, minY: UNDER_Y });
   }
 
   yield 'The station: platforms under steel canopies, an oxblood building on the Rambla';
@@ -1671,7 +1687,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const tunnel = new THREE.Group();
   root.add(tunnel);
   const tLen = CUT.rambla1 - CUT.sea0, tMid = (CUT.rambla1 + CUT.sea0) / 2, tH = GROUND_Y - 0.25 - CUT.floor;
-  const floorTex = tileFloorTextures();
+  const floorTex = tileFloorTextures(), tileTile = tileFloorTextures();
   const fRepX = (CUT.tunnelX * 2) / 1.2, fRepY = tLen / 1.2;
   floorTex.map.repeat.set(fRepX, fRepY);
   floorTex.normalMap.repeat.set(fRepX, fRepY);
@@ -1704,7 +1720,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   panelWall.rotation.y = Math.PI / 2;
   panelWall.position.set(-CUT.tunnelX, CUT.floor + tH / 2, tMid);
   tunnel.add(panelWall);
-  const muralWall = new THREE.Mesh(new THREE.PlaneGeometry(tLen - 1, tH * 0.6), new THREE.MeshStandardMaterial({ map: muralTexture(), roughness: 0.85 }));
+  const muralWall = new THREE.Mesh(new THREE.PlaneGeometry(tLen, tH), new THREE.MeshStandardMaterial({ map: underpassMural('beach'), roughness: 0.85 }));
   muralWall.rotation.y = -Math.PI / 2;
   muralWall.position.set(CUT.tunnelX - 0.01, CUT.floor + tH * 0.5, tMid);
   tunnel.add(muralWall);
@@ -1727,6 +1743,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   ceil.position.set(0, CUT.floor + tH + 0.2, tMid);
   ceil.castShadow = true;
   tunnel.add(ceil);
+  // Stops the sun, which would shine in through the ground beside the walls.
+  const shade = box(CUT.tunnelX * 2 + 9, 0.08, tLen, concMat);
+  shade.position.set(0, GROUND_Y - 0.2, tMid);
+  shade.castShadow = true;
+  tunnel.add(shade);
   for (let z = CUT.sea0 + 1; z < CUT.rambla1; z += 1.5) {
     const beam = box(CUT.tunnelX * 2, 0.18, 0.2, M(0x7f7d78, 0.95));
     beam.position.set(0, CUT.floor + tH - 0.09, z);
@@ -1761,6 +1782,27 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   passSign2.position.set(0, GROUND_Y + 0.62, CUT.sea0 - 0.31);
   passSign2.rotation.y = Math.PI;
   root.add(passSign2);
+  // The others along the line.
+  const tunnels: { x: number; inside: THREE.Group }[] = [];
+  {
+    const tileM = new THREE.MeshStandardMaterial({ map: tileTile.map, normalMap: tileTile.normalMap, roughnessMap: tileTile.roughnessMap, roughness: 0.75 });
+    tileM.userData.noFade = true;
+    const signs = new Map<string, THREE.Material>();
+    const mats = {
+      step: slabMat, wall: concMat, floor: tileM, edge: M(0x4b4844, 0.95), tube: tubeMat,
+      sign: (text: string) => {
+        if (!signs.has(text)) signs.set(text, new THREE.MeshStandardMaterial({ map: signTexture(text, '', text === 'Platja' ? '#1fc9b7' : '#ffb020', { aspect: 1 / 0.13 }) }));
+        return signs.get(text)!;
+      },
+    };
+    const seaLife = new THREE.MeshStandardMaterial({ map: underpassMural('sealife'), roughness: 0.85 });
+    for (const u of UNDERPASSES.slice(1)) {
+      const { outside, inside } = buildUnderpass(u, { groundY: GROUND_Y, boxes, mats, mural: u.id === 'sealife' ? seaLife : undefined, signs: ['Platja', 'Centre'] });
+      outside.userData.owner = inside.userData.owner = 'railway';
+      root.add(outside, inside);
+      tunnels.push({ x: u.x, inside });
+    }
+  }
 
   yield 'The seafront promenade';
   // ---- The seafront promenade ----------------------------------------------------------
@@ -2885,8 +2927,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       if (z > PIER.rise + 2 || y > d - 0.9) return d;
     }
     if (onPierRing(PIER, x, z) && y > PIER.high - 0.9) return PIER.high;
-    if (Math.abs(x) <= CUT.x && z < CUT.rambla0 && z > CUT.sea1) return cutY(z);
-    if (z >= -20) return GROUND_Y;
+    if (z >= -20) return underpassFloor(x, z, y, GROUND_Y) ?? GROUND_Y;
     for (const rx of RAMPS) if (Math.abs(x - rx) <= 1.5 && z > -23.2) return GROUND_Y + ((z + 20) / 3.2) * (GROUND_Y - SAND_Y);
     return sandFloor(z);
   };
@@ -2895,14 +2936,13 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     if (onApron(PIER, x, z)) return 'deck';
     if ((onPierDeck(PIER, x, z) && y > pierDeckY(z) - 0.9) || (onPierRing(PIER, x, z) && y > PIER.high - 0.9)) return 'deck';
     if (x >= ANIS_SQUARE.x0 && x <= ANIS_SQUARE.x1 && z >= ANIS_SQUARE.z0 && z <= ANIS_SQUARE.z1) return 'sand';
-    if (z >= -20 || (Math.abs(x) <= CUT.x && z < CUT.rambla0 && z > CUT.sea1)) return z < -10 && z >= -20 && x >= EDGE.quayE && x < ESPLANADE_X0 ? 'deck' : 'paving';
+    if (z >= -20) return z < DECK_Z && z >= -20 && x >= EDGE.quayE && x < ESPLANADE_X0 ? 'deck' : 'paving';
     if (z >= DUCKBOARD_Z1 && z <= DUCKBOARD_Z0 && DUCKBOARD_RAMPS.some((rx) => Math.abs(x - rx) <= DUCKBOARD_WIDTH / 2)) return 'deck';
     if (onBoatSlipway(x, z)) return 'deck';
     return sandFloor(z) < WATER_Y ? 'water' : 'sand';
   };
   yield 'Districts';
   // ---- Districts ---------------------------------------------------------------------
-  const inCut = (x: number, z: number) => Math.abs(x) <= CUT.x && z < CUT.rambla0 && z > CUT.sea1;
   const BIG = 1e5;
   const layoutById = new Map(SEAFRONT_LAYOUT.districts.map((d) => [d.id, d]));
   // The back square's houses hide the seafront and the Rambla completely (the camera hangs back up to 9 m).
@@ -2911,12 +2951,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     { id: 'seafront', outOfSight: inBackSquare, label: layoutById.get('seafront')!.label, bounds: layoutById.get('seafront')!.bounds, root: new THREE.Group(), floor: seafrontFloor, surface: seafrontSurface, built: true, baked: false, state: 'live' },
     {
       id: 'rambla', outOfSight: inBackSquare, label: layoutById.get('rambla')!.label, bounds: layoutById.get('rambla')!.bounds, root: new THREE.Group(),
-      floor: (x, z, y) => patiFloor(x, z, y) ?? (inCut(x, z) ? cutY(z) : GROUND_Y),
+      floor: (x, z, y) => patiFloor(x, z, y) ?? underpassFloor(x, z, y, GROUND_Y) ?? GROUND_Y,
       surface: (x, z, y) => (onPatiSpan(x, z, y) ? 'deck' : 'paving'), built: true, baked: false, state: 'live',
     },
     { id: 'town', label: layoutById.get('town')!.label, bounds: layoutById.get('town')!.bounds, root: new THREE.Group(), floor: () => GROUND_Y, surface: () => 'paving', built: true, baked: false, state: 'live' },
     // The tracks past the Rambla's end, and the long rails themselves. After the others, so it owns only what they do not.
-    { id: 'railway', outOfSight: inBackSquare, label: 'La Rambla', bounds: { x0: EDGE.trackW, x1: EDGE.trackE, z0: 3.7, z1: 14.3 }, root: new THREE.Group(), floor: () => GROUND_Y, surface: () => 'paving', built: true, baked: false, state: 'live' },
+    { id: 'railway', outOfSight: inBackSquare, label: 'La Rambla', bounds: { x0: EDGE.trackW, x1: EDGE.trackE, z0: 3.7, z1: 14.3 }, root: new THREE.Group(), floor: (x, z, y) => underpassFloor(x, z, y, GROUND_Y) ?? GROUND_Y, surface: () => 'paving', built: true, baked: false, state: 'live' },
   ];
   const districtAt = (x: number, z: number) => districts.find((d) => inBounds(d.bounds, x, z)) ?? districts[0];
   /**
@@ -3228,6 +3268,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     // The Rambla's +x stretch, on into Canal i Galeria.
     if (p.x > EDGE.clamp && p.z > 4) {
+      if (underpassAt(p.x, p.z)) return; // its own walls keep them in
       p.x = Math.min(RAMBLA_EAST.x1, p.x);
       p.z = Math.max(RAMBLA_EAST.z0, p.x >= FABRICA_BOUNDS.x1 ? Math.min(RAMBLA_EAST.z1, p.z) : p.z);
       return;
@@ -3385,7 +3426,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     stemmaBars,
     stemmaCones,
     underpassLight,
-    tunnel: { x0: -CUT.tunnelX, x1: CUT.tunnelX, z0: CUT.sea0, z1: CUT.rambla1, cutZ0: CUT.sea1, cutZ1: CUT.rambla0, floor: CUT.floor },
+    tunnels,
     // On the promenade between the PoLR and stemma pavilions, clear of the cycle path.
     start: { dog: { x: -22, z: -3.4 }, human: { x: -21.4, z: -1.2 } },
     pedPaths, pedSources,

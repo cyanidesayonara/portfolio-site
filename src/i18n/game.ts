@@ -189,6 +189,7 @@ export const GAME_TEXT: Record<string, Entry> = {
   // ---- Banners ----
   'Out of pee: drink at a fountain': ['Sin pipí: bebe en una fuente', 'Sense pipí: beu en una font'],
   'Off the leash. Run!': ['Sin correa: ¡corre!', 'Sense corretja: corre!'],
+  'La Rambla ↔ the beach': ['La Rambla ↔ la playa', 'La Rambla ↔ la platja'],
   'Carrer del Mar ↔ the beach': ['Carrer del Mar ↔ la playa', 'Carrer del Mar ↔ la platja'],
   'Back where we started': ['De vuelta al principio', 'De tornada al començament'],
   'La Neteja is coming. Get clear!': ['Viene La Neteja: ¡apártate!', 'Ve La Neteja: aparta’t!'],
