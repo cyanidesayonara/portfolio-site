@@ -12,10 +12,10 @@ export const MERCAT_CIVIC_TOTEM = { x: -14.2, z: 102.2 } as const;
 
 /** Modernist cast-iron bollards flanking the Mercat Maignon entrance portal. */
 export const MERCAT_FORECOURT_BOLLARDS: readonly [number, number][] = [
-  [-3.2, 138.2],
-  [-2.1, 138.2],
-  [2.1, 138.2],
-  [3.2, 138.2],
+  [19.2, 112.8],
+  [19.2, 113.9],
+  [19.2, 118.1],
+  [19.2, 119.2],
 ];
 
 /** Flush limestone medallion border framing the Plaça del Mercat central fountain at (0, 114). */

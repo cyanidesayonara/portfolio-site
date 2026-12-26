@@ -105,11 +105,14 @@ export function drawKiteLine(g: G) {
   let d = `M0 ${rope(0)}`; for (let x = 20; x <= 2796; x += 20) d += ` L${x} ${rope(x)}`;
   curve(g, 4.5, CHALK, d);
   for (const p of LINE) puller(g, p);
-  // Last on the line, with it between its teeth: a black dog in a red harness.
+  // Last on the line, with it between her teeth: Millie, in her red harness.
   at(g, 2798, 158, 1, 0, () => {
     curve(g, 9, INK, 'M28 18 L16 54 M40 20 L34 54 M84 10 L86 54 M94 8 L104 54'); curve(g, 6, INK, 'M96 -8 Q122 -26 114 -46');
     blob(g, [[16, -10], [52, -12], [98, -14], [106, 8], [86, 24], [60, 14], [34, 30], [14, 14]], INK); curve(g, 17, INK, 'M28 -4 L8 -26');
-    blob(g, [[14, -46], [18, -26], [-6, -22], [-22, -30], [-18, -40]], INK); poly(g, [[6, -40], [16, -60], [20, -36]], INK);
+    blob(g, [[14, -46], [18, -26], [-6, -22], [-22, -30], [-18, -40]], INK); blob(g, [[4, -46], [18, -46], [24, -26], [16, -20], [8, -34]], '#33373b');
+    blob(g, [[14, 0], [24, 2], [24, 20], [16, 18]], CHALK);
+    for (let i = 0; i < 46; i++) { const leg = i % 4, y = 18 + hash(i + 5) * 32, x = [25 - (y - 18) * 0.3, 38 - (y - 18) * 0.15, 85, 95 + (y - 8) * 0.18][leg]; disc(g, x + (hash(i) - 0.5) * 6, y, 1.3, '#8e9396'); }
+    for (let i = 0; i < 16; i++) disc(g, 42 + hash(i + 90) * 52, -4 + hash(i + 130) * 16, 1.2, '#6f7478');
     curve(g, 6, '#cf3b33', 'M22 -14 Q34 6 26 26 M28 2 L58 0'); disc(g, -2, -36, 2.4, CHALK); curve(g, 4.5, CHALK, 'M-20 -39 L-6 -28');
   });
 }

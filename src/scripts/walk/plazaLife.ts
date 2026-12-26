@@ -30,9 +30,7 @@ export interface PlazaLayout {
   groundY: number;
   center: P;
   square: { x0: number; x1: number; z0: number; z1: number };
-  market: { x0: number; x1: number; z0: number; z1: number };
   street: { x0: number; x1: number; z0: number; z1: number };
-  alleyX: number;
   kiosk: P;
   paper: P;
   grandpa: P;
@@ -53,9 +51,7 @@ export const V1_PLAZA_LAYOUT: PlazaLayout = {
   groundY: GROUND_Y,
   center: PLAZA.center,
   square: PLAZA.square,
-  market: PLAZA.market,
   street: PLAZA.street,
-  alleyX: (PLAZA.square.x1 + PLAZA.market.x1) / 2,
   kiosk: PLAZA.kiosk,
   paper: PLAZA.paper,
   grandpa: PLAZA.grandpa,
@@ -249,23 +245,15 @@ export function createPlazaLife(ctx: PlazaCtx) {
     return true;
   };
 
-  // The district's open spaces: the square, the two alleys beside the market and Carrer Major.
-  // Chasing between them goes through the alley mouths rather than through the market hall.
-  type Area = 'square' | 'alleyW' | 'alleyE' | 'street' | 'out';
-  const areaOf = (p: P): Area => {
-    if (p.z < L.market.z0) return p.z >= L.square.z0 - 6 ? 'square' : 'out';
-    if (p.z >= L.street.z0) return 'street';
-    return p.x < 0 ? 'alleyW' : 'alleyE';
-  };
-  const ALLEY_X = L.alleyX;
+  // The district's open spaces: the long square and Carrer Major across its inland end. Chasing from
+  // one to the other goes through the mouth between them rather than over a corner house.
+  type Area = 'square' | 'street' | 'out';
+  const areaOf = (p: P): Area => (p.z >= L.street.z0 ? 'street' : p.z >= L.square.z0 - 6 ? 'square' : 'out');
+  const inMouth = (x: number) => Math.max(L.square.x0 + 3, Math.min(L.square.x1 - 3, x));
   const routeTo = (from: P, to: P): P => {
     const a = areaOf(from), b = areaOf(to);
     if (a === b || a === 'out' || b === 'out') return to;
-    const side = (p: P) => (p.x < 0 ? -1 : 1);
-    if (a === 'square') return { x: side(to) * ALLEY_X, z: L.market.z0 - 1 };
-    if (a === 'street') return { x: side(b === 'street' ? from : to) * ALLEY_X, z: L.street.z0 - 1 };
-    // In an alley: out the far end toward Millie.
-    return b === 'street' ? { x: side(from) * ALLEY_X, z: L.street.z0 + 1.5 } : { x: side(from) * ALLEY_X, z: L.market.z0 - 1.5 };
+    return a === 'square' ? { x: inMouth(to.x), z: L.street.z0 + 1 } : { x: inMouth(from.x), z: L.street.z0 - 1 };
   };
 
   // Walk a person toward (tx, tz) at `speed`, sliding around buildings.

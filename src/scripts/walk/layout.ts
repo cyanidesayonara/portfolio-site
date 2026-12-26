@@ -84,6 +84,7 @@ export interface BlockDef {
   /**
     What really stands on this block's ground: smaller houses, landmarks, a gap for a square. The block
     itself still runs through the generator unseen, so the shared random numbers stay as they were.
+    A landmark may reach over into the next block's ground when that one gives way too.
   */
   instead?: BlockDef[];
   /** Hand-placed signs: the bays behind one sell that trade and get no board of their own. */
