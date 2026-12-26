@@ -21,6 +21,7 @@ import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import { PV_BED, PV_COURT, PV_GARDEN, PV_HOOP, PV_SQUARE, PV_STREET } from './pepVenturaGeom';
+import { addWallMurals } from './murals';
 import { buildPepVenturaCivicExtras } from './civicLandmarks';
 import { PV_TREE_CURB_SPOTS } from './civicLandmarksGeom';
 
@@ -219,6 +220,7 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
         addCircle(x, z, lamp.radius, Y + 9, 'lamp', true, true);
       }
       yield;
+      addWallMurals(root, ID);
       buildPepVenturaCivicExtras(root, { groundY: Y, addCircle });
     },
   });
