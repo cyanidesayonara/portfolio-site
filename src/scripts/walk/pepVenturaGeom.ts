@@ -11,6 +11,12 @@ import { clampStreetSquare, inStreetSquare } from './squareClamp.ts';
 export const PV_STREET = { x0: 209, x1: 217, z0: 34, z1: 156 } as const;
 /** Plaça dels Països Catalans. */
 export const PV_SQUARE = { x0: 198, x1: 228, z0: 156, z1: 186 } as const;
+/** The bare half of the square (it stops short of the metro stairs), and the garden half. */
+export const PV_COURT = { x0: 198, x1: 210.6, z0: 165, z1: 186 } as const;
+export const PV_GARDEN = { x0: 217.8, x1: 228, z0: 156, z1: 186 } as const;
+/** The hoop, which throws toward -z, and the round bed. */
+export const PV_HOOP = { x: 206.8, z: 184.6 } as const;
+export const PV_BED = { x: 214.6, z: 177.2, r: 2.7 } as const;
 /** Where the Rambla ends inland (walkers come up the street from here). */
 const STREET = { ...PV_STREET, z0: 33.6 };
 

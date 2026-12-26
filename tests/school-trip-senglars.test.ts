@@ -11,7 +11,7 @@ describe('School trip at the Museu', () => {
   const DT = 0.05;
   /** A sheepdog who runs to the nearest wanderer (teleporting, at most `reach` m a tick) and barks. */
   const playTrip = (trip: SchoolTripState, reach: number, barks: boolean) => {
-    const dog = { x: 9, z: 200 };
+    const dog = { x: 3, z: 162 };
     const seen = { won: false, failed: false, lost: 0, herded: 0 };
     for (let i = 0; i < (TRIP_TALK + 10) / DT && trip.talking; i++) {
       const w = trip.kids.find((k) => k.mode === 'wander');
@@ -37,7 +37,7 @@ describe('School trip at the Museu', () => {
     assert.equal(trip.talking, true);
   });
 
-  it('sends kids off toward the terrace edges, and every edge is on the terrace', () => {
+  it('sends kids off toward the edges of the museum corner, and every edge is on it', () => {
     for (const e of TRIP_EDGES) {
       assert.ok(e.x >= TRIP_AREA.x0 && e.x <= TRIP_AREA.x1 && e.z >= TRIP_AREA.z0 && e.z <= TRIP_AREA.z1, e.label);
     }
@@ -45,7 +45,7 @@ describe('School trip at the Museu', () => {
     trip.start();
     let wandered = -1;
     for (let i = 0; i < 200 && wandered < 0; i++) {
-      const ev = trip.step(DT, { x: 9, z: 200 });
+      const ev = trip.step(DT, { x: 3, z: 162 });
       if (ev.wandered !== undefined) wandered = ev.wandered;
     }
     assert.ok(wandered >= 0, 'a kid wanders off within the first seconds');
@@ -56,7 +56,7 @@ describe('School trip at the Museu', () => {
     const trip = new SchoolTripState(3);
     trip.start();
     let i = 0;
-    while (!trip.kids.some((k) => k.mode === 'wander') && i++ < 400) trip.step(DT, { x: 9, z: 200 });
+    while (!trip.kids.some((k) => k.mode === 'wander') && i++ < 400) trip.step(DT, { x: 3, z: 162 });
     const w = trip.kids.find((k) => k.mode === 'wander')!;
     assert.deepEqual(trip.bark({ x: w.x + TRIP_HERD_R + 1, z: w.z }), []);
     assert.equal(trip.bark({ x: w.x + 1, z: w.z }).length, 1);
@@ -89,10 +89,10 @@ describe('School trip at the Museu', () => {
     assert.equal(r.won, true, `lost ${r.lost}`);
   });
 
-  it('calls the trip off when Millie leaves the terrace', () => {
+  it('calls the trip off when Millie leaves the museum', () => {
     const trip = new SchoolTripState(7);
     trip.start();
-    const ev = trip.step(DT, { x: TRIP_AREA.x0 - TRIP_AREA.slack - 1, z: 200 });
+    const ev = trip.step(DT, { x: TRIP_AREA.x0 - TRIP_AREA.slack - 1, z: 164 });
     assert.equal(ev.quit, true);
     assert.equal(trip.state, 'idle');
   });

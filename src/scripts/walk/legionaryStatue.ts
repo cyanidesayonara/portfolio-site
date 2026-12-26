@@ -1,5 +1,5 @@
 /*
-  The marble legionary outside the Museu on Dalt de la Vila, on a square pedestal in the middle of a
+  The marble legionary outside the Museu at the foot of Dalt de la Vila, on a square pedestal in the middle of a
   Roman mosaic: weight on one leg, a pilum upright in the right hand, the left resting on a tall
   shield. An exhibit the school trip gathers around (schoolTrip.ts). It faces +z.
 */

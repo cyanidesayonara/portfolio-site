@@ -4,6 +4,7 @@
   Avinguda del President Companys, and Parc de Can Solei i Ca l'Arnús beyond it. Free of
   Three.js so node --test can exercise it.
 */
+import { clampCasagemes } from './casagemesGeom.ts';
 
 /** Carrer de Sant Pau's continuation through the top block of Sant Pau i Prim. */
 export const CS_PASSAGE = { x0: -126, x1: -118, z0: 126, z1: 172 } as const;
@@ -132,9 +133,11 @@ export const inSantPauPassage = (x: number) => x > CS_PASSAGE.x0 + M && x < CS_P
 
 /**
   Keep a walker in the old streets of Sant Pau i Prim, whose streets end at `endZ`, or in the
-  passage that runs on from there. A step into the passage's wall is undone sideways.
+  passage that runs on from there, or on the square in Casagemes. A step into the passage's wall is undone sideways.
 */
 export function clampSantPau(x: number, z: number, minX: number, endZ: number): { x: number; z: number } {
   if (z > endZ + 0.4 && nearPassage(x)) return { x: Math.max(CS_PASSAGE.x0 + M, Math.min(CS_PASSAGE.x1 - M, x)), z: Math.min(z, CS_PASSAGE.z1) };
+  const square = clampCasagemes(x, z);
+  if (square) return square;
   return { x: Math.max(minX, x), z: Math.min(z, inSantPauPassage(x) ? CS_PASSAGE.z1 : endZ) };
 }

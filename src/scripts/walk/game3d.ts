@@ -7,6 +7,8 @@
 import { gameTextMisses, setGameLocale, t } from '../../i18n/game';
 import * as THREE from 'three';
 import { waterUniforms } from './waterShaders';
+import { inUnderpass, underpassAt } from './underpassGeom';
+import { TUNNEL_SEEN } from './underpass';
 import { foliageUniforms } from './foliage';
 import { CoriolisSimulator, type SimKey, type SimCommand } from '../coriolis/sim';
 import { WalkAudio, STEM_GROUPS } from './audio';
@@ -2967,8 +2969,11 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       d.position.z = d.userData.z0 + Math.sign(d.userData.z0) * 0.07 * Math.min(1, trainDoors * 5);
       d.position.x = d.userData.x0 + 1.25 * smooth(clamp(trainDoors * 1.25 - 0.25, 0, 1));
     });
-    const T = level.tunnel;
-    const inTunnel = dog.x > T.x0 - 0.5 && dog.x < T.x1 + 0.5 && dog.z > T.z0 && dog.z < T.z1;
+    const pass = inUnderpass(dog.x, dog.z, dog.y);
+    const inTunnel = !!pass && dog.z > pass.sea0 && dog.z < pass.rambla1;
+    for (const t of level.tunnels) t.inside.visible = Math.abs(camera.position.x - t.x) < TUNNEL_SEEN;
+    // One lamp serves them all: it moves to the underpass she is in.
+    if (pass) { level.underpassLight.position.x = pass.x; level.underpassLight.position.z = clamp(dog.z, pass.sea0 + 3, pass.rambla1 - 3); }
     if (inTunnel && tr.wait <= 0 && tr.speed > 3 && Math.abs(tr.x - dog.x) < 30) {
       shake = Math.max(shake, 0.12);
       if (Math.random() < dt * 2) hud.shout('RUMBLE', 'plain');
@@ -3015,7 +3020,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         }
       }
       const caught = devils.some((dv) => [dog, human].some((p) => Math.hypot(p.x - dv.x, p.z - dv.z) < 1.1));
-      const inCut = (p: { x: number; z: number }) => Math.abs(p.x) < 3 && p.z < 21.5;
+      const inCut = (p: { x: number; z: number; y: number }) => p.z < 21.5 && !!underpassAt(p.x, p.z) && p.y < GROUND_Y;
       if (caught) endChase(false);
       else if (inCut(dog) && inCut(human)) endChase(true);
       else if (cf.x < level.correfoc.x1 - 4) endChase(true);
@@ -3336,7 +3341,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     else if (dimoniBoss.active) banner = 'El Dimoni Gegant: soak in the waves, then bark [E] near the bonfire!';
     else { const tb = marina.banner() ?? hill.banner() ?? gorg.banner() ?? ronda.banner() ?? fabrica.banner() ?? santpau.banner(); if (tb) banner = tb; }
     if (delivery && !banner) banner = delivery.text;
-    if (inTunnel && !banner) banner = 'Carrer del Mar ↔ the beach';
+    if (inTunnel && !banner) banner = pass.id === 'mar' ? 'Carrer del Mar ↔ the beach' : 'La Rambla ↔ the beach';
     if (offLeash && !banner) banner = 'Off the leash. Run!';
     hud.banner(banner, 'prompt');
     hud.prompts(prompts);
@@ -3681,21 +3686,24 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const pitch01 = clamp((camPitch - 0.35) / (2.2 - 0.35), 0, 1);
       const back = 6.5 * camZoom * lerp(1.08, 0.72, pitch01);
       // Pull in so walls don't come between the camera and Millie, easing rather than snapping.
+      // Down in an underpass the walls that count are its own, not the fences on the ground above.
+      const under = dog.y < GROUND_Y - 0.1 ? underpassAt(dog.x, dog.z) : undefined;
       let safe = back;
       const steps = 12;
       for (let i = 1; i <= steps; i++) {
         const t = i / steps;
         const px = dog.x - Math.cos(followYaw) * back * t, pz = dog.z - Math.sin(followYaw) * back * t;
-        if (level.grid.boxesNear(px, pz, 0.3).some((b) => b.top > dog.y + 3 && px > b.x0 - 0.3 && px < b.x1 + 0.3 && pz > b.z0 - 0.3 && pz < b.z1 + 0.3)) {
+        if (level.grid.boxesNear(px, pz, 0.3).some((b) => (b.minY === undefined || b.minY < dog.y + 1) && (b.top > dog.y + 3 || (under && b.kind === 'wall')) && px > b.x0 - 0.3 && px < b.x1 + 0.3 && pz > b.z0 - 0.3 && pz < b.z1 + 0.3)) {
           safe = back * Math.max(0.25, (i - 1) / steps);
           break;
         }
       }
       followBack = camSnap ? safe : easeBoom(followBack, safe, dt);
       const bx = dog.x - Math.cos(followYaw) * followBack, bz = dog.z - Math.sin(followYaw) * followBack;
-      const camFloor = level.floor(bx, bz, dog.y + 12);
+      const camFloor = level.floor(bx, bz, under ? dog.y : dog.y + 12);
       const camHeight = inTunnel ? 1.6 : (1.15 + camPitch * 2.15) * Math.sqrt(camZoom);
       camWantPos.set(bx, Math.max(dog.y + camHeight, camFloor + 1.15), bz);
+      if (under && bz > under.sea0 && bz < under.rambla1) camWantPos.y = Math.min(camWantPos.y, GROUND_Y - 0.65); // below its ceiling
       camWantLook.set(dog.x + Math.cos(followYaw) * lerp(3.4, 2.2, pitch01), dog.y + lerp(1.15, 0.55, pitch01), dog.z + Math.sin(followYaw) * lerp(3.4, 2.2, pitch01));
     } else if (camMode === 'overhead') {
       camYaw = 0;
@@ -3705,8 +3713,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       camYaw = 0;
       // Street camera: behind and above, looking out to sea. It drops into the
       // underpass as Millie walks through, so the tunnel frames the sea.
-      const T = level.tunnel;
-      const tunnelT = Math.abs(dog.x) < 3.2 ? clamp(1 - Math.abs(dog.z - (T.z0 + T.z1) / 2) / 7.5, 0, 1) : 0;
+      const T = inUnderpass(dog.x, dog.z, dog.y);
+      const tunnelT = T ? clamp(1 - Math.abs(dog.z - (T.sea0 + T.rambla1) / 2) / ((T.rambla1 - T.sea0) / 2 + 2.5), 0, 1) : 0;
       // Portrait screens see less sideways, so pull back a little.
       const portrait = clamp(1 / Math.max(0.4, camera.aspect), 1, 1.5);
       // Out in the open by the sea the camera sits lower and looks flatter, so the horizon and

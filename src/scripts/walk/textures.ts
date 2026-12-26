@@ -5,6 +5,7 @@
 */
 import { sliced } from './slices.ts';
 import * as THREE from 'three';
+import { drawBeachFromAbove, drawSeaLife } from './underpassArt';
 
 const canvas = (w: number, h = w) => {
   const c = document.createElement('canvas');
@@ -973,47 +974,16 @@ export function tileFloorTexture() {
   return tileFloorTextures().map;
 }
 
-/* A sea-and-pier mural for the underpass wall. */
-export function muralTexture() {
-  const c = canvas(1024, 256), g = c.getContext('2d')!;
-  const sky = g.createLinearGradient(0, 0, 0, 150);
-  sky.addColorStop(0, '#1fc9b7');
-  sky.addColorStop(1, '#bfeee6');
-  g.fillStyle = sky;
-  g.fillRect(0, 0, 1024, 256);
-  g.fillStyle = '#ffb020';
-  g.beginPath(); g.arc(820, 70, 40, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#2f6fb0';
-  g.fillRect(0, 150, 1024, 106);
-  g.strokeStyle = '#e8f6ff';
-  g.lineWidth = 6;
-  for (let y = 165; y < 256; y += 22) {
-    g.beginPath();
-    for (let x = 0; x <= 1024; x += 20) g.lineTo(x, y + Math.sin(x * 0.03 + y) * 5);
-    g.stroke();
-  }
-  // The pier striding out to sea.
-  g.fillStyle = '#f4f1ea';
-  g.fillRect(80, 132, 640, 12);
-  for (let x = 110; x < 720; x += 60) {
-    g.beginPath(); g.moveTo(x - 14, 256); g.lineTo(x, 144); g.lineTo(x + 14, 256); g.closePath(); g.fill();
-  }
-  // A black dog pulling a human along it.
-  g.fillStyle = '#141417';
-  g.beginPath(); g.ellipse(560, 118, 26, 12, 0, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.arc(590, 104, 10, 0, Math.PI * 2); g.fill();
-  g.fillRect(540, 124, 6, 10); g.fillRect(575, 124, 6, 10);
-  g.strokeStyle = '#e5487a';
-  g.lineWidth = 3;
-  g.beginPath(); g.moveTo(582, 112); g.quadraticCurveTo(520, 70, 470, 92); g.stroke();
-  g.fillStyle = '#b85c70';
-  g.fillRect(455, 88, 18, 34);
-  g.fillStyle = '#f2c49e';
-  g.beginPath(); g.arc(464, 80, 9, 0, Math.PI * 2); g.fill();
-  g.font = "800 46px 'Bricolage Grotesque Variable', system-ui, sans-serif";
-  g.fillStyle = '#0b1430';
-  g.fillText('MAR', 40, 70);
-  return tex(c, 1);
+/** The murals in the underpasses (underpassArt.ts). */
+export function underpassMural(which: 'beach' | 'sealife') {
+  return memo(`underpass:${which}`, () => {
+    const c = which === 'beach' ? canvas(1536, 400) : canvas(2560, 720);
+    (which === 'beach' ? drawBeachFromAbove : drawSeaLife)(c.getContext('2d')!);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  });
 }
 
 /* A flat painted marking (bike glyph, arrows, text) as an alpha texture. */

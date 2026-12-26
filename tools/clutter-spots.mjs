@@ -12,18 +12,18 @@
 */
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
-import { sideWalls } from '../src/scripts/walk/sideWalls.ts';
+import { sideWalls, standing } from '../src/scripts/walk/sideWalls.ts';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const layout = JSON.parse(fs.readFileSync(new URL('../src/scripts/walk/data/seafront.json', import.meta.url), 'utf8'));
 const OUT = new URL('../src/scripts/walk/data/clutter.json', import.meta.url);
-const all = layout.districts.flatMap((d) => d.blocks);
+const all = layout.districts.flatMap((d) => standing(d.blocks));
 
 // Stretches of side wall with nothing on them, for containers: [x, z, outward turn].
 const bare = [];
 for (const d of layout.districts) {
   if (d.id === 'hill') continue;
-  for (const b of d.blocks) {
+  for (const b of standing(d.blocks)) {
     if (!b.groundFloor) continue;
     const { cells } = sideWalls(b, all, true);
     for (const f of ['+x', '-x', '+z', '-z']) {

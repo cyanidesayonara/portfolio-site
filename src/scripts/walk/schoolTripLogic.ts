@@ -1,30 +1,30 @@
 /*
-  Pure state machine for the school trip outside the Museu on Dalt de la Vila's mid-terrace (in the
-  hill's local frame). The museum guide tells a class about Roman Baetulo beside the marble
-  legionary, and the kids keep drifting off: toward the top of the climb, the east stairs, the ramp
-  and the west end of the terrace. Millie heads them off and barks to send them back. The talk runs
+  Pure state machine for the school trip outside the Museu, on the corner of Carrer Major at the foot of
+  the climb (in the hill's local frame). The museum guide tells a class about Roman Baetulo beside the marble
+  legionary, and the kids keep drifting off: up the hill, along the street, over to the bar and round the
+  corner. Millie heads them off and barks to send them back. The talk runs
   TRIP_TALK seconds; three kids reaching the edge calls the trip off. Free of Three.js imports so
   node --test can drive whole trips.
 */
 
 /** The legionary statue the class gathers around (the old boss's pedestal). */
-export const TRIP_STATUE = { x: 7.5, z: 200.2 };
+export const TRIP_STATUE = { x: 0.7, z: 163.7 };
 /** Where each kid stands while listening, between the statue and the guide. */
 export const TRIP_SLOTS = [
-  { x: 9.8, z: 198.9 },
-  { x: 10.6, z: 200.2 },
-  { x: 9.8, z: 201.5 },
+  { x: 3.1, z: 162.4 },
+  { x: 3.8, z: 163.8 },
+  { x: 3.1, z: 165.2 },
 ] as const;
-export const TRIP_TEACHER = { x: 12.0, z: 203.0 };
+export const TRIP_TEACHER = { x: 3.3, z: 167.4 };
 /** Where kids wander off to. Reaching one counts as a kid lost to the trip. */
 export const TRIP_EDGES = [
-  { x: 0, z: 196.9, label: 'the steps' },
-  { x: 14.0, z: 196.9, label: 'the stairs' },
-  { x: -8.0, z: 203.2, label: 'the ramp' },
-  { x: -8.5, z: 199.6, label: 'the pipicà' },
+  { x: -0.5, z: 173.4, label: 'the hill' },
+  { x: 16.0, z: 157.0, label: 'the street' },
+  { x: 7.0, z: 156.2, label: 'the bar' },
+  { x: -2.0, z: 156.4, label: 'the corner' },
 ] as const;
-/** The terrace; leaving it (with slack) calls the trip off. */
-export const TRIP_AREA = { x0: -9.5, x1: 14.0, z0: 196.4, z1: 203.5, slack: 5 };
+/** The museum's corner; leaving it (with slack) calls the trip off. */
+export const TRIP_AREA = { x0: -3, x1: 16.5, z0: 155.5, z1: 174, slack: 5 };
 export const TRIP_TALK = 45;
 export const TRIP_MAX_LOST = 3;
 /** How close Millie must be to a wandering kid for a bark to send them back. */

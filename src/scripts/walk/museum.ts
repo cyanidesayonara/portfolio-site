@@ -1,13 +1,16 @@
 /*
-  The Museu on Dalt de la Vila: a dressed-stone ground floor with the finds on show behind glass,
-  plaster and tall windows above, a loggia under the eaves and a tiled roof. Built around the origin
-  with its front toward -z; returns its window panes (canalParts.ts `Pane`).
+  The Museu at the foot of Dalt de la Vila, after photos of the town's museum: a quarter drum of cream
+  stone panels on the street corner, with narrow slots for windows, a glazed gallery behind columns at
+  the top, and a dark glass entrance under a canopy that comes to a point over the corner, looking in
+  on the finds. A few stories shorter than the real one. Built around the middle of the drum's circle
+  with the corner toward -z; returns its window panes (canalParts.ts `Pane`).
 */
 import * as THREE from 'three';
 import { M, box, cyl, rod, shadowed, sphere } from './models';
 import type { Pane } from './canalParts';
-import { arcade, tileRoof, windowAt } from './landmarkHouses';
 import { limb } from './dimoni';
+import { paintTexture } from './textures';
+import { CANOPY_TIP } from './museumGeom';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -21,98 +24,147 @@ export function makeAmphora(h: number, clay: THREE.Material, iron: THREE.Materia
   return g;
 }
 
-export function* makeMuseum(W: number, D: number, doorX: number, lamp: THREE.Material, iron: THREE.Material) {
+let cladding: THREE.MeshStandardMaterial | undefined;
+/** Cream stone panels in level courses; one repeat is 2.4 m by 1.8 m. */
+function panels() {
+  if (!cladding) {
+    const t = paintTexture((g, w, h) => {
+      const tone = ['#e6ddc9', '#e1d7c1', '#eae2d0', '#ddd3bd'];
+      for (let y = 0; y < 4; y++) for (let x = -1; x < 3; x++) {
+        g.fillStyle = tone[(x * 3 + y * 5 + 8) % 4];
+        g.fillRect((x + (y % 2) / 2) * (w / 2), y * (h / 4), w / 2, h / 4);
+        g.fillStyle = '#c3b8a1';
+        g.fillRect((x + (y % 2) / 2) * (w / 2), y * (h / 4), 2, h / 4);
+        g.fillRect((x + (y % 2) / 2) * (w / 2), y * (h / 4), w / 2, 2);
+      }
+    });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    cladding = new THREE.MeshStandardMaterial({ map: t, roughness: 0.86 });
+  }
+  return cladding;
+}
+
+let lettering: THREE.MeshStandardMaterial | undefined;
+/** The museum's name in blue on the canopy's edge. */
+function nameBoard() {
+  if (!lettering) lettering = new THREE.MeshStandardMaterial({ roughness: 0.6, map: paintTexture((g, w, h) => {
+    g.fillStyle = '#4b4440'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#2f6fc0'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `700 ${h * 0.62}px 'Inter Variable', 'Inter', system-ui, sans-serif`;
+    g.fillText('MUSEU DE BADALONA', w / 2, h / 2, w * 0.92);
+  }, 1024, 90) });
+  return lettering;
+}
+
+export function* makeMuseum(R: number, lamp: THREE.Material, iron: THREE.Material) {
   const g = new THREE.Group(), panes: Pane[] = [];
-  const put = <T extends THREE.Object3D>(o: T, x: number, y: number, z: number) => { o.position.set(x, y, z); g.add(o); return o; };
-  const wall = M(0xe0c293, 0.9), stone = M(0xd9cdb2, 0.88), joint = M(0xbdb094, 0.92), pale = M(0xefe8d8, 0.86), tile = M(0xb2563a, 0.9), wood = M(0x5c3d26, 0.75), clay = M(0xb8693f, 0.85), red = M(0x9c3b2a, 0.85);
-  const zF = -D / 2, G = 4.3, H = 9.4, T = 0.4, back = zF + 2.2;
-  yield;
-  // ---- Ground floor front: ashlar with a doorway and two show windows cut through ----
-  const s = new THREE.Shape([new THREE.Vector2(-W / 2, 0), new THREE.Vector2(W / 2, 0), new THREE.Vector2(W / 2, G), new THREE.Vector2(-W / 2, G)]);
-  const shows = [doorX - 2.75, doorX + 2.75], sw = 0.8, r = 1.05, spring = 2.35;
-  const hole = (x: number, w: number, y0: number, y1: number, arch: boolean) => { const h = new THREE.Path(); h.moveTo(x - w, y0); h.lineTo(x - w, y1); if (arch) h.absarc(x, y1, w, Math.PI, 0, true); else h.lineTo(x + w, y1); h.lineTo(x + w, y0); h.closePath(); s.holes.push(h); };
-  hole(doorX, r, 0.001, spring, true);
-  for (const x of shows) hole(x, sw, 0.75, 3.05, false);
-  put(new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: T, bevelEnabled: false, curveSegments: 18 }), stone), 0, 0, zF);
-  // Joints between the courses, kept clear of the openings.
-  const clear = (y: number) => {
-    const cuts = [...(y < spring + r + 0.3 ? [[doorX - r - 0.36, doorX + r + 0.36]] : []), ...(y > 0.5 && y < 3.3 ? shows.map((x) => [x - sw - 0.22, x + sw + 0.22]) : [])].sort((a, b) => a[0] - b[0]);
-    const out: [number, number][] = []; let x = -W / 2;
-    for (const [a, b] of cuts) { if (a > x) out.push([x, a]); x = Math.max(x, b); }
-    if (x < W / 2) out.push([x, W / 2]);
-    return out;
+  const put = <T extends THREE.Object3D>(o: T, x: number, y: number, z: number, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; g.add(o); return o; };
+  const stone = panels(), pale = M(0xefe8d8, 0.86), slot = M(0x20262c, 0.35, 0.2), frame = M(0xb9b4a8, 0.5, 0.4), fascia = M(0x4b4440, 0.6), dark = M(0x2a2f36, 0.45, 0.3);
+  const clay = M(0xb8693f, 0.85), plinth = M(0xd9cdb2, 0.88), red = M(0x9c3b2a, 0.85), floor = M(0xbdb094, 0.92), warm = lamp as THREE.MeshStandardMaterial;
+  const zF = -R, PHI = Math.PI / 4;
+  const G = 3.5, ROWS = 5, PITCH = 1.95, WALL = G + 0.5 + ROWS * PITCH, TOP = WALL + 2.7, OPEN = PHI * 0.72;
+  const zBack = zF + 4.6;
+  /** Put something on the arc at angle `a`, `out` meters proud of it, facing outward. */
+  const on = <T extends THREE.Object3D>(o: T, a: number, y: number, out = 0) => put(o, Math.sin(a) * (R + out), y, -Math.cos(a) * (R + out), Math.PI - a);
+  /** A wedge of the drum between two angles, `r` out from the middle, extruded from y0 to y1. */
+  const drum = (a0: number, a1: number, y0: number, y1: number, r = R, mat: THREE.Material = stone) => {
+    const s = new THREE.Shape(), n = 20;
+    for (let i = 0; i <= n; i++) { const a = a0 + ((a1 - a0) * i) / n; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); }
+    s.lineTo(0, 0); s.closePath();
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: false }).rotateX(-Math.PI / 2), mat);
+    m.position.y = y0;
+    // Lay the panels along the curve, not across it.
+    m.updateMatrix(); m.geometry.applyMatrix4(m.matrix); m.position.set(0, 0, 0);
+    const p = m.geometry.attributes.position, q = m.geometry.attributes.normal, uv = m.geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), d = Math.hypot(x, z);
+      if (Math.abs(q.getY(i)) > 0.5) { uv.setXY(i, x / 2.4, z / 1.8); continue; }
+      const curve = d > r * 0.99 && (q.getX(i) * x + q.getZ(i) * z) / d > 0.5;
+      uv.setXY(i, (curve ? Math.atan2(x, -z) * r : d) / 2.4, y / 1.8);
+      if (curve) q.setXYZ(i, x / d, 0, z / d); // Smooth the curve's facets.
+    }
+    g.add(m);
+    return m;
   };
-  for (let i = 1; i < 9; i++) for (const [a, b] of clear(i * 0.47)) {
-    put(box(b - a, 0.025, 0.02, joint), (a + b) / 2, i * 0.47, zF - 0.004);
-    for (let x = Math.ceil((a + W / 2) / 0.95) * 0.95 - W / 2 + (i % 2) * 0.47; x < b - 0.1; x += 0.95) if (x > a + 0.1) put(box(0.022, 0.45, 0.02, joint), x, i * 0.47 - 0.235, zF - 0.004);
-  }
-  // Wedge stones around the arch, a keystone, jambs.
-  for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI, v = put(box(0.4, 0.37, i % 2 ? 0.14 : 0.18, pale), doorX + Math.cos(a) * (r + 0.2), spring + Math.sin(a) * (r + 0.2), zF); v.rotation.z = a; }
-  put(box(0.3, 0.6, 0.26, pale), doorX, spring + r + 0.27, zF - 0.02);
-  for (const k of [-1, 1]) { for (let i = 0; i < 5; i++) put(box(i % 2 ? 0.3 : 0.42, 0.46, 0.14, i % 2 ? pale : stone), doorX + k * (r + 0.17), 0.24 + i * 0.47, zF); put(box(0.72, 0.2, 0.7, pale), doorX + k * (r + 0.12), 0.1, zF - 0.2); }
-  // The oak doors stand open, folded back against the reveal.
-  for (const k of [-1, 1]) { const d = put(box(0.95, 2.3, 0.08, wood), doorX + k * (r - 0.06), 1.17, zF + T + 0.42); d.rotation.y = k * 1.45; for (const y of [0.6, 1.5]) for (const q of [-0.22, 0.22]) { const b = put(box(0.06, 0.6, 0.34, M(0x70492c, 0.75)), doorX + k * (r - 0.12), y, zF + T + 0.42 + q); b.rotation.y = k * -0.12; } }
-  put(box(2.4, 0.09, 0.5, pale), doorX, 0.03, zF - 0.1);
 
   yield;
-  // ---- Inside: a warm hall, amphorae, a column and a mosaic panel ----
-  const glow = M(0xe6d9bf, 0.85, 0, { emissive: 0xe6c890, emissiveIntensity: 0.2 }), iz = (zF + T + back) / 2, ID = back - zF - T;
-  put(box(W - 0.4, G, 0.06, glow), 0, G / 2, back - 0.04); put(box(W - 0.4, 0.05, ID, joint), 0, 0.02, iz); put(box(W - 0.4, 0.1, ID, glow), 0, G - 0.1, iz);
-  for (const x of shows) {
-    for (const k of [-1, 1]) put(box(0.16, 2.6, 0.16, pale), x + k * (sw + 0.08), 1.9, zF);
-    put(box(sw * 2 + 0.5, 0.2, 0.2, pale), x, 3.14, zF); put(box(sw * 2 + 0.6, 0.13, 0.36, pale), x, 0.68, zF - 0.06);
-    put(box(0.05, 2.3, 0.05, iron), x, 1.9, zF + 0.2); put(box(sw * 2, 0.05, 0.05, iron), x, 2.5, zF + 0.2);
-    put(box(sw * 2, 0.7, 0.8, red), x, 0.4, zF + T + 0.55);
-    put(sphere(0.07, lamp, 8, 6), x, 3.5, iz); put(cyl(0.05, 0.12, 0.12, iron, 10), x, 3.58, iz);
-  }
-  const a = shows[0], b = shows[1], zs = zF + T + 0.5;
-  for (const [dx, h] of [[-0.45, 1.15], [0.02, 1.4], [0.48, 1.0]] as const) put(makeAmphora(h, clay, iron), a + dx, 0.75, zs + dx * 0.2);
-  // A broken fluted column and a carved head in the other window.
-  put(cyl(0.17, 0.19, 0.95, pale, 14), b - 0.35, 1.22, zs); for (let i = 0; i < 12; i++) { const q = (i / 12) * Math.PI * 2; put(cyl(0.02, 0.022, 0.93, stone, 5), b - 0.35 + Math.cos(q) * 0.178, 1.22, zs + Math.sin(q) * 0.178); }
-  put(cyl(0.24, 0.18, 0.1, pale, 14), b - 0.35, 1.74, zs); put(box(0.34, 0.5, 0.34, pale), b + 0.35, 1.0, zs);
-  const head = put(sphere(0.15, pale, 16, 12), b + 0.35, 1.58, zs); head.scale.set(0.85, 1.15, 0.95); put(cyl(0.07, 0.1, 0.2, pale, 10), b + 0.35, 1.36, zs); for (let i = 0; i < 9; i++) { const q = (i / 9) * Math.PI * 2; put(sphere(0.05, stone, 7, 5), b + 0.35 + Math.cos(q) * 0.11, 1.69, zs + Math.sin(q) * 0.12); }
-  put(box(0.03, 0.2, 0.05, pale), b + 0.35, 1.57, zs - 0.15).scale.y = 0.4;
-  // On the back wall past the doorway: a mosaic panel of tiles.
-  const mc = [M(0x3a5f8a, 0.6), M(0xe9dfc8, 0.6), M(0xa8482f, 0.6), M(0xcf9f43, 0.6)];
-  for (let i = 0; i < 14; i++) for (let k = 0; k < 14; k++) { const u = i - 6.5, v = k - 6.5, q = Math.hypot(u, v), e = Math.max(Math.abs(u), Math.abs(v)) > 6; put(box(0.1, 0.1, 0.02, mc[e ? 0 : q < 1.8 ? 3 : q < 3.4 ? 1 : q < 4.8 ? ((Math.atan2(v, u) * 8) / Math.PI + 16) % 2 < 1 ? 2 : 0 : 1]), doorX + u * 0.112, 1.85 + v * 0.112, back - 0.08); }
-
-  yield;
-  // ---- The rest: body, first floor, loggia, roof ----
-  put(box(W, G, D - (back - zF), stone), 0, G / 2, (back + D / 2) / 2);
-  for (const k of [-1, 1]) put(box(0.25, G, back - zF - T, stone), k * (W / 2 - 0.125), G / 2, iz);
-  put(box(W, H - G, D, wall), 0, G + (H - G) / 2, 0);
-  put(box(W + 0.24, 0.2, D + 0.24, pale), 0, G + 0.06, 0); put(box(W + 0.14, 0.12, D + 0.14, pale), 0, 7.55, 0);
-  for (const x of [-1, 1]) for (const z of [-1, 1]) for (let i = 0; i < 7; i++) put(box(i % 2 ? 0.5 : 0.8, 0.4, i % 2 ? 0.8 : 0.5, pale), x * (W / 2 - (i % 2 ? 0.2 : 0.35)), 4.62 + i * 0.44, z * (D / 2 - (i % 2 ? 0.35 : 0.2)));
-  let seed = 1;
-  const shutter = M(0x3f5f4f, 0.8);
-  for (const x of [-5, -2.3, doorX - 2.75, doorX, doorX + 2.75]) windowAt(g, panes, x, 5.95, zF, Math.PI, 0.95, 1.75, pale, null, seed++);
-  yield;
-  for (const ry of [Math.PI / 2, -Math.PI / 2]) for (const u of [-4.2, 0, 4.2]) windowAt(g, panes, Math.sin(ry) * W / 2, 5.95, u, ry, 1.0, 1.75, pale, shutter, seed++);
-  for (const u of [-4.2, 0, 4.2]) windowAt(g, panes, u, 5.95, D / 2, 0, 1.0, 1.75, pale, shutter, seed++);
-  yield;
-  // Loggia: small arches with a shadowed gallery behind them.
-  const dark = M(0x4a3c30, 0.95);
-  for (const [ry, len] of [[Math.PI, W], [Math.PI / 2, D], [-Math.PI / 2, D], [0, W]] as const) {
-    const off = (Math.abs(Math.sin(ry)) > 0.5 ? W : D) / 2;
-    const back = put(box(len - 1.2, 1.3, 0.04, dark), Math.sin(ry) * (off + 0.015), 8.4, Math.cos(ry) * (off + 0.015)); back.rotation.y = ry;
-    const arches = put(arcade(len - 0.6, 1.62, 11, 0.14, wall), Math.sin(ry) * (off + 0.08), 7.6, Math.cos(ry) * (off + 0.08)); arches.rotation.y = ry;
+  // ---- The drum: closed walls over the entrance, level courses, slots in pairs ----
+  drum(-PHI, PHI, G, WALL);
+  drum(-PHI, PHI, 0, G, -zBack / Math.cos(PHI) - 0.05, plinth);
+  for (const k of [-1, 1]) drum(k < 0 ? -PHI : OPEN, k < 0 ? -OPEN : PHI, WALL, TOP);
+  drum(-OPEN, OPEN, WALL, TOP, R - 3.2, pale);
+  for (let i = 0; i < ROWS; i++) {
+    const y = G + 1.25 + i * PITCH;
+    for (const [k, f] of [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9].entries()) {
+      const a = f * PHI;
+      for (const d of [0, 0.42]) { on(box(1.0, 0.26, 0.1, frame), a, y + d, 0.0); on(box(0.92, 0.18, 0.12, slot), a, y + d, 0.01); }
+      if ((k * 3 + i * 5) % 7 < 2) panes.push({ x: Math.sin(a) * (R + 0.075), y: y, z: -Math.cos(a) * (R + 0.075), ry: Math.PI - a, w: 0.9, h: 0.16, lit: true });
+    }
+    // The flat side toward the hill's lower terrace.
+    for (const t of [3, 6.4, 9.6]) for (const d of [0, 0.42]) put(box(1.0, 0.18, 0.12, slot), -Math.SQRT1_2 * t, y + d, -Math.SQRT1_2 * t, PHI);
     yield;
   }
-  put(box(W + 0.5, 0.2, D + 0.5, pale), 0, H - 0.05, 0);
-  for (let x = -W / 2 - 0.2; x <= W / 2 + 0.3; x += 0.6) for (const k of [-1, 1]) put(box(0.12, 0.16, 0.6, wood), x, H + 0.1, k * (D / 2 + 0.45));
-  for (let z = -D / 2; z <= D / 2; z += 0.6) for (const k of [-1, 1]) put(box(0.6, 0.16, 0.12, wood), k * (W / 2 + 0.45), H + 0.1, z);
-  put(tileRoof(W + 1.6, D + 1.6, 2.7, tile), 0, H + 0.18, 0);
 
-  yield;
-  // ---- Two cloth banners with an amphora on each, on iron brackets ----
-  for (const k of [-1, 1]) {
-    const x = doorX + k * 1.38, z = zF - 0.42;
-    g.add(rod(V(x, 7.25, zF), V(x, 7.25, zF - 0.85), 0.025, iron, 6)); g.add(rod(V(x, 4.75, zF), V(x, 4.75, zF - 0.85), 0.018, iron, 6));
-    put(box(0.02, 2.4, 0.72, k < 0 ? red : M(0x2f5578, 0.85)), x, 6.0, z);
-    for (const q of [-1, 1]) for (const [y, h, w] of [[6.55, 0.12, 0.16], [6.4, 0.2, 0.09], [6.15, 0.34, 0.3], [5.9, 0.24, 0.2], [5.7, 0.2, 0.08]] as const) put(box(0.01, h, w, pale), x + q * 0.012, y, z);
+  // ---- The top floor: a glazed gallery set back behind columns, under a thin roof ----
+  const bays = 6, gR = R - 0.9;
+  drum(-OPEN, OPEN, WALL, WALL + 0.06, R - 0.05, pale);
+  for (let i = 0; i < bays; i++) {
+    const a = -OPEN + ((i + 0.5) / bays) * OPEN * 2, w = 2 * gR * Math.sin(OPEN / bays);
+    const x = Math.sin(a) * gR, z = -Math.cos(a) * gR;
+    panes.push({ x, y: (WALL + TOP) / 2 - 0.05, z, ry: Math.PI - a, w: w - 0.06, h: TOP - WALL - 0.3, lit: i % 3 !== 1 });
+    for (const u of [-0.25, 0.25]) put(box(0.05, TOP - WALL - 0.2, 0.06, frame), x + Math.cos(a) * u * w, (WALL + TOP) / 2, z + Math.sin(a) * u * w, Math.PI - a);
+    put(box(w, 0.05, 0.06, frame), x, WALL + 1.75, z, Math.PI - a);
   }
-  // Lanterns either side of the door.
-  for (const k of [-1, 1]) { const x = doorX + k * (r + 0.62); g.add(rod(V(x, 3.55, zF), V(x, 3.55, zF - 0.34), 0.02, iron, 5)); put(box(0.18, 0.3, 0.18, lamp as THREE.MeshStandardMaterial), x, 3.3, zF - 0.34); put(cyl(0.03, 0.17, 0.12, iron, 4), x, 3.5, zF - 0.34).rotation.y = Math.PI / 4; put(box(0.21, 0.04, 0.21, iron), x, 3.13, zF - 0.34); }
+  for (let i = 0; i <= bays; i++) on(box(0.26, TOP - WALL, 0.42, pale), -OPEN + (i / bays) * OPEN * 2, (WALL + TOP) / 2, -0.3);
+  drum(-PHI, PHI, TOP, TOP + 0.32, R + 0.12, pale);
+  put(box(3.4, 1.1, 2.6, plinth), 0, TOP + 0.85, -4.6);
+  yield;
+
+  // ---- The entrance: a dark glass front under a pointed canopy, looking in on the finds ----
+  const n = 9, glass = new THREE.MeshStandardMaterial({ color: 0x9fb4b4, roughness: 0.08, transparent: true, opacity: 0.26, depthWrite: false });
+  const lights: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = -PHI + ((i + 0.5) / n) * PHI * 2, w = 2 * R * Math.sin(PHI / n), door = i === (n - 1) / 2;
+    on(box(w + 0.05, 0.14, 0.3, dark), a, 0.07, -0.12);
+    if (!door) {
+      const [p, q] = [a - PHI / n, a + PHI / n].map((k) => [Math.sin(k) * (R - 0.1), -Math.cos(k) * (R - 0.1)]);
+      lights.push(p[0], 0.12, p[1], p[0], 2.72, p[1], q[0], 2.72, q[1], p[0], 0.12, p[1], q[0], 2.72, q[1], q[0], 0.12, q[1]);
+    }
+    else for (const k of [-1, 1]) { const leaf = on(box(0.06, 2.3, 0.8, dark), a + (k * w * 0.46) / R, 1.25, -0.55); leaf.rotation.y += k * 0.12; }
+    on(box(w + 0.05, 0.08, 0.1, dark), a, 2.7, -0.1);
+  }
+  for (let i = 0; i <= n; i++) on(box(0.12, 2.8, 0.16, dark), -PHI + (i / n) * PHI * 2, 1.4, -0.08);
+  // All the lights as one mesh.
+  const lit = new THREE.BufferGeometry(); lit.setAttribute('position', new THREE.Float32BufferAttribute(lights, 3)); lit.computeVertexNormals();
+  g.add(new THREE.Mesh(lit, glass));
+  // The canopy: two straight edges from the drum's flanks to a point over the corner, on one post.
+  const A = 0.6, tip = -CANOPY_TIP, ex = Math.sin(A) * R, ez = -Math.cos(A) * R, s = new THREE.Shape();
+  s.moveTo(-ex, -ez); s.lineTo(0, -tip); s.lineTo(ex, -ez); s.lineTo(0, R - 0.6); s.closePath();
+  put(new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.7, bevelEnabled: false }).rotateX(-Math.PI / 2), fascia), 0, 2.85, 0);
+  const el = Math.hypot(ex, ez - tip), turn = Math.atan2(ez - tip, ex);
+  for (const k of [-1, 1]) put(new THREE.Mesh(new THREE.PlaneGeometry(el * 0.8, 0.66), nameBoard()), k * (ex / 2 + 0.02), 3.2, (ez + tip) / 2 - 0.03, Math.PI + k * -turn);
+  // A plain band carries its line round the rest of the drum.
+  for (const k of [-1, 1]) for (let i = 0; i < 3; i++) on(box(1.0, 0.7, 0.2, fascia), k * (A + (i + 0.5) * ((PHI - A) / 3)), 3.2, 0.02);
+  put(cyl(0.09, 0.09, 2.85, M(0x2f6fc0, 0.5, 0.2), 12), 0, 1.425, tip + 0.7);
+  put(box(2.4, 0.03, 0.12, warm), 0, 2.835, zF - 0.9);
+  yield;
+  // Inside: a pale floor, a warm back wall, amphorae, a fluted column and a carved head on plinths.
+  drum(-PHI, PHI, 0.01, 0.06, R - 0.12, floor); put(box(-zBack * 2 + 0.6, G, 0.06, pale), 0, G / 2, zBack - 0.04);
+  for (const k of [-1, 1]) on(box(0.2, G, 5, plinth), k * (PHI - 0.012), G / 2, -2.55);
+  for (const x of [-4, 0, 3.6]) { put(box(1.6, 0.04, 0.12, warm), x, 2.74, zF + 3.2); }
+  const zs = zF + 2.9, a = -3.4, b = 3.4;
+  put(box(1.9, 0.7, 0.8, red), a, 0.4, zs); put(box(1.7, 0.7, 0.8, red), b, 0.4, zs - 0.7);
+  for (const [dx, h] of [[-0.55, 1.15], [0.02, 1.4], [0.58, 1.0]] as const) put(makeAmphora(h, clay, iron), a + dx, 0.75, zs + dx * 0.2);
+  const zb = zs - 0.7;
+  put(cyl(0.17, 0.19, 0.95, pale, 14), b - 0.4, 1.22, zb); for (let i = 0; i < 12; i++) { const q = (i / 12) * Math.PI * 2; put(cyl(0.02, 0.022, 0.93, plinth, 5), b - 0.4 + Math.cos(q) * 0.178, 1.22, zb + Math.sin(q) * 0.178); }
+  put(cyl(0.24, 0.18, 0.1, pale, 14), b - 0.4, 1.74, zb); put(box(0.34, 0.5, 0.34, pale), b + 0.4, 1.0, zb);
+  const head = put(sphere(0.15, pale, 16, 12), b + 0.4, 1.58, zb); head.scale.set(0.85, 1.15, 0.95); put(cyl(0.07, 0.1, 0.2, pale, 10), b + 0.4, 1.36, zb); for (let i = 0; i < 9; i++) { const q = (i / 9) * Math.PI * 2; put(sphere(0.05, plinth, 7, 5), b + 0.4 + Math.cos(q) * 0.11, 1.69, zb + Math.sin(q) * 0.12); }
+  put(box(0.03, 0.2, 0.05, pale), b + 0.4, 1.57, zb - 0.15).scale.y = 0.4;
+  yield;
+  // On the back wall past the doorway: a mosaic panel of tiles.
+  const mc = [M(0x3a5f8a, 0.6), M(0xe9dfc8, 0.6), M(0xa8482f, 0.6), M(0xcf9f43, 0.6)];
+  for (let i = 0; i < 14; i++) for (let k = 0; k < 14; k++) { const u = i - 6.5, v = k - 6.5, q = Math.hypot(u, v), e = Math.max(Math.abs(u), Math.abs(v)) > 6; put(box(0.1, 0.1, 0.02, mc[e ? 0 : q < 1.8 ? 3 : q < 3.4 ? 1 : q < 4.8 ? ((Math.atan2(v, u) * 8) / Math.PI + 16) % 2 < 1 ? 2 : 0 : 1]), u * 0.112, 1.75 + v * 0.112, zBack - 0.08); }
   shadowed(g, true, true);
+  g.traverse((o) => { if ((o as THREE.Mesh).material === glass) o.castShadow = false; });
   return { group: g, panes };
 }

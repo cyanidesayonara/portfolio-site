@@ -40,6 +40,8 @@ function minDistToPath(px: number, pz: number, pts: readonly (readonly number[])
   return best;
 }
 
+import { PV_GARDEN } from '../src/scripts/walk/pepVenturaGeom.ts';
+
 describe('Gorg canal, TRAM corridor and Rambla del Gorg upgrades', () => {
   it('keeps pontoons inside the canal basin and clear of both bridges', () => {
     for (const p of GORG_PONTOONS) {
@@ -126,10 +128,10 @@ describe('Town center civic squares (Mercat & Pep Ventura)', () => {
         }
       }
     }
-    // Skips tree curb on the playground corner (200.5, 160).
-    assert.equal(PV_TREE_CURB_SPOTS.length, 10);
+    assert.equal(PV_TREE_CURB_SPOTS.length, 4);
     for (const [tx, tz] of PV_TREE_CURB_SPOTS) {
       assert.ok(!(tx >= PV_PLAYGROUND.x0 && tx <= PV_PLAYGROUND.x1 && tz >= PV_PLAYGROUND.z0 && tz <= PV_PLAYGROUND.z1));
+      assert.ok(tx > PV_GARDEN.x0 && minDistToPath(tx, tz, pvPed) > 1, `tree (${tx},${tz}) in the garden, off the path`);
     }
   });
 });

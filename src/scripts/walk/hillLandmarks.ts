@@ -4,7 +4,7 @@
     and lavender shrub clusters along the grass banks flanking the climb.
   - Warm aged-limestone tree curbs framing all six paved plane trees (base and hilltop).
   - Mirador panoramic bronze seafront orientation table and brass lookout telescope.
-  - Museu de Badalona mid-terrace Roman lapidary column fragment on a carved museum plinth.
+  - A Roman lapidary column fragment on a carved plinth, on the middle terrace.
   - Historic stone wellhead (Pou de la Vila) and dark-iron heritage notice board on the
     hilltop church square (leaving the generic home door completely untouched).
 */
@@ -154,7 +154,7 @@ export function buildHillOldTownExtras(root: THREE.Group, ctx: HillLandmarkCtx):
     addCircle(tx, tz, 0.32, topY + 1.55, 'pole', true, false, topY - 0.2);
   }
 
-  // ---- Museu de Badalona mid-terrace Roman lapidary display plinth ----
+  // ---- Roman lapidary display plinth on the middle terrace ----
   {
     const { x: lx, z: lz } = HILL_MUSEU_LAPIDARY;
     const step = box(2.1, 0.14, 1.05, darkStoneM);

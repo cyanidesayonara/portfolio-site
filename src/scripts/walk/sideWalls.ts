@@ -7,11 +7,35 @@ import type { BlockDef, Face } from './layout';
 import { spotHash } from './shopTrades.ts';
 
 type Box = Pick<BlockDef, 'x0' | 'x1' | 'z0' | 'z1' | 'floors' | 'baseY'>;
-/** Street art (streetArt.ts): how many pictures there are, and their size in meters. */
+/** Street art (streetArt.ts): how many pictures turn up all over town, and their size in meters. */
 export const MURALS = 6, MURAL_W = 8.8, MURAL_H = 6.6;
-export const PIECES = 16, PIECE_W = 3, PIECE_H = 1.5;
+export const PIECES = 28, PIECE_W = 3, PIECE_H = 1.5;
+/**
+  Easter eggs: the pictures after the common ones, with one wall each, at the side-wall cell on `face`
+  at (x, z). `k` counts murals on a mural's wall and pieces elsewhere. (Mural 6, Millie, is on the
+  market hall: plaza.ts.)
+*/
+export const EGGS: readonly { face: Face; x: number; z: number; k: number }[] = [
+  { face: '+z', x: 48.1, z: 60, k: 7 }, // Tofu behind a wall
+  { face: '-x', x: -204, z: 59.7, k: 8 }, // cats on the rooftops
+  { face: '+z', x: 339.3, z: 196, k: 9 }, // four dogs out for a walk
+  { face: '+x', x: -104, z: 88.9, k: 28 }, // Tofu was here
+  { face: '-x', x: -41, z: 66, k: 29 }, // Millie was here
+  { face: '+z', x: 199.8, z: 104, k: 30 }, // Millie
+  { face: '+z', x: -78.8, z: 60, k: 31 }, // Tofu
+  { face: '+z', x: 321.8, z: 152, k: 32 }, // a greyhound
+  { face: '+z', x: 222.8, z: 150, k: 33 }, // a corgi
+  { face: '-z', x: -51.5, z: 139, k: 34 }, // a ginger cat
+  { face: '-x', x: -41, z: 94.3, k: 35 }, // a black cat
+  { face: '+x', x: 368, z: 164.8, k: 36 }, // a dog and three balloons
+  { face: '-x', x: -204, z: 86.6, k: 37 }, // a cat on a cable
+];
+/** The egg on this cell, if it has one. */
+export const eggAt = (face: Face, x: number, z: number) => EGGS.find((e) => e.face === face && Math.abs(e.x - x) < 0.3 && Math.abs(e.z - z) < 0.3)?.k;
 const FACES: Face[] = ['+x', '-x', '+z', '-z'];
 export const blockTop = (b: Pick<Box, 'floors' | 'baseY'>) => (b.baseY ?? 0) + 4.2 + b.floors * 3.05 + 0.6;
+/** The blocks that stand on the ground: a block with `instead` gives way to those. */
+export const standing = <T extends { instead?: T[] }>(blocks: readonly T[]): T[] => blocks.flatMap((b) => b.instead ?? [b]);
 /** Height of a window's middle on upper floor `fl`, above the block's base. */
 export const windowY = (fl: number) => 4.2 + fl * 3.05 + 1.15;
 
