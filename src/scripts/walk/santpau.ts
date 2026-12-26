@@ -1,7 +1,7 @@
 /*
   Sant Pau i Prim: the old streets on the Montgat side of Carrer del Mar (re-orientation
   step 5). Carrer de Sant Pau and Carrer de Prim run inland from the Rambla with a side
-  street and the Placeta between them; the eighth pipicà is in the Placeta. Blocks and
+  street and the Placeta between them; the pipicà is in the Placeta. Blocks and
   street paving come from the layout data (blocksDistrict.ts); this adds the square,
   the pipicà, street furniture and washing lines. Runtime: santpauLife.ts.
 */

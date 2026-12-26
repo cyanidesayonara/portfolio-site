@@ -1,13 +1,15 @@
 /*
-  The station building on the Rambla: two floors of arched windows on every side, cream stonework,
-  green doors under a glass canopy. Stands on y 0 with its front toward +z. The glass itself is
+  The station building on the Rambla, after photos of the real one (1899, Salvador Soteras): wine-red
+  brick with cream stonework, round arches below, segmental ones above and small square windows
+  under the cornice, its middle bays a little proud under a scrolled crest. Stands on y 0 with its front toward +z. The glass itself is
   the town's instanced windows, so `windows` lists where the level puts them.
 */
 import * as THREE from 'three';
 import { M, box, cyl, rod, shadowed, sphere } from './models';
 import { slab } from './clutter';
+import { wallUV } from './brickwork';
 
-export const STATION = { w: 16, d: 5.2, h: 8 };
+export const STATION = { w: 16, d: 5.2, h: 10.6 };
 
 /** An arched surround, open in the middle, with its opening centered on the origin. */
 function archFrame(half: number, bottom: number, spring: number, rim: number, depth: number) {
@@ -25,9 +27,9 @@ export function makeStationHouse(wall: THREE.Material, lampGlass: THREE.Material
   const g = new THREE.Group();
   const { w, d, h } = STATION;
   const cream = M(0xe9ddc2, 0.85), stone = M(0x9b948a, 0.9), green = M(0x2b4a3c, 0.55), iron = M(0x1f2a24, 0.45, 0.55), pane = M(0x24323c, 0.1, 0.3), brass = M(0xc9a24a, 0.35, 0.7);
-  const windows: { x: number; y: number; z: number; ry: number; lit: boolean }[] = [];
+  const windows: { x: number; y: number; z: number; ry: number; w: number; h: number; lit: boolean }[] = [];
   const winFrame = archFrame(0.53, -1.02, 0.44, 0.2, 0.16), doorFrame = archFrame(0.7, 0, 2.05, 0.22, 0.18);
-  const body = box(w, h, d, wall);
+  const body = wallUV(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wall));
   body.position.y = h / 2;
   g.add(body);
 
@@ -44,7 +46,8 @@ export function makeStationHouse(wall: THREE.Material, lampGlass: THREE.Material
       add(box(0.62, 0.66, 0.24, stone), u, 0.33, 0.1);
     }
     add(box(len, 0.5, 0.1, stone), 0, 0.25, 0.05);
-    add(box(len, 0.22, 0.2, cream), 0, 4.12, 0.1);
+    for (const y of [4.12, 7.95]) add(box(len, 0.22, 0.2, cream), 0, y, 0.1);
+    add(box(len, 0.1, 0.13, cream), 0, 7.62, 0.06);
     for (let i = 0; i < bays; i++) {
       const u = -len / 2 + (i + 0.5) * pitch;
       for (const y of [1.95, 5.75]) {
@@ -65,8 +68,13 @@ export function makeStationHouse(wall: THREE.Material, lampGlass: THREE.Material
         add(box(1.6, 0.12, 0.3, cream), u, y - 1.08, 0.13);
         add(box(0.2, 0.3, 0.24, cream), u, y + 1.12, 0.12);
         const c = Math.cos(ry), n = Math.sin(ry);
-        windows.push({ x: u * c + (off + 0.02) * n, y, z: -u * n + (off + 0.02) * c, ry, lit: ((i * 5 + seed + (y > 3 ? 1 : 0)) % 3) !== 0 });
+        windows.push({ x: u * c + (off + 0.02) * n, y, z: -u * n + (off + 0.02) * c, ry, w: 1, h: 1, lit: ((i * 5 + seed + (y > 3 ? 1 : 0)) % 3) !== 0 });
       }
+      // The top floor: small square windows in plain cream frames.
+      const y = 9.0, c = Math.cos(ry), n = Math.sin(ry);
+      for (const k of [-1, 1]) add(box(0.17, 1.12, 0.14, cream), u + k * 0.48, y, 0.07);
+      for (const e of [-1, 1]) add(box(1.13 + (e < 0 ? 0.16 : 0), 0.17, e < 0 ? 0.24 : 0.14, cream), u, y + e * 0.52, e < 0 ? 0.12 : 0.07);
+      windows.push({ x: u * c + (off + 0.02) * n, y, z: -u * n + (off + 0.02) * c, ry, w: 0.74, h: 0.45, lit: (i * 3 + seed) % 4 === 1 });
     }
     g.add(s);
     return add;
@@ -83,6 +91,8 @@ export function makeStationHouse(wall: THREE.Material, lampGlass: THREE.Material
     const a = box(w, 0.5, 0.2, cream); a.position.set(0, h + 0.54, s * (d / 2 - 0.1)); g.add(a);
     const b = box(0.2, 0.5, d - 0.4, cream); b.position.set(s * (w / 2 - 0.1), h + 0.54, 0); g.add(b);
   }
+  // Stubby finials along the parapet, over the corners and the edges of the middle bays.
+  for (const x of [-w / 2 + 0.3, -w / 6, w / 6, w / 2 - 0.3]) for (const s of [-1, 1]) { const p = box(0.5, 0.72, 0.36, cream); p.position.set(x, h + 0.62, s * (d / 2 - 0.08)); g.add(p); const k = box(0.62, 0.12, 0.46, cream); k.position.set(x, h + 1.02, s * (d / 2 - 0.08)); g.add(k); }
   // The clock's gable: a stepped base with a rounded head.
   const gable: [number, number][] = [[-2.4, 0], [2.4, 0], [2.4, 0.35], [1.5, 0.55], [0.95, 0.85]];
   for (let i = 0; i <= 10; i++) { const a = 0.12 + (i / 10) * (Math.PI - 0.24); gable.push([Math.cos(a) * 0.86, 0.95 + Math.sin(a) * 0.86]); }

@@ -305,11 +305,11 @@ export function ballastTextures() {
   };
 }
 
-export function brickTextures(base = '#9a5b42') {
-  const cached = memo(`brick:${base}`, () => {
+export function brickTextures(base = '#9a5b42', joint = '#b9ae9c') {
+  const cached = memo(`brick:${base}:${joint}`, () => {
     const S = 256, c = canvas(S), h = heightCanvas(S);
     const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(67);
-    g.fillStyle = '#b9ae9c';
+    g.fillStyle = joint;
     g.fillRect(0, 0, S, S);
     hg.fillStyle = '#2e2e2e';
     hg.fillRect(0, 0, S, S);
@@ -742,7 +742,7 @@ export function flagstoneTexture() {
   return memo('flagstone', () => {
   const S = 512, c = canvas(S), h = heightCanvas(S);
   const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(37);
-  g.fillStyle = '#6c655c';
+  g.fillStyle = '#7c7a76';
   g.fillRect(0, 0, S, S);
   hg.fillStyle = '#222222';
   hg.fillRect(0, 0, S, S);
@@ -750,10 +750,10 @@ export function flagstoneTexture() {
   for (let y = 0; y < rows; y++) {
     let x = -r() * 80;
     while (x < S) {
-      const w = 60 + r() * 120;
+      const w = 84 + r() * 110;
       const v = 148 + Math.floor((r() - 0.5) * 22);
-      g.fillStyle = `rgb(${v + 4},${v},${v - 6})`;
-      g.fillRect(x + 2, y * rh + 2, w - 4, rh - 4);
+      g.fillStyle = `rgb(${v + 1},${v},${v - 3})`;
+      g.fillRect(x + 1.25, y * rh + 1.25, w - 2.5, rh - 2.5);
       g.fillStyle = 'rgba(255,250,242,0.14)';
       g.fillRect(x + 2, y * rh + 2, w - 4, 2);
       const hv = 195 + Math.floor((r() - 0.5) * 26);

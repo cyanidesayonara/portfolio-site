@@ -4,6 +4,7 @@
     granite flowerbed curb, stepped Montjuïc limestone pedestal with bronze inscription plaque
     ("Badalona a Roca i Pi · 1894"), and sculpted patinated-bronze statue group of Roca i Pi
     in 19th-century frock coat flanked by two children, facing the sea (-z).
+  - Nens saltant (Josep Campeny): two bronze boys at leapfrog on a bracket of rusty steel.
   - White metal-and-canvas Catalan Rambla café shade pergolas with low side timber planters
     and café tables/chairs.
   Static geometry is baked via bakeStatic and tagged with userData.owner = 'rambla'.
@@ -13,13 +14,58 @@ import { bakeStatic } from './bake';
 import { M, box, cyl, shadowed, sphere, makeBench, makeCafeSet, cafeChairs } from './models';
 import { makeShrub } from './foliage';
 import { signTexture } from './textures';
-import { PERGOLA_SIZE, RAMBLA_PERGOLAS, ROCA_I_PI } from './ramblaHeritageGeom';
+import { limb } from './dimoni';
+import { LEAPFROG, PERGOLA_SIZE, RAMBLA_PERGOLAS, ROCA_I_PI } from './ramblaHeritageGeom';
 import type { BoxCollider } from './level';
 
 export interface RamblaHeritageCtx {
   groundY: number;
   place: (o: THREE.Object3D, x: number, y: number, z: number, ry?: number) => void;
   addCircle: (x: number, z: number, r: number, top: number, kind: string, canPee: boolean, canWhirl: boolean) => void;
+}
+
+/**
+ * Nens saltant: Josep Campeny's two bronze boys playing leapfrog, up on a plate of rusty steel that
+ * hangs off a single upright by the railway fence. The jumper faces inland (+z), over the Rambla.
+ */
+export function buildLeapfrog(root: THREE.Group, boxes: BoxCollider[], ctx: RamblaHeritageCtx): void {
+  const { x, z, plateY } = LEAPFROG;
+  const g = new THREE.Group();
+  g.name = 'nensSaltant';
+  g.userData.owner = 'rambla';
+  const rust = M(0x6b3a26, 0.92, 0.15), bronze = M(0x3f4640, 0.42, 0.55), dark = M(0x2f3631, 0.5, 0.5);
+  const put = <T extends THREE.Object3D>(o: T, px: number, py: number, pz: number) => { o.position.set(px, py, pz); g.add(o); return o; };
+  put(box(1.0, plateY, 0.16, rust), 0.45, plateY / 2, 0);
+  put(box(1.95, 0.07, 1.25, rust), 0, plateY + 0.035, 0);
+
+  const boys = new THREE.Group();
+  const add = (o: THREE.Object3D, px = 0, py = 0, pz = 0) => { o.position.set(px, py, pz); boys.add(o); return o; };
+  add(cyl(0.34, 0.38, 0.05, dark, 16), 0.02, 0.025, 0);
+  add(cyl(0.1, 0.14, 0.36, dark, 8), 0.14, 0.2, 0); // the basket he leans on
+  // The boy bent double: legs, back, head down toward +x, hands on his knees.
+  for (const k of [-1, 1]) {
+    add(limb([[-0.14, 0.05, k * 0.09], [-0.06, 0.32, k * 0.1], [-0.18, 0.62, k * 0.08]], [0.055, 0.07, 0.1], bronze, 9, 10));
+    add(box(0.17, 0.06, 0.08, bronze), -0.1, 0.07, k * 0.09);
+    add(limb([[0.2, 0.62, k * 0.13], [0.12, 0.44, k * 0.16], [0, 0.36, k * 0.12]], [0.055, 0.045, 0.04], bronze, 8, 8));
+  }
+  add(limb([[-0.22, 0.62, 0], [0, 0.72, 0], [0.24, 0.62, 0]], [0.13, 0.15, 0.12], bronze, 11, 10));
+  add(sphere(0.105, bronze, 11, 9), 0.34, 0.54, 0.02);
+  // The jumper: hands planted on that back, legs flung wide.
+  for (const k of [-1, 1]) {
+    add(limb([[k * 0.13, 1.3, 0.08], [k * 0.12, 1.04, 0.13], [k * 0.06, 0.8, 0.06]], [0.058, 0.046, 0.042], bronze, 8, 10));
+    add(limb([[k * 0.07, 1.0, -0.14], [k * 0.34, 0.95, -0.06], [k * 0.52, 0.74, -0.14], [k * 0.64, 0.64, -0.2]], [0.1, 0.082, 0.055, 0.04], bronze, 9, 12));
+    add(box(0.17, 0.05, 0.08, bronze), k * 0.68, 0.61, -0.2).rotation.z = k * -0.5;
+  }
+  add(limb([[0, 0.98, -0.16], [0, 1.18, -0.04], [0, 1.36, 0.08]], [0.13, 0.13, 0.12], bronze, 11, 10));
+  add(cyl(0.055, 0.07, 0.16, bronze, 9), 0, 1.39, 0.1).rotation.x = 0.35;
+  add(sphere(0.115, bronze, 12, 10), 0, 1.51, 0.14);
+  add(sphere(0.118, dark, 10, 8), 0, 1.545, 0.115);
+  put(boys, -0.05, plateY + 0.07, 0);
+
+  shadowed(g, true, true);
+  bakeStatic(g, 0, false);
+  ctx.place(g, x, ctx.groundY, z);
+  boxes.push({ x0: x - 0.05, x1: x + 0.95, z0: z - 0.1, z1: z + 0.1, top: ctx.groundY + plateY, kind: 'statue' });
 }
 
 /**

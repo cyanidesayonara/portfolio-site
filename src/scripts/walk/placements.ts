@@ -43,7 +43,6 @@ type Ref = { district: string; poi: string } | { at: Pt };
 const MAP_PLACES: (Ref & { color: string; label: string; kind: 'place' | 'threat' })[] = [
   { district: 'rambla', poi: 'station', color: '#e5302a', label: 'Estació', kind: 'place' },
   { district: 'seafront', poi: 'pipica', color: '#8bcb3c', label: 'Pipicà', kind: 'place' },
-  { district: 'plaza', poi: 'pipica2', color: '#8bcb3c', label: 'Pipicà', kind: 'place' },
   { district: 'plaza', poi: 'market', color: '#e5487a', label: 'Mercat', kind: 'place' },
   { at: CASTELLERS_POS, color: '#e5487a', label: 'Castellers', kind: 'place' },
   { district: 'seafront', poi: 'pier', color: '#c9a26b', label: 'Old pier', kind: 'place' },

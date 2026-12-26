@@ -12,7 +12,7 @@ export const SANTPAU_STREET = { x0: -126, x1: -118, z0: 34, z1: 126, midX: -122 
 export const PRIM_STREET = { x0: -170, x1: -162, z0: 34, z1: 126, midX: -166 } as const;
 /** The side street joining them. */
 export const SANTPAU_CROSS = { x0: -170, x1: -118, z0: 77, z1: 83 } as const;
-/** The Placeta between the two streets, with the eighth pipicà. */
+/** The Placeta between the two streets, with its pipicà. */
 export const SANTPAU_PLACETA = { x0: -162, x1: -126, z0: 60, z1: 77 } as const;
 
 export const SANTPAU_PIPICA = {
