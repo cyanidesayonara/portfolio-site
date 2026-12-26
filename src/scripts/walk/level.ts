@@ -58,6 +58,8 @@ import {
   onBoatSlipway,
 } from './swimClubGeom';
 import { buildBeachBoatYard, buildEstacioExtras, buildSwimClub } from './swimClub';
+import { WEST_RAMBLA_PALMS } from './ramblaHeritageGeom';
+import { buildRamblaPergolas, buildRocaIPiMonument } from './ramblaHeritage';
 import { HILL_DX } from './hillOffset';
 import { GORG_CLAMP } from './gorgGeom';
 import { RONDA_CLAMP } from './rondaGeom';
@@ -1361,6 +1363,27 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     yield 'Palms';
   }
+  // Fill the bare west Rambla north palm row between Carrer de Prim (-167) and Sant Pau (-123),
+  // using deterministic heights so no seeded draws shift.
+  for (const [i, wp] of WEST_RAMBLA_PALMS.entries()) {
+    const palm = makeDatePalm(1420 + i * 31, wp.h);
+    place(palm.group, wp.x, GROUND_Y, wp.z);
+    addCircle(wp.x, wp.z, palm.radius, 14, 'palm', true, false);
+    const earth = box(1.48, 0.02, 1.48, pitEarthM);
+    earth.position.set(wp.x, GROUND_Y + 0.008, wp.z);
+    earth.receiveShadow = true;
+    ramblaPits.add(earth);
+    for (const s of [-1, 1] as const) {
+      const curbX = box(1.74, 0.055, 0.13, pitCurbM);
+      curbX.position.set(wp.x, GROUND_Y + 0.028, wp.z + s * 0.805);
+      curbX.receiveShadow = true;
+      ramblaPits.add(curbX);
+      const curbZ = box(0.13, 0.055, 1.48, pitCurbM);
+      curbZ.position.set(wp.x + s * 0.805, GROUND_Y + 0.028, wp.z);
+      curbZ.receiveShadow = true;
+      ramblaPits.add(curbZ);
+    }
+  }
   bakeStatic(ramblaPits, 0, false);
   root.add(ramblaPits);
   for (let x = -188; x <= 244; x += 16) {
@@ -1392,6 +1415,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       if (r() < 0.5) terraceSeats.push({ x: tx + 0.8 - 0.6, z: tz + 0.8, ry: 0 });
     }
   }
+  // Monument a Roca i Pi (1894) and Badalona's white café shade pergolas along La Rambla.
+  buildRocaIPiMonument(root, boxes, { groundY: GROUND_Y, place, addCircle });
+  buildRamblaPergolas(root, boxes, { groundY: GROUND_Y, place, addCircle });
   const fountains = [{ x: -140, z: 18 }, { x: -8, z: 30 }, { x: 30, z: 18 }, { x: 156, z: 29 }, { x: 234, z: 29 }, { x: -44, z: -2 }, { x: 30, z: -3 }];
   for (const f of fountains) {
     place(makeFountain(), f.x, GROUND_Y, f.z, Math.PI / 2);
