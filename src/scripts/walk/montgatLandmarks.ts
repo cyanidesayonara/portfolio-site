@@ -1,13 +1,12 @@
 /*
   The Montgat end of the promenade: a rock revetment along the foot of the sea wall, lifebuoy
   posts at the ramps and a wayfinding sign where the walk ends. Built with the resident level
-  (level.ts) and baked here. Uses its own seeded generator, never the shared one.
+  (level.ts), whose districts bake it. Uses its own seeded generator, never the shared one.
 */
 import * as THREE from 'three';
-import { bakeStatic } from './bake';
-import { M, box, cyl, shadowed } from './models';
+import { M, box, cyl } from './models';
 import { rng } from './textures';
-import { addWaySign, put, type LandmarkCtx } from './civicKit';
+import { addWaySign, evenShadows, put, type LandmarkCtx } from './civicKit';
 import { MONTGAT_LIFEBUOYS, MONTGAT_RIPRAP, MONTGAT_RIPRAP_TOP, MONTGAT_SIGN } from './montgatLandmarksGeom';
 
 export function buildMontgatExtras(root: THREE.Object3D, ctx: LandmarkCtx & { sandFloor: (z: number) => number }): void {
@@ -15,7 +14,7 @@ export function buildMontgatExtras(root: THREE.Object3D, ctx: LandmarkCtx & { sa
   const g = new THREE.Group();
   g.name = 'montgatExtras';
   const r = rng(1907);
-  const rockM = [M(0xb8b4aa, 0.95, 0, { flatShading: true }), M(0xa39e94, 0.95, 0, { flatShading: true }), M(0xc9c4b8, 0.95, 0, { flatShading: true })];
+  const rockM = [M(0xb8b4aa, 0.95), M(0xa39e94, 0.95), M(0xc9c4b8, 0.95)];
   const rockGeo = new THREE.IcosahedronGeometry(1, 0);
   for (const p of MONTGAT_RIPRAP) {
     let k = 0;
@@ -49,8 +48,7 @@ export function buildMontgatExtras(root: THREE.Object3D, ctx: LandmarkCtx & { sa
     { title: 'Platja de la Barca Maria', sub: 'Badalona', color: '#1fc9b7' },
     { title: 'Montgat', sub: 'Passeig Marítim', color: '#ffb020' },
   ], MONTGAT_SIGN.x, MONTGAT_SIGN.z, ctx, Math.PI / 2);
-  shadowed(g, true, true);
-  bakeStatic(g, 0, false);
+  evenShadows(g);
   g.position.y = Y;
   root.add(g);
 }

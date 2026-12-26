@@ -13,6 +13,7 @@ import { signTexture } from './textures';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
+import { evenShadows } from './civicKit';
 import { buildSantPauExtras } from './santpauLandmarks';
 import { SANTPAU_GROUND_Y, SANTPAU_PIPICA, SANTPAU_PLACETA, santpauSurface } from './santpauGeom';
 
@@ -168,6 +169,7 @@ export function makeSantPauDistrict(env: SantPauEnv): District {
       }
       yield;
       buildSantPauExtras(root, { groundY: Y, addCircle, addBox });
+      evenShadows(root);
     },
   });
 }

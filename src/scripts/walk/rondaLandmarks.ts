@@ -4,11 +4,10 @@
   by the petanca court and a curb round the playground. Positions: rondaLandmarksGeom.ts.
 */
 import * as THREE from 'three';
-import { bakeStatic } from './bake';
 import { M, box, cyl, makeBench, shadowed, sphere } from './models';
 import { signTexture } from './textures';
 import { RONDA_BRIDGE as B, RONDA_TRENCH as T, RONDA_TRENCH_Y } from './rondaGeom';
-import { addBikeHoops, addCurbFrame, addPaths, addPergola, addPlanter, addTreeCurb, addWaySign, put, type GroundFn, type LandmarkCtx } from './civicKit';
+import { addBikeHoops, addCurbFrame, addPaths, addPergola, addPlanter, addTreeCurb, addWaySign, evenShadows, put, signSheet, type GroundFn, type LandmarkCtx } from './civicKit';
 import {
   RONDA_APPROACH_PLANTERS, RONDA_BLEACHER, RONDA_BOULES, RONDA_BRIDGE_BENCHES, RONDA_BRIDGE_PLANTERS, RONDA_BRIDGE_SIDES,
   RONDA_GANTRIES, RONDA_GANTRY_CLEARANCE, RONDA_HOOPS, RONDA_PATHS, RONDA_PAVED_TREES, RONDA_PERGOLA, RONDA_PLANTER, RONDA_PLAYGROUND, RONDA_SIGN,
@@ -46,13 +45,12 @@ export function buildRondaParkExtras(root: THREE.Group, ctx: RondaLandmarkCtx): 
     { title: 'Pont de vianants', sub: 'Ronda', color: '#1fc9b7' },
   ], RONDA_SIGN.x, RONDA_SIGN.z, ctx);
 
-  shadowed(g, true, true);
+  evenShadows(g);
   // The paths lie flat on the lawn: they take shadows and cast none.
   const paths = new THREE.Group();
   addPaths(paths, ctx.ground, RONDA_PATHS);
   shadowed(paths, false, true);
   g.add(paths);
-  bakeStatic(g, 0, false);
   g.position.y = Y;
   root.add(g);
 }
@@ -81,6 +79,8 @@ export function buildRondaRoadExtras(root: THREE.Group, ctx: RondaLandmarkCtx): 
     }
   }
   // Sign gantries: a lattice beam on two legs that stand against the walls.
+  const faces: (readonly [string, string])[] = RONDA_GANTRIES.map((G): readonly (readonly [string, string])[] => G.signs).flat(), face = signSheet(faces.map(([title, sub]) =>
+    signTexture(title, sub, '#f4f1ea', { bg: '#1c4f9c', fg: '#f4f1ea', aspect: 5.2 / 1.5 })), 0.5);
   for (const G of RONDA_GANTRIES) {
     const y0 = road + RONDA_GANTRY_CLEARANCE, z0 = T.z0 + 0.95, z1 = T.z1 - 0.95, span = z1 - z0, mid = (z0 + z1) / 2;
     for (const z of [z0, z1]) put(g, box(0.28, RONDA_GANTRY_CLEARANCE + 0.9, 0.28, steel), G.x, road + (RONDA_GANTRY_CLEARANCE + 0.9) / 2, z);
@@ -92,11 +92,10 @@ export function buildRondaRoadExtras(root: THREE.Group, ctx: RondaLandmarkCtx): 
     }
     // The signs face the traffic driving toward the towns on them.
     const s = -G.toward;
-    G.signs.forEach(([title, sub], k) => {
+    G.signs.forEach((sign, k) => {
       const z = mid + (k ? 3.1 : -3.1);
-      const mat = new THREE.MeshStandardMaterial({ map: signTexture(title, sub, '#f4f1ea', { bg: '#1c4f9c', fg: '#f4f1ea', aspect: 5.2 / 1.5 }), roughness: 0.5 });
       put(g, box(0.08, 1.6, 5.3, steel), G.x + s * 0.12, y0 + 0.62, z);
-      put(g, new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.5), mat), G.x + s * 0.17, y0 + 0.62, z, s * Math.PI / 2);
+      put(g, face(faces.indexOf(sign), 5.2, 1.5), G.x + s * 0.17, y0 + 0.62, z, s * Math.PI / 2);
     });
   }
 
@@ -114,8 +113,7 @@ export function buildRondaRoadExtras(root: THREE.Group, ctx: RondaLandmarkCtx): 
     for (let z = B.z0 + 0.5; z < B.z1; z += 2.5) put(g, box(0.04, 0.2, 0.04, handrail), rx, 1.12, z);
   });
 
-  shadowed(g, true, true);
-  bakeStatic(g, 0, false);
+  evenShadows(g);
   g.position.y = Y;
   root.add(g);
 }

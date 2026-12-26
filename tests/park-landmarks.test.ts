@@ -11,6 +11,10 @@ import { SANTPAU_PIPICA, SANTPAU_PLACETA, SANTPAU_STREET } from '../src/scripts/
 import { BOTTLE_END_Z } from '../src/scripts/walk/santpauLogic.ts';
 import { SANTPAU_BOLLARDS, SANTPAU_ORANGES, SANTPAU_PERGOLA, SANTPAU_SEAT_R, SANTPAU_SEAT_TREE, SANTPAU_TABLE } from '../src/scripts/walk/santpauLandmarksGeom.ts';
 import { MONTGAT_LIFEBUOYS, MONTGAT_RIPRAP, MONTGAT_RIPRAP_TOP } from '../src/scripts/walk/montgatLandmarksGeom.ts';
+import {
+  CS_BANDSTAND, CS_BENCHES, CS_BRIDGE, CS_CASTLE, CS_CLOCK, CS_FLOWER_BEDS, CS_GROTTO, CS_LAKE, CS_LAMPS, CS_MASIA, CS_PALMS, CS_PARK,
+  CS_PATHS, CS_PLANES, CS_PLAYGROUND, CS_ROUND_BEDS, CS_ROUND_BED_R, CS_SQUARE, CS_TABLES, CS_TORRE, CS_WALL, csLakeBoxes, csLakeOutline, csLakeSpan,
+} from '../src/scripts/walk/canSoleiGeom.ts';
 
 type R = { x0: number; x1: number; z0: number; z1: number };
 const touch = (a: R, b: R) => a.x0 <= b.x1 && b.x0 <= a.x1 && a.z0 <= b.z1 && b.z0 <= a.z1;
@@ -78,5 +82,66 @@ describe('Montgat end of the promenade', () => {
     }
     assert.ok(MONTGAT_RIPRAP_TOP < 0.6);
     for (const [x] of MONTGAT_LIFEBUOYS) assert.ok(seafront.ramps.some((rx) => Math.abs(x - rx) > 1.8 && Math.abs(x - rx) < 3.5), 'a lifebuoy beside each ramp, not on it');
+  });
+});
+
+describe('Parc de Can Solei i Ca l\'Arnús', () => {
+  const round = (x: number, z: number, r: number): R => ({ x0: x - r, x1: x + r, z0: z - r, z1: z + r });
+  const over = (a: R, b: R) => a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.z1;
+  const water = csLakeBoxes(0);
+  const lakeBox: R = { x0: Math.min(...water.map((b) => b.x0)), x1: Math.max(...water.map((b) => b.x1)), z0: CS_LAKE.z - CS_LAKE.rz, z1: CS_LAKE.z + CS_LAKE.rz };
+  const solids: [string, R][] = [
+    ['torre', CS_TORRE], ['can solei', CS_MASIA], ['clock', round(CS_CLOCK.x, CS_CLOCK.z, CS_CLOCK.half)], ['gazebo', round(CS_BANDSTAND.x, CS_BANDSTAND.z, CS_BANDSTAND.r)],
+    ['grotto', CS_GROTTO], ['playground', CS_PLAYGROUND], ['wall', CS_WALL], ...CS_ROUND_BEDS.map(([x, z], i): [string, R] => [`palm bed ${i}`, round(x, z, CS_ROUND_BED_R)]),
+  ];
+
+  it('keeps everything inside the park and apart', () => {
+    for (const [name, b] of [...solids, ['lake', lakeBox] as [string, R]]) assert.ok(b.x0 > CS_PARK.x0 && b.x1 < CS_PARK.x1 && b.z0 >= CS_PARK.z0 && b.z1 <= CS_PARK.z1, name);
+    solids.forEach(([a, p], i) => { for (const [b, q] of solids.slice(i + 1)) assert.ok(!over(p, q), `${a} and ${b}`); });
+    for (const [name, b] of solids) if (name !== 'grotto') assert.ok(!over(b, lakeBox), `${name} is out of the lake`);
+  });
+
+  it('keeps the paths clear of buildings, trees and furniture', () => {
+    const small: [string, number, number, number][] = [
+      ...CS_PLANES.map(([x, z]): [string, number, number, number] => ['plane', x, z, 0.4]), ...CS_PALMS.map(([x, z]): [string, number, number, number] => ['palm', x, z, 0.3]),
+      ...CS_LAMPS.map(([x, z]): [string, number, number, number] => ['lamp', x, z, 0.2]), ...CS_BENCHES.map(([x, z]): [string, number, number, number] => ['bench', x, z, 0.35]),
+      ...CS_TABLES.map(([x, z]): [string, number, number, number] => ['table', x, z, 1.1]), ...CS_FLOWER_BEDS.map(([x, z]): [string, number, number, number] => ['flowers', x, z, 1.9]),
+    ];
+    for (const p of CS_PATHS) {
+      for (const [name, b] of solids) if (name !== 'gazebo') assert.ok(!over(p, b), `path clear of ${name}`);
+      for (const [name, x, z, r] of small) assert.ok(!over(p, name === 'flowers' ? { x0: x - 1.85, x1: x + 1.85, z0: z - 0.95, z1: z + 0.95 } : round(x, z, r)), `path clear of ${name} at ${x}, ${z}`);
+    }
+    for (const [name, x, z, r] of small) {
+      for (const [b, q] of solids) assert.ok(!over(round(x, z, r), q), `${name} at ${x}, ${z} clear of ${b}`);
+      const s = csLakeSpan(z);
+      assert.ok(!s || x + r < s[0] || x - r > s[1], `${name} at ${x}, ${z} is on dry land`);
+    }
+  });
+
+  it('joins every path to another one', () => {
+    CS_PATHS.forEach((p, i) => assert.ok([...CS_PATHS.filter((_, k) => k !== i), CS_BRIDGE, CS_SQUARE].some((o) => touch(p, o)), `path ${i}`));
+  });
+
+  it('draws the lake as one simple outline with the castle standing in it', () => {
+    const ring = csLakeOutline();
+    for (const [x, z] of ring) { const s = csLakeSpan(z)!; assert.ok(Math.abs(x - s[0]) < 1e-6 || Math.abs(x - s[1]) < 1e-6); }
+    const area = ring.reduce((a, [x, z], i) => { const [u, w] = ring[(i + 1) % ring.length]; return a + x * w - u * z; }, 0) / 2;
+    assert.ok(Math.abs(area) > 350 && Math.abs(area) < 520, `area ${area}`);
+    for (const dx of [-1, 1]) for (const dz of [-1, 1]) {
+      const z = CS_CASTLE.z + dz * (CS_CASTLE.half + 0.9), s = csLakeSpan(z)!;
+      const x = CS_CASTLE.x + dx * (CS_CASTLE.half + 0.9);
+      assert.ok(x > s[0] + 0.8 && x < s[1] - 0.8, `castle corner ${dx}, ${dz} is in the water`);
+    }
+  });
+
+  it('lets walkers over the footbridge and nowhere else into the lake', () => {
+    const boxes = csLakeBoxes();
+    for (let z = CS_LAKE.z - CS_LAKE.rz + 0.05; z < CS_LAKE.z + CS_LAKE.rz; z += 0.1) {
+      if (z > CS_BRIDGE.z0 && z < CS_BRIDGE.z1) continue;
+      const [a, b] = csLakeSpan(z)!;
+      for (let k = 0; k <= 10; k++) { const x = a + ((b - a) * k) / 10; assert.ok(boxes.some((q) => x >= q.x0 && x <= q.x1 && z >= q.z0 - 1e-9 && z <= q.z1 + 1e-9), `(${x}, ${z}) is blocked`); }
+    }
+    assert.ok(boxes.every((b) => b.z1 <= CS_BRIDGE.z0 || b.z0 >= CS_BRIDGE.z1), 'the bridge deck is open');
+    for (const x of [CS_BRIDGE.x0, CS_BRIDGE.x1]) assert.ok(CS_PATHS.some((p) => x >= p.x0 && x <= p.x1 && p.z0 < CS_BRIDGE.z0 + 1 && p.z1 > CS_BRIDGE.z1 - 1), `a path meets the bridge at ${x}`);
   });
 });

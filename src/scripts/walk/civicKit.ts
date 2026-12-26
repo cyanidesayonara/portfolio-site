@@ -2,11 +2,12 @@
   Shared street furniture for the landmark builders (rondaLandmarks.ts, santpauLandmarks.ts,
   canSoleiLandmarks.ts): slatted pergolas, wayfinding posts, tree curbs, compacted-earth
   paths, planters and bike hoops. Everything is placed relative to y 0 inside the caller's
-  group, which is then baked with bakeStatic(g, 0, false). No shared-rng calls.
+  group. The group gets evenShadows() and is left to the district's own bake, which merges its
+  plain parts into the meshes already there. No shared-rng calls.
 */
 import * as THREE from 'three';
 import { M, box, cyl } from './models';
-import { makeShrub } from './foliage';
+import { foliageMaterial, makeShrub } from './foliage';
 import { sauloTexture, signTexture } from './textures';
 
 export interface Rect { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number }
@@ -21,6 +22,52 @@ export const put = <T extends THREE.Object3D>(g: THREE.Object3D, o: T, x: number
   g.add(o);
   return o;
 };
+
+/**
+  Give everything under `root` the same shadow flags by kind, so the district's bake makes one
+  mesh per material and chunk instead of one per combination of flags: plain parts cast and take
+  shadows, shiny metal and foliage only cast, and thin slabs lying on the ground (path edges, painted
+  lines) only take them, or a low sun speckles the ground just above. Textured parts stay as they are.
+*/
+export function evenShadows(root: THREE.Object3D) {
+  if (root.userData.dynamic) return;
+  const m = root as THREE.Mesh, mat = m.material as THREE.MeshStandardMaterial | undefined;
+  if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh && !m.userData.baked && mat?.isMeshStandardMaterial && !mat.transparent) {
+    const plain = !mat.map && !mat.normalMap && !mat.emissive.getHex();
+    if (plain || mat === foliageMaterial('leaves')) {
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      const size = m.geometry.boundingBox!.getSize(new THREE.Vector3()).multiply(m.scale);
+      const flat = size.y < 0.04 && Math.min(size.x, size.z) > 0.1 && !m.rotation.x && !m.rotation.z;
+      m.castShadow = !flat;
+      m.receiveShadow = flat || (plain && mat.metalness < 0.6);
+    }
+  }
+  for (const c of root.children) evenShadows(c);
+}
+
+/** Several sign faces of one size stacked in one texture, so a post of signs is one draw call. */
+export function signSheet(faces: readonly THREE.CanvasTexture[], roughness: number) {
+  const images = faces.map((t) => t.image as HTMLCanvasElement), sheet = document.createElement('canvas');
+  sheet.width = images[0].width;
+  sheet.height = images.reduce((h, c) => h + c.height, 0);
+  const map = new THREE.CanvasTexture(sheet);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  const draw = () => {
+    let y = 0;
+    for (const c of images) { sheet.getContext('2d')!.drawImage(c, 0, y); y += c.height; }
+    map.needsUpdate = true;
+  };
+  draw();
+  // The faces are drawn again once their fonts are in; they asked first, so they are ready by then.
+  document.fonts?.ready.then(draw).catch(() => {});
+  const mat = new THREE.MeshStandardMaterial({ map, roughness });
+  return (i: number, w: number, h: number) => {
+    const geo = new THREE.PlaneGeometry(w, h), uv = geo.attributes.uv, n = faces.length;
+    for (let k = 0; k < uv.count; k++) uv.setY(k, (n - 1 - i + uv.getY(k)) / n);
+    return new THREE.Mesh(geo, mat);
+  };
+}
 
 const STONE = () => M(0xd8d1c2, 0.86);
 const EARTH = () => M(0x7c6248, 0.96);
@@ -88,11 +135,11 @@ export function addWaySign(g: THREE.Object3D, plates: readonly { title: string; 
   put(post, box(0.1, top, 0.1, STEEL()), -0.78, top / 2, 0);
   put(post, box(0.1, top, 0.1, STEEL()), 0.78, top / 2, 0);
   put(post, box(1.86, 0.08, 0.3, STEEL()), 0, 0.04, 0);
-  plates.forEach((p, i) => {
+  const face = signSheet(plates.map((p) => signTexture(p.title, p.sub, p.color, { aspect: 1.46 / 0.36 })), 0.55);
+  plates.forEach((_, i) => {
     const y = top - 0.24 - i * 0.42;
-    const mat = new THREE.MeshStandardMaterial({ map: signTexture(p.title, p.sub, p.color, { aspect: 1.46 / 0.36 }), roughness: 0.55 });
     put(post, box(1.46, 0.38, 0.05, STEEL()), 0, y, 0);
-    for (const s of [-1, 1]) put(post, new THREE.Mesh(new THREE.PlaneGeometry(1.46, 0.36), mat), 0, y, s * 0.028, s < 0 ? Math.PI : 0);
+    for (const s of [-1, 1]) put(post, face(i, 1.46, 0.36), 0, y, s * 0.028, s < 0 ? Math.PI : 0);
   });
   const c = Math.cos(ry), s = Math.sin(ry);
   for (const u of [-0.78, -0.26, 0.26, 0.78]) ctx.addCircle(x + u * c, z - u * s, 0.16, ctx.groundY + top, 'pole', u === -0.78, false);

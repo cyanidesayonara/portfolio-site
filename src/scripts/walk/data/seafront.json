@@ -376,8 +376,8 @@
       "pois": [
         { "id": "companys", "kind": "street", "label": "Av. del President Companys", "x": -170, "z": 177, "color": "#f4f1ea" },
         { "id": "park", "kind": "place", "label": "Parc de Can Solei", "x": -150, "z": 210, "color": "#8bcb3c" },
-        { "id": "villa", "kind": "landmark", "label": "Ca l'Arnús", "x": -161, "z": 236, "color": "#e0b878" },
-        { "id": "masia", "kind": "landmark", "label": "Can Solei", "x": -205, "z": 239, "color": "#f1ece0" }
+        { "id": "villa", "kind": "landmark", "label": "Ca l'Arnús", "x": -205, "z": 237, "color": "#e0b878" },
+        { "id": "masia", "kind": "landmark", "label": "Can Solei", "x": -163, "z": 197, "color": "#f1ece0" }
       ]
     },
     {

@@ -4,11 +4,10 @@
   plates. Positions: santpauLandmarksGeom.ts. The street paving is still a guess and is left alone.
 */
 import * as THREE from 'three';
-import { bakeStatic } from './bake';
-import { M, box, cyl, makeBollard, shadowed, sphere } from './models';
+import { M, box, cyl, makeBollard, sphere } from './models';
 import { makeShrub } from './foliage';
 import { paintTexture, rng } from './textures';
-import { addPergola, addTreeCurb, put, type LandmarkCtx } from './civicKit';
+import { addPergola, addTreeCurb, evenShadows, put, type LandmarkCtx } from './civicKit';
 import { SANTPAU_BOLLARDS, SANTPAU_ORANGES, SANTPAU_PERGOLA, SANTPAU_PLATES, SANTPAU_PLATE_Y, SANTPAU_SEAT_R, SANTPAU_SEAT_TREE, SANTPAU_TABLE } from './santpauLandmarksGeom';
 
 const plateMats = new Map<string, THREE.MeshStandardMaterial>();
@@ -40,7 +39,12 @@ function makeOrangeTree(seed: number) {
   const g = new THREE.Group(), r = rng(seed), bark = M(0x6d5a47, 0.92), fruit = M(0xf08a24, 0.55);
   put(g, cyl(0.075, 0.11, 2.0, bark, 9), 0, 1.0, 0);
   for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + r(), b = put(g, cyl(0.04, 0.06, 0.8, bark, 6), Math.cos(a) * 0.2, 2.2, Math.sin(a) * 0.2); b.rotation.set(Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55); }
-  put(g, makeShrub(seed, 1.25, 1.05), 0, 2.95, 0);
+  // The crown is a ball of small bushes: one big one would show its bare core between the leaves.
+  put(g, makeShrub(seed, 0.8, 0.7), 0, 2.95, 0);
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4, up = -0.75 + (i / 8) * 1.6, c = Math.sqrt(Math.max(0.08, 1 - up * up));
+    put(g, makeShrub(seed + i, 0.6, 0.52), Math.cos(a) * 0.72 * c, 2.95 + up * 0.55, Math.sin(a) * 0.72 * c, a);
+  }
   for (let i = 0; i < 22; i++) {
     const a = r() * Math.PI * 2, up = (r() - 0.35) * 1.5, c = Math.sqrt(Math.max(0, 1 - (up / 1.6) ** 2));
     put(g, sphere(0.075, fruit, 7, 5), Math.cos(a) * 1.22 * c, 2.95 + up * 0.62, Math.sin(a) * 1.22 * c);
@@ -101,12 +105,11 @@ export function buildSantPauExtras(root: THREE.Group, ctx: LandmarkCtx): void {
     addCircle(x, z, 0.12, Y + 0.9, 'pole', true, false);
   }
 
-  shadowed(g, true, true);
+  evenShadows(g);
   for (const p of SANTPAU_PLATES) {
     const s = Math.sin(p.ry);
     put(g, new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.6, 0.05), plateMat(p.name)), p.x + s * 0.03, SANTPAU_PLATE_Y, p.z, p.ry);
   }
-  bakeStatic(g, 0, false);
   g.position.y = Y;
   root.add(g);
 }
