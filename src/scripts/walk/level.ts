@@ -52,6 +52,12 @@ import {
   PROM_BOARDWALK_TREES,
   PROM_COURT,
 } from './promenadeGeom';
+import {
+  CLUB_PALMS,
+  MARISTANY_WEST_BOLLARDS,
+  onBoatSlipway,
+} from './swimClubGeom';
+import { buildBeachBoatYard, buildEstacioExtras, buildSwimClub } from './swimClub';
 import { HILL_DX } from './hillOffset';
 import { GORG_CLAMP } from './gorgGeom';
 import { RONDA_CLAMP } from './rondaGeom';
@@ -850,6 +856,13 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       sb.addBox(bx - 0.08, GROUND_Y, bz - 0.08, bx + 0.08, GROUND_Y + 0.78, bz + 0.08, postCol);
       circles.push({ x: bx, z: bz, r: 0.14, top: GROUND_Y + 0.8, kind: 'bollard', canPee: true, canWhirl: true, marked: false });
     }
+    // Stone transition curb and pedestrian-zone bollards where Eduard Maristany meets Passeig Marítim.
+    paveCurb([[SX0, FOOT1], [SX0, RAIL_FOOT]]);
+    for (const bp of MARISTANY_WEST_BOLLARDS) {
+      sb.addBox(bp.x - 0.08, GROUND_Y, bp.z - 0.08, bp.x + 0.08, GROUND_Y + 0.8, bp.z + 0.08, postCol);
+      sb.addBox(bp.x - 0.085, GROUND_Y + 0.62, bp.z - 0.085, bp.x + 0.085, GROUND_Y + 0.7, bp.z + 0.085, 0xf2efe6);
+      circles.push({ x: bp.x, z: bp.z, r: 0.14, top: GROUND_Y + 0.82, kind: 'bollard', canPee: true, canWhirl: true, marked: false });
+    }
     for (const wx of [114, 155, 192, 236.5]) {
       const wz = FOOT0 + 0.35;
       sb.addBox(wx - 0.22, GROUND_Y, wz - 0.22, wx + 0.22, GROUND_Y + 0.82, wz + 0.22, binCol);
@@ -1320,19 +1333,36 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     Math.abs(x) < 5 || (x > -172 && x < -116) || (x > 106 && x < 130) || (x > 205 && x < 221);
   const ramblaSouthOpen = (x: number) =>
     Math.abs(x) < 6 || (x > -17.5 && x < -6) || (x > 36 && x < 58) || (x > 213 && x < 233);
+  const ramblaPits = new THREE.Group();
+  ramblaPits.name = 'ramblaPalmPits';
+  ramblaPits.userData.owner = 'rambla';
+  const pitEarthM = M(0x7c6248, 0.96);
+  const pitCurbM = M(0xd8d2c4, 0.86);
   for (const [rowZ, off] of [[31, 0], [16.6, 4]] as const) {
     for (let x = -196 + off; x <= 246; x += 8) {
       if (rowZ > 25 ? ramblaNorthOpen(x) : ramblaSouthOpen(x)) continue;
       const palm = makeDatePalm(Math.floor(x * 13 + rowZ * 7 + 500), 10 + r() * 4);
       place(palm.group, x, GROUND_Y, rowZ);
       addCircle(x, rowZ, palm.radius, 14, 'palm', true, false);
-      const pit = box(1.5, 0.02, 1.5, M(0x8a6a4a, 0.95));
-      pit.position.set(x, GROUND_Y + 0.006, rowZ);
-      pit.receiveShadow = true;
-      root.add(pit);
+      const earth = box(1.48, 0.02, 1.48, pitEarthM);
+      earth.position.set(x, GROUND_Y + 0.008, rowZ);
+      earth.receiveShadow = true;
+      ramblaPits.add(earth);
+      for (const s of [-1, 1] as const) {
+        const curbX = box(1.74, 0.055, 0.13, pitCurbM);
+        curbX.position.set(x, GROUND_Y + 0.028, rowZ + s * 0.805);
+        curbX.receiveShadow = true;
+        ramblaPits.add(curbX);
+        const curbZ = box(0.13, 0.055, 1.48, pitCurbM);
+        curbZ.position.set(x + s * 0.805, GROUND_Y + 0.028, rowZ);
+        curbZ.receiveShadow = true;
+        ramblaPits.add(curbZ);
+      }
     }
     yield 'Palms';
   }
+  bakeStatic(ramblaPits, 0, false);
+  root.add(ramblaPits);
   for (let x = -188; x <= 244; x += 16) {
     if (ramblaSouthOpen(x)) continue;
     addLamp(makeLanternPost(), x, GROUND_Y, 15.4);
@@ -1349,6 +1379,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   for (const tx of [-182, -176, -108, -102, -68, -62, -30, -24, -18, 12, 18, 24, 50, 56, 138, 144, 166, 172, 198, 238]) {
     for (const row of [21, 26.5]) {
       if (r() < 0.25) continue;
+      // Keep Estació de Badalona's front doorway forecourt open while preserving seeded draws.
+      if (tx === 50 && row === 21) { r(); r(); continue; }
       // Clear of the little street by Pont Vermell.
       const tz = tx === 238 && row === 21 ? 23.2 : row;
       place(makeTerrace(), tx, GROUND_Y, tz);
@@ -1517,6 +1549,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   place(ambigos.group, 58.4, GROUND_Y, 15.5);
   boxes.push({ x0: 58.4 - ambigos.half, x1: 58.4 + ambigos.half, z0: 14.7, z1: 16.5, top: GROUND_Y + 1, kind: 'bike' });
   addCircle(58.4 + ambigos.totem.x, 15.5 + ambigos.totem.z, ambigos.totem.r, GROUND_Y + ambigos.totem.top, 'pole', true, false);
+  buildEstacioExtras(root, boxes, addCircle, GROUND_Y);
   stops0.push({ id: 'station', label: 'Estació', kind: 'Train to 2D street', href: '/?via=train', color: '#e5302a', x: STATION_X, z: 14.2 + stD + 2.2, r: 5.5 });
 
   // ---- Metro entrances where the real L2 stations are (metro.ts): off Carrer Major, in the square on
@@ -1752,6 +1785,15 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     place(built.group, t.x, GROUND_Y, t.z);
     addCircle(t.x, t.z, built.radius, GROUND_Y + 5.2, t.kind === 'palm' ? 'palm' : 'tree', true, false);
   }
+  // Club Natació del Mar (maroon clubhouse + outdoor turquoise lap pool), its coastal palm
+  // cluster, and the Patí de Vela beach catamaran & kayak yard with wooden launch slipway.
+  buildSwimClub(root, boxes, { groundY: GROUND_Y, sandFloor, waterMat });
+  for (const [i, cp] of CLUB_PALMS.entries()) {
+    const palm = makeDatePalm(940 + i * 23, cp.h);
+    place(palm.group, cp.x, GROUND_Y, cp.z);
+    addCircle(cp.x, cp.z, palm.radius, cp.h + 1, 'palm', true, false);
+  }
+  buildBeachBoatYard(root, boxes, sandFloor);
   // The main promenade (x -96..96) gets what the Montgat side has: a line of date palms along
   // its land side (clear of the underpass and of the start view), a litter bin by every
   // bench, and a stainless shower on a duckboard beside each beach ramp.
@@ -2814,6 +2856,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     if (x >= ANIS_SQUARE.x0 && x <= ANIS_SQUARE.x1 && z >= ANIS_SQUARE.z0 && z <= ANIS_SQUARE.z1) return 'sand';
     if (z >= -20 || (Math.abs(x) <= CUT.x && z < CUT.rambla0 && z > CUT.sea1)) return z < -10 && z >= -20 && x >= EDGE.quayE && x < ESPLANADE_X0 ? 'deck' : 'paving';
     if (z >= DUCKBOARD_Z1 && z <= DUCKBOARD_Z0 && DUCKBOARD_RAMPS.some((rx) => Math.abs(x - rx) <= DUCKBOARD_WIDTH / 2)) return 'deck';
+    if (onBoatSlipway(x, z)) return 'deck';
     return sandFloor(z) < WATER_Y ? 'water' : 'sand';
   };
   yield 'Districts';
