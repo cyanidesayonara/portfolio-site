@@ -78,6 +78,7 @@ import { createDimoniBoss } from './dimoniBoss';
 import { createTabalers } from './tabalers';
 import { buildFurgoneta } from './furgoneta';
 import { FURGONETA_WORD_TIME } from './furgonetaGeom';
+import { createToppleSystem } from './topple';
 import { bakeStatic, collapseRig } from './bake';
 import { DirectBuilder } from './meshbuilder';
 import { applyNearFade, fadeUniforms } from './fade';
@@ -778,6 +779,15 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     },
   });
   scene.add(furgoneta.group);
+  const topple = createToppleSystem(level.toppleSpecs, {
+    floorAt: (x, z, y) => level.floor(x, z, y),
+    onTopple: (it) => {
+      audio.clatter(it.kind, { x: it.x, z: it.z });
+      burst(it.x, it.homeY + 0.35, it.z, it.kind === 'bucket' ? 0xcdb586 : 0xf4f4f0, 10, 1.8, 1.6, 0.45, 4);
+      feel.kick(0.11);
+    },
+  });
+  scene.add(topple.group);
   if (doneKeys.size) {
     dimoniBoss.restore(doneKeys);
     tabalers.restore(doneKeys);
@@ -2808,6 +2818,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     tabalers.update(dt, time);
     dimoniBoss.update(dt, time);
     furgoneta.update(dt, time, dog.x, dog.y, dog.z, skySys.getMode() === 'night' ? 1 : skySys.getMode() === 'sunset' ? 0.45 : 0);
+    topple.update(dt, dog, DOG_R);
     for (const w of walkers) {
       if (w.saidT > 0) w.saidT -= dt;
       const wVis = Math.hypot(w.x - dog.x, w.z - dog.z) < 52;
@@ -3923,6 +3934,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       get castellers() { return plaza.debug.castellers; },
       tabalers,
       furgoneta,
+      topple,
       get area() { return goalSys.getArea(); },
       get whirl() { return whirl; },
       get yank() { return yank; },
