@@ -1,7 +1,7 @@
 /*
   Phase 4: Dalt de la Vila, the hilltop old town north of Carrer Major.
   Features a continuous height grid for the Mediterranean hillside, a sloped
-  cobble street, two stone stairways, an upper ramp, a museum, a third pipicà,
+  cobble street, two stone stairways, an upper ramp, the Torre Vella, a third pipicà,
   the hilltop church with its always-visible bell tower, a scenic mirador
   overlooking the seafront, and a generic wooden home door.
 
@@ -21,7 +21,7 @@ import { HeightGrid, stairFloor, addStairsToBuilder, slopedWall, type StairDef }
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider, Surface } from './level';
 import { makeChurch } from './church';
-import { makeMuseum } from './museum';
+import { makeTorreVella } from './torreVella';
 import { addPanes } from './canalParts';
 import { HILL_DX, shiftX } from './hillOffset';
 import { buildHillOldTownExtras } from './hillLandmarks';
@@ -61,8 +61,9 @@ const HL = {
   pipicaBench: { x: -11.0, z: PIP.gateZ0 - 2.2 },
   bowl: { x: -23.8, z: 198.4 },
   drink: { x: -14.5, z: 220.5 },
-  museu: { x0: 16, x1: 30, z0: 196, z1: 210 },
-  guide: { x: 14.4, z: 201.4 },
+  /** Torre Vella's lot, its walled front garden included. The Museu is on the corner below (plaza.ts). */
+  torre: { x0: 16.2, x1: 30, z0: 196, z1: 210 },
+  guide: { x: 5.4, z: 164.6 },
   church: { x0: -10, x1: 10, z0: 232, z1: 246 },
   portal: { x: 0, z: 230.2 },
   caretaker: { x: -4.6, z: 230.6 },
@@ -169,7 +170,7 @@ export function hillFloorLocal(x: number, z: number): number {
   if (
     (z >= 196 && z <= 204 && x >= -26 && x <= 26)
     || (x >= PIP.x0 && x <= PIP.x1 && z >= PIP.z0 && z <= PIP.z1)
-    || (x >= HL.museu.x0 && x <= HL.museu.x1 && z >= HL.museu.z0 && z <= HL.museu.z1)
+    || (x >= HL.torre.x0 && x <= HL.torre.x1 && z >= HL.torre.z0 && z <= HL.torre.z1)
   ) return MID_Y;
   if (z >= 218 && x >= -38 && x <= 38) return TOP_Y;
   return hillPhysGrid.sample(x, z);
@@ -394,19 +395,13 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
   root.add(addStairsToBuilder(builder, STAIRS_TOP, addBox));
   yield;
 
-  // ---- Museu (mid-terrace east, base at MID_Y) ----
-  const MU = HL.museu;
-  // Built facing -z and turned to face the terrace (-x); its door is at z 200.2.
-  const museu = yield* makeMuseum(MU.z1 - MU.z0, MU.x1 - MU.x0, (MU.z0 + MU.z1) / 2 - 200.2, mats.lampGlass, mats.iron);
-  const mx = (MU.x0 + MU.x1) / 2, mz = (MU.z0 + MU.z1) / 2;
-  place(museu.group, mx, MID_Y, mz, Math.PI / 2);
-  addPanes(inst, museu.panes.map((p) => ({ ...p, x: p.z, z: -p.x, ry: p.ry + Math.PI / 2 })), mx, MID_Y, mz, mats.litWindow, mats.darkWindow);
-  addBox({ x0: MU.x0, x1: MU.x1, z0: MU.z0, z1: MU.z1, top: MID_Y + 9.5, kind: 'building' });
-  const museuSign = new THREE.Mesh(
-    new THREE.BoxGeometry(0.08, 0.5, 2.4),
-    new THREE.MeshStandardMaterial({ map: signTexture('Museu', 'Història local', '#ffb020', { aspect: 2.4 / 0.5 }), roughness: 0.7 }),
-  );
-  place(museuSign, MU.x0 - 0.2, MID_Y + 4.38, 200.2);
+  // ---- Torre Vella (mid-terrace east, base at MID_Y), its front facing the terrace ----
+  const TV = HL.torre;
+  const torre = yield* makeTorreVella(TV.z1 - TV.z0, TV.x1 - TV.x0, mats.iron);
+  const tz = (TV.z0 + TV.z1) / 2;
+  place(torre.group, TV.x0, MID_Y, tz, Math.PI / 2);
+  addPanes(inst, torre.panes.map((p) => ({ ...p, x: p.z, z: -p.x, ry: p.ry + Math.PI / 2 })), TV.x0, MID_Y, tz, mats.litWindow, mats.darkWindow);
+  addBox({ x0: TV.x0, x1: TV.x1, z0: TV.z0, z1: TV.z1, top: MID_Y + 9, kind: 'building' });
   yield;
 
   // ---- Església & Campanar (hilltop square, base at TOP_Y) ----
@@ -586,7 +581,7 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
   addCircle(HL.drink.x, HL.drink.z, 0.25, TOP_Y + 1.1, 'fountain', true, false, TOP_Y - 0.2);
   place(makeFingerpost([
     { title: 'Església · Mirador', sub: 'Dalt', color: '#8bcb3c', angle: Math.PI / 2 },
-    { title: 'Museu', sub: 'Terrassa', color: '#ffb020', angle: 0 },
+    { title: 'Torre Vella', sub: 'Plaça de Barberà', color: '#ffb020', angle: 0 },
   ]), -5.2, BASE_Y, 175.4);
   addCircle(-5.2, 175.4, 0.12, BASE_Y + 3.5, 'pole', true, true, BASE_Y - 0.2);
   yield;

@@ -1,10 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { blockTop, sideWalls, windowY } from '../src/scripts/walk/sideWalls.ts';
+import { EGGS, MURALS, PIECES, blockTop, eggAt, standing, sideWalls, windowY } from '../src/scripts/walk/sideWalls.ts';
 
 const layout = JSON.parse(readFileSync(new URL('../src/scripts/walk/data/seafront.json', import.meta.url), 'utf8'));
-const blocks = layout.districts.flatMap((d: { blocks: unknown[] }) => d.blocks);
+const blocks = layout.districts.flatMap((d: { blocks: unknown[] }) => standing(d.blocks as never[])) as any[];
 const block = (o: object) => ({ x0: 0, x1: 20, z0: 0, z1: 20, floors: 4, faces: ['-z'], groundFloor: true, ...o }) as never;
 
 describe('side walls', () => {
@@ -23,6 +23,18 @@ describe('side walls', () => {
       }
     }
     assert.ok(n > 300, `${n} cells`);
+  });
+  it('give every Easter egg one wall of the right kind', () => {
+    const found: number[] = [];
+    for (const d of layout.districts) for (const b of standing(d.blocks as never[]) as any[]) for (const c of sideWalls(b, blocks, b.groundFloor && d.id !== 'hill').cells) {
+      if (c.kind !== 'mural' && c.kind !== 'piece') continue;
+      const fixed = c.face === '+z' ? b.z1 : c.face === '-z' ? b.z0 : c.face === '+x' ? b.x1 : b.x0;
+      const k = c.face[1] === 'z' ? eggAt(c.face, c.s, fixed) : eggAt(c.face, fixed, c.s);
+      if (k === undefined) continue;
+      assert.ok(c.kind === 'mural' ? k >= MURALS && k < 10 : k >= PIECES && k < 38, `${c.kind} ${k}`);
+      found.push(k);
+    }
+    assert.deepEqual(found.sort((a, b) => a - b), EGGS.map((e) => e.k).sort((a, b) => a - b));
   });
   it('show only above a lower neighbor', () => {
     const b = block({ faces: ['-z', '+z', '-x'] }), low = block({ x0: 20, x1: 40, floors: 1 });

@@ -1,21 +1,28 @@
 /*
   Pep Ventura (district id `progres`, roadmap Phase C): Carrer de la República Argentina runs
-  inland from the Rambla to Plaça dels Països Catalans, the paved, tree-lined square with the
-  Pep Ventura metro entrance, on the same inland line as the other stations. Blocks and street
-  paving come from the layout data (blocksDistrict.ts); this adds the square's trees, benches,
-  playground, kiosks and lamps. Walkable shapes: pepVenturaGeom.ts.
+  inland from the Rambla to Plaça dels Països Catalans, the square with the Pep Ventura metro
+  entrance, on the same inland line as the other stations. After the ICGC aerial photo and a street
+  photo: one half is bare pale concrete with a basketball hoop, red squares and flat white shelters,
+  the other a garden of latticed paving with dark trees, a round hedge and a blue-floored playground.
+  Landmarks from the streets around stand on it (pepVenturaHouses.ts). Blocks and street paving come
+  from the layout data (blocksDistrict.ts). Walkable shapes: pepVenturaGeom.ts.
 */
 import * as THREE from 'three';
-import { makeBench, makeCafeSet, cafeChairs, makeFountain, makeKiosk, makePlaneTree } from './models';
-import { makeLanternPost, makePlanterPot, makeBikeStation } from './props';
+import { M, box, cyl, shadowed, makeBench, makeCafeSet, cafeChairs, makeFountain, makeKiosk, makePlaneTree } from './models';
+import { makeDatePalm, makeLanternPost, makePlanterPot, makeBikeStation } from './props';
 import { makePlayTower, makeSpringRider } from './yardProps';
-import { lawnMat, layLawns } from './gorgPark';
-import { signTexture, concreteTexture } from './textures';
+import { lawnMat } from './gorgPark';
+import { makeShrub } from './foliage';
+import { addPanes, makeHoop, type Pane } from './canalParts';
+import { bakeSteps } from './bake';
+import { makeCasaAgusti, makeCasaLleal, makeMercatTorner } from './pepVenturaHouses';
+import { signTexture, concreteTexture, paintTexture } from './textures';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
-import { PV_SQUARE, PV_STREET } from './pepVenturaGeom';
+import { PV_BED, PV_COURT, PV_GARDEN, PV_HOOP, PV_SQUARE, PV_STREET } from './pepVenturaGeom';
 import { buildPepVenturaCivicExtras } from './civicLandmarks';
+import { PV_TREE_CURB_SPOTS } from './civicLandmarksGeom';
 
 export { PV_SQUARE, PV_STREET, clampPepVentura, inPepVentura } from './pepVenturaGeom';
 
@@ -24,7 +31,7 @@ const ID = 'progres';
 let pvPlayMat: THREE.MeshStandardMaterial | undefined;
 function getPvPlayMat() {
   if (!pvPlayMat) {
-    const c = concreteTexture('#c4583f');
+    const c = concreteTexture('#5684b8');
     pvPlayMat = new THREE.MeshStandardMaterial({
       map: c.map, normalMap: c.normalMap, normalScale: new THREE.Vector2(0.45, 0.45),
       roughnessMap: c.roughnessMap, roughness: 0.92,
@@ -32,6 +39,34 @@ function getPvPlayMat() {
     pvPlayMat.userData.noFade = true;
   }
   return pvPlayMat;
+}
+
+let bareMat: THREE.MeshStandardMaterial | undefined, latticeMat: THREE.MeshStandardMaterial | undefined;
+/** Bare pale concrete, worn smooth. */
+function bareConcrete() {
+  if (!bareMat) {
+    const c = concreteTexture('#d3cdc0');
+    bareMat = new THREE.MeshStandardMaterial({ map: c.map, normalMap: c.normalMap, normalScale: new THREE.Vector2(0.3, 0.3), roughnessMap: c.roughnessMap, roughness: 0.9 });
+    bareMat.userData.noFade = true;
+  }
+  return bareMat;
+}
+/** Garden paving: small red blocks and cream ones in a slanting lattice. One repeat is 2 m. */
+function lattice() {
+  if (!latticeMat) {
+    const t = paintTexture((g, w, h) => {
+      const n = 10, s = w / n, red = ['#b98578', '#b17a6d', '#c08f80'], pale = ['#d8ccba', '#d1c4b1', '#ded4c4'];
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const on = (x + y) % 5 === 0 || (x - y + n) % 5 === 0;
+        g.fillStyle = (on ? pale : red)[(x * 7 + y * 3) % 3]; g.fillRect(x * s, y * s, s, h / n);
+        g.strokeStyle = 'rgba(92,72,62,0.35)'; g.lineWidth = 1.5; g.strokeRect(x * s, y * s, s, h / n);
+      }
+    });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    latticeMat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.93 });
+    latticeMat.userData.noFade = true;
+  }
+  return latticeMat;
 }
 
 /** Shared positions in world coordinates. */
@@ -60,7 +95,7 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
 
   return makeBlocksDistrict({
     ...env,
-    *extra(root) {
+    *extra(root, _builder, inst) {
       const place = (o: THREE.Object3D, x: number, y: number, z: number, ry = 0) => {
         o.position.set(x, y, z);
         o.rotation.y = ry;
@@ -68,47 +103,55 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
         return o;
       };
       const S = PV_SQUARE;
-      // Plane trees in rows along the square's sides and its far edge.
+      // ---- The two floors: bare concrete toward the metro, latticed paving in the garden ----
+      const C = PV_COURT, G = PV_GARDEN;
+      root.add(env.ground(C.x0, C.x1, C.z0, C.z1, Y + 0.012, bareConcrete(), 4));
+      root.add(env.ground(G.x0, G.x1, G.z0, G.z1, Y + 0.012, lattice(), 2));
+      const flat = (x: number, z: number, w: number, d: number, m: THREE.Material, y = 0.02) => { const b = box(w, 0.01, d, m); b.receiveShadow = true; b.castShadow = false; return place(b, x, Y + y, z); };
+      const line = M(0xeeeade, 0.9), red = M(0xbf6a5c, 0.92), stone = M(0xcfc8ba, 0.9);
+      flat(G.x0, (G.z0 + G.z1) / 2, 0.22, G.z1 - G.z0, stone);
+      // Half a basketball court, painted long ago, and two red squares for games.
+      const H = PV_HOOP;
+      flat(H.x, H.z - 9, 8, 0.07, line); for (const k of [-1, 1]) { flat(H.x + k * 4, H.z - 4.6, 0.07, 8.8, line); flat(H.x + k * 1.6, H.z - 2.6, 0.07, 4.8, line); }
+      flat(H.x, H.z - 5, 3.2, 0.07, line); flat(H.x, H.z - 0.2, 8, 0.07, line);
+      const arc = new THREE.Mesh(new THREE.RingGeometry(1.57, 1.64, 28, 1, 0, Math.PI).rotateX(-Math.PI / 2), line);
+      place(arc, H.x, Y + 0.026, H.z - 5);
+      place(makeHoop(), H.x, Y, H.z, Math.PI / 2);
+      addCircle(H.x, H.z, 0.25, Y + 3.5, 'hoop', true, true);
+      for (const [x, z] of [[205.4, 167.6], [207.2, 169.4]]) flat(x, z, 1.3, 1.3, red);
+      yield;
+      // Plane trees round the garden, leaving Mercat Torner's front open to the square.
       let seed = 300;
-      for (let z = S.z0 + 4; z <= S.z1 - 4; z += 6) {
-        for (const x of [S.x0 + 2.5, S.x1 - 2.5]) {
-          const t = makePlaneTree(seed++);
-          place(t.group, x, Y, z);
-          addCircle(x, z, t.radius, Y + 4, 'tree', true, false);
-          yield;
-        }
-      }
-      for (let x = S.x0 + 8; x <= S.x1 - 8; x += 7) {
+      for (const [x, z] of PV_TREE_CURB_SPOTS) {
         const t = makePlaneTree(seed++);
-        place(t.group, x, Y, S.z1 - 2.5);
-        addCircle(x, S.z1 - 2.5, t.radius, Y + 4, 'tree', true, false);
+        place(t.group, x, Y, z);
+        addCircle(x, z, t.radius, Y + 4, 'tree', true, false);
         yield;
       }
-      yield;
 
       // Benches facing the middle of the square.
-      for (const [bx, bz, ry] of [[S.x0 + 5, 166, -Math.PI / 2], [S.x0 + 5, 176, -Math.PI / 2], [S.x1 - 5, 166, Math.PI / 2], [S.x1 - 5, 176, Math.PI / 2]] as const) {
+      for (const [bx, bz, ry] of [[S.x0 + 2.2, 167.4, -Math.PI / 2], [S.x0 + 2.2, 177, -Math.PI / 2], [S.x1 - 5, 166, Math.PI / 2], [S.x1 - 5, 176, Math.PI / 2]] as const) {
         place(makeBench(), bx, Y, bz, ry);
         addBox({ x0: bx - 0.35, x1: bx + 0.35, z0: bz - 0.95, z1: bz + 0.95, top: Y + 0.5, kind: 'bench' });
       }
       // A newsstand and a churro stand.
       yield;
-      place(makeKiosk(0x3d73c7), 205, Y, 181, Math.PI);
-      addBox({ x0: 203.4, x1: 206.6, z0: 179.8, z1: 182.2, top: Y + 3, kind: 'kiosk' });
+      place(makeKiosk(0x3d73c7), 215.9, Y, 183.4, Math.PI);
+      addBox({ x0: 214.3, x1: 217.5, z0: 182.2, z1: 184.6, top: Y + 3, kind: 'kiosk' });
       yield;
-      place(makeKiosk(0xe86a1a), 221, Y, 181, Math.PI);
-      addBox({ x0: 219.4, x1: 222.6, z0: 179.8, z1: 182.2, top: Y + 3, kind: 'kiosk' });
+      place(makeKiosk(0xe86a1a), 225.6, Y, 158.2);
+      addBox({ x0: 224, x1: 227.2, z0: 157, z1: 159.4, top: Y + 3, kind: 'kiosk' });
       const churros = new THREE.Mesh(
         new THREE.BoxGeometry(2.4, 0.5, 0.06),
         new THREE.MeshStandardMaterial({ map: signTexture('Xurreria', 'Xocolata', '#e86a1a', { aspect: 2.4 / 0.5 }), roughness: 0.6 }),
       );
-      place(churros, 221, Y + 3.3, 179.75);
-      // Café tables outside the Xurreria, a drinking fountain by the playground, and avenue planters/benches.
-      for (const tx of [219, 223]) {
+      place(churros, 225.6, Y + 3.3, 159.45);
+      // Café tables outside the churro stand, a drinking fountain by the playground, and avenue planters/benches.
+      for (const [tx, tz] of [[222.4, 161.4], [226, 162.6]]) {
         const chairRy = tx * 0.5;
-        place(makeCafeSet(0xe86a1a), tx, Y, 177.2, chairRy);
-        addCircle(tx, 177.2, 0.5, Y + 0.8, 'table', false, false);
-        for (const [cx, cz] of cafeChairs(tx, 177.2, chairRy)) addCircle(cx, cz, 0.24, Y + 0.87, 'chair', false, false);
+        place(makeCafeSet(0xe86a1a), tx, Y, tz, chairRy);
+        addCircle(tx, tz, 0.5, Y + 0.8, 'table', false, false);
+        for (const [cx, cz] of cafeChairs(tx, tz, chairRy)) addCircle(cx, cz, 0.24, Y + 0.87, 'chair', false, false);
       }
       place(makeFountain(), 209.5, Y, 159.5, Math.PI / 2);
       addCircle(209.5, 159.5, 0.25, Y + 1.1, 'fountain', true, false);
@@ -129,12 +172,12 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
 
       // Shared bikes between the benches on the -x side, clear of the quests by the metro stairs.
       const ambigos = makeBikeStation([true, false, true, true, false]);
-      place(ambigos.group, 202.7, Y, 171.2, Math.PI / 2);
-      addBox({ x0: 201.9, x1: 203.7, z0: 171.2 - ambigos.half, z1: 171.2 + ambigos.half, top: Y + 1, kind: 'bike' });
-      addCircle(202.7 + ambigos.totem.z, 171.2 - ambigos.totem.x, ambigos.totem.r, Y + ambigos.totem.top, 'pole', true, false);
+      place(ambigos.group, 199.6, Y, 172.2, Math.PI / 2);
+      addBox({ x0: 198.8, x1: 200.6, z0: 172.2 - ambigos.half, z1: 172.2 + ambigos.half, top: Y + 1, kind: 'bike' });
+      addCircle(199.6 + ambigos.totem.z, 172.2 - ambigos.totem.x, ambigos.totem.r, Y + ambigos.totem.top, 'pole', true, false);
       yield;
 
-      // A small playground on a soft red floor: a climbing tower with a slide, and a spring rider.
+      // A small playground on a soft blue floor: a climbing tower with a slide, and a spring rider.
       const pvPlay = env.ground(200.5, 207.5, 158.5, 164.5, Y + 0.006, getPvPlayMat(), 3);
       pvPlay.userData.baked = true;
       root.add(pvPlay);
@@ -144,10 +187,29 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
       addCircle(206.4, 159.4, 0.4, Y + 0.9, 'play', false, false);
       yield;
 
-      yield* layLawns({ Y, root, lawn: lawnMat(), ground: env.ground, place, addBox, addCircle }, [
-        { r: [208.5, 217.5, 173.6, 180], trees: [[210.8, 176.8], [215.2, 176.8]] },
-        { r: [218, 223.2, 157.8, 163.4], trees: [[220.6, 160.6]] },
-      ], 20);
+      // A round bed: a clipped hedge inside a low stone ring, with two palms and massed shrubs.
+      const B = PV_BED, ringM = M(0xcfc6b4, 0.9);
+      place(shadowed(cyl(B.r, B.r + 0.06, 0.4, ringM, 32), true, true), B.x, Y + 0.2, B.z);
+      const lawn = new THREE.Mesh(new THREE.CircleGeometry(B.r - 0.25, 32).rotateX(-Math.PI / 2), lawnMat()); lawn.receiveShadow = true;
+      place(lawn, B.x, Y + 0.405, B.z);
+      for (let i = 0; i < 13; i++) { const a = (i / 13) * Math.PI * 2; place(makeShrub(i * 3 + 4, 0.86, 0.62), B.x + Math.cos(a) * (B.r - 0.75), Y + 0.9, B.z + Math.sin(a) * (B.r - 0.75), i * 2.1); }
+      addCircle(B.x, B.z, B.r + 0.05, Y + 1.4, 'planter', true, false);
+      yield;
+      for (const [i, [dx, dz, h]] of ([[-0.9, 0.3, 8.6], [1.0, -0.4, 7.4]] as const).entries()) { place(makeDatePalm(140 + i, h).group, B.x + dx, Y + 0.38, B.z + dz, i * 2.4); yield; }
+
+      // ---- Mercat Torner, Casa Agustí and Casa Antoni Lleal, on the blocks marked `landmark` ----
+      const set = function* (o: { group: THREE.Group; panes?: Pane[] }, x: number, z: number, side: boolean) {
+        // Each merged on its own: they stand across the district's chunk lines.
+        yield* bakeSteps(o.group, 0, false);
+        place(o.group, x, Y, z, side ? Math.PI / 2 : 0);
+        if (o.panes) addPanes(inst, side ? o.panes.map((p) => ({ ...p, x: p.z, z: -p.x, ry: p.ry + Math.PI / 2 })) : o.panes, x, Y, z, env.mats.litWindow, env.mats.darkWindow);
+        yield;
+      };
+      yield* set(yield* makeMercatTorner(24, 24), 228, 168, true);
+      yield* set(yield* makeCasaAgusti(19, 10, env.mats.iron), 207.5, 186, false);
+      yield* set(yield* makeCasaLleal(11, 10, env.mats.iron), 222.5, 186, false);
+      const torner = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.5, 0.08), new THREE.MeshStandardMaterial({ map: signTexture('Mercat Torner', 'Plaça Nova', '#3f9a86', { aspect: 6.4 }), roughness: 0.7 }));
+      place(torner, 227.1, Y + 2.98, 168, -Math.PI / 2);
 
       // Lamps along the street and at the square's corners.
       for (const [x, z] of PEP_VENTURA.lamps) {

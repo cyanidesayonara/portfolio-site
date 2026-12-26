@@ -14,7 +14,7 @@ const UNTRANSLATED = new Set([
   // Dog and kid names, proper names, brands and booth names stay as they are.
   'Coco', 'Lola', 'Rocky', 'Bimba', 'Estació', 'Metro', 'Tofu', 'Fruiteria', 'Mural', 'Mirador', 'Tramvia',
   'Streetball', 'Esmolet', 'La Neteja', 'Correfoc', 'Dimoni', 'Tabalers', 'Pipicà', 'Mercat', 'Carrer del Mar',
-  'Museu', 'Església', 'Port', 'Far del Port', 'Canal', 'Galeria', 'Pavelló', 'Canal i Galeria', 'Ronda i Parc',
+  'Museu', 'Torre Vella', 'Església', 'Port', 'Far del Port', 'Canal', 'Galeria', 'Pavelló', 'Canal i Galeria', 'Ronda i Parc',
   'La Fàbrica', 'Sant Pau i Prim', 'Plaça del Mercat', 'Dalt de la Vila',
   'Path of Leash Resistance', 'Path of Leash Resistance 2', 'Leash Fiesta', 'La Rambla', 'Montgat', 'Sant Adrià',
   // Lens sizes on the Eat Prey Nap panel, and the off-map test district.

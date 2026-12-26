@@ -121,12 +121,12 @@ export function buildPepVenturaCivicExtras(root: THREE.Group, ctx: CivicLandmark
   g.name = 'pepVenturaCivic';
 
   const steelM = M(0x2b323c, 0.44, 0.56);
-  const timberM = M(0xa97b4c, 0.8);
+  const roofM = M(0xe9e6dd, 0.7);
   const concreteM = M(0xd8d2c4, 0.86);
   const earthM = M(0x7c6248, 0.96);
   const purpleM = M(0x9b2d8f, 0.55); // Metro L2 accent
 
-  // ---- Slatted-timber & dark-steel civic shade pergolas over the side benches ----
+  // ---- Flat white shelters over the side benches, on thin steel posts ----
   const pergH = 3.15;
   for (const p of PV_PERGOLAS) {
     const w = p.x1 - p.x0;
@@ -150,11 +150,9 @@ export function buildPepVenturaCivicExtras(root: THREE.Group, ctx: CivicLandmark
       longBeam.position.set(px, pergH + 0.04, cz);
       g.add(longBeam);
     }
-    for (let z = p.z0 + 0.28; z <= p.z1 - 0.22; z += 0.42) {
-      const slat = box(w + 0.24, 0.055, 0.14, timberM);
-      slat.position.set(cx, pergH + 0.12, z);
-      g.add(slat);
-    }
+    const roof = box(w + 0.5, 0.16, d + 0.5, roofM);
+    roof.position.set(cx, pergH + 0.18, cz);
+    g.add(roof);
   }
 
   // ---- Pale concrete perimeter curb around the soft-rubber playground ----

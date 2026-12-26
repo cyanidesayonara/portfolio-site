@@ -1,7 +1,7 @@
 /*
   Pure local-frame coordinates for Dalt de la Vila (hill.ts) architectural and
   landscape upgrades. Kept free of Three.js so node --test can verify clearances
-  from hill.ts stairs, paths, church, museum and the generic home door.
+  from hill.ts stairs, paths, church, Torre Vella and the generic home door.
 */
 
 /** Dry-stone Mediterranean terrace walls (marges de pedra seca) on the unwalkable grass slopes. */
@@ -25,7 +25,7 @@ export const HILL_MIRADOR_EXTRAS = {
   telescope: { x: 7.2, z: 218.55 },
 } as const;
 
-/** Roman lapidary display plinth along the Museu mid-terrace north wall (MID_Y, local coords). */
+/** Roman lapidary display plinth along the middle terrace's north wall (MID_Y, local coords). */
 export const HILL_MUSEU_LAPIDARY = { x: 10.8, z: 203.1 } as const;
 
 /** Historic stone wellhead (Pou de la Vila) on the quiet east corner of the church square (TOP_Y). */

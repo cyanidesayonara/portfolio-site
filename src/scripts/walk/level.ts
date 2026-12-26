@@ -71,6 +71,8 @@ import { makeTownEdge } from './townEdges';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, buildDistrictStandin, winGeo } from './layout';
 import { makeBlocksDistrict } from './blocksDistrict';
 import { makeMetroEntrance } from './metro';
+import { MUSEUM } from './museumGeom';
+import { CG_FOUNTAIN, CG_LAMPS, cgWorld } from './casagemesGeom';
 import { PEP_VENTURA, clampPepVentura, inPepVentura, makePepVenturaDistrict } from './pepVentura';
 import { GORG_NORD, clampGorgNord, makeGorgNordDistrict } from './gorgNord';
 import { makeC31District, makeMagicaDistrict } from './c31';
@@ -3130,6 +3132,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   });
   bowls.push({ ...SANTPAU.bowl });
   fountains.push({ ...SANTPAU.drink });
+  // The square in Casagemes: its lamps, and one to drink from at each of the fountain's four basins.
+  for (const [x, z] of CG_LAMPS) { const at = cgWorld(x, z); lampSpots.push(new THREE.Vector3(at.x, GROUND_Y + 4.4, at.z)); }
+  for (const dx of [-1, 1]) for (const dz of [-1, 1]) fountains.push(cgWorld(CG_FOUNTAIN.x + dx, CG_FOUNTAIN.z + dz));
   districts.push(santpau);
   root.add(santpau.root);
   // Metro entrances stream with the district whose paving they sit in (plaza, progres, gorg), so the
@@ -3257,10 +3262,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     if (p.z >= PLAZA.z0 && p.z < HILL.z0) {
       p.x = Math.max(PLAZA.street.x0 + 0.4, Math.min(PLAZA.street.x1 - 0.4, p.x));
-      // North of the street: only the way up to the hill and the metro square are open.
+      // North of the street: only the way up to the hill, the corner in front of the museum and the metro square are open.
       if (p.z > PLAZA.street.z1 - 0.4) {
         if (p.x > PLAZA.metroSquare.x0 + 0.4 && p.x < PLAZA.metroSquare.x1 - 0.4) p.z = Math.min(p.z, PLAZA.metroSquare.z1 - 0.4);
-        else if (Math.abs(p.x - HILL_DX) >= 2.9) p.z = PLAZA.street.z1 - 0.4;
+        else if (p.x < HILL_DX - 2.9 || p.x > MUSEUM.x - 0.4) p.z = PLAZA.street.z1 - 0.4;
       }
       return;
     }

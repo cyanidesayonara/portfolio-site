@@ -1,5 +1,5 @@
 /*
-  The school trip outside the Museu (in the hill's local frame): a class of three and their teacher
+  The school trip outside the Museu at the foot of the hill (in the hill's local frame): a class of three and their teacher
   around the marble legionary while the museum guide talks about Roman Baetulo. Bark near the class
   to help; then head off the kids who wander toward the edges of the terrace and bark to send them
   back (schoolTripLogic.ts holds the rules). It took over the old guardian boss's slot and goal id.
@@ -28,7 +28,7 @@ export interface SchoolTripCtx {
   onDone?: (key: string) => void;
   burst: (x: number, y: number, z: number, color: number, n?: number, spd?: number, up?: number, life?: number, g?: number) => void;
   canStart: () => boolean;
-  midY?: number;
+  baseY?: number;
 }
 
 const KID_NAMES = ['Pau', 'Laia', 'Jan'];
@@ -47,7 +47,7 @@ const TALK_LINES = [
 ];
 
 export function createSchoolTrip(ctx: SchoolTripCtx) {
-  const Y = ctx.midY ?? HILL.midY;
+  const Y = ctx.baseY ?? HILL.baseY;
   const state = new SchoolTripState();
   const medallion = ctx.addObject(buildMedallion());
   medallion.position.set(TRIP_STATUE.x, Y + 0.015, TRIP_STATUE.z);
@@ -142,7 +142,7 @@ export function createSchoolTrip(ctx: SchoolTripCtx) {
     }
     if (ev.quit) {
       ctx.hud.setBoss(null);
-      ctx.hud.toast('School trip', 'You left the terrace. The teacher rounds the class up herself.', '#ffb020', 2.5);
+      ctx.hud.toast('School trip', 'You left the museum. The teacher rounds the class up herself.', '#ffb020', 2.5);
     }
 
     if (state.talking) {

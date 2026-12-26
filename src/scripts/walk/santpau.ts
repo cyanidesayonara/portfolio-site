@@ -14,6 +14,7 @@ import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import { evenShadows } from './civicKit';
+import { buildCasagemes } from './casagemes';
 import { buildSantPauExtras } from './santpauLandmarks';
 import { SANTPAU_GROUND_Y, SANTPAU_PIPICA, SANTPAU_PLACETA, santpauSurface } from './santpauGeom';
 
@@ -130,7 +131,7 @@ export function makeSantPauDistrict(env: SantPauEnv): District {
       const cloth = [0xf4f1ea, 0x3d73c7, 0xe5487a, 0xffc93c, 0x8bcb3c, 0xd9d6ce];
       let k = 0;
       for (const [x0, x1] of [[-126, -118], [-170, -162]]) {
-        for (const z of [44, 58, 92, 108]) {
+        for (const z of x0 < -150 ? [40, 72, 92, 108] : [44, 58, 92, 108]) {
           const y = Y + 6.6 + (k % 2) * 3;
           builder.addBox(x0, y, z - 0.01, x1, y + 0.02, z + 0.01, 0x8a8f96, { cast: false });
           for (let x = x0 + 0.8; x < x1 - 0.6; x += 1.3) {
@@ -170,6 +171,9 @@ export function makeSantPauDistrict(env: SantPauEnv): District {
       yield;
       buildSantPauExtras(root, { groundY: Y, addCircle, addBox });
       evenShadows(root);
+      yield;
+      // Plaça de Casagemes, off Carrer de Prim.
+      yield* buildCasagemes(env, env.lampGlass)(root);
     },
   });
 }

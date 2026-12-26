@@ -31,7 +31,7 @@ export interface BlocksEnv {
   /** Ground surface (paving unless given, e.g. sand in a pipicà). */
   surface?: (x: number, z: number) => Surface;
   /** Extra build steps after the paving and blocks (squares, props, pipicàs), in world coordinates. */
-  extra?: (root: THREE.Group, builder: DirectBuilder) => Generator<void, void, void>;
+  extra?: (root: THREE.Group, builder: DirectBuilder, inst: InstanceSink) => Generator<void, void, void>;
   r: () => number;
   /** Where the bake's 36 m rows start (the middle of the district unless given), to avoid thin slivers. */
   bakeZ?: number;
@@ -87,7 +87,7 @@ export function makeBlocksDistrict(env: BlocksEnv): District {
     });
     while (!blocks.next().done) yield;
     for (const b of boxes) grid.addBox(b);
-    if (env.extra) yield* env.extra(d.root, builder);
+    if (env.extra) yield* env.extra(d.root, builder, inst);
     const flush = builder.flushSteps(d.root);
     while (!flush.next().done) yield;
     inst.build(() => d.root);

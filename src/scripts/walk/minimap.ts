@@ -4,6 +4,7 @@
   like the street camera), or the whole town when enlarged with [M].
 */
 import { t } from '../../i18n/game';
+import { standing } from './sideWalls';
 import type { Level } from './level';
 
 export interface MapMarker {
@@ -89,7 +90,7 @@ export class Minimap {
     }
     // Buildings, pavilions and landmarks from the layout data.
     for (const d of level.layout.districts) {
-      for (const b of d.blocks) R(b.x0, b.z0, b.x1, b.z1, C.building);
+      for (const b of standing(d.blocks)) R(b.x0, b.z0, b.x1, b.z1, C.building);
       for (const p of d.pavilions) R(p.x - p.w / 2, p.z0, p.x + p.w / 2, p.z1, C.pavilion);
       for (const lm of d.landmarks) R(lm.x0, lm.z0, lm.x1, lm.z1, C.building);
     }

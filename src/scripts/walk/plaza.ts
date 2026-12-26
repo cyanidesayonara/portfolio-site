@@ -17,6 +17,8 @@ import { makePlayTower, makeSpringRider } from './yardProps';
 import { makeLanternPost, makeBunting, makeDatePalm, makeFingerpost } from './props';
 import { makeShrub } from './foliage';
 import { addPanes } from './canalParts';
+import { makeMuseum } from './museum';
+import { MUSEUM, MUSEUM_POST, MUSEUM_STEPS } from './museumGeom';
 import { makeClippedCypress, makeTownHall } from './townHall';
 import { makeMarketHall, makeProduce, makeStallAwning } from './marketHall';
 import { DirectBuilder } from './meshbuilder';
@@ -193,7 +195,8 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   // The yards behind the market square's houses (the -x one is open, see clampBounds).
   for (const [x0, x1] of [[-70, -41], [41, 70]]) root.add(env.ground(x0, x1, 101, 139, Y, mats.panot, mats.panotTile));
   // The way up to Dalt de la Vila, through the north side of Carrer Major at the foot of the climb.
-  root.add(env.ground(HILL_DX - 3.2, HILL_DX + 3.2, 161, 173.2, Y + 0.001, mats.panot, mats.panotTile));
+  // The Museu's front stands back from the corner, so the paving runs on to its glass.
+  root.add(env.ground(HILL_DX - 3.2, MUSEUM.x, 161, 173.2, Y + 0.001, mats.panot, mats.panotTile));
   // Plaça de Pompeu Fabra: the metro square off Carrer Major's north side, running back to the
   // next row of houses. Paved around the stairwell (the entrance itself is resident, built in
   // level.ts), with plane trees down both sides, benches, a drinking fountain, a small playground
@@ -298,6 +301,18 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     yield;
   }
 
+  // ---- The Museu (museum.ts), a quarter drum on the corner at the foot of the climb ----
+  {
+    const Q = MUSEUM, turn = Math.PI / 4, c = Math.cos(turn), s = Math.sin(turn);
+    const museu = yield* makeMuseum(Q.r, mats.lampGlass, mats.iron);
+    yield* bakeSteps(museu.group, 0, false);
+    place(museu.group, Q.x, Y, Q.z, turn);
+    addPanes(inst, museu.panes.map((p) => ({ ...p, x: p.x * c + p.z * s, z: p.z * c - p.x * s, ry: p.ry + turn })), Q.x, Y, Q.z, mats.litWindow, mats.darkWindow);
+    for (const [x0, x1, z0] of MUSEUM_STEPS) addBox({ x0, x1, z0, z1: Q.z, top: Y + 16.5, kind: 'building' });
+    addCircle(MUSEUM_POST.x, MUSEUM_POST.z, 0.12, Y + 2.85, 'pole', true, true);
+    yield;
+  }
+
   // ---- The market hall (marketHall.ts) ----
   const MK = PLAZA.market;
   const hall = yield* makeMarketHall(MK.x1 - MK.x0, MK.z1 - MK.z0, mats.lampGlass, mats.iron);
@@ -315,10 +330,10 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   }
   addBox({ x0: MK.x0, x1: MK.x1, z0: MK.z0, z1: MK.z1, top: Y + 12, kind: 'building' });
   // Murals on its plain back (toward Carrer Major) and sides.
-  emitArt(inst, 'mural', 2, [-6.5, Y + 3.9, MK.z1 + 0.015], 0);
-  emitArt(inst, 'mural', 5, [6.5, Y + 3.9, MK.z1 + 0.015], 0);
-  emitArt(inst, 'mural', 0, [MK.x1 + 0.015, Y + 3.9, 145], Math.PI / 2);
-  emitArt(inst, 'mural', 4, [MK.x0 - 0.015, Y + 3.9, 145], -Math.PI / 2);
+  emitArt(inst, 'mural', 0, [-6.5, Y + 3.9, MK.z1 + 0.015], 0);
+  emitArt(inst, 'mural', 3, [6.5, Y + 3.9, MK.z1 + 0.015], 0);
+  emitArt(inst, 'mural', 6, [MK.x1 + 0.015, Y + 3.9, 145], Math.PI / 2);
+  emitArt(inst, 'mural', 2, [MK.x0 - 0.015, Y + 3.9, 145], -Math.PI / 2);
   // MERCAT between the door and its window.
   const sign = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.62, 0.08), new THREE.MeshStandardMaterial({ map: signTexture('MERCAT', 'Market hall', '#e5487a', { aspect: 6.8 }), roughness: 0.7 }));
   place(sign, 0, Y + 4.32, MK.z0 - 0.1);
@@ -431,7 +446,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     place(m, x, Y + 3.7, z, face > 0 ? 0 : Math.PI);
   };
   const shops: [string, string, string, number, number, 1 | -1][] = [
-    ['Ferreteria', 'Hardware', '#b5700a', -45.7, 160.9, -1],
+    ['Ferreteria', 'Hardware', '#b5700a', -42.75, 160.9, -1],
     ['Forn', 'Bakery', '#e3b45c', -18, 160.9, -1],
     ['Llibreria', 'Books', '#2a5aa8', 12, 160.9, -1],
     ['Fruiteria', 'Fruit and veg', '#5f9e4a', 2.6, 160.9, -1],
@@ -465,10 +480,10 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     builder.addBox(cx - 0.28, Y + 0.45, MK.z0 - 1.28, cx + 0.28, Y + 0.82, MK.z0 - 0.82, 0xb08a5a);
   }
   place(makeFingerpost([
-    { title: 'Dalt de la Vila', sub: 'Església · Museu', color: '#8bcb3c', angle: Math.PI / 2 },
+    { title: 'Dalt de la Vila', sub: 'Església · Mirador', color: '#8bcb3c', angle: Math.PI / 2 },
     { title: 'Plaça del Mercat', sub: 'Carrer Major', color: '#ffb020', angle: -Math.PI / 2 },
-  ]), HILL_DX + 3.6, Y, 160.4);
-  addCircle(HILL_DX + 3.6, 160.4, 0.12, Y + 3.5, 'pole', true, true);
+  ]), HILL_DX - 2.5, Y, 161.4);
+  addCircle(HILL_DX - 2.5, 161.4, 0.12, Y + 3.5, 'pole', true, true);
   shadowed(sign);
   yield;
   buildMercatCivicExtras(root, { groundY: Y, addCircle });

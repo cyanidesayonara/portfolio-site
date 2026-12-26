@@ -7,8 +7,6 @@
     and Metro L2 Pep Ventura civic city-map totem.
 */
 
-import { PV_SQUARE } from './pepVenturaGeom.ts';
-
 /** Centre / Plaça de la Vila civic wayfinding totem at the south entrance to Plaça del Mercat. */
 export const MERCAT_CIVIC_TOTEM = { x: -14.2, z: 102.2 } as const;
 
@@ -29,27 +27,14 @@ export const PV_PLAYGROUND = { x0: 200.5, x1: 207.5, z0: 158.5, z1: 164.5 } as c
 /** Civic Pl. Països Catalans / Metro L2 Pep Ventura totem centered cleanly at the south entry. */
 export const PV_CIVIC_TOTEM = { x: 213.0, z: 157.4 } as const;
 
-/** Slatted-timber & dark-steel civic shade pergolas over Plaça dels Països Catalans benches. */
+/** Flat white shelters over the benches on the bare side of Plaça dels Països Catalans. */
 export const PV_PERGOLAS: readonly { x0: number; x1: number; z0: number; z1: number }[] = [
-  // East full pergola over benches at (223, 166) and (223, 176), clear of ped path at x 221.
-  { x0: 222.0, x1: 224.4, z0: 164.4, z1: 177.6 },
-  // Twin compact west pergolas bracketing the AmbiGos bike station at (202.7, 171.2).
-  { x0: 201.6, x1: 204.0, z0: 164.6, z1: 167.4 },
-  { x0: 201.6, x1: 204.0, z0: 174.6, z1: 177.4 },
+  // Along the houses beside the bare half, either side of the shared bikes.
+  { x0: 198.7, x1: 201.2, z0: 165.6, z1: 169.2 },
+  { x0: 198.7, x1: 201.2, z0: 175.2, z1: 178.8 },
 ];
 
-/**
- * Ten paved plane trees in Plaça dels Països Catalans that sit outside the red playground pad
- * (skips [200.5, 160] which sits on the playground corner).
- */
-export const PV_TREE_CURB_SPOTS: readonly [number, number][] = (() => {
-  const out: [number, number][] = [];
-  for (let z = PV_SQUARE.z0 + 4; z <= PV_SQUARE.z1 - 4; z += 6) {
-    if (z !== 160) out.push([PV_SQUARE.x0 + 2.5, z]);
-    out.push([PV_SQUARE.x1 - 2.5, z]);
-  }
-  for (let x = PV_SQUARE.x0 + 8; x <= PV_SQUARE.x1 - 8; x += 7) {
-    out.push([x, PV_SQUARE.z1 - 2.5]);
-  }
-  return out;
-})();
+/** Paved trees in the garden half of Plaça dels Països Catalans, clear of Mercat Torner's front. */
+export const PV_TREE_CURB_SPOTS: readonly [number, number][] = [
+  [219.4, 158.2], [219.4, 163], [222.2, 157.4], [226.3, 177.6],
+];

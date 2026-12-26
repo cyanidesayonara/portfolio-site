@@ -1,10 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { standing } from '../src/scripts/walk/sideWalls.ts';
 
 const read = (f: string) => JSON.parse(readFileSync(new URL(`../src/scripts/walk/data/${f}`, import.meta.url), 'utf8'));
 const routes: { from: [number, number][]; line: [number, number, number?][] }[] = read('ped-routes.json');
-const blocks: { x0: number; x1: number; z0: number; z1: number }[] = read('seafront.json').districts.flatMap((d: { blocks: [] }) => d.blocks);
+const blocks: { x0: number; x1: number; z0: number; z1: number }[] = read('seafront.json').districts.flatMap((d: { blocks: [] }) => standing(d.blocks));
 
 describe('routed pedestrian paths', () => {
   it('keep every stop of the path they replace', () => {

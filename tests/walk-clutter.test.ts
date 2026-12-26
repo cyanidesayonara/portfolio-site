@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { standing } from '../src/scripts/walk/sideWalls.ts';
 
 const read = (f: string) => JSON.parse(readFileSync(new URL(`../src/scripts/walk/data/${f}`, import.meta.url), 'utf8'));
 const layout = read('seafront.json');
@@ -14,7 +15,7 @@ describe('parked scooters and containers', () => {
       assert.ok(ids.has(id), id);
       const turned = Math.abs(Math.sin(ry)) > 0.5, a = kind ? 0.72 : 0.95, b = kind ? 0.62 : 0.34;
       const [ex, ez] = turned ? [b, a] : [a, b];
-      for (const d of layout.districts) for (const q of d.blocks) {
+      for (const d of layout.districts) for (const q of standing(d.blocks) as { x0: number; x1: number; z0: number; z1: number }[]) {
         assert.ok(x + ex <= q.x0 || x - ex >= q.x1 || z + ez <= q.z0 || z - ez >= q.z1, `${x},${z} is inside a building`);
       }
     }

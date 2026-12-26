@@ -18,6 +18,7 @@ import type { FeelState, TelegraphPool } from './telegraph';
 type P = { x: number; z: number };
 
 export interface HillLayout {
+  baseY: number;
   midY: number;
   topY: number;
   bellYOffset: number;
@@ -39,6 +40,7 @@ export interface HillLayout {
 }
 
 export const V1_HILL_LAYOUT: HillLayout = {
+  baseY: HILL.baseY,
   midY: HILL.midY,
   topY: HILL.topY,
   bellYOffset: 22.4,
@@ -172,7 +174,7 @@ export function createHillLife(ctx: HillCtx) {
     onDone: ctx.onDone,
     burst: tripAd.localBurst,
     canStart: () => (ctx.canStartThreat?.() ?? true) && !senglars.active,
-    midY: MID_Y,
+    baseY: L.baseY,
   });
   senglars = createSenglars({
     scene: { add: sengAd.addLocal } as unknown as THREE.Scene,
@@ -194,7 +196,7 @@ export function createHillLife(ctx: HillCtx) {
   // ---- People ----
   const guide = person(
     { top: 0x3d73c7, trousers: 0x2a2f3d, hair: 0x6b4026, hairStyle: 'bun', prop: 'none' },
-    L.guide.x, MID_Y, L.guide.z, Math.PI,
+    L.guide.x, L.baseY, L.guide.z, Math.PI,
   );
   const caretaker = person(
     { top: 0x6b5a48, trousers: 0x40455c, hair: 0xd8d8d8, hairStyle: 'short', prop: 'none', height: 0.96 },
@@ -284,7 +286,7 @@ export function createHillLife(ctx: HillCtx) {
     miradorLocal.animate(time + 2, { speed: 0, pose: 'sit' });
     squareLocal.animate(time + 3, { speed: 0, pose: 'sit' });
 
-    if (dist(dog, L.guide) < 4.5 && dog.y >= MID_Y - 1 && dog.y < TOP_Y - 1) {
+    if (dist(dog, L.guide) < 4.5) {
       say('guide', 'Benvinguts al Museu! A dalt hi ha l\'Església.', 2.2, 'paper', 14);
     }
     if (dist(dog, L.caretaker) < 5.0 && dog.y >= TOP_Y - 1 && !quests.bell) {
@@ -440,7 +442,7 @@ export function createHillLife(ctx: HillCtx) {
     restore,
     quests: () => ({ ...quests, home: homeDone }),
     bubbles: () => [
-      { id: 'guide', x: L.guide.x, y: MID_Y + 2.1, z: L.guide.z },
+      { id: 'guide', x: L.guide.x, y: L.baseY + 2.1, z: L.guide.z },
       { id: 'caretaker', x: L.caretaker.x, y: TOP_Y + 2.1, z: L.caretaker.z },
       { id: 'miradorLocal', x: L.miradorLocal.x, y: TOP_Y + 1.7, z: L.miradorLocal.z },
       (() => { const b = trip.teacherPos(); return { id: 'teacher', ...b, x: b.x + L.tripOffset.dx, z: b.z + L.tripOffset.dz }; })(),

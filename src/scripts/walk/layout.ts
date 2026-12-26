@@ -15,8 +15,9 @@ import { corniceSpan, REVEAL_DEPTH, revealQuads } from './facadeTrim';
 import { patchSlats, terratMaterial } from './facadeShaders';
 import { emitGroundBay, emitWallAdvert, noBack } from './shopfronts';
 import { SIGN_LIST, NOTICES, spotHash, type Trade } from './shopTrades';
-import { MURALS, MURAL_H, PIECES, blockTop, sideWalls, windowY } from './sideWalls';
+import { MURALS, MURAL_H, PIECES, blockTop, eggAt, sideWalls, standing, windowY } from './sideWalls';
 import { emitArt } from './streetArt';
+import { rng } from './textures';
 import type { OccluderBlock } from './occlusion';
 import { emitClutter, emitWashing } from './clutter';
 
@@ -77,6 +78,13 @@ export interface BlockDef {
     the collider, the side walls' windows and the far stand-in are made from the block.
   */
   landmark?: number;
+  /** The landmark's front corner is rounded: whoever builds it adds its colliders too. */
+  round?: boolean;
+  /**
+    What really stands on this block's ground: smaller houses, landmarks, a gap for a square. The block
+    itself still runs through the generator unseen, so the shared random numbers stay as they were.
+  */
+  instead?: BlockDef[];
   /** Hand-placed signs: the bays behind one sell that trade and get no board of their own. */
   shops?: { face: Face; at: number; trade: Trade }[];
 }
@@ -295,7 +303,7 @@ const pipeMat = M(0x9c968a, 0.7, 0.2);
 function emitSides(b: BlockDef, ctx: BlockBuildCtx) {
   const { groundY, inst, litWindowMat, darkWindowMat, dx = 0 } = ctx;
   const y0 = groundY + (b.baseY ?? 0);
-  const all = SEAFRONT_LAYOUT.districts.flatMap((d) => d.blocks).map((o) => (dx ? { ...o, x0: o.x0 + dx, x1: o.x1 + dx } : o));
+  const all = SEAFRONT_LAYOUT.districts.flatMap((d) => standing(d.blocks)).map((o) => (dx ? { ...o, x0: o.x0 + dx, x1: o.x1 + dx } : o));
   // On the hill the ground slopes along these walls, so nothing goes at street level there.
   const { cells, pipes } = sideWalls(b, all, b.groundFloor && !dx);
   const trim = M(new THREE.Color(parseHex(b.color)).multiplyScalar(0.84).getHex(), 0.9);
@@ -309,8 +317,13 @@ function emitSides(b: BlockDef, ctx: BlockBuildCtx) {
   for (const c of cells) {
     const { P, ry, dir } = place(c.face);
     const { s, h, h2 } = c;
-    if (c.kind === 'mural') { emitArt(inst, 'mural', Math.floor(h * MURALS), P(s, y0 + 0.5 + MURAL_H / 2, 0.015), ry); continue; }
-    if (c.kind === 'piece') { emitArt(inst, 'piece', Math.floor(h2 * PIECES), P(s, y0 + 1.25, 0.015), ry, 0.9 + h * 0.5); continue; }
+    if (c.kind === 'mural' || c.kind === 'piece') {
+      const [ex, , ez] = P(s, 0, 0), egg = eggAt(c.face, ex, ez);
+      if (c.kind === 'mural') emitArt(inst, 'mural', egg ?? Math.floor(h * MURALS), P(s, y0 + 0.5 + MURAL_H / 2, 0.015), ry);
+      else if (egg !== undefined) emitArt(inst, 'piece', egg, P(s, y0 + 0.8, 0.015), ry, 0.55);
+      else emitArt(inst, 'piece', Math.floor(h2 * PIECES), P(s, y0 + 1.25, 0.015), ry, 0.9 + h * 0.5);
+      continue;
+    }
     if (c.floor < 0) {
       const [x, , z] = P(s, 0, 0);
       emitGroundBay(inst, { kind: c.kind === 'door' ? 'door' : 'closed', bay: 0, seed: h, x, z, ry, pitch: Math.min(c.pitch, 3.6), noSign: true },
@@ -450,45 +463,55 @@ function emitFacade(b: BlockDef, h: number, ctx: BlockBuildCtx) {
 }
 
 export function* buildDistrictBlocksSteps(district: DistrictData, ctx: BlockBuildCtx): Generator<string, void, void> {
-  const { groundY, wallMat, boxes } = ctx, shown = ctx;
+  const unseen = (b: BlockDef): BlockBuildCtx => ({ ...ctx, builder: new DirectBuilder(b.z0), inst: { add() {} }, boxes: [] });
   for (let i = 0; i < district.blocks.length; i++) {
     const b = district.blocks[i];
-    // A landmark's block still runs through the generator, so the shared random numbers behind every
-    // other block stay the same; all it makes is thrown away but the side walls' windows.
-    const ctx = b.landmark ? { ...shown, builder: new DirectBuilder(b.z0), inst: { add() {} }, boxes: [] } : shown;
-    const { builder } = ctx;
-    const y0 = groundY + (b.baseY ?? 0);
-    const h = 4.2 + b.floors * 3.05 + 0.6;
-    builder.addBuilding(b.x0, y0, b.z0, b.x1, y0 + h, b.z1, parseHex(b.color), parseHex(b.roofColor), wallMat, {
-      roofMat: terratMaterial(),
-      parapet: b.facadeStyle === 'industrial' ? 0.5 : 0.95,
-    });
-    boxes.push({ x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, top: y0 + h, kind: 'building', district: district.id });
-    emitFacade(b, h, ctx);
-    emitSides(b, shown); // Uses no random numbers, and a landmark's bare side walls want it too.
-    const bw = b.x1 - b.x0, bd = b.z1 - b.z0;
-    if (bw >= 6 && bd >= 6) {
-      const stacks = 1 + (ctx.r() < 0.45 ? 1 : 0);
-      for (let k = 0; k < stacks; k++) {
-        const rx = b.x0 + 1.5 + ctx.r() * (bw - 3.0);
-        const rz = b.z0 + 1.5 + ctx.r() * (bd - 3.0);
-        ctx.inst.add('roofChim', roofChimneyGeo, roofChimneyMat, mtx(rx, y0 + h + 0.65, rz, ctx.r() * Math.PI), false);
-      }
-      if (b.facadeStyle !== 'industrial' && ctx.r() < 0.65) {
-        const ax = b.x0 + 2.0 + ctx.r() * (bw - 4.0);
-        const az = b.z0 + 2.0 + ctx.r() * (bd - 4.0);
-        ctx.inst.add('aerial', aerialGeo, ctx.ironMat, mtx(ax, y0 + h, az, ctx.r() * Math.PI), false);
-      }
-    }
+    if (b.instead) {
+      emitBlock(b, unseen(b));
+      // Each stands on its own seeded numbers, never the shared ones.
+      for (const q of b.instead) { emitStanding(q, { ...ctx, r: rng(Math.round(Math.abs(q.x0 * 7 + q.z0 * 13)) + 1) }); yield 'Buildings'; }
+    } else emitStanding(b, ctx);
     if ((i + 1) % 6 === 0) yield 'Buildings';
   }
-  emitClutter(ctx.inst, boxes, district.id, groundY);
+  emitClutter(ctx.inst, ctx.boxes, district.id, ctx.groundY);
+
+  function emitStanding(b: BlockDef, shown: BlockBuildCtx) {
+    const y0 = shown.groundY + (b.baseY ?? 0);
+    if (!b.round) shown.boxes.push({ x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, top: y0 + 4.2 + b.floors * 3.05 + 0.6, kind: 'building', district: district.id });
+    // A landmark's block still runs through the generator, so the shared random numbers behind every
+    // other block stay the same; all it makes is thrown away but the side walls' windows.
+    emitBlock(b, b.landmark ? { ...unseen(b), r: shown.r } : shown);
+    emitSides(b, shown); // Uses no random numbers, and a landmark's bare side walls want it too.
+  }
+}
+
+function emitBlock(b: BlockDef, ctx: BlockBuildCtx) {
+  const { builder } = ctx, y0 = ctx.groundY + (b.baseY ?? 0);
+  const h = 4.2 + b.floors * 3.05 + 0.6;
+  builder.addBuilding(b.x0, y0, b.z0, b.x1, y0 + h, b.z1, parseHex(b.color), parseHex(b.roofColor), ctx.wallMat, {
+    roofMat: terratMaterial(),
+    parapet: b.facadeStyle === 'industrial' ? 0.5 : 0.95,
+  });
+  emitFacade(b, h, ctx);
+  const bw = b.x1 - b.x0, bd = b.z1 - b.z0;
+  if (bw < 6 || bd < 6) return;
+  const stacks = 1 + (ctx.r() < 0.45 ? 1 : 0);
+  for (let k = 0; k < stacks; k++) {
+    const rx = b.x0 + 1.5 + ctx.r() * (bw - 3.0);
+    const rz = b.z0 + 1.5 + ctx.r() * (bd - 3.0);
+    ctx.inst.add('roofChim', roofChimneyGeo, roofChimneyMat, mtx(rx, y0 + h + 0.65, rz, ctx.r() * Math.PI), false);
+  }
+  if (b.facadeStyle !== 'industrial' && ctx.r() < 0.65) {
+    const ax = b.x0 + 2.0 + ctx.r() * (bw - 4.0);
+    const az = b.z0 + 2.0 + ctx.r() * (bd - 4.0);
+    ctx.inst.add('aerial', aerialGeo, ctx.ironMat, mtx(ax, y0 + h, az, ctx.r() * Math.PI), false);
+  }
 }
 
 /** Every apartment block on the map as a solid box, for what it hides (occlusion.ts). Not the glass-fronted single-story shops. */
-export const solidBlocks = (l: TownLayout, groundY: number): OccluderBlock[] => l.districts.flatMap((d) => d.blocks.filter((b) => b.floors > 1).map((b) => {
+export const solidBlocks = (l: TownLayout, groundY: number): OccluderBlock[] => l.districts.flatMap((d) => standing(d.blocks).filter((b) => b.floors > 1).map((b) => {
   // A landmark's front has real depth (the town hall's porch), so it hides things from a little further in.
-  const open = (f: Face) => (b.landmark && b.faces.includes(f) ? 2.2 : 0);
+  const open = (f: Face) => (b.landmark && b.faces.includes(f) ? (b.round ? 3.6 : 2.2) : 0);
   return {
     x0: b.x0 + open('-x'), x1: b.x1 - open('+x'), z0: b.z0 + open('-z'), z1: b.z1 - open('+z'),
     // Down into the ground a little, which hides things just as well.
@@ -516,7 +539,7 @@ export function buildDistrictStandin(d: DistrictData, groundY: number): THREE.Gr
   const g = new THREE.Group();
   const count = builder.flush(g);
   if (d.blocks.length) {
-    g.add(makeFarBlocks(d.blocks.map((b) => ({
+    g.add(makeFarBlocks(standing(d.blocks).map((b) => ({
       x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y0: groundY + (b.baseY ?? 0), h: 4.2 + b.floors * 3.05 + 0.6,
       color: parseHex(b.color), roof: parseHex(b.roofColor), faces: b.faces,
     }))));
