@@ -24,6 +24,7 @@ import { makeChurch } from './church';
 import { makeTorreVella } from './torreVella';
 import { addPanes } from './canalParts';
 import { HILL_DX, shiftX } from './hillOffset';
+import { addWallMurals } from './murals';
 import { buildHillOldTownExtras } from './hillLandmarks';
 
 const BASE_Y = 0.12;
@@ -596,6 +597,7 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
   });
   yield;
 
+  addWallMurals(root, 'hill', -HILL_DX);
   yield* builder.flushSteps(root);
   yield;
   inst.build(() => root);

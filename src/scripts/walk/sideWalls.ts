@@ -13,7 +13,7 @@ export const PIECES = 28, PIECE_W = 3, PIECE_H = 1.5;
 /**
   Easter eggs: the pictures after the common ones, with one wall each, at the side-wall cell on `face`
   at (x, z). `k` counts murals on a mural's wall and pieces elsewhere. (Mural 6, Millie, is on the
-  market hall: plaza.ts.)
+  house beside the market hall: plaza.ts.)
 */
 export const EGGS: readonly { face: Face; x: number; z: number; k: number }[] = [
   { face: '+z', x: 48.1, z: 60, k: 7 }, // Tofu behind a wall

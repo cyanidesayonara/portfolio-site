@@ -1,8 +1,8 @@
 /*
-  Phase 3: the first district beyond Carrer del Mar. The street opens into a town
-  square (Plaça del Mercat) with a fountain, plane trees, a newsstand, a café
-  terrace, with the market hall on its far side and a
-  pedestrian shopping street (Carrer Major) behind it.
+  Phase 3: the first district beyond Carrer del Mar. The street opens into one long square that is
+  two in town: Plaça del Mercat with the market hall on its Barcelona side, a fountain, a newsstand
+  and a café terrace, then Plaça de la Vila with the town hall on its Montgat side. A pedestrian
+  shopping street (Carrer Major) crosses the inland end.
 
   The district streams: its buildings come from the layout data (data/seafront.json,
   district "plaza"); everything here is built in small steps when Millie gets close
@@ -24,6 +24,8 @@ import { makeMarketHall, makeProduce, makeStallAwning } from './marketHall';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
+import { MILLIE_WALL } from './muralsGeom';
+import { standing } from './sideWalls';
 import { emitArt } from './streetArt';
 import { signTexture, masonryTextures, concreteTexture, waterNormalTexture } from './textures';
 import type { ColliderGrid, District } from './world';
@@ -98,7 +100,7 @@ export const PLAZA = {
   z0: 101,
   /** The middle of the square: NPCs are hidden and paused when Millie is far from it. */
   center: { x: 0, z: 128 },
-  square: { x0: -20, x1: 20, z0: 101, z1: 139 },
+  square: { x0: -20, x1: 20, z0: 101, z1: 155 },
   street: { x0: -65, x1: 62, z0: 155, z1: 161 },
   /** Plaça de Pompeu Fabra: the square off Carrer Major's north side with the metro entrance (`metro` in the layout data). */
   metroSquare: { x0: 14, x1: 48, z0: 161, z1: 200 },
@@ -111,23 +113,26 @@ export const PLAZA = {
   terrace: { x0: -19.5, x1: -10, z0: 123, z1: 134.5 },
   tables: [[-17, 125], [-13.5, 127.6], [-17, 130.2], [-13.5, 132.8]] as [number, number][],
   waiter: { x: -9.2, z: 128.6 },
-  market: { x0: -14, x1: 14, z0: 139, z1: 151 },
-  stall: { x0: -10, x1: -4, z0: 136.2, z1: 137.6 },
-  flowerStall: { x0: 4, x1: 10, z0: 136.2, z1: 137.6 },
-  butcher: { x: -7, z: 138.4 },
-  florist: { x: 7, z: 138.4 },
+  /** The market hall: its front is the -x side. A lane (`lane`) runs between it and the next house. */
+  market: { x0: 20, x1: 41, z0: 102, z1: 130 },
+  lane: { x0: 20, x1: 40.6, z0: 130, z1: 134 },
+  /** The stalls out front, either side of the way to the middle door. */
+  stall: { x0: 10.6, x1: 16.6, z0: 109.6, z1: 111 },
+  flowerStall: { x0: 10.6, x1: 16.6, z0: 120.4, z1: 121.8 },
+  butcher: { x: 13.6, z: 111.8 },
+  florist: { x: 13.6, z: 122.6 },
   /** Where Millie stands to snatch the botifarra off the counter. */
-  grab: { x: -7, z: 135.5 },
-  /** The open corner by the flower stall where the frisbee regular plays. */
-  fetch: { x0: 5, x1: 19.5, z0: 123.5, z1: 135.5 },
-  regular: { x: 12.5, z: 131.5 },
-  lamps: [[-6, 104.2], [6, 104.2], [-5.5, 133.5], [4, 134.5], [-50, 160.4], [-25, 155.6], [0, 160.4], [25, 155.6], [50, 160.4]] as [number, number][],
+  grab: { x: 13.6, z: 108.9 },
+  /** The open ground past the flower stall where the frisbee regular plays. */
+  fetch: { x0: 5, x1: 17.5, z0: 125.5, z1: 137 },
+  regular: { x: 12.5, z: 133.5 },
+  lamps: [[-6, 104.2], [6, 104.2], [-5.5, 133.5], [4, 134.5], [-50, 160.4], [-25, 155.6], [0, 160.4], [25, 155.6], [50, 160.4], [-9.5, 146], [9, 146]] as [number, number][],
   /** The first two are the town hall's clipped cypresses, the third the palm beside it; the rest are planes. */
-  trees: [[-18.65, 106.95], [-18.65, 113.05], [-17.4, 117.4], [17, 104], [17, 110], [17, 116], [17, 122], [-17, 121]] as [number, number][],
+  trees: [[-18.65, 142.95], [-18.65, 149.05], [-17.2, 136], [16.2, 139.5], [16.2, 146], [16.2, 152.5], [-6, 151.5], [-17, 121]] as [number, number][],
   /** Pedestrian paths for the town's walkers. */
   pedPaths: [
-    [[-1.4, 99], [-8, 108], [-9, 120], [-2, 135], [-17, 141], [-17, 157.6], [-50, 157.8]],
-    [[50, 158.4], [17, 158.2], [17, 141], [3, 136], [9, 120], [8, 108], [1.4, 99]],
+    [[-1.4, 99], [-8, 108], [-9, 120], [-2.5, 136], [-13, 142], [-13, 157.6], [-50, 157.8]],
+    [[50, 158.4], [12.5, 158.2], [12.5, 143], [6.5, 137], [8, 124], [7.6, 108], [1.4, 99]],
     [[-58, 157.2], [-20, 157.4], [20, 157.2], [58, 157.4]],
     [[-8, 133], [0, 135], [5.5, 134], [5.5, 124], [-7, 124]],
     [[20, 158.2], [20, 176], [36, 184], [44, 176], [44, 158.4]],
@@ -191,8 +196,9 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   };
 
   // ---- Ground: flagstones on the square, pavers elsewhere ----
-  root.add(env.ground(-20, 20, 101, 139, Y + 0.002, mats.flag, mats.flagTile));
-  root.add(env.ground(-65, 62, 139, 161, Y, mats.panot, mats.panotTile));
+  root.add(env.ground(-20, 20, 101, 155, Y + 0.002, mats.flag, mats.flagTile));
+  root.add(env.ground(-65, 62, 155, 161, Y, mats.panot, mats.panotTile));
+  for (const [x0, x1] of [[-65, -20], [20, 62]]) root.add(env.ground(x0, x1, 139, 155, Y, mats.panot, mats.panotTile));
   // The yards behind the market square's houses (the -x one is open, see clampBounds).
   for (const [x0, x1] of [[-70, -41], [41, 70]]) root.add(env.ground(x0, x1, 101, 139, Y, mats.panot, mats.panotTile));
   // The way up to Dalt de la Vila, through the north side of Carrer Major at the foot of the climb.
@@ -294,7 +300,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
 
   // ---- Casa de la Vila (townHall.ts), on the block marked `landmark`, facing the square ----
   {
-    const b = env.layout.blocks.find((q) => q.landmark)!, cz = (b.z0 + b.z1) / 2;
+    const b = standing(env.layout.blocks).find((q) => q.landmark && q.x1 === PLAZA.square.x0)!, cz = (b.z0 + b.z1) / 2;
     const hall = yield* makeTownHall(b.z1 - b.z0, b.x1 - b.x0, townWall(mats.wall), mats.lampGlass, mats.iron);
     // Merged on its own first: its outermost stones cross the district's chunk line at z 101.
     yield* bakeSteps(hall.group, 0, false);
@@ -320,28 +326,30 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
 
   // ---- The market hall (marketHall.ts) ----
   const MK = PLAZA.market;
-  const hall = yield* makeMarketHall(MK.x1 - MK.x0, MK.z1 - MK.z0, mats.lampGlass, mats.iron);
-  // Merged on its own first: it stands across the district's chunk line at x 0.
+  const MX = (MK.x0 + MK.x1) / 2, MZ = (MK.z0 + MK.z1) / 2;
+  const hall = yield* makeMarketHall(MK.z1 - MK.z0, MK.x1 - MK.x0, mats.lampGlass, mats.iron);
+  // Merged on its own first, so it stays whole across the district's chunk lines.
   yield* bakeSteps(hall.group, 0, false);
-  place(hall.group, 0, Y, (MK.z0 + MK.z1) / 2);
-  addPanes(inst, hall.panes, 0, Y, (MK.z0 + MK.z1) / 2, mats.litWindow, mats.darkWindow);
+  place(hall.group, MX, Y, MZ, Math.PI / 2);
+  addPanes(inst, hall.panes.map((p) => ({ ...p, x: p.z, z: -p.x, ry: p.ry + Math.PI / 2 })), MX, Y, MZ, mats.litWindow, mats.darkWindow);
   yield;
   // Square planters flanking the market door and the square entrance.
   const potMat = M(0xb2563a, 0.85);
-  for (const [i, [px, pz]] of ([[-3.3, MK.z0 - 0.5], [3.3, MK.z0 - 0.5], [-5.2, 102.2], [5.2, 102.2]] as [number, number][]).entries()) {
+  for (const [i, [px, pz]] of ([[MK.x0 - 0.5, MZ - 3.3], [MK.x0 - 0.5, MZ + 3.3], [-5.2, 102.2], [5.2, 102.2]] as [number, number][]).entries()) {
     place(cyl(0.28, 0.21, 0.42, potMat, 10), px, Y + 0.21, pz);
     place(makeShrub(i, 0.4, 0.36), px, Y + 0.7, pz);
     addBox({ x0: px - 0.35, x1: px + 0.35, z0: pz - 0.35, z1: pz + 0.35, top: Y + 1.0, kind: 'planter' });
   }
-  addBox({ x0: MK.x0, x1: MK.x1, z0: MK.z0, z1: MK.z1, top: Y + 12, kind: 'building' });
-  // Murals on its plain back (toward Carrer Major) and sides.
-  emitArt(inst, 'mural', 0, [-6.5, Y + 3.9, MK.z1 + 0.015], 0);
-  emitArt(inst, 'mural', 3, [6.5, Y + 3.9, MK.z1 + 0.015], 0);
-  emitArt(inst, 'mural', 6, [MK.x1 + 0.015, Y + 3.9, 145], Math.PI / 2);
-  emitArt(inst, 'mural', 2, [MK.x0 - 0.015, Y + 3.9, 145], -Math.PI / 2);
+  // The lane beside it ends at a wall with a gate, and Millie's mural looks down it from the next house.
+  const LN = PLAZA.lane;
+  builder.addBox(LN.x1, Y, LN.z0, MK.x1, Y + 3, LN.z1, 0xd9cbb0);
+  builder.addBox(LN.x1 - 0.1, Y + 3, LN.z0, MK.x1 + 0.1, Y + 3.12, LN.z1, 0xa85a3c);
+  for (const [z0, z1] of [[131, 131.96], [132.04, 133]]) builder.addBox(LN.x1 - 0.06, Y + 0.06, z0, LN.x1, Y + 2.4, z1, 0x3d5a47);
+  addBox({ x0: LN.x1, x1: MK.x1, z0: LN.z0, z1: LN.z1, top: Y + 9, kind: 'building' });
+  emitArt(inst, 'mural', 6, [(MILLIE_WALL.s0 + MILLIE_WALL.s1) / 2, (MILLIE_WALL.y0 + MILLIE_WALL.y1) / 2 + Y, MILLIE_WALL.at - 0.015], Math.PI);
   // MERCAT between the door and its window.
   const sign = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.62, 0.08), new THREE.MeshStandardMaterial({ map: signTexture('MERCAT', 'Market hall', '#e5487a', { aspect: 6.8 }), roughness: 0.7 }));
-  place(sign, 0, Y + 4.32, MK.z0 - 0.1);
+  place(sign, MK.x0 - 0.1, Y + 4.32, MZ, -Math.PI / 2);
   yield;
 
   // ---- The butcher's stall (west) and produce/flower stall (east) out front ----
@@ -419,7 +427,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     addCircle(x, z, lamp.foot.r, Y + lamp.foot.h, 'lampFoot', false, false);
   }
   yield;
-  // Benches: the grandpa's facing the fountain, two more on its sides.
+  // Benches: the grandpa's facing the fountain, two more around it (the way out of the butcher's stall stays clear).
   const bench = (x: number, z: number, facing: '+z' | '-z' | '+x' | '-x') => {
     const ry = facing === '+z' ? 0 : facing === '-z' ? Math.PI : facing === '+x' ? Math.PI / 2 : -Math.PI / 2;
     place(makeBench(), x, Y, z, ry);
@@ -429,7 +437,9 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   bench(PLAZA.grandpa.x, PLAZA.grandpa.z + 0.1, '-z');
   bench(6, 121.8, '-z');
   bench(-9.5, 112, '+x');
-  bench(9.5, 112, '-x');
+  // Two more look across at the town hall.
+  bench(14.9, 142.75, '-x');
+  bench(14.9, 149.25, '-x');
   yield;
 
   // ---- The newsstand and the café terrace ----
@@ -482,12 +492,13 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   place(makeBunting(new THREE.Vector3(-18, Y + 6.4, 108), new THREE.Vector3(-5, Y + 6.2, 134)), 0, 0, 0);
   place(makeBunting(new THREE.Vector3(18, Y + 6.4, 108), new THREE.Vector3(5, Y + 6.2, 134)), 0, 0, 0);
   for (const cx of [-4.4, 4.4]) {
-    builder.addBox(cx - 0.35, Y, MK.z0 - 1.35, cx + 0.35, Y + 0.45, MK.z0 - 0.75, 0x8c6442);
-    builder.addBox(cx - 0.28, Y + 0.45, MK.z0 - 1.28, cx + 0.28, Y + 0.82, MK.z0 - 0.82, 0xb08a5a);
+    const x = MK.x0 - 1.05, z = MZ + cx;
+    builder.addBox(x - 0.3, Y, z - 0.35, x + 0.3, Y + 0.45, z + 0.35, 0x8c6442);
+    builder.addBox(x - 0.23, Y + 0.45, z - 0.28, x + 0.23, Y + 0.82, z + 0.28, 0xb08a5a);
   }
   place(makeFingerpost([
     { title: 'Dalt de la Vila', sub: 'Església · Mirador', color: '#8bcb3c', angle: Math.PI / 2 },
-    { title: 'Plaça del Mercat', sub: 'Carrer Major', color: '#ffb020', angle: -Math.PI / 2 },
+    { title: 'Plaça de la Vila', sub: 'Mercat · Carrer Major', color: '#ffb020', angle: -Math.PI / 2 },
   ]), HILL_DX - 2.5, Y, 161.4);
   addCircle(HILL_DX - 2.5, 161.4, 0.12, Y + 3.5, 'pole', true, true);
   shadowed(sign);

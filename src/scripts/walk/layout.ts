@@ -15,7 +15,8 @@ import { corniceSpan, REVEAL_DEPTH, revealQuads } from './facadeTrim';
 import { patchSlats, terratMaterial } from './facadeShaders';
 import { emitGroundBay, emitWallAdvert, noBack } from './shopfronts';
 import { SIGN_LIST, NOTICES, spotHash, type Trade } from './shopTrades';
-import { MURALS, MURAL_H, PIECES, blockTop, eggAt, sideWalls, standing, windowY } from './sideWalls';
+import { MURALS, MURAL_H, MURAL_W, PIECES, blockTop, eggAt, sideWalls, standing, windowY } from './sideWalls';
+import { underMural } from './muralsGeom';
 import { emitArt } from './streetArt';
 import { rng } from './textures';
 import type { OccluderBlock } from './occlusion';
@@ -83,6 +84,7 @@ export interface BlockDef {
   /**
     What really stands on this block's ground: smaller houses, landmarks, a gap for a square. The block
     itself still runs through the generator unseen, so the shared random numbers stay as they were.
+    A landmark may reach over into the next block's ground when that one gives way too.
   */
   instead?: BlockDef[];
   /** Hand-placed signs: the bays behind one sell that trade and get no board of their own. */
@@ -317,6 +319,9 @@ function emitSides(b: BlockDef, ctx: BlockBuildCtx) {
   for (const c of cells) {
     const { P, ry, dir } = place(c.face);
     const { s, h, h2 } = c;
+    // Nothing shows where one of the big murals is painted (murals.ts).
+    const [wx, , wz] = P(s, 0, 0), wy0 = y0 + (c.floor < 0 ? 0 : windowY(c.floor) - 1.2), half = c.kind === 'mural' ? MURAL_W / 2 : 1.5;
+    if (c.face[1] === 'z' ? underMural(c.face, wz, wx - dx, half, wy0, wy0 + 2.4) : underMural(c.face, wx - dx, wz, half, wy0, wy0 + 2.4)) continue;
     if (c.kind === 'mural' || c.kind === 'piece') {
       const [ex, , ez] = P(s, 0, 0), egg = eggAt(c.face, ex, ez);
       if (c.kind === 'mural') emitArt(inst, 'mural', egg ?? Math.floor(h * MURALS), P(s, y0 + 0.5 + MURAL_H / 2, 0.015), ry);

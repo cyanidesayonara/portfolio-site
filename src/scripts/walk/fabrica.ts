@@ -12,6 +12,7 @@ import { freeTree } from './world';
 import * as THREE from 'three';
 import { M, box, cyl, makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeHeras } from './models';
 import { makeLanternPost, makeFingerpost } from './props';
+import { addWallMurals } from './murals';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
@@ -357,6 +358,8 @@ function* buildFabricaSteps(env: FabricaEnv, d: District): Generator<void, void,
   // The avenue's far end is closed off for works for now (the town goes on beyond).
   for (let x = A.x0 + 2; x <= A.x1 - 2; x += 4) place(makeHeras(4.0), x, Y, A.z1 + 0.2, 0);
   addBox({ x0: A.x0, x1: A.x1, z0: A.z1, z1: A.z1 + 0.4, top: 9, kind: 'fence' });
+
+  addWallMurals(root, FABRICA.id);
 
   const flush = builder.flushSteps(root);
   while (!flush.next().done) yield;

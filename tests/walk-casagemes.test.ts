@@ -14,10 +14,14 @@ const districts = layout.districts as { id: string; blocks: Block[] }[];
 describe('blocks that give way to others', () => {
   it('keep them inside their own ground, without overlaps', () => {
     let n = 0;
-    for (const d of districts) for (const b of d.blocks) for (const [i, q] of (b.instead ?? []).entries()) {
-      n++;
-      assert.ok(q.x0 >= b.x0 && q.x1 <= b.x1 && q.z0 >= b.z0 && q.z1 <= b.z1, `${d.id} ${q.x0},${q.z0}`);
-      for (const o of b.instead!.slice(i + 1)) assert.ok(o.x0 >= q.x1 || o.x1 <= q.x0 || o.z0 >= q.z1 || o.z1 <= q.z0, `${d.id} ${q.x0},${q.z0} overlaps`);
+    for (const d of districts) {
+      // A big hall may take the ground of two such blocks (the market does), never anyone else's.
+      const ground = d.blocks.filter((b) => b.instead), stand = standing(d.blocks);
+      for (const q of ground.flatMap((b) => b.instead!)) {
+        n++;
+        for (const x of [q.x0, q.x1]) for (const z of [q.z0, q.z1]) assert.ok(ground.some((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1), `${d.id} ${q.x0},${q.z0}`);
+        for (const o of stand) if (o !== q) assert.ok(o.x0 >= q.x1 || o.x1 <= q.x0 || o.z0 >= q.z1 || o.z1 <= q.z0, `${d.id} ${q.x0},${q.z0} overlaps`);
+      }
     }
     assert.ok(n >= 8);
   });
