@@ -106,8 +106,8 @@ describe('Dalt de la Vila hillside and old-town upgrades', () => {
 describe('Town center civic squares (Mercat & Pep Ventura)', () => {
   it('keeps Plaça del Mercat civic totem and forecourt bollards clear of pedestrian routes', () => {
     const mercatPaths = [
-      [[-1.4, 99], [-8, 108], [-9, 120], [-2, 135], [-17, 141]],
-      [[17, 141], [3, 136], [9, 120], [8, 108], [1.4, 99]],
+      [[-1.4, 99], [-8, 108], [-9, 120], [-2.5, 136], [-13, 142]],
+      [[12.5, 143], [6.5, 137], [8, 124], [7.6, 108], [1.4, 99]],
       [[-8, 133], [0, 135], [5.5, 134], [5.5, 124], [-7, 124]],
     ];
     for (const path of mercatPaths) {

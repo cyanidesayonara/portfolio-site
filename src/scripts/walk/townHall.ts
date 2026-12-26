@@ -1,5 +1,5 @@
 /*
-  Casa de la Vila, the town hall, on the Montgat side of Plaça del Mercat. After photos of the real
+  Casa de la Vila, the town hall, on the Montgat side of Plaça de la Vila. After photos of the real
   one (1877, Francesc de Paula Villar): cream ashlar under a low gable with a stepped parapet, three
   round-headed doorways with iron gates, a tall arched window on a balcony between two branched
   lamps, triple windows above, the city's arms and a clock in the gable, a rough column with a

@@ -66,17 +66,18 @@ export function buildMercatCivicExtras(root: THREE.Group, ctx: CivicLandmarkCtx)
     g.add(finial);
     addCircle(bx, bz, 0.13, Y + 0.95, 'pole', true, false);
   }
-  for (const [ux, seed] of [[-2.65, 81], [2.65, 83]] as const) {
+  const ux = 19.4;
+  for (const [uz, seed] of [[113.35, 81], [118.65, 83]] as const) {
     const pot = cyl(0.34, 0.24, 0.48, terracottaM, 10);
-    pot.position.set(ux, 0.24, 138.4);
+    pot.position.set(ux, 0.24, uz);
     g.add(pot);
     const rim = cyl(0.38, 0.35, 0.07, terracottaM, 10);
-    rim.position.set(ux, 0.5, 138.4);
+    rim.position.set(ux, 0.5, uz);
     g.add(rim);
     const sh = makeShrub(seed, 0.52, 0.58, 'leaves');
-    sh.position.set(ux, 0.84, 138.4);
+    sh.position.set(ux, 0.84, uz);
     g.add(sh);
-    addCircle(ux, 138.4, 0.4, Y + 1.2, 'planter', true, false);
+    addCircle(ux, uz, 0.4, Y + 1.2, 'planter', true, false);
   }
 
   // ---- Civic Centre · Plaça de la Vila heritage wayfinding totem ----
