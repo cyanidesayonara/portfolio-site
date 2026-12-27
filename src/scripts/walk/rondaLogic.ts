@@ -30,7 +30,7 @@ export interface TrafficVehicle {
 }
 
 /** Where somebody `r` wide who has walked into `v` is put: out at its nearest side. Null when clear of it. */
-export function outOfVehicle(v: TrafficVehicle, p: { x: number; z: number }, r: number): { x: number; z: number } | null {
+export function outOfVehicle(v: Pick<TrafficVehicle, 'x' | 'z' | 'dx' | 'dz' | 'half' | 'kind'>, p: { x: number; z: number }, r: number): { x: number; z: number } | null {
   const ex = p.x - v.x, ez = p.z - v.z, along = ex * v.dx + ez * v.dz, side = ez * v.dx - ex * v.dz;
   const over = v.half + r - Math.abs(along), wide = (v.kind === 'bus' ? 1.25 : 0.92) + r - Math.abs(side);
   if (over <= 0 || wide <= 0) return null;

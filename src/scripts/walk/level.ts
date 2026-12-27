@@ -30,6 +30,8 @@ import { bakeStatic, bakeSteps, collapseRig, drain } from './bake';
 import { DirectBuilder } from './meshbuilder';
 import { beaconPoints, makeCitySkyline, makeInlandHills, makeSantRocHorizon } from './horizon';
 import { PLAZA, makePlazaDistrict } from './plaza';
+import { makePompeuDistrict } from './pompeuFabra';
+import { POMPEU_LAMPS, POMPEU_LAMP_H, clampPompeu, inPompeu, lampHead, terrace } from './pompeuGeom';
 import { HILL, hillFloor, inHillPipica, makeChurchLandmark, makeHillDistrict } from './hill';
 import { MARINA, inMarinaPipica, makeMarinaDistrict, BREAKWATER_Y } from './marina';
 import { GORG, inGorgPipica, makeGorgDistrict } from './gorg';
@@ -2968,7 +2970,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     // The tracks past the Rambla's end, and the long rails themselves. After the others, so it owns only what they do not.
     { id: 'railway', outOfSight: inBackSquare, label: 'La Rambla', bounds: { x0: EDGE.trackW, x1: EDGE.trackE, z0: 3.7, z1: 14.3 }, root: new THREE.Group(), floor: (x, z, y) => underpassFloor(x, z, y, GROUND_Y) ?? GROUND_Y, surface: () => 'paving', built: true, baked: false, state: 'live' },
   ];
-  const districtAt = (x: number, z: number) => districts.find((d) => inBounds(d.bounds, x, z)) ?? districts[0];
+  // Plaça de Pompeu Fabra (pompeuFabra.ts) lies across the edges of four districts, and answers first for its own ground.
+  let pompeu: District | undefined;
+  const districtAt = (x: number, z: number) => (pompeu && inBounds(pompeu.bounds, x, z) ? pompeu : districts.find((d) => inBounds(d.bounds, x, z)) ?? districts[0]);
   /**
     The district that owns a thing drawn at a spot. Signs and balconies stand a little outside
     their building, so past the last resident district's edge the nearest one owns them.
@@ -3037,6 +3041,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   districts.push(plaza);
   root.add(plaza.root);
   fountains.push({ ...PLAZA.drink });
+  for (const L of POMPEU_LAMPS) { const [x, z] = lampHead(L); lampSpots.push(new THREE.Vector3(x, GROUND_Y + terrace(L[0], L[1]) + POMPEU_LAMP_H, z)); }
+  pompeu = makePompeuDistrict({ groundY: GROUND_Y, grid, ground, metro: SEAFRONT_LAYOUT.metros.find((m) => m.id === 'plaza')!, mats: { panot: panotMat, panotTile: panot.tileMeters, lampGlass: plazaGlass } });
+  districts.push(pompeu);
+  root.add(pompeu.root);
   // Dalt de la Vila (hill.ts): streams in beyond Carrer Major.
   const hillGlass = makeLanternPost().glass;
   lampGlass.push(hillGlass);
@@ -3194,7 +3202,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // labels, goal areas, collider tags).
   for (const { id, cx, cz, group } of metroGroups) {
     const host = districtAt(cx, cz);
-    const md = makeFollowerDistrict(`metro-${id}`, host, group, () => bakeSteps(group, host.bounds.z0));
+    const md = makeFollowerDistrict(`metro-${id}`, host, group, () => bakeSteps(group, host.bounds.z0, false));
     group.name = md.id;
     root.add(group);
     districts.push(md);
@@ -3241,6 +3249,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     // Up on the Pati de Vela footbridge (or its stairs) over the railway: the deck's own rails
     // keep walkers on it, and the track band below must not push them off.
     if (onPatiSteel(p.x, p.z, p.y)) return;
+    // Plaça de Pompeu Fabra and the streets round it.
+    if (inPompeu(p.x, p.z)) {
+      const c = clampPompeu(p.x, p.z);
+      p.x = c.x; p.z = c.z;
+      return;
+    }
     // Canal i Galeria and Palau i Parc, inland of the port (they share its frame).
     if (p.x > GORG.minX - 0.4 && p.z >= GORG_CLAMP.enterZ0 && p.z <= GORG_CLAMP.enterZ1) {
       p.x = Math.min(GORG_CLAMP.x1 + GORG_DX, p.x);
@@ -3300,24 +3314,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     // side street B, the passage to Sant Pau and the yard behind the market's houses.
     if (p.z > 34 && p.z < PLAZA.z0) { p.x = Math.min(33.6, p.x); return; }
     if (p.z >= PLAZA.z0 && p.z < BACK_YARD_Z1 && p.x < -41) { p.x = Math.max(p.z > 133 ? -103.6 : -69.6, p.x); return; }
-    // Plaça de Pompeu Fabra, the metro square off Carrer Major's north side (it runs back past
-    // the hill's edge, so this comes before both the plaza's and the hill's clamps).
-    const MSQ = PLAZA.metroSquare;
-    if (p.x > MSQ.x0 - 1 && p.x < MSQ.x1 + 1 && p.z > PLAZA.street.z1 - 0.4 && p.z < MSQ.z1 + 0.4) {
-      const x = Math.max(MSQ.x0 + 0.4, Math.min(MSQ.x1 - 0.4, p.x)), past = p.z - (PLAZA.street.z1 - 0.4);
-      // Past the wall beside the square's corner: back out to the street, not round the corner.
-      if (past < 1 && Math.abs(x - p.x) > past) { p.z -= past; return; }
-      p.x = x;
-      p.z = Math.min(p.z, MSQ.z1 - 0.4);
-      return;
-    }
     if (p.z >= PLAZA.z0 && p.z < HILL.z0) {
       p.x = Math.max(PLAZA.street.x0 + 0.4, Math.min(PLAZA.street.x1 - 0.4, p.x));
-      // North of the street: only the way up to the hill, the corner in front of the museum and the metro square are open.
-      if (p.z > PLAZA.street.z1 - 0.4) {
-        if (p.x > PLAZA.metroSquare.x0 + 0.4 && p.x < PLAZA.metroSquare.x1 - 0.4) p.z = Math.min(p.z, PLAZA.metroSquare.z1 - 0.4);
-        else if (p.x < HILL_DX - 2.9 || p.x > MUSEUM.x - 0.4) p.z = PLAZA.street.z1 - 0.4;
-      }
+      // North of the street: only the way up to the hill and the corner in front of the museum are open.
+      if (p.z > PLAZA.street.z1 - 0.4 && (p.x < HILL_DX - 2.9 || p.x > MUSEUM.x - 0.4)) p.z = PLAZA.street.z1 - 0.4;
       return;
     }
     if (p.z >= HILL.z0) {

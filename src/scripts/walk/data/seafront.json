@@ -29,8 +29,6 @@
     { "id": "underpassMontgat2", "x0": -118, "x1": -114, "z0": -4, "z1": 22, "mapColor": "#9a9384" },
     { "id": "underpassMontgat3", "x0": -150, "x1": -146, "z0": -4, "z1": 22, "mapColor": "#9a9384" },
     { "id": "patiBridge", "x0": 227.5, "x1": 230.5, "z0": -6, "z1": 16.5, "mapColor": "#c8322a" },
-    { "id": "metroSquare", "x0": 14, "x1": 48, "z0": 161, "z1": 200, "mapColor": "#bdb19e" },
-    { "id": "metroPlaza", "x0": 35, "x1": 40.6, "z0": 166.8, "z1": 169.2, "mapColor": "#4a4458" },
     { "id": "pier", "x0": 174.2, "x1": 177.8, "z0": -118.5, "z1": -20, "mapColor": "#8d7356" },
     { "id": "pierRing", "x0": 169.7, "x1": 182.3, "z0": -131, "z1": -118, "mapColor": "#8d7356", "shape": "ring", "rIn": 2.4 },
     { "id": "plazaFill", "x0": -70, "x1": 70, "z0": 101, "z1": 173, "mapColor": "#62584c" },
@@ -118,6 +116,23 @@
     { "id": "ramblaSantJoan", "x0": 111, "x1": 125, "z0": 173, "z1": 256, "mapColor": "#bdb19e" },
     { "id": "collipujolCrossA", "x0": 48, "x1": 176, "z0": 195, "z1": 201, "mapColor": "#bdb19e" },
     { "id": "collipujolCrossB", "x0": 48, "x1": 176, "z0": 225, "z1": 231, "mapColor": "#bdb19e" },
+    { "id": "metroSquare", "x0": -12, "x1": 125, "z0": 161, "z1": 202, "mapColor": "#bdb19e" },
+    { "id": "pompeuPavement", "x0": 62, "x1": 125, "z0": 155, "z1": 161, "mapColor": "#bdb19e" },
+    { "id": "pompeuAvenue", "x0": -12, "x1": 3, "z0": 202, "z1": 228, "mapColor": "#bdb19e" },
+    { "id": "pompeuCreu", "x0": -10.6, "x1": 86, "z0": 161.1, "z1": 166.1, "mapColor": "#6d6a66" },
+    { "id": "pompeuCreuBend", "x0": 80, "x1": 102, "z0": 165.5, "z1": 170.5, "mapColor": "#6d6a66" },
+    { "id": "pompeuClave", "x0": -2.4, "x1": 113, "z0": 194.7, "z1": 199.7, "mapColor": "#6d6a66" },
+    { "id": "pompeuPujol", "x0": -2.4, "x1": 2.6, "z0": 161.1, "z1": 226, "mapColor": "#6d6a66" },
+    { "id": "pompeuPujolDown", "x0": -10.6, "x1": -7.6, "z0": 161.1, "z1": 226, "mapColor": "#6d6a66" },
+    { "id": "pompeuRambla", "x0": 115.1, "x1": 120.9, "z0": 204, "z1": 220.6, "mapColor": "#6d6a66" },
+    { "id": "pompeuGardenWest", "x0": 4, "x1": 29, "z0": 166.9, "z1": 193, "mapColor": "#7a9a5e" },
+    { "id": "pompeuGardenEast", "x0": 36, "x1": 80, "z0": 168.6, "z1": 193, "mapColor": "#7a9a5e" },
+    { "id": "pompeuXifre", "x0": 84.4, "x1": 102, "z0": 183, "z1": 192.6, "mapColor": "#7a9a5e" },
+    { "id": "pompeuPit", "x0": 10.3, "x1": 24.4, "z0": 171, "z1": 181.6, "mapColor": "#d9c08a" },
+    { "id": "pompeuSand", "x0": 3.8, "x1": 27.4, "z0": 182.2, "z1": 187, "mapColor": "#d9c08a" },
+    { "id": "pompeuPlay", "x0": 41.6, "x1": 55, "z0": 184, "z1": 191.2, "mapColor": "#d9c08a" },
+    { "id": "pompeuCourt", "x0": 62, "x1": 73.2, "z0": 182.1, "z1": 189.7, "mapColor": "#cfc3ad" },
+    { "id": "metroPlaza", "x0": 35, "x1": 40.6, "z0": 166.8, "z1": 169.2, "mapColor": "#4a4458" },
     { "id": "pepVenturaNordFill", "x0": 176, "x1": 252, "z0": 196, "z1": 256, "mapColor": "#62584c" },
     { "id": "pepVenturaNordAve", "x0": 209, "x1": 217, "z0": 196, "z1": 256, "mapColor": "#bdb19e" },
     { "id": "pepVenturaNordCross", "x0": 176, "x1": 252, "z0": 223, "z1": 229, "mapColor": "#bdb19e" },
@@ -245,20 +260,30 @@
           { "landmark": 11.3, "x0": 20, "x1": 41, "z0": 102, "z1": 130, "floors": 2, "color": "#a5664a", "roofColor": "#b9b4a8", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-x", "+x", "-z", "+z"], "groundFloor": false }
         ] },
         { "x0": 20, "x1": 41, "z0": 119, "z1": 155, "floors": 5, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x", "+z"], "groundFloor": true, "instead": [
-          { "x0": 20, "x1": 41, "z0": 134, "z1": 155, "floors": 4, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x", "+z"], "groundFloor": true }
+          { "x0": 20, "x1": 27, "z0": 134, "z1": 155, "floors": 3, "color": "#e9dcc4", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x", "+z"], "groundFloor": true, "shops": [{"face": "+z", "at": 23.6, "trade": "books"}] },
+          { "x0": 27, "x1": 35, "z0": 137, "z1": 155, "floors": 2, "color": "#d8c3a5", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+z"], "groundFloor": true, "shops": [{"face": "+z", "at": 31, "trade": "fruit"}] },
+          { "x0": 35, "x1": 41, "z0": 137, "z1": 155, "floors": 6, "color": "#a65a44", "roofColor": "#b9b4a8", "shutterColor": "#e8e4da", "facadeStyle": "rambla", "faces": ["+z", "-x", "+x"], "groundFloor": true }
         ] },
         { "x0": -62, "x1": -41, "z0": 139, "z1": 155, "floors": 4, "color": "#f2ebe0", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+z"], "groundFloor": true, "shops": [{"face": "+z", "at": -52, "trade": "bar"}] },
-        { "x0": 41, "x1": 62, "z0": 139, "z1": 155, "floors": 3, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["+z"], "groundFloor": true, "shops": [{"face": "+z", "at": 52, "trade": "clothes"}] },
+        { "x0": 41, "x1": 62, "z0": 139, "z1": 155, "floors": 3, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["+z"], "groundFloor": true, "shops": [{"face": "+z", "at": 52, "trade": "clothes"}], "instead": [
+          { "x0": 41, "x1": 48, "z0": 139, "z1": 155, "floors": 2, "color": "#c9b79c", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+z"], "groundFloor": true, "shops": [{"face": "+z", "at": 44.5, "trade": "pharmacy"}] },
+          { "x0": 48, "x1": 55, "z0": 139, "z1": 155, "floors": 3, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["+z"], "groundFloor": true, "shops": [{"face": "+z", "at": 52, "trade": "clothes"}] },
+          { "x0": 55, "x1": 62, "z0": 139, "z1": 155, "floors": 2, "color": "#d98a66", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+z"], "groundFloor": true }
+        ] },
         { "x0": -59, "x1": -40, "z0": 161, "z1": 173, "floors": 5, "color": "#efe4cc", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "-x", "+x"], "groundFloor": true, "shops": [{"face": "-z", "at": -45.7, "trade": "hardware"}], "instead": [
           { "landmark": 16.5, "round": true, "x0": -57, "x1": -45.5, "z0": 161.5, "z1": 173, "floors": 4, "color": "#e6ddc9", "roofColor": "#b9b4a8", "shutterColor": "#20262c", "facadeStyle": "catalan", "faces": ["-z", "-x"], "groundFloor": false },
           { "x0": -45.5, "x1": -40, "z0": 161, "z1": 173, "floors": 4, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "+x"], "groundFloor": true, "shops": [{"face": "-z", "at": -42.75, "trade": "hardware"}] }
         ] },
-        { "x0": -20, "x1": -12, "z0": 161, "z1": 173, "floors": 5, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-z", "-x"], "groundFloor": true, "shops": [{"face": "-z", "at": -18, "trade": "bakery"}] },
-        { "x0": -12, "x1": 14, "z0": 161, "z1": 173, "floors": 4, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "+x"], "groundFloor": true, "shops": [{"face": "-z", "at": 12, "trade": "books"}, {"face": "-z", "at": 2.6, "trade": "fruit"}] },
-        { "x0": 48, "x1": 62, "z0": 161, "z1": 173, "floors": 4, "color": "#eadcc0", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "-x"], "groundFloor": true, "shops": [{"face": "-z", "at": 53.25, "trade": "pharmacy"}] },
-        { "x0": 48, "x1": 62, "z0": 173, "z1": 200, "floors": 5, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f6b4f", "facadeStyle": "rambla", "faces": ["-x"], "groundFloor": true },
+        { "x0": -20, "x1": -12, "z0": 161, "z1": 173, "floors": 5, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-z", "-x"], "groundFloor": true, "shops": [{"face": "-z", "at": -18, "trade": "bakery"}], "instead": [
+          { "x0": -20, "x1": -12, "z0": 161, "z1": 173, "floors": 5, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-z", "-x", "+x"], "groundFloor": true }
+        ] },
+        { "x0": -12, "x1": 14, "z0": 161, "z1": 173, "floors": 4, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "+x"], "groundFloor": true, "shops": [{"face": "-z", "at": 12, "trade": "books"}, {"face": "-z", "at": 2.6, "trade": "fruit"}], "instead": [] },
+        { "x0": 48, "x1": 62, "z0": 161, "z1": 173, "floors": 4, "color": "#eadcc0", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "-x"], "groundFloor": true, "shops": [{"face": "-z", "at": 53.25, "trade": "pharmacy"}], "instead": [] },
+        { "x0": 48, "x1": 62, "z0": 173, "z1": 200, "floors": 5, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f6b4f", "facadeStyle": "rambla", "faces": ["-x"], "groundFloor": true, "instead": [] },
         { "x0": -70, "x1": -65, "z0": 139, "z1": 173, "floors": 4, "color": "#efe4cc", "roofColor": "#b88566", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x"], "groundFloor": true },
-        { "x0": 62, "x1": 70, "z0": 139, "z1": 173, "floors": 4, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x"], "groundFloor": true }
+        { "x0": 62, "x1": 70, "z0": 139, "z1": 173, "floors": 4, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x"], "groundFloor": true, "instead": [
+          { "x0": 62, "x1": 70, "z0": 139, "z1": 155, "floors": 3, "color": "#d3e0cf", "roofColor": "#a87561", "shutterColor": "#4f6f7a", "facadeStyle": "catalan", "faces": ["+z", "+x"], "groundFloor": true }
+        ] }
       ],
       "pavilions": [],
       "landmarks": [
@@ -296,10 +321,25 @@
         { "x0": -38, "x1": -26, "z0": 218, "z1": 236, "floors": 3, "baseY": 10.38, "color": "#d2a66a", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x", "-z"], "groundFloor": true },
         { "x0": -98, "x1": -72.5, "z0": 236, "z1": 248, "floors": 3, "baseY": 10.38, "color": "#eadcc0", "roofColor": "#b88566", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "+x"], "groundFloor": false },
         { "x0": -51.5, "x1": -26, "z0": 236, "z1": 248, "floors": 3, "baseY": 10.38, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-z", "-x"], "groundFloor": false },
-        { "x0": -6, "x1": 14, "z0": 173, "z1": 200, "floors": 5, "baseY": 0, "color": "#efe4cc", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-x", "+x"], "groundFloor": true },
-        { "x0": -6, "x1": 24, "z0": 200, "z1": 228, "floors": 6, "baseY": 0, "color": "#eadcc0", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-x", "-z"], "groundFloor": true },
-        { "x0": 24, "x1": 48, "z0": 200, "z1": 228, "floors": 6, "baseY": 0, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z"], "groundFloor": true },
-        { "x0": -6, "x1": 24, "z0": 228, "z1": 254, "floors": 7, "baseY": 0, "color": "#efe4cc", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-x"], "groundFloor": false },
+        { "x0": -6, "x1": 14, "z0": 173, "z1": 200, "floors": 5, "baseY": 0, "color": "#efe4cc", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-x", "+x"], "groundFloor": true, "instead": [
+          { "x0": -20, "x1": -12, "z0": 173, "z1": 186, "floors": 4, "baseY": 0, "color": "#f2ebe0", "roofColor": "#b2563a", "shutterColor": "#4f6f7a", "facadeStyle": "catalan", "faces": ["+x"], "groundFloor": true },
+          { "x0": -20, "x1": -12, "z0": 186, "z1": 200, "floors": 5, "baseY": 0, "color": "#b9775a", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "rambla", "faces": ["+x"], "groundFloor": true },
+          { "x0": -20, "x1": -12, "z0": 200, "z1": 214, "floors": 4, "baseY": 0, "color": "#efe4cc", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["+x"], "groundFloor": true },
+          { "x0": -20, "x1": -12, "z0": 214, "z1": 228, "floors": 5, "baseY": 0, "color": "#d9b48a", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x"], "groundFloor": true }
+        ] },
+        { "x0": -6, "x1": 24, "z0": 200, "z1": 228, "floors": 6, "baseY": 0, "color": "#eadcc0", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-x", "-z"], "groundFloor": true, "instead": [
+          { "x0": 3, "x1": 11, "z0": 202, "z1": 228, "floors": 3, "baseY": 0, "color": "#efe4cc", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-x", "-z"], "groundFloor": true },
+          { "x0": 11, "x1": 18, "z0": 202, "z1": 216, "floors": 2, "baseY": 0, "color": "#f2ebe0", "roofColor": "#b2563a", "shutterColor": "#4f6f7a", "facadeStyle": "catalan", "faces": ["-z"], "groundFloor": true },
+          { "x0": 18, "x1": 24, "z0": 202, "z1": 216, "floors": 3, "baseY": 0, "color": "#d9b48a", "roofColor": "#b2563a", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-z"], "groundFloor": true }
+        ] },
+        { "x0": 24, "x1": 48, "z0": 200, "z1": 228, "floors": 6, "baseY": 0, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z"], "groundFloor": true, "instead": [
+          { "x0": 24, "x1": 30, "z0": 202, "z1": 216, "floors": 2, "baseY": 0, "color": "#e3b45c", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z"], "groundFloor": true },
+          { "x0": 30, "x1": 38, "z0": 202, "z1": 216, "floors": 3, "baseY": 0, "color": "#f2ebe0", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-z"], "groundFloor": true },
+          { "x0": 38, "x1": 48, "z0": 202, "z1": 216, "floors": 3, "baseY": 0, "color": "#e8d4a8", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z"], "groundFloor": true }
+        ] },
+        { "x0": -6, "x1": 24, "z0": 228, "z1": 254, "floors": 7, "baseY": 0, "color": "#efe4cc", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-x"], "groundFloor": false, "instead": [
+          { "x0": 3, "x1": 24, "z0": 228, "z1": 254, "floors": 4, "baseY": 0, "color": "#efe4cc", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-x"], "groundFloor": false }
+        ] },
         { "x0": 24, "x1": 48, "z0": 228, "z1": 254, "floors": 6, "baseY": 0, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": [], "groundFloor": false }
       ],
       "pavilions": [],
@@ -547,7 +587,10 @@
         { "x0": 96, "x1": 110, "z0": 33.5, "z1": 66, "floors": 5, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-z"], "groundFloor": true },
         { "x0": 96, "x1": 110, "z0": 66, "z1": 104, "floors": 4, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["+x"], "groundFloor": true, "groundFloorSkip": [[78, 82.5]] },
         { "x0": 126, "x1": 142, "z0": 33.5, "z1": 58, "floors": 5, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-x", "-z", "+z"], "groundFloor": true, "groundFloorSkip": [[43.6, 48.4]] },
-        { "x0": 142, "x1": 176, "z0": 33.5, "z1": 58, "floors": 4, "color": "#eadcc0", "roofColor": "#b88566", "shutterColor": "#2f6b4f", "facadeStyle": "rambla", "faces": ["-z", "+z"], "groundFloor": true },
+        { "x0": 142, "x1": 176, "z0": 33.5, "z1": 58, "floors": 4, "color": "#eadcc0", "roofColor": "#b88566", "shutterColor": "#2f6b4f", "facadeStyle": "rambla", "faces": ["-z", "+z"], "groundFloor": true, "instead": [
+            { "landmark": 13.6, "x0": 142, "x1": 162, "z0": 33.5, "z1": 58, "floors": 3, "color": "#c9b581", "roofColor": "#9a5f49", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "+z", "-x", "+x"], "groundFloor": false },
+            { "x0": 162, "x1": 176, "z0": 33.5, "z1": 58, "floors": 4, "color": "#eadcc0", "roofColor": "#b88566", "shutterColor": "#2f6b4f", "facadeStyle": "rambla", "faces": ["-z", "+z"], "groundFloor": true }
+          ] },
         { "x0": 126, "x1": 176, "z0": 96, "z1": 104, "floors": 4, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "-x"], "groundFloor": true, "groundFloorSkip": [[137.4, 142.6]] },
         { "x0": 172, "x1": 176, "z0": 58, "z1": 96, "floors": 3, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x"], "groundFloor": false }
       ],
@@ -579,7 +622,11 @@
         { "x0": 70, "x1": 113, "z0": 129, "z1": 149, "floors": 5, "color": "#e3b45c", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-z", "+z"], "groundFloor": true },
         { "x0": 123, "x1": 145, "z0": 129, "z1": 149, "floors": 6, "color": "#f2e9d8", "roofColor": "#b2563a", "shutterColor": "#2f6b4f", "facadeStyle": "rambla", "faces": ["-x", "+x", "-z", "+z"], "groundFloor": true },
         { "x0": 151, "x1": 176, "z0": 129, "z1": 149, "floors": 5, "color": "#d9b48a", "roofColor": "#9a8a78", "shutterColor": "#4f6f7a", "facadeStyle": "catalan", "faces": ["-x", "-z", "+z"], "groundFloor": true },
-        { "x0": 70, "x1": 113, "z0": 155, "z1": 173, "floors": 4, "color": "#eadcc0", "roofColor": "#b88566", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-z"], "groundFloor": true },
+        { "x0": 70, "x1": 113, "z0": 155, "z1": 173, "floors": 4, "color": "#eadcc0", "roofColor": "#b88566", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-z"], "groundFloor": true, "instead": [
+          { "x0": 70, "x1": 75, "z0": 155, "z1": 162.4, "floors": 3, "color": "#2f5fa8", "roofColor": "#b9b4a8", "shutterColor": "#e8e4da", "facadeStyle": "rambla", "faces": ["+z", "-z"], "groundFloor": true },
+          { "x0": 75, "x1": 81, "z0": 155, "z1": 162.4, "floors": 2, "color": "#d6c9b2", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+z", "-z"], "groundFloor": true },
+          { "x0": 81, "x1": 92, "z0": 155, "z1": 162.4, "floors": 4, "color": "#d9a185", "roofColor": "#b9b4a8", "shutterColor": "#4f6f7a", "facadeStyle": "rambla", "faces": ["+z", "-z", "+x", "-x"], "groundFloor": true }
+        ] },
         { "x0": 123, "x1": 145, "z0": 155, "z1": 173, "floors": 5, "color": "#efe4cc", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x", "+x", "-z"], "groundFloor": true },
         { "x0": 151, "x1": 176, "z0": 155, "z1": 173, "floors": 6, "color": "#e8d4a8", "roofColor": "#b2563a", "shutterColor": "#4f6f7a", "facadeStyle": "rambla", "faces": ["-x", "-z"], "groundFloor": true }
       ],
@@ -600,14 +647,18 @@
         { "id": "alfons-xiii-coll", "name": "Avinguda d'Alfons XIII", "width": 22, "surface": "asphalt", "road": true, "points": [[48, 228], [176, 228]] }
       ],
       "blocks": [
-        { "x0": 62, "x1": 77, "z0": 173, "z1": 195, "floors": 5, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "+z"], "groundFloor": true },
-        { "x0": 83, "x1": 111, "z0": 173, "z1": 195, "floors": 6, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "rambla", "faces": ["-x", "+x", "+z"], "groundFloor": true },
+        { "x0": 62, "x1": 77, "z0": 173, "z1": 195, "floors": 5, "color": "#efe4cc", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "+z"], "groundFloor": true, "instead": [] },
+        { "x0": 83, "x1": 111, "z0": 173, "z1": 195, "floors": 6, "color": "#e8d4a8", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "rambla", "faces": ["-x", "+x", "+z"], "groundFloor": true, "instead": [] },
         { "x0": 125, "x1": 176, "z0": 173, "z1": 195, "floors": 6, "color": "#eadcc0", "roofColor": "#b88566", "shutterColor": "#4f6f7a", "facadeStyle": "rambla", "faces": ["-x", "+z"], "groundFloor": true },
         { "x0": 48, "x1": 77, "z0": 201, "z1": 225, "floors": 6, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-z", "+z"], "groundFloor": true, "instead": [
-          { "x0": 48, "x1": 77, "z0": 201, "z1": 217, "floors": 6, "color": "#d9b48a", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["+x", "-z", "+z"], "groundFloor": true }
+          { "x0": 48, "x1": 55, "z0": 202, "z1": 217, "floors": 2, "color": "#f2ebe0", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "+z"], "groundFloor": true },
+          { "x0": 55, "x1": 69, "z0": 202, "z1": 217, "floors": 5, "color": "#f1f0ea", "roofColor": "#b9b4a8", "shutterColor": "#3f6f9a", "facadeStyle": "rambla", "faces": ["-z", "+z"], "groundFloor": true },
+          { "x0": 69, "x1": 77, "z0": 202, "z1": 217, "floors": 4, "color": "#b3b576", "roofColor": "#a87561", "shutterColor": "#2f5a3a", "facadeStyle": "rambla", "faces": ["+x", "-z", "+z"], "groundFloor": true }
         ] },
         { "x0": 83, "x1": 111, "z0": 201, "z1": 225, "floors": 7, "color": "#f2e9d8", "roofColor": "#b2563a", "shutterColor": "#4f6f7a", "facadeStyle": "rambla", "faces": ["-x", "+x", "-z", "+z"], "groundFloor": true, "instead": [
-          { "x0": 83, "x1": 111, "z0": 201, "z1": 217, "floors": 7, "color": "#f2e9d8", "roofColor": "#b2563a", "shutterColor": "#4f6f7a", "facadeStyle": "rambla", "faces": ["-x", "+x", "-z", "+z"], "groundFloor": true }
+          { "x0": 83, "x1": 97, "z0": 202, "z1": 217, "floors": 5, "color": "#f2e9d8", "roofColor": "#b2563a", "shutterColor": "#4f6f7a", "facadeStyle": "rambla", "faces": ["-x", "+x", "-z", "+z"], "groundFloor": true },
+          { "x0": 97, "x1": 104, "z0": 202, "z1": 217, "floors": 2, "color": "#e8d4a8", "roofColor": "#b2563a", "shutterColor": "#2f5a3a", "facadeStyle": "catalan", "faces": ["-z", "+z"], "groundFloor": true },
+          { "x0": 104, "x1": 111, "z0": 202, "z1": 217, "floors": 3, "color": "#f2ebe0", "roofColor": "#a87561", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["+x", "-z", "+z"], "groundFloor": true }
         ] },
         { "x0": 125, "x1": 176, "z0": 201, "z1": 225, "floors": 6, "color": "#e3b45c", "roofColor": "#b88566", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x", "-z", "+z"], "groundFloor": true, "instead": [
           { "x0": 125, "x1": 176, "z0": 201, "z1": 217, "floors": 6, "color": "#e3b45c", "roofColor": "#b88566", "shutterColor": "#2f6b4f", "facadeStyle": "catalan", "faces": ["-x", "-z", "+z"], "groundFloor": true }

@@ -3,7 +3,8 @@
   Avinguda de la Fàbrica runs inland from the Rambla's +x end: a pedestrianized
   avenue with a tree line down the middle and shops on the ground floors (Forn,
   Farmàcia, Ferreteria). Off its +x side opens a square at the foot of an old
-  brick factory chimney, with the seventh off-leash pipicà.
+  brick factory chimney, with the seventh off-leash pipicà, and La Llauna (llauna.ts), the old
+  tinplate works, between the square and the Rambla.
 
   Streamable district: builds in small slices when Millie heads +x along the
   Rambla and tears down geometry and colliders on unload.
@@ -12,6 +13,8 @@ import { freeTree } from './world';
 import * as THREE from 'three';
 import { M, box, cyl, makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeHeras } from './models';
 import { makeLanternPost, makeFingerpost } from './props';
+import { makeLlauna } from './llauna';
+import { addPanes } from './canalParts';
 import { addWallMurals } from './murals';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
@@ -189,6 +192,17 @@ function* buildFabricaSteps(env: FabricaEnv, d: District): Generator<void, void,
   });
   while (!blocks.next().done) yield;
   for (const b of boxes) grid.addBox(b);
+
+  // ---- La Llauna, on the block marked `landmark`: its gables look inland over the square to the chimney ----
+  {
+    const L = env.layout.blocks.flatMap((b) => b.instead ?? []).find((b) => b.landmark)!, x = (L.x0 + L.x1) / 2;
+    const { group, panes } = yield* makeLlauna(L.x1 - L.x0, L.z1 - L.z0, mats.iron);
+    // Merged on its own: it stands across the district's chunk lines.
+    yield* bakeSteps(group, 0, false);
+    place(group, x, Y, L.z1, Math.PI);
+    addPanes(inst, panes.map((p) => ({ ...p, x: -p.x, z: -p.z, ry: p.ry + Math.PI })), x, Y, L.z1, mats.litWindow, mats.darkWindow);
+  }
+  yield;
 
   // ---- Central tree line: granite kerbs and PBR stone median down the avenue ----
   const kerb = 0xb9b2a4;

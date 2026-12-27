@@ -4,10 +4,8 @@
     signinum, Roman Baths hypocaust brick pilae, geometric opus tessellatum mosaic floor,
     fluted limestone columns with capitals, terracotta Roman amphorae, cantilevered steel-and-
     timber viewing walkway, glass balustrade, info lecterns and steel-and-glass shelter canopy).
-  - Plaça de Pompeu Fabra modern civic upgrades (twin slatted-timber & dark-steel shade
-    pergolas over the side benches, flush dark-granite dry-deck water-jet ring, concrete
-    playground curb, Metro L2 stainless bike hoops and civic Badalona city-map totem).
-  - Baked pale-granite tree curbs for both Plaça del Mercat and Plaça de Pompeu Fabra.
+  - Plaça de Pompeu Fabra's Metro L2 bike hoops and city-map totem (its garden is pompeuFabra.ts).
+  - Baked pale-granite tree curbs for Plaça del Mercat.
 */
 import * as THREE from 'three';
 import { bakeStatic } from './bake';
@@ -18,11 +16,8 @@ import {
   BAETULO_HYPOCAUST,
   BAETULO_PIT,
   BAETULO_POOL,
-  POMPEU_EXTRAS,
-  POMPEU_PERGOLAS,
-  POMPEU_SPLASH_PAD,
-  POMPEU_TREE_SPOTS,
 } from './plazaLandmarksGeom';
+import { POMPEU_EXTRAS } from './pompeuGeom';
 import type { BoxCollider } from './level';
 
 export interface PlazaLandmarkCtx {
@@ -287,10 +282,8 @@ export function buildBaetuloSite(root: THREE.Group, ctx: PlazaLandmarkCtx): void
 }
 
 /**
- * Builds Plaça de Pompeu Fabra's modern civic upgrades (twin slatted-timber & dark-steel
- * shade pergolas over the side benches, flush dark-granite dry-deck water-jet ring, concrete
- * playground curb, Metro L2 bicycle hoops and city-map totem) plus baked granite tree curbs
- * for both Plaça del Mercat and Plaça de Pompeu Fabra.
+ * Builds the bicycle hoops and city-map totem beside Plaça de Pompeu Fabra's metro stairs, and the
+ * granite tree curbs of Plaça del Mercat.
  */
 export function buildPompeuFabraAndCurbs(
   root: THREE.Group,
@@ -302,83 +295,10 @@ export function buildPompeuFabraAndCurbs(
   g.name = 'pompeuFabraCivic';
 
   const steelM = M(0x2b323c, 0.44, 0.56);
-  const timberM = M(0xa97b4c, 0.8);
   const concreteM = M(0xd8d2c4, 0.86);
-  const darkGraniteM = M(0x4a5058, 0.84);
-  const jetWaterM = M(0x4aa2c6, 0.25, 0.25);
   const chromeM = M(0xc2cad2, 0.3, 0.82);
   const purpleM = M(0x9b2d8f, 0.55); // Metro L2 accent
   const earthM = M(0x7c6248, 0.96);
-
-  // ---- Twin architectural slatted-timber & steel shade pergolas over the side benches ----
-  const pergH = 3.15;
-  for (const p of POMPEU_PERGOLAS) {
-    const w = p.x1 - p.x0;
-    const d = p.z1 - p.z0;
-    const cx = (p.x0 + p.x1) / 2;
-    const cz = (p.z0 + p.z1) / 2;
-    const postZs = [p.z0 + 0.2, (p.z0 + p.z1) / 2, p.z1 - 0.2];
-    for (const pz of postZs) {
-      for (const px of [p.x0 + 0.14, p.x1 - 0.14]) {
-        const col = box(0.11, pergH, 0.11, steelM);
-        col.position.set(px, pergH / 2, pz);
-        g.add(col);
-        addCircle(px, pz, 0.1, Y + pergH, 'pole', true, false);
-      }
-      const cross = box(w + 0.16, 0.12, 0.1, steelM);
-      cross.position.set(cx, pergH - 0.06, pz);
-      g.add(cross);
-    }
-    for (const px of [p.x0 + 0.14, p.x1 - 0.14]) {
-      const longBeam = box(0.1, 0.14, d + 0.2, steelM);
-      longBeam.position.set(px, pergH + 0.04, cz);
-      g.add(longBeam);
-    }
-    // Warm slatted timber sun-louvers running across the top of each pergola.
-    for (let z = p.z0 + 0.3; z <= p.z1 - 0.25; z += 0.42) {
-      const slat = box(w + 0.26, 0.055, 0.14, timberM);
-      slat.position.set(cx, pergH + 0.12, z);
-      g.add(slat);
-    }
-  }
-
-  // ---- Flush dark-granite dry-deck water-jet ring in the open plaza forecourt ----
-  const SP = POMPEU_SPLASH_PAD;
-  const outerRing = cyl(SP.r, SP.r + 0.06, 0.025, darkGraniteM, 28);
-  outerRing.position.set(SP.x, 0.012, SP.z);
-  g.add(outerRing);
-  const innerDisc = cyl(SP.r - 0.42, SP.r - 0.42, 0.028, concreteM, 24);
-  innerDisc.position.set(SP.x, 0.014, SP.z);
-  g.add(innerDisc);
-  const centerHub = cyl(0.55, 0.55, 0.032, darkGraniteM, 18);
-  centerHub.position.set(SP.x, 0.016, SP.z);
-  g.add(centerHub);
-  // Seven flush bronze-and-water jet nozzles (center + 6 radial).
-  const jets: [number, number][] = [[0, 0]];
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    jets.push([Math.cos(a) * 1.45, Math.sin(a) * 1.45]);
-  }
-  for (const [jx, jz] of jets) {
-    const nozzle = cyl(0.14, 0.16, 0.036, jetWaterM, 10);
-    nozzle.position.set(SP.x + jx, 0.018, SP.z + jz);
-    g.add(nozzle);
-  }
-
-  // ---- Pale concrete perimeter curb around the soft-rubber playground ----
-  const PG = POMPEU_EXTRAS.playground;
-  const pgW = PG.x1 - PG.x0, pgD = PG.z1 - PG.z0;
-  const pgCx = (PG.x0 + PG.x1) / 2, pgCz = (PG.z0 + PG.z1) / 2;
-  for (const [cx, cz, sx, sz] of [
-    [pgCx, PG.z0 - 0.1, pgW + 0.4, 0.2],
-    [pgCx, PG.z1 + 0.1, pgW + 0.4, 0.2],
-    [PG.x0 - 0.1, pgCz, 0.2, pgD],
-    [PG.x1 + 0.1, pgCz, 0.2, pgD],
-  ] as const) {
-    const curb = box(sx, 0.12, sz, concreteM);
-    curb.position.set(cx, 0.06, cz);
-    g.add(curb);
-  }
 
   // ---- Four stainless bicycle parking hoops beside the Metro L2 stairwell ----
   const hz = POMPEU_EXTRAS.bikeHoopZ;
@@ -415,8 +335,8 @@ export function buildPompeuFabraAndCurbs(
   g.add(totemBase);
   addCircle(mx, mz, 0.42, Y + 2.45, 'pole', true, true);
 
-  // ---- Baked pale-granite tree curbs for both Plaça del Mercat and Plaça de Pompeu Fabra ----
-  for (const [tx, tz] of [...marketTrees, ...POMPEU_TREE_SPOTS]) {
+  // ---- Baked pale-granite tree curbs for Plaça del Mercat ----
+  for (const [tx, tz] of marketTrees) {
     const earth = box(1.36, 0.02, 1.36, earthM);
     earth.position.set(tx, 0.01, tz);
     g.add(earth);

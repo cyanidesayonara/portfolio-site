@@ -113,6 +113,20 @@ export function groundAroundMetro(x0: number, x1: number, z0: number, z1: number
   ];
 }
 
+/** A dark box with the sign on its two wide faces. Plain planes, so the box joins the bake: a box with six materials costs a draw for each side, twice with its shadow. */
+function signBox(w: number, h: number, d: number, dark: THREE.Material, face: THREE.Material) {
+  const g = new THREE.Group();
+  g.add(box(w, h, d, dark));
+  for (const s of [1, -1]) {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), face);
+    p.position.z = s * (d / 2 + 0.004);
+    if (s < 0) p.rotation.y = Math.PI;
+    p.userData.face = true;
+    g.add(p);
+  }
+  return g;
+}
+
 export function makeMetroEntrance(m: MetroDef, groundY: number): MetroBuild {
   const group = new THREE.Group();
   const len = m.x1 - m.x0;
@@ -142,7 +156,7 @@ export function makeMetroEntrance(m: MetroDef, groundY: number): MetroBuild {
     s.receiveShadow = true;
     group.add(s);
     const nose = box(0.05, 0.012, wid - 0.1, noseM);
-    nose.position.set(m.x0 + i * run + 0.03, top + 0.007, zc);
+    nose.position.set(m.x0 + (i + 1) * run - 0.03, top + 0.024, zc);
     group.add(nose);
   }
   // The landing, the end wall with the station hall's lit doorway, the side walls.
@@ -213,7 +227,7 @@ export function makeMetroEntrance(m: MetroDef, groundY: number): MetroBuild {
     group.add(post);
   }
   const lintelMat = new THREE.MeshStandardMaterial({ map: lintelTexture(m.line, m.lineColor), roughness: 0.6 });
-  const lintel = new THREE.Mesh(new THREE.BoxGeometry(wid + cope, 0.42, 0.1), [darkM, darkM, darkM, darkM, lintelMat, lintelMat]);
+  const lintel = signBox(wid + cope, 0.42, 0.1, darkM, lintelMat);
   // Turned a quarter so its faces look along x: toward the Rambla and down the stairs.
   lintel.rotation.y = Math.PI / 2;
   lintel.position.set(m.x0 - 0.05, groundY + 2.55, zc);
@@ -225,12 +239,14 @@ export function makeMetroEntrance(m: MetroDef, groundY: number): MetroBuild {
   pole.position.set(tx, groundY + 1.1, tz);
   group.add(pole);
   const signMat = new THREE.MeshStandardMaterial({ map: totemTexture(m.line, m.lineColor), roughness: 0.5 });
-  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.99, 0.08), [darkM, darkM, darkM, darkM, signMat, signMat]);
+  const sign = signBox(0.66, 0.99, 0.08, darkM, signMat);
   sign.position.set(tx, groundY + 2.65, tz);
   sign.rotation.y = -Math.PI / 2 + 0.35;
   group.add(sign);
 
   shadowed(group, true, true);
+  // The glass is clear, and the sign faces lie on boxes that cast their own.
+  group.traverse((o) => { if ((o as THREE.Mesh).material === glassM || o.userData.face) o.castShadow = false; });
   return {
     group,
     rail: { x0: m.x0 + 0.15, x1: m.x1 + cope, z0: m.z0 - cope, z1: m.z1 + cope, top: groundY + 1.1 },

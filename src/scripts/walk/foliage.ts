@@ -316,9 +316,11 @@ function patchFoliage(mat: THREE.MeshStandardMaterial, kind: FoliageKind) {
   else mat.userData.canopy = true;
 }
 
-const matCache = new Map<FoliageKind, THREE.MeshStandardMaterial>();
-export function foliageMaterial(kind: FoliageKind) {
-  let m = matCache.get(kind);
+const matCache = new Map<string, THREE.MeshStandardMaterial>();
+/** `tint` multiplies the leaves' own green, for silver, copper or flowering plants: one material for each tint. */
+export function foliageMaterial(kind: FoliageKind, tint?: readonly [number, number, number]) {
+  const key = tint ? `${kind}|${tint}` : kind;
+  let m = matCache.get(key);
   if (!m) {
     const map = kind === 'leaves' ? planeLeafAtlas() : kind === 'frond' ? palmFrondTexture() : kind === 'grass' ? grassTexture() : cypressTexture();
     m = new THREE.MeshStandardMaterial({
@@ -326,7 +328,8 @@ export function foliageMaterial(kind: FoliageKind) {
     });
     m.alphaToCoverage = true;
     patchFoliage(m, kind);
-    matCache.set(kind, m);
+    if (tint) m.color.setRGB(...tint);
+    matCache.set(key, m);
   }
   return m;
 }

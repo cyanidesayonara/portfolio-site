@@ -202,7 +202,7 @@ export function makeHillDistrict(env: HillEnv): District {
     label: env.layout.label,
     bounds: env.layout.bounds,
     root: new THREE.Group(),
-    // The bounds also take in the back half of Plaça de Pompeu Fabra (plaza.ts), which is flat.
+    // The bounds also take in the back half of Plaça de Pompeu Fabra (pompeuFabra.ts), which answers for its own ground.
     floor: (x, z) => (x > PLAZA_SIDE_X ? BASE_Y : hillFloor(x, z)),
     surface: (x, z): Surface => (inHillPipica(x, z) ? 'sand' : 'paving'),
     built: false,

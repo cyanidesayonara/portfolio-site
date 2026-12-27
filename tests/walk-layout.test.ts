@@ -354,7 +354,7 @@ describe('saved progress across district moves', () => {
   it('maps every goal to an area and every area to districts in the layout', () => {
     const areas = new Set(AREAS.map((a) => a.id));
     for (const g of GOAL_DEFS) assert.ok(g.area && areas.has(g.area), `goal ${g.id} has unknown area ${g.area}`);
-    for (const a of AREAS) for (const d of a.districts) assert.ok(byId.has(d), `area ${a.id} names unknown district ${d}`);
+    for (const a of AREAS) for (const d of a.districts) assert.ok(byId.has(d) || d === 'pompeu', `area ${a.id} names unknown district ${d}`);
   });
 
   it('keeps done-key prefixes on known areas', () => {

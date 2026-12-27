@@ -27,7 +27,7 @@ export const AREAS: Area[] = [
   { id: 'santpau', label: 'Sant Pau i Prim', districts: ['santpau'] },
   { id: 'progres', label: 'Pep Ventura', districts: ['progres'] },
   { id: 'town', label: 'Rambla and Carrer del Mar', districts: ['rambla', 'town'] },
-  { id: 'plaza', label: 'Plaça del Mercat', districts: ['plaza'] },
+  { id: 'plaza', label: 'Plaça del Mercat', districts: ['plaza', 'pompeu'] },
   { id: 'hill', label: 'Dalt de la Vila', districts: ['hill'] },
   { id: 'any', label: 'Anywhere', districts: [] },
 ];
