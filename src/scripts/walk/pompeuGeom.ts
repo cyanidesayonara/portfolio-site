@@ -247,6 +247,8 @@ export const POMPEU_ROUNDABOUT = { x: 45.8, z: 186.9, r: 1.15 } as const;
 export const POMPEU_CANOPY = { x0: 82.9, x1: 91.1, z0: 174.8, z1: 178.8, h: 2.75 } as const;
 export const POMPEU_BAR = { x: 87, z: 180.6 } as const;
 export const POMPEU_TABLES: readonly Pt[] = [[84.8, 176.8], [87.4, 176.8], [89.8, 176.8]];
+/** The bronze armchair in memory of Frederic Xifré i Masferrer, its back to the lawn, and the sign beside it. */
+export const POMPEU_ARMCHAIR = { x: 96, z: 181.1, half: 0.55, sign: { x: 94.7, z: 181.5 } } as const;
 export const POMPEU_DRINK = { x: 42, z: 172.6 } as const;
 /** The glass lift down to the station, and the glass roof over its stairs. */
 export const POMPEU_LIFT = { x: 54.4, z: 170.2, half: 0.95, h: 3.3 } as const;

@@ -6,6 +6,7 @@
   x and z inside one group at the ground's height.
 */
 import * as THREE from 'three';
+import { makeArmchair, makeArmchairSign } from './armchair';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { M, box, cyl, rod, makeBench, makeFountain, makeKiosk, makeCafeSet, cafeChairs, makePlaneTree } from './models';
 import { makeParkPalm } from './canSoleiLandmarks';
@@ -24,7 +25,7 @@ import { freeTree, type ColliderGrid, type District } from './world';
 import type { BoxCollider, CircleCollider, Surface } from './level';
 import {
   AVENUE_PLANES, CAGE, CURB_BENCHES, EAST_SAND, GALLERY, METRO_ROOF, PALE_EAST, PALE_FLAT, PALE_WEST, PARKED, PIT, POMPEU_BAR, POMPEU_BEDS, POMPEU_BENCHES, POMPEU_BOUNDS,
-  POMPEU_CANOPY, POMPEU_COURT, POMPEU_DRINK, POMPEU_FRAME, POMPEU_GRAVEL, POMPEU_HEDGES, POMPEU_HUT, POMPEU_LAMPS, POMPEU_LAMP_H, POMPEU_LAWN_H, POMPEU_LIFT,
+  POMPEU_ARMCHAIR, POMPEU_CANOPY, POMPEU_COURT, POMPEU_DRINK, POMPEU_FRAME, POMPEU_GRAVEL, POMPEU_HEDGES, POMPEU_HUT, POMPEU_LAMPS, POMPEU_LAMP_H, POMPEU_LAWN_H, POMPEU_LIFT,
   POMPEU_PALMS, POMPEU_PAVED_TREES, POMPEU_PEPPERS, POMPEU_PIT, POMPEU_PLANES, POMPEU_ROUNDABOUT, POMPEU_SWINGS, POMPEU_SHRUBS, POMPEU_TABLES, POMPEU_VENTS, POMPEU_YELLOW, POMPEU_YOUNG, POMPEU_ZEBRAS,
   RING, RING_HALF, SAND_STEPS, SHIP, SHIP_BRIDGE, SHIP_NET, SHIP_RAIL, SHIP_SLIDE, SPURS, WEST_SAND, WEST_WALL, WHITE_WALL, WHITE_WALL_LEN, WHITE_WALL_TOP, WHITE_WALL_W,
   alongWall, eastSlope, fromPit, galleryRise, inPoly, inPompeuSand, onShip, pompeuRise, sandStepTop, shipHalf, terrace, westSlope, type Pt,
@@ -785,6 +786,14 @@ function* build(env: PompeuEnv, d: District): Generator<void, void, void> {
   }
   put(g, makeFountain(), POMPEU_DRINK.x, 0, POMPEU_DRINK.z);
   addCircle(POMPEU_DRINK.x, POMPEU_DRINK.z, 0.25, 1.1, 'fountain', true);
+  yield;
+
+  // ---- The armchair in memory of the mayor, on its bronze base, and the sign that says who he was ----
+  const A = POMPEU_ARMCHAIR;
+  put(g, makeArmchair(), A.x, 0, A.z, Math.PI);
+  addBox({ x0: A.x - A.half, x1: A.x + A.half, z0: A.z - A.half, z1: A.z + A.half, top: 1.75, kind: 'statue' });
+  put(g, makeArmchairSign(), A.sign.x, 0, A.sign.z, Math.PI);
+  addBox({ x0: A.sign.x - 0.3, x1: A.sign.x + 0.3, z0: A.sign.z - 0.16, z1: A.sign.z + 0.16, top: 1.1, kind: 'sign' });
   yield;
 
   // ---- The bar and its yellow canopy ----

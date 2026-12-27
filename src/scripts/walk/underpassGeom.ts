@@ -12,12 +12,14 @@ export interface Underpass {
   rambla0: number; rambla1: number; sea0: number; sea1: number;
   /** A street crosses over it as well as the tracks. */
   road?: boolean;
+  /** Rust-orange walls on the steps, steel handrails, and dark slats along the tunnel. */
+  rust?: boolean;
 }
 export const UNDERPASS_FLOOR = -2.7;
 export const UNDERPASSES: readonly Underpass[] = [
   { id: 'mar', x: 0, half: 3, seaHalf: 3, rambla0: 22, rambla1: 14, sea0: 4, sea1: -4 },
   { id: 'sealife', x: 191.5, half: 2.6, seaHalf: 1.5, rambla0: 22, rambla1: 14, sea0: -4, sea1: -11.6, road: true },
-  ...[-92, -116, -148].map((x, i) => ({ id: `montgat${i + 1}`, x, half: 2, seaHalf: 2, rambla0: 22, rambla1: 14, sea0: 4, sea1: -4 })),
+  ...[-92, -116, -148].map((x, i) => ({ id: `montgat${i + 1}`, x, half: 2, seaHalf: 2, rambla0: 22, rambla1: 14, sea0: 4, sea1: -4, rust: i === 0 })),
 ];
 /** Below this, someone at an underpass is down in it and not on the ground above. */
 export const UNDER_Y = -0.7;

@@ -5,11 +5,14 @@
 import * as THREE from 'three';
 import { bakeStatic } from './bake';
 import type { BoxCollider } from './level';
+import { M, rod } from './models';
 import { UNDERPASS_FLOOR as F, UNDER_Y, type Underpass } from './underpassGeom';
 
 export interface UnderpassEnv {
   groundY: number; boxes: BoxCollider[];
-  mats: { step: THREE.Material; wall: THREE.Material; floor: THREE.Material; edge: THREE.Material; tube: THREE.Material; sign: (text: string) => THREE.Material };
+  mats: { step: THREE.Material; wall: THREE.Material; floor: THREE.Material; edge: THREE.Material; tube: THREE.Material; sign: (text: string) => THREE.Material;
+    /** The rough orange walls of the one nearest Carrer del Mar toward Montgat. */
+    rust: THREE.Material };
   /** The mural, both walls one above the other: the -x wall on top, read from town to sea; the +x wall below, from sea to town. */
   mural?: THREE.Material;
   signs: readonly [string, string];
@@ -31,11 +34,11 @@ export function buildUnderpass(u: Underpass, env: UnderpassEnv) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(u.x + x, y, z);
     m.receiveShadow = true;
-    m.castShadow = mat === mats.wall || mat === mats.step; // the same for all concrete, so it merges into one mesh
+    m.castShadow = mat === mats.wall || mat === mats.step || mat === mats.rust; // the same for all concrete, so it merges into one mesh
     g.add(m);
     return m;
   };
-  const deep = G - F;
+  const deep = G - F, side = u.rust ? mats.rust : mats.wall, steel = M(0x9aa0a4, 0.35, 0.7);
   for (const [top, foot, half] of [[u.rambla0, u.rambla1, u.half], [u.sea1, u.sea0, u.seaHalf]] as const) {
     const run = Math.abs(top - foot), n = 14, dir = Math.sign(foot - top), rampW = half >= 2 ? 1.2 : 0;
     for (let i = 0; i < n; i++) {
@@ -50,10 +53,16 @@ export function buildUnderpass(u: Underpass, env: UnderpassEnv) {
     const z0 = Math.min(top, foot), z1 = Math.max(top, foot);
     for (const s of [-1, 1]) {
       const x = s * (half + 0.15), open = u.road && foot < 0 ? -10 : z1;
-      if (open < z1) add(0.3, deep, z1 - open, mats.wall, x, F + deep / 2 - 0.02, (open + z1) / 2);
-      add(0.3, deep + 1, open - z0, mats.wall, x, F + (deep + 1) / 2, (z0 + open) / 2);
+      if (open < z1) add(0.3, deep, z1 - open, side, x, F + deep / 2 - 0.02, (open + z1) / 2);
+      add(0.3, deep + 1, open - z0, side, x, F + (deep + 1) / 2, (z0 + open) / 2);
       add(0.34, 0.08, open - z0, mats.wall, x, G + 1.02, (z0 + open) / 2);
       boxes.push({ x0: u.x + x - 0.15, x1: u.x + x + 0.15, z0, z1, top: 9, kind: 'wall' });
+      // Two steel handrails, one above the other, held off the wall.
+      if (u.rust) for (const up of [0.62, 0.92]) {
+        const rx = u.x + s * (half - 0.1), a = new THREE.Vector3(rx, G + up, top), b = new THREE.Vector3(rx, F + up, foot);
+        g.add(rod(a, b, 0.024, steel, 6));
+        for (let i = 0; i <= 4; i++) { const p = a.clone().lerp(b, 0.03 + i * 0.235); g.add(rod(p, p.clone().setX(u.x + s * half), 0.014, steel, 4)); }
+      }
     }
   }
   // The tunnel.
@@ -82,6 +91,12 @@ export function buildUnderpass(u: Underpass, env: UnderpassEnv) {
     boxes.push({ x0: u.x + (s < 0 ? -u.half - 0.3 : u.half), x1: u.x + (s < 0 ? -u.half : u.half + 0.3), z0: u.sea0, z1: u.rambla1, top: G - 0.15, minY: F - 1, kind: 'wall' });
     // Where the steps are narrower than the tunnel, a wall closes the corner.
     if (u.seaHalf < u.half) add(u.half - u.seaHalf, deep - 0.02, 0.2, mats.wall, s * (u.half + u.seaHalf) / 2, F + deep / 2 - 0.02, u.sea0 - 0.1);
+  }
+  if (u.rust) {
+    // Dark upright slats along both walls, and a strip of ribbed tiles down the middle of the floor.
+    const slat = M(0x43342c, 0.7), strip = M(0x6d6a64, 0.9), n = Math.round(len / 0.2);
+    for (const s of [-1, 1]) for (let i = 0; i < n; i++) add(0.1, tall - 0.1, 0.055, slat, s * (u.half - 0.05), F + tall / 2, u.sea0 + (len * (i + 0.5)) / n);
+    for (const x of [-0.15, 0, 0.15]) add(0.05, 0.012, len, strip, x, F + 0.01, mid);
   }
   // Wide enough to stop the sun, which would shine in through the ground beside the walls.
   add(u.half * 2 + 9, 0.2, len, mats.wall, 0, F + tall + 0.1, mid);
