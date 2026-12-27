@@ -59,18 +59,24 @@ export const BEACH_BOATS: readonly BeachBoatSpec[] = [
   { x: 104.8, z: -32.2, ry: 0.08, kind: 'kayak', accent: 0x3d73c7 },
 ];
 
-/** Pedestrian-zone bollards capping the west end of Carrer d'Eduard Maristany (x 96.2). */
+/** Pedestrian-zone bollards on Carrer d'Eduard Maristany, past the car park where the traffic turns round. */
 export const MARISTANY_WEST_BOLLARDS: readonly { x: number; z: number }[] = [
-  { x: 96.2, z: -1.1 },
-  { x: 96.2, z: 0.6 },
-  { x: 96.2, z: 2.3 },
+  { x: 99.6, z: -1.1 },
+  { x: 99.6, z: 0.6 },
+  { x: 99.6, z: 2.3 },
 ];
 
-/** Rodalies R1 departure totem and bicycle hoops beside Estació de Badalona (clear of ped lanes). */
+/**
+ * The forecourt of Estació de Badalona: the Rodalies R1 totem, bicycle hoops by the railing over the
+ * road to the beach, the gate to the platforms beside the station, brick-red patches and two planters.
+ */
 export const ESTACIO_EXTRAS = {
-  totem: { x: 37.8, z: 16.8 },
-  bikeHoops: [61.8, 62.9, 64.0, 65.1] as readonly number[],
-  bikeHoopZ: 15.15,
+  totem: { x: 56.3, z: 17.6 },
+  hoops: { x: 52.8, z: [16.4, 17.4, 18.4, 19.4] as readonly number[] },
+  gate: { x0: 53, x1: 57.4, z: 14.6 },
+  brick: [[57, 61], [63.4, 68.6], [71, 75]] as readonly (readonly [number, number])[],
+  brickZ: [20.6, 24.2] as readonly [number, number],
+  planters: [{ x: 62.2, z: 25.6 }, { x: 69.8, z: 25.6 }] as readonly { x: number; z: number }[],
 } as const;
 
 export function onBoatSlipway(x: number, z: number): boolean {

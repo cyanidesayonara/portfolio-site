@@ -72,7 +72,7 @@ describe('walk placements', () => {
 
   it('throw on a POI the data no longer has', () => {
     assert.throws(() => poiPos(layout, 'marina', 'no-such-poi'));
-    assert.deepEqual(poiPos(layout, 'rambla', 'station'), { x: 47, z: 17 });
+    assert.deepEqual(poiPos(layout, 'rambla', 'station'), { x: 66, z: 17 });
   });
 
   it('keep each bone group inside its district', () => {

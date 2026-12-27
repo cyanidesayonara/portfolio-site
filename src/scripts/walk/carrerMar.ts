@@ -15,11 +15,12 @@ import { noBack } from './shopfronts';
 import { M, box, cyl, rod, shadowed } from './models';
 import { emitVilaGround, emitVilaModern } from './vila';
 import { emitLayret, isLayret, isWhole, type LayretKind } from './layret';
+import { SIGN_OUT, emitPujol, isPujol, isWholePujol, type PujolKind } from './pujolFronts';
 
 export interface StreetFront {
   face: Face;
-  /** What fills the ground floor when it is not a shop (vila.ts, layret.ts). Some of these draw the whole front. */
-  kind?: 'bank' | 'bar' | 'hall' | 'modern' | LayretKind;
+  /** What fills the ground floor when it is not a shop (vila.ts, layret.ts, pujolFronts.ts). Some of these draw the whole front. */
+  kind?: 'bank' | 'bar' | 'hall' | 'modern' | LayretKind | PujolKind;
   /** Tall balcony windows, low wide ones, a steel grid, one long band, round arches, or none (a dotted panel). */
   windows: 'french' | 'wide' | 'grid' | 'strip' | 'arch' | 'dots';
   /** How many windows stand side by side. */
@@ -115,8 +116,11 @@ export function emitStreetFront(b: BlockDef, f: StreetFront, h: number, ctx: Blo
   if (f.kind === 'modern') { emitVilaModern(tools); return; }
   if (isLayret(f.kind) && isWhole(f.kind)) { emitLayret(f.kind, tools); return; }
 
+  if (isPujol(f.kind) && isWholePujol(f.kind)) { emitPujol(f.kind, tools, base); return; }
+
   // ---- The shop ----
-  if (isLayret(f.kind)) emitLayret(f.kind, tools);
+  if (isPujol(f.kind)) emitPujol(f.kind, tools, base);
+  else if (isLayret(f.kind)) emitLayret(f.kind, tools);
   else if (f.kind) emitVilaGround(f.kind, tools);
   else {
     const [o0, o1] = opening(b, f), om = (o0 + o1) / 2;
@@ -347,7 +351,7 @@ export function makeMarSigns(blocks: readonly BlockDef[], groundY: number, { boa
     const plane = (geo: THREE.BufferGeometry, s: number, out: number, y: number, turn: number, cell: number[]) => { const [x, z] = P(s, out); add(geo, x, y, z, turn, cell); };
     if (f.sign) {
       const w = Math.min(o1 - o0, 4.1);
-      plane(new THREE.PlaneGeometry(w, w * ROW / 512), (o0 + o1) / 2, 0.175, groundY + (FASCIA + FASCIA_TOP) / 2 + 0.04, ry, cellOf(next++));
+      plane(new THREE.PlaneGeometry(w, w * ROW / 512), (o0 + o1) / 2, (isPujol(f.kind) && SIGN_OUT[f.kind]) || 0.175, groundY + (FASCIA + FASCIA_TOP) / 2 + 0.04, ry, cellOf(next++));
     }
     if (f.blade) {
       const s = f.door === 'lo' ? a1 - 0.35 : a0 + 0.35, y = groundY + 4.65, cell = [kinds.indexOf(f.blade) * SQ, signH, SQ, SQ], side = along ? Math.PI / 2 : 0;

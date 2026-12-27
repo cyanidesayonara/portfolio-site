@@ -166,7 +166,7 @@ function cut(p: Pt[], [ax, az]: Pt, [bx, bz]: Pt): Pt[] {
   A patch of ground with these corners, textured every `tile` meters, `lift` over the heights `h`.
   Heights are read on one fixed grid of triangles, so patches laid over each other never poke through.
 */
-function patch(p: readonly Pt[], lift: number, mat: THREE.Material, tile: number, h?: (x: number, z: number) => number) {
+export function patch(p: readonly Pt[], lift: number, mat: THREE.Material, tile: number, h?: (x: number, z: number) => number) {
   const pos: number[] = [], uv: number[] = [];
   const add = (q: readonly Pt[], y: (x: number, z: number) => number) => {
     for (let i = 1; i + 1 < q.length; i++) {
@@ -204,7 +204,7 @@ function patch(p: readonly Pt[], lift: number, mat: THREE.Material, tile: number
 }
 
 /** A wall along `line`, `w` thick, from height `y0` to `y1` at each point. */
-function wallAlong(line: readonly Pt[], w: number, y0: (x: number, z: number) => number, y1: (x: number, z: number) => number, mat: THREE.Material) {
+export function wallAlong(line: readonly Pt[], w: number, y0: (x: number, z: number) => number, y1: (x: number, z: number) => number, mat: THREE.Material) {
   const L = offsetLine(line, w / 2), R = offsetLine(line, -w / 2), pos: number[] = [];
   const quad = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3) => { for (const v of [a, b, c, a, c, d]) pos.push(v.x, v.y, v.z); };
   const at = (p: Pt, i: number, top: boolean) => V(p[0], (top ? y1 : y0)(line[i][0], line[i][1]), p[1]);
@@ -492,7 +492,7 @@ function makePepperTree(seed: number) {
 }
 /** Leaves in other colors: silver, copper, and the tipuanas' yellow. */
 const TINT = { green: undefined, silver: [1.5, 1.35, 1.75], copper: [1.75, 0.72, 0.85], yellow: [2.7, 1.5, 0.4] } as const;
-function tinted(o: THREE.Object3D, tint: readonly [number, number, number] | undefined) {
+export function tinted(o: THREE.Object3D, tint: readonly [number, number, number] | undefined) {
   if (tint) o.traverse((n) => { const m = n as THREE.Mesh; if (m.isMesh && m.material === foliageMaterial('leaves')) m.material = foliageMaterial('leaves', tint); });
   return o;
 }

@@ -16,7 +16,7 @@ export const PIECES = 28, PIECE_W = 3, PIECE_H = 1.5;
   house beside the market hall: plaza.ts.)
 */
 export const EGGS: readonly { face: Face; x: number; z: number; k: number }[] = [
-  { face: '+z', x: 48.1, z: 60, k: 7 }, // Tofu behind a wall
+  { face: '+x', x: -70, z: 123.1, k: 7 }, // Tofu behind a wall
   { face: '-x', x: -204, z: 59.7, k: 8 }, // cats on the rooftops
   { face: '+z', x: 349.6, z: 196, k: 9 }, // four dogs out for a walk
   { face: '+x', x: -104, z: 88.9, k: 28 }, // Tofu was here

@@ -22,6 +22,8 @@ describe('blocks that give way to others', () => {
         for (const x of [q.x0, q.x1]) for (const z of [q.z0, q.z1]) {
           // Carrer de Francesc Layret and what is behind it, on open ground where Plaça de Pompeu Fabra used to start.
           if ((d.id === 'plaza' || d.id === 'hill') && q.x0 >= -20 && q.x1 <= 39 && q.z0 >= 161) continue;
+          // The far side of Avinguda d'en Martí Pujol, on what were the yards behind the town and the plaza.
+          if ((d.id === 'town' || d.id === 'plaza') && q.x0 >= 62 && q.x1 <= 78 && q.z1 > 60 && q.z1 <= 139) continue;
           assert.ok(ground.some((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1), `${d.id} ${q.x0},${q.z0}`);
         }
         for (const o of stand) if (o !== q) assert.ok(o.x0 >= q.x1 || o.x1 <= q.x0 || o.z0 >= q.z1 || o.z1 <= q.z0, `${d.id} ${q.x0},${q.z0} overlaps`);

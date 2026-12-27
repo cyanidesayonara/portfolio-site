@@ -5,7 +5,8 @@ import { standing } from '../src/scripts/walk/sideWalls.ts';
 
 interface House { x0: number; x1: number; z0: number; z1: number; floors: number; color: string; faces: string[]; instead?: House[]; front?: { face: string; sign?: string; blade?: string; top: string; windows: string } }
 const layout = JSON.parse(readFileSync(new URL('../src/scripts/walk/data/seafront.json', import.meta.url), 'utf8')) as { districts: { id: string; blocks: House[] }[] };
-const town = layout.districts.find((d) => d.id === 'town')!.blocks;
+// The houses between Carrer del Mar and its back streets; past x 20 they look on to Avinguda d'en Martí Pujol.
+const town = layout.districts.find((d) => d.id === 'town')!.blocks.filter((b) => b.x0 >= -20 && b.x1 <= 20);
 // A corner house can have two fronts; the first is the one on this street.
 const houses = standing(town).filter((b) => b.front).map((b) => ({ ...b, front: [b.front!].flat()[0] }));
 

@@ -8,6 +8,7 @@ import { gameTextMisses, setGameLocale, t } from '../../i18n/game';
 import * as THREE from 'three';
 import { waterUniforms } from './waterShaders';
 import { inUnderpass, underpassAt } from './underpassGeom';
+import { COVER, SEA_ROAD, betweenWalls, inRoad, roadAt, roadCamera, roadDrop, roadSpot } from './seaRoadGeom';
 import { TUNNEL_SEEN } from './underpass';
 import { foliageUniforms } from './foliage';
 import { CoriolisSimulator, type SimKey, type SimCommand } from '../coriolis/sim';
@@ -110,6 +111,8 @@ const angLerp = (a: number, b: number, t: number) => {
   return a + d * t;
 };
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
+/** The covered part of the avenue's road to the beach, for the camera, the lamp and the echo. */
+const ROAD_PASS = { id: 'road', x: SEA_ROAD.x, sea0: COVER.sea, rambla1: COVER.town };
 const pickOne = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 const MOVE: Record<string, [number, number]> = {
@@ -701,7 +704,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     rider.animate(0, { speed: 2, pose: st === 'scooter' ? 'scoot' : 'ride' });
     scene.add(collapseRig(b.group));
     const dir = i % 2 ? 1 : -1;
-    riders.push({ g: b.group, wheels: b.wheels, rider, x: rand(-70, 70), z: dir > 0 ? -5.2 : -6.2, dir, speed: 0, max: st === 'road' ? 7.5 : st === 'scooter' ? 5 : 5.5, rang: 0, light: b.light });
+    riders.push({ g: b.group, wheels: b.wheels, rider, x: rand(-70, 36), z: dir > 0 ? -5.2 : -6.2, dir, speed: 0, max: st === 'road' ? 7.5 : st === 'scooter' ? 5 : 5.5, rang: 0, light: b.light });
   });
   // La Neteja, the street sweeper.
   const sweeper = makeSweeper();
@@ -2479,6 +2482,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   let cinemaDemo = false;
   const camTargetV = new THREE.Vector3();
   const camWantPos = new THREE.Vector3();
+  const roadCamV = new THREE.Vector3();
   const camWantLook = new THREE.Vector3();
   let camSnap = true; // jump straight to the framing (first frame, restart, teleport)
   const tmpV = new THREE.Vector3();
@@ -2869,10 +2873,13 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       if (blocked && r.rang <= 0 && Math.abs(r.x - dog.x) < 15) { audio.bell({ x: r.x, z: r.z }); r.rang = 3; hud.say(`r${r.x | 0}`, 'Ring ring!', 1); }
       if (r.rang > 0) r.rang -= dt;
       r.x += r.dir * r.speed * dt;
-      if (r.x > 80) r.x = -80;
-      if (r.x < -80) r.x = 80;
+      // Round and back again where the lane ends, on its other side.
+      if (r.x > 38) r.dir = -1;
+      if (r.x < -80) r.dir = 1;
+      const side = r.dir > 0 ? -5.2 : -6.2, turn = r.dir > 0 ? 0 : Math.PI;
+      r.z += (side - r.z) * Math.min(1, dt * 2.5);
       r.g.position.set(r.x, RAMBLA_Y, r.z);
-      r.g.rotation.y = r.dir > 0 ? 0 : Math.PI;
+      r.g.rotation.y += (turn - r.g.rotation.y) * Math.min(1, dt * 4);
       r.g.visible = Math.hypot(r.x - dog.x, r.z - dog.z) < 60;
       if (r.g.visible) {
         r.wheels.forEach((wh) => { wh.rotation.z -= r.speed * dt * 3; });
@@ -2977,7 +2984,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       d.position.z = d.userData.z0 + Math.sign(d.userData.z0) * 0.07 * Math.min(1, trainDoors * 5);
       d.position.x = d.userData.x0 + 1.25 * smooth(clamp(trainDoors * 1.25 - 0.25, 0, 1));
     });
-    const pass = inUnderpass(dog.x, dog.z, dog.y);
+    // The road under the tracks is an underpass too, from its mouth in the avenue to the one by the beach.
+    const road = inRoad(dog.x, dog.z, dog.y - GROUND_Y);
+    const pass = road ? ROAD_PASS : inUnderpass(dog.x, dog.z, dog.y);
     const inTunnel = !!pass && dog.z > pass.sea0 && dog.z < pass.rambla1;
     for (const t of level.tunnels) t.inside.visible = Math.abs(camera.position.x - t.x) < TUNNEL_SEEN;
     // One lamp serves them all: it moves to the underpass she is in.
@@ -3349,7 +3358,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     else if (dimoniBoss.active) banner = 'El Dimoni Gegant: soak in the waves, then bark [E] near the bonfire!';
     else { const tb = marina.banner() ?? hill.banner() ?? gorg.banner() ?? ronda.banner() ?? fabrica.banner() ?? santpau.banner(); if (tb) banner = tb; }
     if (delivery && !banner) banner = delivery.text;
-    if (inTunnel && !banner) banner = pass.id === 'mar' ? 'Carrer del Mar ↔ the beach' : 'La Rambla ↔ the beach';
+    if (inTunnel && !banner) banner = pass.id === 'mar' ? 'Carrer del Mar ↔ the beach' : pass.id === 'road' ? 'The avenue ↔ the beach' : 'La Rambla ↔ the beach';
     if (offLeash && !banner) banner = 'Off the leash. Run!';
     hud.banner(banner, 'prompt');
     hud.prompts(prompts);
@@ -3697,7 +3706,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const back = 6.5 * camZoom * lerp(1.08, 0.72, pitch01);
       // Pull in so walls don't come between the camera and Millie, easing rather than snapping.
       // Down in an underpass the walls that count are its own, not the fences on the ground above.
-      const under = dog.y < GROUND_Y - 0.1 ? underpassAt(dog.x, dog.z) : undefined;
+      const under = dog.y < GROUND_Y - 0.1 ? underpassAt(dog.x, dog.z) ?? (inRoad(dog.x, dog.z, dog.y - GROUND_Y) ? ROAD_PASS : undefined) : undefined;
       let safe = back;
       const steps = 12;
       for (let i = 1; i <= steps; i++) {
@@ -3713,6 +3722,12 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const camFloor = level.floor(bx, bz, under ? dog.y : dog.y + 12);
       const camHeight = inTunnel ? 1.6 : (1.15 + camPitch * 2.15) * Math.sqrt(camZoom);
       camWantPos.set(bx, Math.max(dog.y + camHeight, camFloor + 1.15), bz);
+      // In the road to the beach: between its walls, and under the deck where there is one.
+      const down = inRoad(dog.x, dog.z, dog.y - GROUND_Y), along = down ? roadCamera(down) : 0;
+      if (along > 0) {
+        const at = betweenWalls(bx, bz, down!.s), deck = roadAt(at.x, at.z)?.covered, y = Math.max(dog.y + camHeight, GROUND_Y - roadDrop(at.x, at.z) + 1.4);
+        camWantPos.lerp(roadCamV.set(at.x, deck ? Math.min(y, GROUND_Y - 0.85) : y, at.z), along);
+      }
       if (under && bz > under.sea0 && bz < under.rambla1) camWantPos.y = Math.min(camWantPos.y, GROUND_Y - 0.65); // below its ceiling
       camWantLook.set(dog.x + Math.cos(followYaw) * lerp(3.4, 2.2, pitch01), dog.y + lerp(1.15, 0.55, pitch01), dog.z + Math.sin(followYaw) * lerp(3.4, 2.2, pitch01));
     } else if (camMode === 'overhead') {
@@ -3724,6 +3739,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       // Street camera: behind and above, looking out to sea. It drops into the
       // underpass as Millie walks through, so the tunnel frames the sea.
       const T = inUnderpass(dog.x, dog.z, dog.y);
+      // In the road to the beach it keeps between the walls and turns with the bend.
+      const down = inRoad(dog.x, dog.z, dog.y - GROUND_Y), along = down ? roadCamera(down) : 0;
       const tunnelT = T ? clamp(1 - Math.abs(dog.z - (T.sea0 + T.rambla1) / 2) / ((T.rambla1 - T.sea0) / 2 + 2.5), 0, 1) : 0;
       // Portrait screens see less sideways, so pull back a little.
       const portrait = clamp(1 / Math.max(0.4, camera.aspect), 1, 1.5);
@@ -3763,6 +3780,12 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       camWantLook.set(dog.x, dog.y + lerp(lerp(0.6, 0.8, seaward), 1.1, tunnelT), dog.z - lerp(lerp(3.2, 4.2, seaward), 9, tunnelT));
       if (dog.z < -10 && dog.y > 1.5) camWantPos.y += 1; // on the pier
       if (tunnelT < 0.2) camWantPos.y = Math.max(camWantPos.y, level.floor(camWantPos.x, camWantPos.z, dog.y + 12) + 3.0);
+      if (down && along > 0) {
+        const back = roadSpot(down.s - 5.8, 0.9), on = roadSpot(down.s + 5, 0.9);
+        camYaw = along * (roadSpot(down.s, 0).dir + Math.PI / 2);
+        camWantPos.lerp(roadCamV.set(back.x, GROUND_Y - roadDrop(back.x, back.z) + 2.1, back.z), along);
+        camWantLook.lerp(roadCamV.set((dog.x + on.x) / 2, dog.y + 0.9, (dog.z + on.z) / 2), along);
+      }
       if (camKick > 0) { camWantPos.y += camKick * 4; camWantPos.z += camKick * 5; camKick = Math.max(0, camKick - dt * 1.6); }
     }
     if (camMode !== 'follow') controlYaw = camYaw;

@@ -114,6 +114,12 @@ const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(
 const at = (x: number, y: number, z: number, ry: number, sx: number, sy: number, k: number) =>
   M4.compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(0, ry, 0)), new THREE.Vector3(sx, sy, encode(k)));
 
+/** One scooter (kind 0) or container (kind 1) for a district that places its own; its colliders are the caller's. */
+export function addClutter(inst: InstanceSink, kind: 0 | 1, x: number, y: number, z: number, ry: number, k: number) {
+  kit ??= makeKit();
+  inst.add(kind ? 'container' : 'scooter', kit.geo[kind], kit.mat[kind], at(x, y, z, ry, 1, 1, k));
+}
+
 /** A district's scooters and containers. */
 export function emitClutter(inst: InstanceSink, boxes: BoxCollider[], id: string, y: number) {
   for (const [kind, x, z, ry, k, owner] of CLUTTER) {

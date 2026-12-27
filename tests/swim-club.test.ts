@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { RAMBLA_HOLE } from '../src/scripts/walk/seaRoadGeom.ts';
 import {
   BEACH_BOATS,
   BOAT_SLIPWAY,
@@ -52,9 +53,9 @@ test('Club palms, Eduard Maristany bollards and Estació extras stay clear of pe
   for (const bp of MARISTANY_WEST_BOLLARDS) {
     assert.ok(bp.z > -1.8 && bp.z < 3.05);
   }
-  // Rodalies totem sits flush with station wall z 14.2..19.4, clear of z 19.5 ped lane.
-  assert.ok(ESTACIO_EXTRAS.totem.x < 39 && ESTACIO_EXTRAS.totem.z < 18.5);
-  // Bike hoops sit along the rail fence east of AmbiGos (x 58.4), clear of z 19 ped lane.
-  assert.ok(ESTACIO_EXTRAS.bikeHoopZ < 16.0);
-  for (const hx of ESTACIO_EXTRAS.bikeHoops) assert.ok(hx > 61.0 && hx < 67.0);
+  // The totem, the hoops and the gate stand between the hole over the road to the beach and the station.
+  const E = ESTACIO_EXTRAS;
+  for (const x of [E.totem.x - 0.34, E.totem.x + 0.34, E.hoops.x - 0.4, E.hoops.x + 0.4, E.gate.x0, E.gate.x1]) assert.ok(x > RAMBLA_HOLE.x1 + 0.3 && x < 57.75, `x ${x}`);
+  assert.ok(E.totem.z - E.gate.z > 2.4 && E.hoops.z[0] - E.gate.z > 1);
+  for (const p of E.planters) assert.ok(p.z - 0.5 > 24.5 && p.z + 0.5 < 27);
 });

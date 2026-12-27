@@ -5,6 +5,7 @@
   draw-call overhead.
 */
 import * as THREE from 'three';
+import { makeShrub } from './foliage';
 import { bakeStatic } from './bake';
 import { M, box, cyl, shadowed } from './models';
 import { signTexture } from './textures';
@@ -401,8 +402,8 @@ export function buildBeachBoatYard(
 }
 
 /**
- * Builds Estació de Badalona's Rodalies R1 route totem and stainless steel bicycle hoops
- * beside the AmbiGos bike dock.
+ * Builds Estació de Badalona's forecourt: the Rodalies R1 totem, bicycle hoops, the gate to the platforms,
+ * and the paving and planters in front.
  */
 export function buildEstacioExtras(
   root: THREE.Group,
@@ -417,7 +418,7 @@ export function buildEstacioExtras(
   const redM = M(0xe5302a, 0.5);
   const steelM = M(0xbcc4cc, 0.3, 0.8);
 
-  // Rodalies R1 totem standing neatly beside the station's west corner.
+  // Rodalies R1 totem in front of the gate to the platforms.
   const { x: tx, z: tz } = ESTACIO_EXTRAS.totem;
   const post = box(0.54, 2.65, 0.14, darkM);
   post.position.set(tx, 1.325, tz);
@@ -430,27 +431,49 @@ export function buildEstacioExtras(
   g.add(base);
   addCircle(tx, tz, 0.34, groundY + 2.7, 'pole', true, true);
 
-  // Four inverted-U stainless bicycle hoops beside the AmbiGos station along the railway fence.
-  const hz = ESTACIO_EXTRAS.bikeHoopZ;
-  for (const hx of ESTACIO_EXTRAS.bikeHoops) {
-    for (const dz of [-0.34, 0.34]) {
+  // Four inverted-U stainless bicycle hoops along the railing over the road to the beach.
+  const { x: hx, z: hzs } = ESTACIO_EXTRAS.hoops;
+  for (const hz of hzs) {
+    for (const dx of [-0.34, 0.34]) {
       const leg = cyl(0.025, 0.025, 0.78, steelM, 6);
-      leg.position.set(hx, 0.39, hz + dz);
+      leg.position.set(hx + dx, 0.39, hz);
       g.add(leg);
     }
     const bar = cyl(0.025, 0.025, 0.7, steelM, 6);
-    bar.rotation.x = Math.PI / 2;
+    bar.rotation.z = Math.PI / 2;
     bar.position.set(hx, 0.78, hz);
     g.add(bar);
   }
-  boxes.push({
-    x0: ESTACIO_EXTRAS.bikeHoops[0] - 0.15,
-    x1: ESTACIO_EXTRAS.bikeHoops[ESTACIO_EXTRAS.bikeHoops.length - 1] + 0.15,
-    z0: hz - 0.42,
-    z1: hz + 0.42,
-    top: groundY + 0.82,
-    kind: 'bike',
-  });
+  boxes.push({ x0: hx - 0.4, x1: hx + 0.4, z0: hzs[0] - 0.12, z1: hzs[hzs.length - 1] + 0.12, top: groundY + 0.82, kind: 'bike' });
+
+  // The gate to the platforms: a dark steel portal with a row of ticket barriers under it.
+  {
+    const { x0, x1, z } = ESTACIO_EXTRAS.gate, w = x1 - x0, cx = (x0 + x1) / 2;
+    const add = (o: THREE.Mesh, x: number, y: number, oz: number = z) => { o.position.set(x, y, oz); g.add(o); };
+    for (const x of [x0 + 0.18, x1 - 0.18]) add(box(0.36, 2.9, 0.42, darkM), x, 1.45);
+    add(box(w, 0.4, 0.56, darkM), cx, 2.9);
+    add(box(w - 0.8, 0.05, 0.4, M(0xf4efe0, 0.4, 0, { emissive: 0xfff2d2, emissiveIntensity: 0.5 })), cx, 2.68);
+    for (let i = 0; i <= 4; i++) {
+      const x = x0 + 0.55 + ((w - 1.1) * i) / 4;
+      add(box(0.2, 1, 0.8, steelM), x, 0.5, z + 0.12);
+      add(box(0.16, 0.05, 0.3, i % 2 ? redM : M(0x3f9a56, 0.5)), x, 1.03, z + 0.36);
+      if (i < 4) for (const s of [0, 1]) add(box((w - 1.1) / 8 - 0.13, 0.6, 0.02, M(0x9fb8bd, 0.2)), x + ((w - 1.1) / 4) * (s ? 0.72 : 0.28), 0.62);
+    }
+    boxes.push({ x0, x1, z0: z - 0.3, z1: z + 0.54, top: groundY + 3.1, kind: 'wall' });
+  }
+  // Patches of brick-red paving, and two box planters.
+  for (const [x0, x1] of ESTACIO_EXTRAS.brick) {
+    const [z0, z1] = ESTACIO_EXTRAS.brickZ, slab = box(x1 - x0, 0.016, z1 - z0, M(0xa3624e, 0.92));
+    slab.position.set((x0 + x1) / 2, 0.002, (z0 + z1) / 2);
+    g.add(slab);
+  }
+  for (const [i, { x, z }] of ESTACIO_EXTRAS.planters.entries()) {
+    const pot = box(1, 0.7, 1, M(0x5a5c5e, 0.8)), bush = makeShrub(i + 5, 0.55, 0.75);
+    pot.position.set(x, 0.35, z);
+    bush.position.set(x, 1.05, z);
+    g.add(pot, bush);
+    boxes.push({ x0: x - 0.5, x1: x + 0.5, z0: z - 0.5, z1: z + 0.5, top: groundY + 1.1, kind: 'planter' });
+  }
 
   shadowed(g, true, true);
   bakeStatic(g, 0, false);

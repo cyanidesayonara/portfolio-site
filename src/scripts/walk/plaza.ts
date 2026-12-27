@@ -16,10 +16,11 @@ import { makeMarSigns } from './carrerMar';
 import { roadRibbon, setts } from './pompeuFabra';
 import { makeOrangeTree } from './santpauLandmarks';
 import { buildLayret, layretBoards } from './layret';
+import { PUJOL_PATHS } from './pujolGeom';
 import { LAYRET_PATHS, LAYRET_WIDE } from './layretGeom';
 import { buildVila, vilaBills, vilaBoards } from './vila';
 import { VILA_ORANGES, VILA_ROAD, VILA_ROAD_HALF } from './vilaGeom';
-import { M, box, cyl, shadowed, makeBench, makeFountain, makeKiosk, makeCafeSet, cafeChairs, makeFruitCrate } from './models';
+import { M, cyl, shadowed, makeBench, makeFountain, makeKiosk, makeCafeSet, cafeChairs } from './models';
 import { POMPEU_PATHS } from './pompeuGeom';
 import { makeLanternPost, makeBunting, makeDatePalm, makeFingerpost } from './props';
 import { makeShrub } from './foliage';
@@ -105,9 +106,8 @@ export const PLAZA = {
   terrace: { x0: -19.5, x1: -10, z0: 123, z1: 134.5 },
   tables: [[-17, 125], [-13.5, 127.6], [-17, 130.2], [-13.5, 132.8]] as [number, number][],
   waiter: { x: -9.2, z: 128.6 },
-  /** The market hall: its front is the -x side. A lane (`lane`) runs between it and the next house. */
+  /** The market hall: its front is the -x side. A lane runs between it and the next house, z 130 to 134, through to the avenue. */
   market: { x0: 20, x1: 41, z0: 102, z1: 130 },
-  lane: { x0: 20, x1: 40.6, z0: 130, z1: 134 },
   /** The stalls out front, either side of the way to the middle door. */
   stall: { x0: 10.6, x1: 16.6, z0: 109.6, z1: 111 },
   flowerStall: { x0: 10.6, x1: 16.6, z0: 120.4, z1: 121.8 },
@@ -118,7 +118,7 @@ export const PLAZA = {
   /** The open ground past the flower stall where the frisbee regular plays. */
   fetch: { x0: 5, x1: 17.5, z0: 125.5, z1: 137 },
   regular: { x: 12.5, z: 133.5 },
-  lamps: [[-6, 104.2], [6, 104.2], [-50, 161.2], [-25, 155.45], [2.7, 161.25], [25.2, 156.75], [50, 160.4]] as [number, number][],
+  lamps: [[-6, 104.2], [6, 104.2], [-50, 161.2], [-25, 155.45], [2.7, 161.25], [25.2, 156.75]] as [number, number][],
   /** The first two are the town hall's clipped cypresses, the third the palm beside it; the rest are oranges. */
   trees: [[-18.65, 142.95], [-18.65, 149.05], [-17.2, 136], ...VILA_ORANGES] as [number, number][],
   /** Pedestrian paths for the town's walkers. */
@@ -129,6 +129,7 @@ export const PLAZA = {
     [[-8, 133], [0, 135], [5.5, 134], [5.5, 124], [-7, 124]],
     ...POMPEU_PATHS,
     ...LAYRET_PATHS,
+    ...PUJOL_PATHS,
   ] as [number, number][][],
 };
 
@@ -199,9 +200,9 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     road.userData.baked = true;
     root.add(road);
   }
-  for (const [x0, x1] of [[-65, -20], [20, 62]]) root.add(env.ground(x0, x1, 139, 155, Y, mats.panot, mats.panotTile));
-  // The yards behind the market square's houses (the -x one is open, see clampBounds).
-  for (const [x0, x1] of [[-70, -41], [41, 70]]) root.add(env.ground(x0, x1, 101, 139, Y, mats.panot, mats.panotTile));
+  for (const [x0, x1] of [[-65, -20], [20, 41]]) root.add(env.ground(x0, x1, 139, 155, Y, mats.panot, mats.panotTile));
+  // The yard behind the market square's houses (open, see clampBounds). On the +x side the avenue has its own paving (pujol.ts).
+  for (const [x0, x1] of [[-70, -41]]) root.add(env.ground(x0, x1, 101, 139, Y, mats.panot, mats.panotTile));
   // The way up to Dalt de la Vila, through the north side of Carrer Major at the foot of the climb.
   // The Museu's front stands back from the corner, so the paving runs on to its glass.
   root.add(env.ground(HILL_DX - 3.2, MUSEUM.x, 161, 173.2, Y + 0.001, mats.panot, mats.panotTile));
@@ -283,12 +284,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     place(makeShrub(i, 0.4, 0.36), px, Y + 0.7, pz);
     addBox({ x0: px - 0.35, x1: px + 0.35, z0: pz - 0.35, z1: pz + 0.35, top: Y + 1.0, kind: 'planter' });
   }
-  // The lane beside it ends at a wall with a gate, and Millie's mural looks down it from the next house.
-  const LN = PLAZA.lane;
-  builder.addBox(LN.x1, Y, LN.z0, MK.x1, Y + 3, LN.z1, 0xd9cbb0);
-  builder.addBox(LN.x1 - 0.1, Y + 3, LN.z0, MK.x1 + 0.1, Y + 3.12, LN.z1, 0xa85a3c);
-  for (const [z0, z1] of [[131, 131.96], [132.04, 133]]) builder.addBox(LN.x1 - 0.06, Y + 0.06, z0, LN.x1, Y + 2.4, z1, 0x3d5a47);
-  addBox({ x0: LN.x1, x1: MK.x1, z0: LN.z0, z1: LN.z1, top: Y + 9, kind: 'building' });
+  // The lane beside it runs through to Avinguda d'en Martí Pujol, and Millie's mural looks down it from the next house.
   emitArt(inst, 'mural', 6, [(MILLIE_WALL.s0 + MILLIE_WALL.s1) / 2, (MILLIE_WALL.y0 + MILLIE_WALL.y1) / 2 + Y, MILLIE_WALL.at - 0.015], Math.PI);
   // MERCAT between the door and its window.
   const sign = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.62, 0.08), new THREE.MeshStandardMaterial({ map: signTexture('MERCAT', 'Market hall', '#e5487a', { aspect: 6.8 }), roughness: 0.7 }));
@@ -402,32 +398,18 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   }
   yield;
 
-  // ---- Carrer Major: shop signs, fruit crates, bunting ----
+  // ---- Carrer Major: shop signs, bunting ----
   const shopSign = (title: string, sub: string, color: string, x: number, z: number, face: 1 | -1) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.7, 0.08), new THREE.MeshStandardMaterial({ map: signTexture(title, sub, color, { aspect: 3.4 / 0.7 }), roughness: 0.7 }));
     place(m, x, Y + 3.7, z, face > 0 ? 0 : Math.PI);
   };
   const shops: [string, string, string, number, number, 1 | -1][] = [
     ['Ferreteria', 'Hardware', '#b5700a', -42.75, 160.9, -1],
-    ['Fruiteria', 'Fruit and veg', '#5f9e4a', 58.5, 155.1, 1],
-    ['Farmàcia', 'Pharmacy', '#2f9e4f', 44.5, 155.1, 1],
     ['Bar', 'Tapes i vermut', '#c23b32', -52, 155.1, 1],
-    ['Merceria', 'Haberdashery', '#e5487a', 52, 155.1, 1],
   ];
   for (let i = 0; i < shops.length; i++) {
     shopSign(...shops[i]);
     if (i % 2 === 1) yield; // painting sign textures is the slow part
-  }
-  // The pharmacy's green cross, sticking out over the street.
-  const crossM = M(0x2fd06a, 0.4, 0, { emissive: 0x1fa050, emissiveIntensity: 0.9 });
-  const cross = new THREE.Group();
-  cross.add(box(0.08, 0.9, 0.3, crossM), box(0.08, 0.3, 0.9, crossM));
-  place(cross, 46.9, Y + 4.4, 155.8);
-  cross.userData.dynamic = true;
-  for (const x of [57.1, 59.9]) {
-    const crate = makeFruitCrate();
-    place(crate.group, x, Y, 155.7);
-    addBox({ x0: x - 0.6, x1: x + 0.6, z0: 155.1, z1: 156.2, top: Y + 0.8, kind: 'crate' });
   }
   // From house to house across the road.
   for (const [ax, bx, by] of [[-40, -13, 5.4], [20.6, 34, 5.4]]) {

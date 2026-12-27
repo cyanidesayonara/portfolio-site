@@ -71,13 +71,14 @@ export const V1_LIFE_LAYOUT: LifeLayout = {
   waterY: -1.6,
   dogPaths: [
     [[-86, 1.6], [-50, 1.2], [-6, 1.6]],
-    [[6, 1.4], [40, 1.8], [86, 1.4]],
+    // Over the road to the beach, as far as where it comes up.
+    [[6, 1.4], [40, 1.6], [55, 1.6]],
     [[-86, 23.8], [-62, 23.6], [-36, 24.2]],
     [[0.6, 38], [0.4, 62], [0.6, 84]],
   ],
   joggerPaths: [
-    [[6, -0.2], [86, -0.2]],
-    [[6, 0.7], [86, 0.7]],
+    [[6, -0.2], [38, -0.2], [45, 0.6], [55, 0.8]],
+    [[6, 0.7], [38, 0.7], [45, 1.5], [55, 1.6]],
     [[-86, -0.4], [-6, -0.6]],
   ],
   sellerPath: [[-44, -45.5], [-34, -45.6], [-26, -44.2], [58, -44.2], [62, -42.4], [66, -44.2], [86, -44.2]],
@@ -94,11 +95,11 @@ export const V1_LIFE_LAYOUT: LifeLayout = {
   // Between the cycle lane (z -4.5) and the joggers' lines, clear of the underpass at x 0.
   strollPaths: [
     [[-84, -2.3], [-46, -2.1], [-8, -2.3]],
-    [[8, -2.4], [48, -2.6], [84, -2.4]],
+    [[8, -2.4], [24, -2.6], [40, -2.4]],
     [[-70, -3.3], [-30, -3.4]],
   ],
   // Between the second couple and the cycle lane; the light masts stand on z -1.5.
-  skaterPath: [[8, -3.4], [86, -3.4]],
+  skaterPath: [[8, -3.4], [40, -3.4]],
   lifeguard: { x: 8, z: -46 },
 };
 
