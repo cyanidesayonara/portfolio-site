@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  GAS, GAS_CARS, GAS_COURTS, GAS_HUT, GAS_LAMPS, GAS_PATHS, GAS_ROADS, GAS_SAND, GAS_SQUARE, GAS_STREETS, GAS_STREET_TREES, GAS_TREES, LLUCH, LLUCH_SAND, LLUCH_TREES,
+  GAS, GAS_COURTS, GAS_HUT, GAS_LAMPS, GAS_PATHS, GAS_SAND, GAS_SQUARE, GAS_STREETS, GAS_STREET_TREES, GAS_TREES, LLUCH, LLUCH_SAND, LLUCH_TREES,
   STRIP_LAMPS, STRIP_TREES, clampGas, inGas,
 } from '../src/scripts/walk/placaGasGeom.ts';
+import { CENTER_ROADS, ROAD_CARS } from '../src/scripts/walk/townRoadsGeom.ts';
 import { PV_CROSS, PV_NOVA, PV_PLACA, clampPepVentura, inPepVentura } from '../src/scripts/walk/pepVenturaGeom.ts';
 import { UNDERPASSES } from '../src/scripts/walk/underpassGeom.ts';
 import { standing } from '../src/scripts/walk/sideWalls.ts';
@@ -44,15 +45,15 @@ test('nothing stands in the roadways, and the furniture keeps clear of itself', 
   const solid: [number, number, number][] = [...GAS_TREES, ...LLUCH_TREES, ...GAS_LAMPS, ...STRIP_TREES, ...STRIP_LAMPS].map(([x, z]) => [x, z, 0.35]);
   for (const [x, z] of GAS_STREET_TREES) solid.push([x, z, 0.6]);
   for (const [x, z, r] of solid) {
-    assert.ok(!GAS_ROADS.some((s) => within(s, x, z, r - 0.05)), `(${x}, ${z}) in the road`);
+    assert.ok(!CENTER_ROADS.some((s) => within(s, x, z, r - 0.05)), `(${x}, ${z}) in the road`);
     assert.ok(!houses.some((h) => within(h, x, z, r - 0.2)), `(${x}, ${z}) in a house`);
     for (const u of UNDERPASSES) assert.ok(z > 27 || Math.abs(x - u.x) > u.half + 1, `(${x}, ${z}) on the way down to the sea`);
   }
   for (const [i, a] of solid.entries()) for (const b of solid.slice(i + 1)) assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 1.3, `${a} and ${b}`);
-  for (const c of GAS_CARS) {
-    const r = GAS_ROADS.find((s) => s.along === 'z' && within(s, c.x, c.z))!;
+  for (const c of ROAD_CARS) {
+    const r = CENTER_ROADS.find((s) => s.along === 'z' && within(s, c.x, c.z))!;
     assert.ok(r && Math.max(r.x1 - c.x, c.x - r.x0) - 0.86 > 2.2, 'room to drive past');
-    for (const s of GAS_ROADS) if (s.along === 'x') assert.ok(c.z + 2.05 < s.z0 || c.z - 2.05 > s.z1, `a car at ${c.x}, ${c.z} on the corner`);
+    for (const s of CENTER_ROADS) if (s.along === 'x') assert.ok(c.z + 2.05 < s.z0 || c.z - 2.05 > s.z1, `a car at ${c.x}, ${c.z} on the corner`);
   }
   for (const [x, z] of GAS_TREES) assert.ok(within(GAS_SAND, x, z, -0.8));
   for (const [x, z] of LLUCH_TREES) assert.ok(within(LLUCH_SAND, x, z, -0.8));

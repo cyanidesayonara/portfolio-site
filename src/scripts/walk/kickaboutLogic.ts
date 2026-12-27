@@ -10,7 +10,7 @@ export const KICK_GOAL = { x: -186, z0: -14.5, z1: -9.5 };
 /** Where the kids put the ball down for each shot. */
 export const KICK_SPOT = { x: -198, z: -12 };
 /** The quay the game is played on; leaving it (with some slack) calls the game off. */
-export const KICK_AREA = { x0: -207, x1: -182, z0: -23, z1: -1.5, slack: 4 };
+export const KICK_AREA = { x0: -207, x1: -185.5, z0: -23, z1: -2, slack: 4 };
 export const KICK_SHOTS = 6;
 export const KICK_SAVES_TO_WIN = 3;
 /** How close Millie must be to the ball (ground distance) to stop it, and how high she can reach. */

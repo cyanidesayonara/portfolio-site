@@ -258,8 +258,9 @@ export function makeClubhouse(W: number, D: number) {
   strip(-6, D / 2, 0, 7.2, 2, 1.3, 5, 5); strip(6, D / 2, 0, 7.2, 2, 1.3, 5, 6); strip(0, D / 2, 0, 19, 4.6, 1.3, 13, 7);
   put(box(1.9, 2.6, 0.14, pale), 0, 1.3, D / 2 + 0.04); put(box(1.6, 2.4, 0.1, blue), 0, 1.22, D / 2 + 0.1);
   for (const s of [-1, 1]) {
-    strip(s * W / 2, 0.6, s * Math.PI / 2, 5.4, 4.5, 1.6, 4, 8);
-    for (const u of [-2.6, 0, 2.6]) {
+    const k = Math.min(1, D / 9.5);
+    strip(s * W / 2, 0.6 * k, s * Math.PI / 2, 5.4 * k, 4.5, 1.6, D > 8 ? 4 : 2, 8);
+    for (const u of [-2.6 * k, 0, 2.6 * k]) {
       const ring = put(new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.09, 8, 28), blue), s * (W / 2 + 0.03), 1.95, u); ring.rotation.y = Math.PI / 2;
       const pane = put(cyl(0.5, 0.5, 0.04, M(0x24323c, 0.1, 0.3), 24), s * (W / 2 + 0.01), 1.95, u); pane.rotation.z = Math.PI / 2;
     }

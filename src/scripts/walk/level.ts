@@ -31,11 +31,19 @@ import { DirectBuilder } from './meshbuilder';
 import { beaconPoints, makeCitySkyline, makeInlandHills, makeSantRocHorizon } from './horizon';
 import { PLAZA, makePlazaDistrict } from './plaza';
 import { makePompeuDistrict } from './pompeuFabra';
+import { DIMONI_POS } from './dimoniLogic';
+import { buildBeachGarden } from './beachGarden';
+import { buildPortRise } from './portRise';
+import { RISE, RISE_H, RISE_MAST, SAND_END, inRise, riseHeight } from './portRiseGeom';
+import { avenueAsphalt } from './avenue';
+import { AVENUE_HALF, AVENUE_Z } from './avenueGeom';
+import { layRoads } from './streetRoads';
+import { EDGE_END, FRONT_STREET, LAYRET_WEST, clampEdgeStreet, clampTownStreets, inEdgeStreet, inLayretWest, inTownStreets } from './townRoadsGeom';
 import { makePujolDistrict } from './pujol';
 import { MAST, PUJOL_MASTS, clampPujol, inPujol } from './pujolGeom';
 import { POMPEU_LAMPS, POMPEU_LAMP_H, clampPompeu, inPompeu, lampHead, terrace } from './pompeuGeom';
 import { HILL, hillFloor, inHillPipica, makeChurchLandmark, makeHillDistrict } from './hill';
-import { MARINA, inMarinaPipica, makeMarinaDistrict, BREAKWATER_Y } from './marina';
+import { MARINA, makeMarinaDistrict, marinaFloor } from './marina';
 import { GORG, inGorgPipica, makeGorgDistrict } from './gorg';
 import { RONDA, inRondaPipica, makeRondaDistrict } from './ronda';
 import { MARINA_CLAMP } from './marinaGeom';
@@ -159,15 +167,15 @@ const EDGE = {
   ramblaE: 352,
   /** The promenade and the beach run on past the old pier to the port, at the breakwater's root. */
   promE: 358,
-  /** The beach sand's far edge (under the breakwater's root). */
-  sandE: 362,
+  /** The beach sand's far edge, under the spit of rocks at the port's end. */
+  sandE: SAND_END,
   /** Where the railway, its fences and catenary run out on the +x side, past the port. */
   trackE: 480,
   /** ... and on the -x side, toward Montgat. */
   trackW: -232,
 } as const;
 /** Harbor basin water inside the port's breakwater (marina.ts), kept apart from the open sea. */
-const HARBOR_WATER = { x0: 366, x1: 472, z0: -40.02, z1: -17.5 } as const;
+const HARBOR_WATER = { x0: 392, x1: 472, z0: -40.02, z1: -12 } as const;
 const RAMPS = SEAFRONT_LAYOUT.ramps;
 /** Beach showers at the foot of the main promenade's ramps (life.ts sends rinsers to them). */
 const SHOWERS = RAMPS.filter((x) => x > -96 && x < 80).map((rx) => ({ x: rx - 3.4, z: -22.2 }));
@@ -413,6 +421,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Behind the town's houses: the back square (-x), and ground under the houses across the avenue (+x).
   root.add(ground(-104, -41, 60, 101, GROUND_Y, panotMat, panot.tileMeters));
   root.add(ground(62, 98, 60, 104.3, GROUND_Y - 0.004, panotMat, panot.tileMeters));
+  // The street in front of the houses on the Barcelona side (townRoadsGeom.ts).
+  yield* layRoads(root, { groundY: GROUND_Y, ground, addBox: (b) => { boxes.push(b as BoxCollider); } }, { x0: 41, x1: 176, z0: 28, z1: 34 });
   // Carrer del Mar is one flat floor from wall to wall, no curbs and no gutter (photos on Pobles de
   // Catalunya, 2007 to 2024): only small square covers set flush along the middle.
   {
@@ -444,6 +454,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   root.add(deck);
   // Past Plaça del Patí de Vela, the boardwalk opens into a big pale stone esplanade toward the
   // breakwater, with a warm yellow-paved palm square in front of Hotel Marinada (ICGC aerial).
+  /** The square's paving runs on up the steps at its sea end (portRise.ts). */
+  let riseFloor: THREE.Material = promMat, riseTile = smooth.tileMeters;
   {
     const pale = slabTexture('#dfd8c8', 'rgba(92,86,74,0.34)');
     const paleMat = new THREE.MeshStandardMaterial({
@@ -452,6 +464,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     });
     paleMat.userData.noFade = true;
     patchPavement(paleMat, 'port-esplanade');
+    riseFloor = paleMat; riseTile = pale.tileMeters;
     const esplanade = ground(ESPLANADE_X0, HOTEL_BOUNDS.x0, -20, -10, GROUND_Y + 0.008, paleMat, pale.tileMeters);
     esplanade.userData.baked = true;
     root.add(esplanade);
@@ -470,7 +483,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     border.receiveShadow = true;
     root.add(border);
   }
-  // Beach, under the sea too, from the western rock groin to the port's breakwater root.
+  // Beach, under the sea too, from the western rock groin to the spit of rocks before the port.
   root.add(ground(EDGE.groinW, EDGE.sandE, -120, -20, 0, sandMat, 6, 1, 50, (_x, z) => sandFloor(z)));
   // Wet sand and sea-floor caustics on the beach, and the swash that runs up the sand (waterShaders.ts).
   setBeachShape({ x0: EDGE.groinW, x1: EDGE.sandE, shoreZ: SHORE_Z, slope: 0.095 });
@@ -484,14 +497,16 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   swash.userData.always = true;
   root.add(swash);
   // The step down from the boardwalk to the sand: a low white concrete wall with a stone coping lip.
-  const stepWall = box(EDGE.promE - EDGE.west, 0.56, 0.4, concMat);
-  stepWall.position.set((EDGE.west + EDGE.promE) / 2, GROUND_Y - 0.26, -20.1);
+  const stepX1 = RISE[0][0];
+  const stepWall = box(stepX1 - EDGE.west, 0.56, 0.4, concMat);
+  stepWall.position.set((EDGE.west + stepX1) / 2, GROUND_Y - 0.26, -20.1);
   root.add(stepWall);
-  const coping = box(EDGE.promE - EDGE.west, 0.05, 0.46, M(0xe3ded3, 0.85));
-  coping.position.set((EDGE.west + EDGE.promE) / 2, GROUND_Y + 0.025, -20.1);
+  const coping = box(stepX1 - EDGE.west, 0.05, 0.46, M(0xe3ded3, 0.85));
+  coping.position.set((EDGE.west + stepX1) / 2, GROUND_Y + 0.025, -20.1);
   coping.receiveShadow = true;
   root.add(coping);
   for (const rx of RAMPS) {
+    if (inRise(rx, -21)) continue; // the small square by the port's rise lies over it
     const shape = new THREE.Shape();
     shape.moveTo(0, 0); shape.lineTo(3.2, 0); shape.lineTo(0, 0.52); shape.closePath();
     const rg = new THREE.ExtrudeGeometry(shape, { depth: 3, bevelEnabled: false });
@@ -1269,9 +1284,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Avinguda d'en Martí Pujol (pujol.ts).
   for (const z of [53, 89]) obresLine(-34, z - 3, -34, z + 3, false);
   placeExcavator(-38, 89, 1.2);
-  // The Rambla's -x end is closed; its +x end runs on past Avinguda de la Fàbrica (fabrica.ts) and the
+  // The Rambla's -x end runs out into the coast road; its +x end runs on past Avinguda de la Fàbrica (fabrica.ts) and the
   // streets of Carrer del Progrés into Canal i Galeria (gorg.ts), with a fingerpost before the canal.
-  obresLine(EDGE.west, 14.6, EDGE.west, 33.4);
+  // Past that the street at the edge of town leads up to Avinguda del President Companys; the coast road's pavements are closed.
+  for (const [a, b] of [[14.6, 19.6], [31.4, 36.6]]) obresLine(EDGE_END.x0, a, EDGE_END.x0, b, false);
   place(makeFingerpost([
     { title: 'Sant Pau · Prim', sub: 'Carrers vells', color: '#e3b45c', angle: Math.PI / 2 },
     { title: 'Rambla · Centre', sub: 'Metro · Estació', color: '#ffb020', angle: 0 },
@@ -1285,8 +1301,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   place(makeFingerpost([
     { title: 'Av. de la Fàbrica', sub: 'Forn · Xemeneia', color: '#d98c2b', angle: 0 },
     { title: 'Estació · Centre', sub: 'Metro · Platja', color: '#ffb020', angle: Math.PI },
-  ]), EDGE.fabricaPost, GROUND_Y, 31.6);
-  addCircle(EDGE.fabricaPost, 31.6, 0.14, GROUND_Y + 3.2, 'pole', true, true);
+  ]), EDGE.fabricaPost, GROUND_Y, 28.3);
+  addCircle(EDGE.fabricaPost, 28.3, 0.14, GROUND_Y + 3.2, 'pole', true, true);
   // The promenade runs on past the old pier into the port (marina.ts) at the breakwater's root,
   // and northeast toward Montgat to an end rail.
   obresLine(EDGE.west, -19.6, EDGE.west, 3.6);
@@ -1388,7 +1404,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       }
     }
   };
-  // (The +x end of the beach is the port's breakwater.)
+  // (The +x end of the beach is the spit of rocks by the port's rise, portRise.ts.)
   for (const ex of [EDGE.groinW]) {
     rocksAt(ex, -20.5, -80);
     boxes.push({ x0: ex - 3, x1: ex + 3, z0: -90, z1: -20.3, top: 3, kind: 'rocks' });
@@ -1420,20 +1436,21 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       if (rowZ > 25 ? ramblaNorthOpen(x) : ramblaSouthOpen(x)) continue;
       const palm = makeDatePalm(Math.floor(x * 13 + rowZ * 7 + 500), 10 + r() * 4);
       if (rowZ < 25 && (inSteps(shifted(x), 1) || inFrontOfStation(x))) continue;
-      const px = shifted(x);
-      place(palm.group, px, GROUND_Y, rowZ);
-      addCircle(px, rowZ, palm.radius, 14, 'palm', true, false);
+      // The inland row stands on the seaward side of the street in front of the houses.
+      const px = shifted(x), pz = rowZ > 25 && px > FRONT_STREET.x0 - 2 ? FRONT_STREET.palms : rowZ;
+      place(palm.group, px, GROUND_Y, pz);
+      addCircle(px, pz, palm.radius, 14, 'palm', true, false);
       const earth = box(1.48, 0.02, 1.48, pitEarthM);
-      earth.position.set(px, GROUND_Y + 0.008, rowZ);
+      earth.position.set(px, GROUND_Y + 0.008, pz);
       earth.receiveShadow = true;
       ramblaPits.add(earth);
       for (const s of [-1, 1] as const) {
         const curbX = box(1.74, 0.055, 0.13, pitCurbM);
-        curbX.position.set(px, GROUND_Y + 0.028, rowZ + s * 0.805);
+        curbX.position.set(px, GROUND_Y + 0.028, pz + s * 0.805);
         curbX.receiveShadow = true;
         ramblaPits.add(curbX);
         const curbZ = box(0.13, 0.055, 1.48, pitCurbM);
-        curbZ.position.set(px + s * 0.805, GROUND_Y + 0.028, rowZ);
+        curbZ.position.set(px + s * 0.805, GROUND_Y + 0.028, pz);
         curbZ.receiveShadow = true;
         ramblaPits.add(curbZ);
       }
@@ -1499,7 +1516,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   buildRocaIPiMonument(root, boxes, { groundY: GROUND_Y, place, addCircle });
   buildLeapfrog(root, boxes, { groundY: GROUND_Y, place, addCircle });
   buildRamblaPergolas(root, boxes, { groundY: GROUND_Y, place, addCircle });
-  const fountains = [{ x: -140, z: 18 }, { x: -8, z: 30 }, { x: 30, z: 18 }, { x: 156, z: 29 }, { x: 334, z: 29 }, { x: -44, z: -2 }, { x: 30, z: -3 }];
+  const fountains = [{ x: -140, z: 18 }, { x: -8, z: 30 }, { x: 30, z: 18 }, { x: 156, z: 26.6 }, { x: 334, z: 29 }, { x: -44, z: -2 }, { x: 30, z: -3 }];
   for (const f of fountains) {
     place(makeFountain(), f.x, GROUND_Y, f.z, Math.PI / 2);
     addCircle(f.x, f.z, 0.25, GROUND_Y + 1.1, 'fountain', true, false);
@@ -1882,17 +1899,18 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Extra promenade mast right beside spawn (seaward of Millie so it stays clear of the camera foreground)
   // while keeping a whirl pole within 4 m of spawn as an immediate first-screen hook.
   addLamp(makeSpotMast(), -24.5, GROUND_Y, -4.0);
+  addLamp(makeSpotMast(), RISE_MAST[0], GROUND_Y + RISE_H, RISE_MAST[1]);
   // Boardwalk timber planters and benches filling the open gaps between pavilions (clear of the underpass).
   {
     const sb = seafrontBuilder;
     const pot = 0x8f623d, iron = 0x2f3644;
-    for (const px of [-7.5, 6.5, 45.2, 60.5]) {
+    for (const px of [-7.5, 6.5, -53.75, -77.75]) {
       const pz = -12.6;
       sb.addBox(px - 0.55, GROUND_Y, pz - 0.55, px + 0.55, GROUND_Y + 0.54, pz + 0.55, pot);
       place(makeShrub(Math.round(px), 0.56, 0.42), px, GROUND_Y + 0.86, pz);
       boxes.push({ x0: px - 0.58, x1: px + 0.58, z0: pz - 0.58, z1: pz + 0.58, top: GROUND_Y + 1.05, kind: 'planter' });
     }
-    for (const bx of [-5.6, 4.6, 62.5]) {
+    for (const bx of [-5.6, 4.6]) {
       const bz = -12.6;
       sb.addBox(bx - 0.85, GROUND_Y + 0.42, bz - 0.22, bx + 0.85, GROUND_Y + 0.50, bz + 0.22, pot);
       sb.addBox(bx - 0.72, GROUND_Y, bz - 0.18, bx - 0.60, GROUND_Y + 0.42, bz + 0.18, iron);
@@ -1939,6 +1957,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     addCircle(cp.x, cp.z, palm.radius, cp.h + 1, 'palm', true, false);
   }
   buildBeachBoatYard(root, boxes, sandFloor);
+  buildPortRise(root, boxes, { groundY: GROUND_Y, addCircle, floor: riseFloor, tile: riseTile, sand: sandFloor, deck: deckMat, ground });
+  buildBeachGarden(root, { groundY: GROUND_Y, ground, boxes, addCircle });
   // The main promenade (x -96..96) gets what the Montgat side has: a line of date palms along
   // its land side (clear of the underpass and of the start view), a litter bin by every
   // bench, and a stainless shower on a duckboard beside each beach ramp.
@@ -2293,7 +2313,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     [304.6, -10.45, -0.14, 0xe5487a],
     [-26.5, 32.8, Math.PI + 0.16, 0x2f6b4f],
     [20.5, 32.8, Math.PI - 0.12, 0x2a5aa8],
-    [140.5, 32.8, Math.PI + 0.1, 0xb5700a],
+    [140.5, 33, Math.PI + 0.1, 0xb5700a],
     // Down Carrer del Mar, against the shops.
     [2.75, 37.3, -Math.PI / 2 - 0.12, 0x3d3129],
     [-2.75, 45.4, Math.PI / 2 + 0.14, 0x8a2f2c],
@@ -2307,7 +2327,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     [-26, -30, 0xe5487a],
     [-16, -34, 0x1fc9b7],
     [15, -32, 0xffb020],
-    [39, -29, 0x3d73c7],
+    [43.6, -29, 0x3d73c7],
     [118, -33, 0xe5487a],
     [216, -30, 0xffb020],
     [318, -31, 0x1fc9b7],
@@ -2333,7 +2353,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   place(makeParkedBike(0x1fc9b7), -16.9, GROUND_Y, -8.5, 0.15);
   boxes.push({ x0: -18.4, x1: -16.3, z0: -9.0, z1: -8.0, top: GROUND_Y + 1.0, kind: 'bike' });
   // About: a little terrace + welcome A-frame board in front of the café.
-  for (const tx of [24, 31]) {
+  const about = pavilions.find((p) => p.id === 'about')!, blog = pavilions.find((p) => p.id === 'blog')!;
+  for (const tx of [about.x - 3.5, about.x + 3.5]) {
     const chairRy = r() * 3;
     place(makeCafeSet(0x8bcb3c), tx, GROUND_Y, -9.8, chairRy);
     addCircle(tx, -9.8, 0.5, GROUND_Y + 0.8, 'table', false, false);
@@ -2348,15 +2369,15 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     const back = box(0.56, 0.84, 0.04, frameM);
     back.position.set(0, 0.45, -0.14); back.rotation.x = 0.22;
     aboard.add(front, back);
-    place(shadowed(aboard), 24.4, GROUND_Y, PZ1 + 1.0, 0.25);
+    place(shadowed(aboard), about.x - 3.1, GROUND_Y, PZ1 + 1.0, 0.25);
   }
   // An advertising column between the first two pavilions: Leash Fiesta, the Roblox spinoff (its cabinet is in the arcade).
   const column = { x: -20.6, z: -8.6 };
   place(makePosterColumn(), column.x, GROUND_Y, column.z, -0.45);
   addCircle(column.x, column.z, 0.62, GROUND_Y + 3.4, 'pole', true, false);
   // Blog: racks of magazines out front.
-  place(makeKiosk(0xe5487a), 40, GROUND_Y, -10.6, 0);
-  boxes.push({ x0: 38.7, x1: 41.3, z0: -11.5, z1: -9.7, top: GROUND_Y + 2.8, kind: 'kiosk' });
+  place(makeKiosk(0xe5487a), blog.x, GROUND_Y, -10.6, 0);
+  boxes.push({ x0: blog.x - 1.3, x1: blog.x + 1.3, z0: -11.5, z1: -9.7, top: GROUND_Y + 2.8, kind: 'kiosk' });
   // Eat Prey Nap: low straw-yellow play cushion outside for booth Tofu.
   const catX = gameX('eat-prey-nap');
   place(makeCatBed(), catX, GROUND_Y + 0.02, PZ1 + CAT_SCREEN.z + 0.85);
@@ -2627,16 +2648,16 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   dimoni.figure.userData.dynamic = true;
   collapseRig(dimoni.figure); // its parts never move on their own: one mesh per material
   dimoni.group.scale.setScalar(1.6);
-  place(dimoni.group, 24, sandFloor(-38), -38, -0.3);
-  addCircle(24, -38, 3.6, SAND_Y + 8, 'dimoni', false, false);
+  place(dimoni.group, DIMONI_POS.x, sandFloor(-38), -38, -0.3);
+  addCircle(DIMONI_POS.x, -38, 3.6, SAND_Y + 8, 'dimoni', false, false);
   for (let k = 0; k < 10; k++) {
     const a = (k / 10) * Math.PI * 2;
     const len = 2 * Math.PI * 5.2 / 10;
-    place(makeHeras(len), 24 + Math.cos(a) * 5.2, sandFloor(-38 + Math.sin(a) * 5.2), -38 + Math.sin(a) * 5.2, -a - Math.PI / 2);
+    place(makeHeras(len), DIMONI_POS.x + Math.cos(a) * 5.2, sandFloor(-38 + Math.sin(a) * 5.2), -38 + Math.sin(a) * 5.2, -a - Math.PI / 2);
   }
-  addCircle(24, -38, 5.4, SAND_Y + 2, 'fence', false, false);
+  addCircle(DIMONI_POS.x, -38, 5.4, SAND_Y + 2, 'fence', false, false);
   const dimoniGlow = new THREE.PointLight(0xff7a2a, 0, 22, 1.3);
-  dimoniGlow.position.set(24, 4, -34);
+  dimoniGlow.position.set(DIMONI_POS.x, 4, -34);
   root.add(dimoniGlow);
   // Buried finds.
   const mounds: Mound[] = [];
@@ -2715,13 +2736,13 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   pSign.position.set(P.x0 - 0.1, SAND_Y + 1.75, P.gateZ0 - 1.5);
   root.add(pSign);
   const hurdles: { x: number; z: number; cleared: boolean }[] = [];
-  for (const hx of [66, 71, 76]) {
+  for (const hx of [6, 11, 16].map((k) => P.x0 + k)) {
     place(makeHurdle(), hx, SAND_Y, -30.5);
     hurdles.push({ x: hx, z: -30.5, cleared: false });
     boxes.push({ x0: hx - 0.05, x1: hx + 0.05, z0: -31.1, z1: -29.9, top: SAND_Y + 0.5, kind: 'hurdle' });
   }
-  place(makeWaterBowl(), 78, SAND_Y, -24);
-  const bowls = [{ x: 78, z: -24 }];
+  place(makeWaterBowl(), P.x0 + 18, SAND_Y, -24);
+  const bowls = [{ x: P.x0 + 18, z: -24 }];
   const humanBench = { x: P.x0 - 2.6, z: -28 };
   place(makeBench(), humanBench.x - 0.35, SAND_Y, humanBench.z, Math.PI / 2);
   // Fill out the seafront Pipicà enclosure: shaded owner bench, weave poles, agility hoop,
@@ -2978,7 +2999,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       kind: p.sub,
       href: p.href,
       color: p.color,
-      x: p.id === 'coriolis' ? p.x + p.w / 2 - 0.6 : p.id === 'blog' ? 40 : p.x + p.w * 0.34,
+      x: p.id === 'coriolis' ? p.x + p.w / 2 - 0.6 : p.id === 'blog' ? p.x : p.x + p.w * 0.34,
       z: p.id === 'blog' ? -9.0 : PZ1 + 1.2,
       r: p.id === 'blog' ? 2.6 : 2.4,
     })),
@@ -3000,6 +3021,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     if (onPierRing(PIER, x, z) && y > PIER.high - 0.9) return PIER.high;
     if (z >= -20) return underpassFloor(x, z, y, GROUND_Y) ?? GROUND_Y;
+    if (inRise(x, z)) return GROUND_Y + riseHeight(x, z);
+    if (x > EDGE.sandE) return Math.min(sandFloor(z), WATER_Y - 1.2); // open water between the spit and the port
     for (const rx of RAMPS) if (Math.abs(x - rx) <= 1.5 && z > -23.2) return GROUND_Y + ((z + 20) / 3.2) * (GROUND_Y - SAND_Y);
     return sandFloor(z);
   };
@@ -3009,9 +3032,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     if ((onPierDeck(PIER, x, z) && y > pierDeckY(z) - 0.9) || (onPierRing(PIER, x, z) && y > PIER.high - 0.9)) return 'deck';
     if (x >= ANIS_SQUARE.x0 && x <= ANIS_SQUARE.x1 && z >= ANIS_SQUARE.z0 && z <= ANIS_SQUARE.z1) return 'sand';
     if (z >= -20) return z < DECK_Z && z >= -20 && x >= EDGE.quayE && x < ESPLANADE_X0 ? 'deck' : 'paving';
+    if (inRise(x, z)) return 'paving';
     if (z >= DUCKBOARD_Z1 && z <= DUCKBOARD_Z0 && DUCKBOARD_RAMPS.some((rx) => Math.abs(x - rx) <= DUCKBOARD_WIDTH / 2)) return 'deck';
     if (onBoatSlipway(x, z)) return 'deck';
-    return sandFloor(z) < WATER_Y ? 'water' : 'sand';
+    return x > EDGE.sandE || sandFloor(z) < WATER_Y ? 'water' : 'sand';
   };
   yield 'Districts';
   // ---- Districts ---------------------------------------------------------------------
@@ -3136,7 +3160,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // The Marina & Breakwater (marina.ts): streams in west beyond the seafront promenade.
   const marinaGlass = makeLanternPost().glass;
   lampGlass.push(marinaGlass);
-  for (const [x, z] of MARINA.lamps) lampSpots.push(new THREE.Vector3(x, (z < -27 ? BREAKWATER_Y : GROUND_Y) + 4.4, z));
+  for (const [x, z] of MARINA.lamps) lampSpots.push(new THREE.Vector3(x, marinaFloor(x, z) + 4.4, z));
+  for (const [x, z] of MARINA.streetLamps) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 6.5, z - 1));
   const marina = makeMarinaDistrict({
     groundY: GROUND_Y, grid, layout: layoutById.get('marina')!, ground, newInstancer: () => new Instancer(), r,
     mats: {
@@ -3248,8 +3273,17 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     districts.push(d);
     root.add(d.root);
   }
-  for (const id of ['raval', 'collipujol', 'pepventuranord', 'casagemes']) {
-    const d = makeBlocksDistrict({ groundY: GROUND_Y, grid, layout: layoutById.get(id)!, ground, newInstancer: () => new Instancer(), r, mats: blocksMats });
+  // The roads in each: through El Raval, the end of the avenue, its crossing by Pep Ventura, and Carrer de Francesc Layret on toward Sant Pau.
+  const roadsIn = { raval: { x0: 70, x1: 176, z0: 104, z1: 161 }, collipujol: { x0: 39, x1: 176, z0: 202, z1: 256 }, pepventuranord: { x0: 276, x1: 352, z0: 196, z1: 256 }, casagemes: { x0: -104, x1: -70, z0: 155, z1: 162 } };
+  for (const id of ['raval', 'collipujol', 'pepventuranord', 'casagemes'] as const) {
+    const d = makeBlocksDistrict({
+      groundY: GROUND_Y, grid, layout: layoutById.get(id)!, ground, newInstancer: () => new Instancer(), r, mats: blocksMats,
+      *extra(root) {
+        // The avenue's near end, up to Avinguda d'en Martí Pujol's far side.
+        if (id === 'collipujol') { const a = ground(40.4, 48, AVENUE_Z - AVENUE_HALF, AVENUE_Z + AVENUE_HALF, GROUND_Y + 0.004, avenueAsphalt(), 6); a.userData.baked = true; root.add(a); }
+        yield* layRoads(root, { groundY: GROUND_Y, ground, addBox: (b) => grid.addBox({ ...b, district: id }) }, roadsIn[id]);
+      },
+    });
     districts.push(d);
     root.add(d.root);
   }
@@ -3257,7 +3291,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   for (const side of ['west', 'east'] as const) {
     const d = makeTownEdge({
       side, groundY: GROUND_Y, railEnd: side === 'west' ? EDGE.trackW : EDGE.trackE, ground,
-      paving: panotMat, pavingTile: panot.tileMeters, sand: sandMat, sandFloor, ballast: ballastMat, lampGlass: lampGlass[0],
+      paving: panotMat, pavingTile: panot.tileMeters, sand: sandMat, sandFloor, ballast: ballastMat, lampGlass: lampGlass[0], grid,
     });
     districts.push(d);
     root.add(d.root);
@@ -3307,15 +3341,14 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   /** Add a collider after the build (props placed by the game's systems). */
   const addRuntimeCircle = (c: CircleCollider) => { c.district = districtAt(c.x, c.z).id; circles.push(c); grid.addCircle(c); };
 
-  /** Which pipicà (x, z) is in: 0 beach, 1 Hill, 2 Marina, 3 Gorg, 4 Ronda, 5 La Fàbrica, 6 Sant Pau i Prim, -1 neither. */
+  /** Which pipicà (x, z) is in: 0 beach, 1 Hill, 2 Gorg, 3 Ronda, 4 La Fàbrica, 5 Sant Pau i Prim, -1 none. */
   const pipicaAt = (x: number, z: number) => (
     x > P.x0 && x < P.x1 && z > P.z0 && z < P.z1 ? 0
       : inHillPipica(x, z) ? 1
-      : inMarinaPipica(x, z) ? 2
-      : inGorgPipica(x, z) ? 3
-      : inRondaPipica(x, z) ? 4
-      : inFabricaPipica(x, z) ? 5
-      : inSantPauPipica(x, z) ? 6
+      : inGorgPipica(x, z) ? 2
+      : inRondaPipica(x, z) ? 3
+      : inFabricaPipica(x, z) ? 4
+      : inSantPauPipica(x, z) ? 5
       : -1
   );
   const inPipica = (x: number, z: number) => pipicaAt(x, z) >= 0;
@@ -3323,7 +3356,6 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const pipicaBenches: { x: number; z: number; heading?: number }[] = [
     humanBench,
     { ...HILL.pipicaBench, heading: Math.PI },
-    { ...MARINA.pipicaBench, heading: Math.PI },
     { ...GORG.pipicaBench, heading: Math.PI },
     { ...RONDA.pipicaBench, heading: Math.PI },
     { ...FABRICA.pipicaBench, heading: 0 },
@@ -3338,6 +3370,22 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     if (road) {
       p.x = road.x; p.z = road.z;
       if (road.down) return;
+    }
+    // El Raval, Avinguda d'Alfons XIII, the street at the edge of town, and Carrer de Francesc Layret on past the Museu.
+    if (inTownStreets(p.x, p.z)) {
+      const c = clampTownStreets(p.x, p.z);
+      p.x = c.x; p.z = c.z;
+      return;
+    }
+    if (inEdgeStreet(p.x, p.z)) {
+      const c = clampEdgeStreet(p.x, p.z);
+      p.x = c.x; p.z = c.z;
+      return;
+    }
+    const layretZ = p.z > LAYRET_WEST.z0 + 0.4 && p.z < LAYRET_WEST.z1 - 0.4;
+    if (inLayretWest(p.x, p.z)) {
+      p.z = Math.max(LAYRET_WEST.z0 + 0.4, Math.min(LAYRET_WEST.z1 - 0.4, p.z));
+      return;
     }
     // Avinguda d'en Martí Pujol, from La Rambla up to the square.
     if (inPujol(p.x, p.z)) {
@@ -3417,7 +3465,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     if (p.z > 34 && p.z < PLAZA.z0) return;
     if (p.z >= PLAZA.z0 && p.z < BACK_YARD_Z1 && p.x < -41) { p.x = Math.max(p.z > 133 ? -103.6 : -69.6, p.x); return; }
     if (p.z >= PLAZA.z0 && p.z < HILL.z0) {
-      p.x = Math.max(PLAZA.street.x0 + 0.4, Math.min(PLAZA.street.x1 - 0.4, p.x));
+      p.x = Math.max(PLAZA.street.x0 + (layretZ ? -0.6 : 0.4), Math.min(PLAZA.street.x1 - 0.4, p.x));
       // North of the street: only the way up to the hill, the corner in front of the museum and,
       // toward Pompeu Fabra, the pavement and side streets of Carrer de Francesc Layret are open.
       if (p.z > PLAZA.street.z1 - 0.4 && (p.x < HILL_DX - 2.9 || p.x > MUSEUM.x - 0.4)) p.z = p.x > LAYRET.x0 ? Math.min(HILL.z0 - 0.4, p.z) : PLAZA.street.z1 - 0.4;
@@ -3430,12 +3478,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     // The port, from the end of the beach out to its closed far end (marina.ts).
     if (p.z < 4 && p.x > EDGE.promE) {
-      p.x = Math.min(MARINA.x1 - 0.4, p.x);
+      p.x = Math.min((p.z < MARINA.armZ1 + 2 ? MARINA.armX1 : MARINA.x1) - 0.4, p.x); // only the pier's arm goes on past there
       p.z = Math.max(MARINA_CLAMP.z0, Math.min(MARINA_CLAMP.z1, p.z));
       return;
     }
     // The seafront runs on past the old pier to the port; the Rambla stays between the two clamps.
-    p.x = Math.max(EDGE.west + 0.4, Math.min(p.z < 4 ? EDGE.promE : EDGE.clamp, p.x));
+    p.x = Math.max(EDGE.west + (p.z > 14 ? -0.6 : 0.4), Math.min(p.z < 4 ? EDGE.promE : EDGE.clamp, p.x));
     // Up on the pier's ring platform: inside its rails, out of the central opening.
     if (p.y > PIER.high - 0.9 && p.z < PIER.end + 0.5 && Math.abs(p.x - PIER_X) < PIER.ring.rOut + 1) {
       const c = clampToRing(PIER, p.x, p.z);
@@ -3458,7 +3506,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     [[-55.8, 78], [-57, 100], [-55, 131]],
     [[-86, 24], [-40, 23.5], [0, 24.5], [40, 23.5], [66, 23.2], [82, 22], [90, 24]],
     [[90, 19], [80, 21], [42, 21.8], [30, 19.5], [6, 23.4], [-6, 23.4], [-30, 18.6], [-86, 19]],
-    [[-86, 29], [-20, 28.4], [20, 29], [86, 28.5]],
+    [[-86, 29], [-20, 28.4], [20, 29], [46, 28.6]],
     [[-86, -7.6], [-30, -7.4], [10, -7.7], [38, -7.6], [43, -10.8], [62, -11], [84, -11.4], [94, -13.6], [140, -13.8], [196, -13.6], [246, -13.7], [296, -13.6]],
     // Along the pavilion fronts (not through them), clear of the blog kiosk and the pier.
     [[-8, -10.9], [14, -11], [36, -10.9]],
@@ -3511,13 +3559,13 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
 
   return {
     root, layout: SEAFRONT_LAYOUT, boxes, circles, poles, stops, mounds, lampSpots, lampGlass: [...new Set(lampGlass)], lampHalos, litWindowMat, wetMats,
-    floor, surface, inPipica, pipicaAt, pipicaBenches, clampBounds, patiWaypoint, ramps: RAMPS, showers: SHOWERS, grid, districts, districtAt, addRuntimeCircle,
+    floor, surface, inPipica, pipicaAt, pipicaBenches, clampBounds, patiWaypoint, ramps: RAMPS.filter((x) => !inRise(x, -21)), showers: SHOWERS, grid, districts, districtAt, addRuntimeCircle,
     churchLandmark,
     /** Where the build time goes (ms): building props, splitting into districts, instancing + baking. */
     timings: { build: tBuilt - T0, split: tSplit - tBuilt, bake: tBaked - tSplit },
     waterMat, updateSailboats, sea, sunbathers, beachTowels, fishers, hurdles, bowls, fountains, humanBench, terraceSeats,
     toppleSpecs,
-    dimoni: { ...dimoni, x: 24, z: -38, glow: dimoniGlow },
+    dimoni: { ...dimoni, ...DIMONI_POS, glow: dimoniGlow },
     fishBucket: fishBucketPos,
     pierEnd: { x: PIER_X, z: PIER.ring.cz - ringMid },
     onPier,
@@ -3560,8 +3608,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     },
     correfoc: { x0: 80, x1: -2, z: 24 },
     station: { x: STATION_X },
-    /** The sand runs from here (the -x rock groin) to the port's breakwater. */
+    /** The sand runs from here (the -x rock groin) to the spit of rocks before the port. */
     beachX0: EDGE.groinW,
+    beachX1: EDGE.sandE,
     /** Arriving by metro at each entrance (layout `metros` ids; the first is the 2D street's link). */
     metros: metroArrivals,
     metroOrder: SEAFRONT_LAYOUT.metros.map((m) => m.id),

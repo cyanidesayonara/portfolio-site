@@ -37,6 +37,8 @@ export const SWELL_END_S = SWELL_CORNER_S + (BREAKWATER.armX1 - STEM_X);
 
 /** How far out (path distance) Millie must be, and how far she must head back, before a set starts. */
 export const SWELL_TRIGGER_S = 36;
+/** Farther out than this no set starts: the way back ahead of one has to stay short enough to be fun. */
+export const SWELL_FAR_S = 115;
 export const SWELL_INBOUND = 3;
 /** How far behind Millie the first breaker lands, how long each one is shown first, and how often they come. */
 export const SWELL_LEAD = 18;
@@ -120,7 +122,7 @@ export class SwellChaseState {
     }
     this.prevS = on ? s : Number.NaN;
     if (this.active || this.cooldown > 0 || busy || offLeash || !on) return false;
-    return s >= SWELL_TRIGGER_S && this.inbound >= SWELL_INBOUND;
+    return s >= SWELL_TRIGGER_S && s <= SWELL_FAR_S && this.inbound >= SWELL_INBOUND;
   }
 
   start(dogX: number, dogZ: number) {
@@ -147,7 +149,7 @@ export class SwellChaseState {
     this.speed = Math.min(SWELL_SPEED1, this.speed + dt * 0.12);
     this.front -= this.speed * dt;
 
-    // Both of them back down the ramp onto the quay: the set breaks behind them.
+    // Both of them back down the stairs onto the quay: the set breaks behind them.
     if (dog.z >= this.layout.rampZ1 && human.z >= this.layout.rampZ1 - 1) {
       this.finish(18);
       return 'escaped';

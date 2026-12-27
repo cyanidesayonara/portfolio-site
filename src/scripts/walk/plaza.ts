@@ -42,6 +42,7 @@ import { HILL_DX } from './hillOffset';
 import { TRIP_STATUE } from './schoolTripLogic';
 import { buildBaetuloSite, buildPompeuFabraAndCurbs } from './plazaLandmarks';
 import { buildMercatCivicExtras } from './civicLandmarks';
+import { layRoads } from './streetRoads';
 
 
 let cachedDigEarthMat: THREE.MeshStandardMaterial | undefined;
@@ -200,6 +201,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     road.userData.baked = true;
     root.add(road);
   }
+  yield* layRoads(root, { groundY: Y, ground: env.ground, addBox }, { x0: -70, x1: -45.6, z0: 155, z1: 162 });
   for (const [x0, x1] of [[-65, -20], [20, 41]]) root.add(env.ground(x0, x1, 139, 155, Y, mats.panot, mats.panotTile));
   // The yard behind the market square's houses (open, see clampBounds). On the +x side the avenue has its own paving (pujol.ts).
   for (const [x0, x1] of [[-70, -41]]) root.add(env.ground(x0, x1, 101, 139, Y, mats.panot, mats.panotTile));

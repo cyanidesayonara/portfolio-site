@@ -1,11 +1,11 @@
 /*
   Avinguda d'en Martí Pujol (pujolGeom.ts), a district of its own: the roadway, the open cut its two
   lanes go down, the planes, and what stands on the pavements. The houses are blocks of the town and
-  the plaza (`front.kind` in pujolFronts.ts); the traffic is Plaça de Pompeu Fabra's (pompeuTraffic.ts).
+  the plaza (`front.kind` in pujolFronts.ts); the traffic is the town's (townTraffic.ts).
 */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { M, box, cafeChairs, cyl, makeBench, makeBin, makeCafeSet, makeHeras, makePlaneTree, rod } from './models';
+import { M, box, cafeChairs, cyl, makeBench, makeBin, makeCafeSet, makePlaneTree, rod } from './models';
 import { addTreeCurb, evenShadows, put } from './civicKit';
 import { avenueAsphalt, roadLines } from './avenue';
 import { patch, tinted, wallAlong } from './pompeuFabra';
@@ -23,6 +23,7 @@ import {
   PUJOL_SIGNALS, PUJOL_TABLES, PUJOL_WAY_SIGN, PUJOL_YOUNG, PUJOL_ZEBRAS, SHELTER, SHELTERS, SIDE_LANE, SIDE_STREETS, cutDrop, type Pt,
 } from './pujolGeom';
 import { brickWall, tunnelConcrete } from './seaRoad';
+import { layRoads } from './streetRoads';
 
 export interface PujolEnv {
   groundY: number;
@@ -83,8 +84,6 @@ function* roadway(g: THREE.Object3D, addBox: (b: Omit<BoxCollider, 'district'>) 
   const curb = M(0xbdb7aa, 0.9), W = PUJOL_ROAD.x - PUJOL_ROAD.half, E = SIDE_LANE.x1;
   g.add(wallAlong([[W - 0.1, 158.4], [W - 0.1, 98], [CUT.x0 - 0.1, CUT.z1]], 0.2, () => -0.05, () => 0.08, curb));
   g.add(wallAlong([[E + 0.1, SIDE_LANE.z0 - 0.1], [E + 0.1, 158.4]], 0.2, () => -0.05, () => 0.08, curb));
-  // The lane runs out level with La Rambla, between posts that keep cars off it.
-  for (let x = SIDE_LANE.x0 + 0.4; x < E; x += 1.6) { put(g, cyl(0.055, 0.06, 0.8, STEEL(), 10), x, 0.4, SIDE_LANE.z0 + 0.5); addBox({ x0: x - 0.07, x1: x + 0.07, z0: SIDE_LANE.z0 + 0.43, z1: SIDE_LANE.z0 + 0.57, top: 0.8, kind: 'bollard' }); }
   g.add(wallAlong([[SIDE_LANE.x0 - 0.1, CUT.z0 - 0.2], [SIDE_LANE.x0 - 0.1, SIDE_LANE.z0 - 0.1]], 0.2, () => -0.05, () => 0.08, curb));
 
   const paint = roadLines(0.026), P = PUJOL_ROAD, laneE = P.x + P.half - P.bay, laneW = P.x - P.half + P.bay;
@@ -298,12 +297,8 @@ function* build(env: PujolEnv, d: District): Generator<void, void, void> {
     addBox({ x0: x - 0.86, x1: x + 0.86, z0: z - 2.05, z1: z + 2.05, top: 1.4, kind: 'car' });
     yield;
   }
-  // The side streets are dug up at their far ends.
-  for (const s of SIDE_STREETS) {
-    const n = Math.round((s.z1 - s.z0) / 2.9), w = (s.z1 - s.z0) / n;
-    for (let i = 0; i < n; i++) put(g, makeHeras(w), s.x1, 0, s.z0 + w * (i + 0.5), Math.PI / 2);
-    addBox({ x0: s.x1 - 0.08, x1: s.x1 + 0.08, z0: s.z0, z1: s.z1, top: 2, kind: 'fence' });
-  }
+  // Carrer de Guifré leaves for El Raval.
+  yield* layRoads(d.root, { groundY: Y, ground: env.ground, addBox: (b) => env.grid.addBox({ ...b, district: 'pujol' }) }, { x0: 56.6, x1: 70, z0: 120, z1: 132 });
   yield;
 
   // ---- Flowers over the ocher house, and a climber up the one beside it ----

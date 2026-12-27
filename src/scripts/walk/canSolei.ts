@@ -14,7 +14,7 @@ import { makeCanSolei, makeTorreArnus } from './landmarkHouses';
 import { makeFlowerBed, makePlayTower, makeSpringRider, makeSwings } from './yardProps';
 import { makeLanternPost } from './props';
 import { hillFloor } from './hill';
-import { signTexture, asphaltTextures, grassTextures, concreteTexture } from './textures';
+import { signTexture, grassTextures, concreteTexture } from './textures';
 import { grassTufts } from './foliage';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
@@ -25,23 +25,12 @@ import {
   CS_AVENUE, CS_BANDSTAND, CS_BENCHES, CS_FLOWER_BEDS, CS_LAMPS, CS_MASIA, CS_PALMS, CS_PARK, CS_PATHS, CS_PLANES, CS_PLAYGROUND,
   CS_SQUARE, CS_TABLES, CS_TORRE, csLakeSpan,
 } from './canSoleiGeom';
+import { layRoads } from './streetRoads';
 
 export { CS_AVENUE, CS_PARK, CS_PASSAGE, clampCanSolei, clampSantPau, inCanSolei } from './canSoleiGeom';
 
 const ID = 'cansolei';
 
-let csAsphaltMat: THREE.MeshStandardMaterial | undefined;
-function getAsphaltMat() {
-  if (!csAsphaltMat) {
-    const a = asphaltTextures();
-    csAsphaltMat = new THREE.MeshStandardMaterial({
-      map: a.map, normalMap: a.normalMap, normalScale: new THREE.Vector2(0.6, 0.6),
-      roughnessMap: a.roughnessMap, roughness: 0.92,
-    });
-    csAsphaltMat.userData.noFade = true;
-  }
-  return csAsphaltMat;
-}
 let csLawnMat: THREE.MeshStandardMaterial | undefined;
 function getLawnMat() {
   if (!csLawnMat) {
@@ -100,18 +89,7 @@ export function makeCanSoleiDistrict(env: CanSoleiEnv): District {
       const P = CS_PARK, A = CS_AVENUE;
       // Avinguda del President Companys: a road between two sidewalks, with a zebra crossing on
       // the line of Carrer de Sant Pau.
-      const road = env.ground(A.x0, A.x1, A.z0 + 2, A.z1 - 2, Y + 0.004, getAsphaltMat(), 6);
-      road.userData.baked = true;
-      root.add(road);
-      const lineM = M(0xe8e2d4, 0.8);
-      const mid = box(A.x1 - A.x0 - 2, 0.01, 0.14, lineM);
-      mid.position.set((A.x0 + A.x1) / 2, Y + 0.012, (A.z0 + A.z1) / 2);
-      root.add(mid);
-      for (let i = 0; i < 6; i++) {
-        const stripe = box(0.6, 0.012, A.z1 - A.z0 - 4.4, lineM);
-        stripe.position.set(-125 + i * 1.2, Y + 0.014, (A.z0 + A.z1) / 2);
-        root.add(stripe);
-      }
+      yield* layRoads(root, { groundY: Y, ground: env.ground, addBox }, { x0: P.x0, x1: P.x1, z0: A.z0, z1: A.z1 });
       // The park: lawns over the whole of it (on to the hill's edge), and the paths.
       yield;
       const lawn = getLawnMat();

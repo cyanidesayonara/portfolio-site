@@ -11,9 +11,8 @@
 */
 import { freeTree } from './world';
 import * as THREE from 'three';
-import { M, box, cyl, makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeHeras } from './models';
+import { M, box, cyl, makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeBollard } from './models';
 import { makeLanternPost, makeFingerpost } from './props';
-import { addPanes } from './canalParts';
 import { addWallMurals } from './murals';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
@@ -22,7 +21,7 @@ import { signTexture, brickTextures, slabTexture } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import {
-  FABRICA_AVENUE, FABRICA_BOUNDS, FABRICA_CHIMNEY, FABRICA_PIPICA, FABRICA_SQUARE,
+  FABRICA_AVENUE, FABRICA_BOUNDS, FABRICA_CHIMNEY, FABRICA_MOUTH, FABRICA_PIPICA, FABRICA_SQUARE,
   inFabricaPipica, fabricaFloor, fabricaSurface,
 } from './fabricaGeom';
 
@@ -357,9 +356,8 @@ function* buildFabricaSteps(env: FabricaEnv, d: District): Generator<void, void,
     const rx = A.x1 - 3.6 + i * 0.68;
     builder.addBox(rx - 0.04, Y, 37.2, rx + 0.04, Y + 0.72, 37.65, 0x383e4a);
   }
-  // The avenue's far end is closed off for works for now (the town goes on beyond).
-  for (let x = A.x0 + 2; x <= A.x1 - 2; x += 4) place(makeHeras(4.0), x, Y, A.z1 + 0.2, 0);
-  addBox({ x0: A.x0, x1: A.x1, z0: A.z1, z1: A.z1 + 0.4, top: 9, kind: 'fence' });
+  // The avenue runs on into El Raval between the houses, past bollards that keep the cars out.
+  for (let x = FABRICA_MOUTH.x0 + 0.8; x < FABRICA_MOUTH.x1; x += 1.68) { place(makeBollard(), x, Y, A.z1 - 1); addCircle(x, A.z1 - 1, 0.13, Y + 0.95, 'bollard', true, true); }
 
   addWallMurals(root, FABRICA.id);
 

@@ -5,6 +5,8 @@
 */
 import { t } from '../../i18n/game';
 import { standing } from './sideWalls';
+import { COAST_HALF, COAST_WORLD } from './coastGeom';
+import { HARBOR_END, HARBOR_ROADS, TOWN_ROADS } from './townRoadsGeom';
 import type { Level } from './level';
 
 export interface MapMarker {
@@ -76,6 +78,15 @@ export class Minimap {
       R(z.x0, z.z0, z.x1, z.z1, z.mapColor);
       if (z.id === 'rail') for (const tz of level.layout.tracks) R(X0, tz - 0.4, X1, tz + 0.4, C.track);
     }
+    // The streets' roadways (townRoadsGeom.ts).
+    for (const r of [...TOWN_ROADS, ...HARBOR_ROADS]) R(r.x0, r.z0, r.x1, r.z1, '#6d6a66');
+    R(HARBOR_END.x - HARBOR_END.out, HARBOR_END.z - HARBOR_END.out, HARBOR_END.x + HARBOR_END.out, HARBOR_END.z + HARBOR_END.out, '#6d6a66');
+    // Carrer d'Eduard Maristany along the coast.
+    g.strokeStyle = '#6d6a66';
+    g.lineWidth = COAST_HALF * 2 * PPM;
+    g.beginPath();
+    COAST_WORLD.forEach(([x, z], i) => { if (i) g.lineTo((x - X0) * PPM, (z - Z0) * PPM); else g.moveTo((x - X0) * PPM, (z - Z0) * PPM); });
+    g.stroke();
     // The swim zone's buoy line.
     const S = level.layout.swim;
     g.fillStyle = '#ff7a2a';

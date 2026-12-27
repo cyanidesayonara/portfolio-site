@@ -26,6 +26,7 @@ import { addPlanter, evenShadows } from './civicKit';
 import { addWallMurals } from './murals';
 import { buildPepVenturaCivicExtras } from './civicLandmarks';
 import { PV_TREE_CURB_SPOTS } from './civicLandmarksGeom';
+import { layRoads } from './streetRoads';
 
 export { PV_SQUARE, PV_STREET, clampPepVentura, inPepVentura } from './pepVenturaGeom';
 
@@ -81,7 +82,8 @@ export const PEP_VENTURA = {
     [PV_NOVA.x0 + 3, PV_NOVA.z1 - 0.8], [PV_PLACA.x0 + 9, PV_PLACA.z1 - 0.8],
   ] as [number, number][],
   pedPaths: [
-    [[313, 36], [313, 152], [282, 156], [313, 152], [309.4, 176], [309.4, 188.5], [280, 190], [309.4, 188.5], [309.4, 176], [313, 150], [313, 36]],
+    [[310.3, 36], [310.3, 152], [282, 157.4], [310.3, 152], [309.4, 176], [309.4, 188.5], [280, 190], [309.4, 188.5], [309.4, 176], [310.3, 150], [310.3, 36]],
+    [[340, 107], [318, 107], [310.3, 109], [310.3, 122], [310.3, 109], [318, 107], [340, 107]],
   ] as [number, number][][],
 };
 
@@ -210,6 +212,7 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
         if (o.panes) addPanes(inst, inland ? o.panes.map((p) => ({ ...p, x: -p.x, z: -p.z, ry: p.ry + Math.PI })) : o.panes, x, Y, z, env.mats.litWindow, env.mats.darkWindow);
         yield;
       };
+      yield* layRoads(root, { groundY: Y, ground: env.ground, addBox }, { x0: 276, x1: 352, z0: 34, z1: 196 });
       yield* set(yield* makeMercatTorner(24, 24), 289, PV_NOVA.z0, true);
       yield* set(yield* makeCasaAgusti(22, 10, env.mats.iron), 287, PV_PLACA.z0, true);
       yield* set(yield* makeCasaLleal(11, 10, env.mats.iron), 283.5, PV_PLACA.z1, false);
@@ -220,14 +223,14 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
       yield;
 
       // Benches facing the market and the houses, and planters: one where Alfons XII comes
-      // in from El Progrés, and two across Carrer de la República Argentina where the avenue crosses it.
+      // in from El Progrés, and two that narrow Carrer de la República Argentina before the avenue.
       for (const [bx, bz, ry] of [[286, 159.4, 0], [292, 159.4, 0], [293.5, 194.9, 0], [301.6, 194.9, 0]] as const) {
         place(makeBench(), bx, Y, bz, ry);
         addBox({ x0: bx - 0.95, x1: bx + 0.95, z0: bz - 0.35, z1: bz + 0.35, top: Y + 0.5, kind: 'bench' });
       }
       const ends = new THREE.Group(), kit = { groundY: Y, addBox, addCircle };
       addPlanter(ends, 277.6, 159.4, 3.4, 1, kit, true, 21);
-      for (const [i, x] of [310.6, 315.4].entries()) addPlanter(ends, x, 195.4, 3.9, 1, kit, false, 41 + i * 5);
+      for (const [i, x] of [310.1, 315.9].entries()) addPlanter(ends, x, 195.4, 2.1, 1, kit, false, 41 + i * 5);
       evenShadows(ends);
       place(ends, 0, Y, 0);
 

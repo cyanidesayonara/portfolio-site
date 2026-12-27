@@ -32,6 +32,9 @@ export const SPURS: readonly { line: readonly Pt[]; half: number }[] = [
   // Down into Avinguda d'en Martí Pujol (pujolGeom.ts).
   { line: smoothLine([[51.5, 163.6], [51.5, 158.3]], 0), half: 5.2 },
   { line: smoothLine([[169, 221], [169, 208], [161.4, 191.4]], 4), half: 2.9 },
+  // Two streets up from El Raval, and Carrer de Francesc Macià out of El Progrés (townRoadsGeom.ts).
+  { line: smoothLine([[118, 159], [118, 165]], 0), half: 2.3 }, { line: smoothLine([[148, 159], [148, 169]], 0), half: 1.6 },
+  { line: smoothLine([[176.6, 191.3], [164, 191.3], [159.6, 187.8]], 3), half: 1.7 },
 ];
 const near = (l: readonly Pt[], x: number, z: number, d: number) => l.some(([a, b]) => Math.abs(a - x) < d && Math.abs(b - z) < d && Math.hypot(a - x, b - z) < d);
 /** Is (x, z) on a roadway, `pad` meters round it included? */
@@ -57,7 +60,9 @@ export const POMPEU_WALK: readonly { x0: number; x1: number; z0: number; z1: num
   { x0: 38.6, x1: 51, z0: 155.4, z1: 167.2 },
   { x0: 39.4, x1: 175.6, z0: 155.4, z1: 201.6 }, { x0: 39.4, x1: 53.6, z0: 200, z1: 225 }, { x0: 162.4, x1: 175.6, z0: 200, z1: 219 },
   // The street on the sea side of the pavement, and the gap between the houses inland.
-  { x0: 70.4, x1: 175.6, z0: 149.4, z1: 160 }, { x0: 111.4, x1: 124.6, z0: 200, z1: 219 },
+  { x0: 70.4, x1: 175.6, z0: 149.4, z1: 160 }, { x0: 111.4, x1: 124.6, z0: 200, z1: 219 }, { x0: 77.4, x1: 82.6, z0: 200, z1: 219 },
+  // Down into El Raval.
+  { x0: 113.4, x1: 122.6, z0: 147, z1: 160 }, { x0: 145.4, x1: 150.6, z0: 147, z1: 160 },
   // On into El Progrés (placaGasGeom.ts): Carrer d'Alfons XII and Carrer de Francesc Macià.
   { x0: 170, x1: 177.5, z0: 150.4, z1: 155.6 }, { x0: 170, x1: 177.5, z0: 187.4, z1: 195.6 },
 ];

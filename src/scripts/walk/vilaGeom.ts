@@ -38,7 +38,6 @@ export const VILA_BOLLARDS: readonly Pt[] = (() => {
     if (s > 0 && LAYRET_LANES.some((l) => x > l.x0 && x < l.x1)) continue;
     out.push([round(x), round(vilaRoadZ(x) + s * (VILA_ROAD_HALF + 0.28))]);
   }
-  out.push([-46, 156.6], [-46, 158.3], [-46, 160]);
   return out;
 })();
 export const VILA_SIGNAL: Pt = [-12.6, 155.8];

@@ -10,7 +10,7 @@ import { standing } from '../src/scripts/walk/sideWalls.ts';
 import { GN_LINK, GN_SQUARE, GN_STREET, clampGorgNord, inGorgNord } from '../src/scripts/walk/gorgNordGeom.ts';
 import { HILL_DX, shiftX } from '../src/scripts/walk/hillOffset.ts';
 import { MARINA_DX } from '../src/scripts/walk/marinaOffset.ts';
-import { BREAKWATER, CANAL } from '../src/scripts/walk/marinaGeom.ts';
+import { BREAKWATER, CANAL, YARD } from '../src/scripts/walk/marinaGeom.ts';
 import { KICK_AREA as KICK_AREA_LOCAL } from '../src/scripts/walk/kickaboutLogic.ts';
 
 /*
@@ -56,7 +56,7 @@ describe('walk layout districts', () => {
 
   it('hold every pipicà', () => {
     const pens = Object.entries(layout).filter(([k]) => /^pipica\d*$/.test(k)) as [string, Rect][];
-    assert.ok(pens.length >= 7);
+    assert.ok(pens.length >= 6);
     for (const [k, r] of pens) {
       const owner = layout.districts.find((d) => inside(d.bounds, r.x0, r.z0) && inside(d.bounds, r.x1, r.z1));
       assert.ok(owner, `${k} is not inside a single district`);
@@ -164,10 +164,12 @@ describe('the port (re-orientation step 3)', () => {
     assert.equal(marina.bounds.x0, seafront.bounds.x1, 'the beach and promenade run straight into the port');
   });
 
-  it('starts at the breakwater root, with the canal right beside it', () => {
-    const stem = zone('marinaBreakwater');
+  it('starts at the boat yard, with the pier beyond it and the canal right beside that', () => {
+    const stem = zone('marinaBreakwater'), yard = zone('marinaBoatYard');
     const canal = zone('marinaCanal');
-    assert.equal(stem.x0, marina.bounds.x0);
+    assert.equal(yard.x0, marina.bounds.x0);
+    assert.deepEqual([yard.x0, yard.x1, yard.z0, yard.z1], [YARD.x0 + MARINA_DX, YARD.x1 + MARINA_DX, YARD.z0, YARD.z1]);
+    assert.equal(stem.x0, yard.x1);
     assert.equal(stem.x0, BREAKWATER.x0 + MARINA_DX);
     assert.equal(canal.x0, CANAL.x0 + MARINA_DX);
     assert.ok(canal.x0 - stem.x1 < 40, 'the canal opens close to the breakwater root');
@@ -223,9 +225,9 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
   });
 
   it('paves every gap between the rows of blocks in Pep Ventura', () => {
-    const pr = byId.get('progres')! as unknown as District & { blocks: Rect[]; streets: { width: number; points: [number, number][] }[] };
+    const pr = byId.get('progres')! as unknown as District & { blocks: (Rect & { own?: boolean })[]; streets: { width: number; points: [number, number][] }[] };
     // Blocks in a row share z0..z1 (a row may be split by Carrer de la República Argentina).
-    const rows = [...new Map(pr.blocks.map((k) => [`${k.z0},${k.z1}`, k])).values()].sort((p, q) => p.z0 - q.z0);
+    const rows = [...new Map(pr.blocks.filter((k) => !k.own).map((k) => [`${k.z0},${k.z1}`, k])).values()].sort((p, q) => p.z0 - q.z0);
     const streets = pr.streets.filter((s) => s.points[0][1] === s.points[1][1]).map((s) => ({
       x0: Math.min(s.points[0][0], s.points[1][0]), x1: Math.max(s.points[0][0], s.points[1][0]),
       z0: s.points[0][1] - s.width / 2, z1: s.points[0][1] + s.width / 2,

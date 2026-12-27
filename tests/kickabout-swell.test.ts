@@ -4,7 +4,7 @@ import {
   KickaboutState, KICK_AREA, KICK_GOAL, KICK_SHOTS, KICK_SAVES_TO_WIN,
 } from '../src/scripts/walk/kickaboutLogic.ts';
 import {
-  SwellChaseState, swellS, swellPoint, SWELL_CORNER_S, SWELL_END_S, SWELL_TRIGGER_S, SWELL_SPAN,
+  SwellChaseState, swellS, swellPoint, SWELL_CORNER_S, SWELL_END_S, SWELL_FAR_S, SWELL_TRIGGER_S, SWELL_SPAN,
 } from '../src/scripts/walk/swellLogic.ts';
 import { BREAKWATER, onBreakwater } from '../src/scripts/walk/marinaGeom.ts';
 
@@ -167,6 +167,9 @@ describe('Llevant swell on the breakwater', () => {
     // Near the root it never starts.
     const near = new SwellChaseState();
     for (let s = 20; s > 10; s -= 0.5) { const p = swellPoint(s); assert.equal(near.canTrigger(p.x, p.z, false, false), false); }
+    // Nor out by the lighthouse, from where the way back would be a long one.
+    const far = new SwellChaseState();
+    for (let s = SWELL_END_S - 2; s > SWELL_FAR_S; s -= 0.5) { const p = swellPoint(s); assert.equal(far.canTrigger(p.x, p.z, false, false), false); }
     // Heading back from far out does, unless something else is going on.
     const busy = new SwellChaseState();
     let started = false, startedBusy = false;

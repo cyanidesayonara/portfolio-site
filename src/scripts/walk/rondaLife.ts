@@ -1,10 +1,9 @@
 /*
-  Palau i Parc at runtime: traffic along the avenue, the crossing over it,
+  Palau i Parc at runtime: the crossing over the avenue,
   skateboard return, timid-pedestrian bark quest, park fetch, sixth pipicà dog,
   and runaway delivery scooters at the crossing.
 */
 import * as THREE from 'three';
-import { makeCar } from './vehicles';
 import { makePerson, makeDog, M, box, cyl, sphere, shadowed, placeInMouth, type PersonModel, type MouthPose } from './models';
 import { collapseRig } from './bake';
 import { makeSkateboard } from './props';
@@ -14,7 +13,7 @@ import { RONDA_GROUND_Y } from './rondaGeom';
 import { CROSSING, CROSSINGS } from './avenueGeom';
 import { RONDA_DX, RONDA_DZ } from './marinaOffset';
 import {
-  TrafficState, outOfVehicle, ScooterRushState, V1_SCOOTER_RUSH_LAYOUT,
+  ScooterRushState, V1_SCOOTER_RUSH_LAYOUT,
   type ScooterRushLayout,
 } from './rondaLogic';
 import type { Hud } from './hud';
@@ -66,8 +65,6 @@ export interface RondaCtx {
   feel: FeelState;
   dog: { x: number; y: number; z: number; vx: number; vz: number; heading: number; carrying: string | null; mouth?: MouthPose };
   human?: { x: number; z: number };
-  /** The town's walkers, in world coordinates. */
-  walkers?: () => readonly { x: number; z: number }[];
   humanSay: (text: string, ttl?: number, tone?: 'paper' | 'win' | 'loud') => void;
   addBones: (n: number, why?: string) => void;
   completeGoal: (id: string) => void;
@@ -131,7 +128,7 @@ function makeFetchBall() {
   return g;
 }
 
-/** Instantiates and updates Palau i Parc runtime life, quests, traffic, and scooter rush. */
+/** Instantiates and updates Palau i Parc runtime life, quests, and scooter rush. */
 export function createRondaLife(ctx: RondaCtx) {
   const L = ctx.layout ?? V1_RONDA_LAYOUT;
   const Y = L.groundY;
@@ -205,14 +202,6 @@ export function createRondaLife(ctx: RondaCtx) {
   };
 
   // ---- Props ----
-  const traffic = new TrafficState();
-  const trafficMeshes = traffic.vehicles.map((v, i) => {
-    const m = makeCar(v.kind, i);
-    scene.add(m);
-    m.position.set(v.x, Y, v.z);
-    return m;
-  });
-
   const deckM = add(collapseRig(makeSkateboard()));
   const deck = { x: L.deckPos.x, z: L.deckPos.z, held: false };
 
@@ -249,37 +238,18 @@ export function createRondaLife(ctx: RondaCtx) {
     audio.jump();
   };
 
-  const drive = (dt: number) => {
-    // The avenue's traffic, stopping for Millie, her human, the timid walker, riders and passers-by.
+  /** Who else is out in the road, for the town's traffic: the walker being talked over, and the riders. World coordinates. */
+  const inRoad = (): readonly { x: number; z: number }[] => {
     road.length = 0;
-    road.push(dog);
-    if (ctx.human) road.push(ctx.human);
-    if (timidState.phase === 'crossing') road.push({ x: L.timid.x, z: timidState.z });
-    if (scooterRush.active) road.push({ x: L.scooters.lanes[1], z: L.crossing.z0 });
-    for (const p of ctx.walkers?.() ?? []) {
-      const x = p.x - RONDA_DX, z = p.z - RONDA_DZ;
-      if (x > -215 && x < -100 && z > 18 && z < 200) road.push({ x, z });
-    }
-    const honk = traffic.step(dt, road).honk;
-    if (honk) audio.honk({ x: honk.x, z: honk.z });
-    traffic.vehicles.forEach((v, i) => {
-      trafficMeshes[i].position.set(v.x, Y, v.z);
-      trafficMeshes[i].rotation.y = Math.atan2(-v.dz, v.dx);
-      for (const [who, r] of [[dog, 0.3], [ctx.human, 0.28]] as const) {
-        const to = who && outOfVehicle(v, who, r);
-        if (to) { who.x = to.x; who.z = to.z; }
-      }
-    });
+    if (timidState.phase === 'crossing') road.push({ x: L.timid.x + RONDA_DX, z: timidState.z + RONDA_DZ });
+    if (scooterRush.active) road.push({ x: L.scooters.lanes[1] + RONDA_DX, z: L.crossing.z0 + RONDA_DZ });
+    return road;
   };
 
   const update = (dt: number, time: number) => {
     for (const k in saidT) saidT[k] -= dt;
     const near = dist(dog, L.center) < VIEW;
     for (const o of all) o.visible = near;
-    // The traffic also runs down beside Rambla del Gorg, so it is seen from farther off.
-    const seen = dog.x > L.center.x - VIEW && dog.z > -10;
-    for (const m of trafficMeshes) m.visible = seen;
-    if (seen) drive(dt);
     if (!near) {
       if (scooterRush.active) scooterRush.reset();
       for (const sm of scooterMeshes) sm.visible = false;
@@ -557,7 +527,6 @@ export function createRondaLife(ctx: RondaCtx) {
       timid.group.position.set(L.timid.x, Y, L.timid.z);
       timid.group.rotation.y = -Math.PI / 2;
     }
-    traffic.reset();
     scooterRush.reset();
     for (const sm of scooterMeshes) sm.visible = false;
   };
@@ -590,6 +559,7 @@ export function createRondaLife(ctx: RondaCtx) {
     banner,
     reset,
     restore,
+    inRoad,
     busy: () => scooterRush.active,
     scootersActive: () => scooterRush.active,
     quests: () => ({ ...quests }),
@@ -599,7 +569,6 @@ export function createRondaLife(ctx: RondaCtx) {
       { id: 'fetcher', x: L.fetcher.x, y: Y + 2.1, z: L.fetcher.z },
     ],
     debug: {
-      traffic,
       scooterRush,
       deck,
       fball,

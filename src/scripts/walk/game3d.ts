@@ -65,12 +65,13 @@ import { PLAZA } from './plaza';
 import { boneSpots, mapPlaceMarks, poiPos } from './placements';
 import { createMarinaLife, type MarinaItem } from './marinaLife';
 import { MARINA } from './marina';
+import { inRise } from './portRiseGeom';
 import { MARINA_DX, GORG_DX, RONDA_DX, RONDA_DZ } from './marinaOffset';
 import { localFrame } from './localFrame';
 import { createGorgLife, type GorgItem } from './gorgLife';
 import { GORG } from './gorg';
 import { createRondaLife, type RondaItem } from './rondaLife';
-import { createPompeuLife } from './pompeuLife';
+import { createTownTrafficLife } from './townTrafficLife';
 import { RONDA } from './ronda';
 import { updateC31 } from './c31';
 import { createFabricaLife, type FabricaItem } from './fabricaLife';
@@ -268,7 +269,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   // Fixed minimap markers, looked up once from the layout data and district constants (placements.ts).
   const placeMarks: MapMarker[] = mapPlaceMarks(level.layout);
   const miradorPos = poiPos(level.layout, 'hill', 'mirador');
-  const harborTagPos = poiPos(level.layout, 'marina', 'pipica4');
+  const harborTagPos = { x: (MARINA.romp.x0 + MARINA.romp.x1) / 2, z: (MARINA.romp.z0 + MARINA.romp.z1) / 2 };
   // Scenery that never moves, merged by material.
   const statics = new THREE.Group();
   scene.add(statics);
@@ -456,7 +457,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     scene.add(m);
     return { x, z, m, got: false };
   });
-  const ball = { x: 72, z: -26, vx: 0, vz: 0, m: makeBall(), held: false };
+  const ball = { x: PIPICA.x0 + 12, z: -26, vx: 0, vz: 0, m: makeBall(), held: false };
   scene.add(ball.m);
 
   // ---- Town quests ------------------------------------------------------------------
@@ -599,7 +600,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const rondaFrame = localFrame(scene, RONDA_DX, RONDA_DZ);
   ronda = createRondaLife({
     scene: rondaFrame.scene, hud, audio: rondaFrame.audio(audio), telegraphs: rondaFrame.telegraphs(telegraphs), feel,
-    dog: rondaFrame.view(dog), human: rondaFrame.view(human), walkers: () => walkers, addBones, completeGoal, bumpGoal, burst: rondaFrame.burst(burst),
+    dog: rondaFrame.view(dog), human: rondaFrame.view(human), addBones, completeGoal, bumpGoal, burst: rondaFrame.burst(burst),
     onDone: markDone,
     humanSay: (t, ttl, tone) => humanSay(t, ttl, tone),
     offLeash: () => offLeash,
@@ -611,8 +612,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       dog.onGround = false;
     },
   });
-  // Plaça de Pompeu Fabra: the cars going round it.
-  const pompeu = createPompeuLife({ scene, groundY: GROUND_Y, dog, human, walkers: () => walkers, honk: (at) => audio.honk(at) });
+  // Cars and buses going round their circuits through town.
+  const traffic = createTownTrafficLife({
+    scene, groundY: GROUND_Y, dog, human, walkers: () => walkers, others: () => ronda.inRoad(), santPauShut: () => santpau.bottlesActive(), honk: (at) => audio.honk(at),
+  });
   // La Fàbrica: Avinguda de la Fàbrica, the chimney square, pipicà 7 & runaway recycling bins.
   fabrica = createFabricaLife({
     scene, hud, audio, telegraphs, feel, dog, addBones, completeGoal, bumpGoal, burst,
@@ -633,7 +636,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     onDone: markDone,
     humanSay: (t, ttl, tone) => humanSay(t, ttl, tone),
     offLeash: () => offLeash,
-    canStartThreat: () => !chase && chaseCooldown <= 0 && !plaza.chasing() && !dimoniBoss.active && !hill.busy() && !marina.busy() && !gorg.busy() && !ronda.busy() && !fabrica.busy() && !offLeash,
+    canStartThreat: () => traffic.santPauClear() && !chase && chaseCooldown <= 0 && !plaza.chasing() && !dimoniBoss.active && !hill.busy() && !marina.busy() && !gorg.busy() && !ronda.busy() && !fabrica.busy() && !offLeash,
     onHitDog: (vx, vz, vy = 2.0) => {
       dog.vx += vx;
       dog.vz += vz;
@@ -962,7 +965,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   ].map((d, i) => {
     const m = makeDog(d.look);
     scene.add(collapseRig(m.group));
-    return { m, x: 66 + i * 6, z: -27, tx: 70, tz: -28, heading: 0, speed: 0, t: rand(0, 3) };
+    return { m, x: PIPICA.x0 + 6 + i * 6, z: -27, tx: PIPICA.x0 + 10, tz: -28, heading: 0, speed: 0, t: rand(0, 3) };
   });
 
   // Fireworks for the Dimoni.
@@ -1426,7 +1429,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     marina.reset();
     gorg.reset();
     ronda.reset();
-    pompeu.reset();
+    traffic.reset();
     fabrica.reset();
     santpau.reset();
     pepVentura.reset();
@@ -1829,8 +1832,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const humanLevelBlocked = () => {
     // Human on the sand while the dog is up on the Rambla (or the reverse): head for a ramp.
     const onPier = (p: { x: number; z: number }) => level.onPier(p.x, p.z);
-    // The sand runs from the western groin to the port's breakwater (whose pontoons and quays are not beach).
-    const onBeach = (p: { x: number; z: number }) => p.x > level.beachX0 && p.x < MARINA.minX && p.z < -20.3 && !onPier(p);
+    // The sand runs from the western groin to the spit of rocks before the port; the rise beside it is not beach.
+    const onBeach = (p: { x: number; z: number }) => p.x > level.beachX0 && p.x < level.beachX1 && p.z < -20.3 && !inRise(p.x, p.z) && !onPier(p);
     return onBeach(human) !== onBeach(dog);
   };
 
@@ -2821,7 +2824,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     marina.update(dt, time);
     gorg.update(dt, time);
     ronda.update(dt, time);
-    pompeu.update(dt);
+    traffic.update(dt);
     updateC31(dt);
     fabrica.update(dt, time);
     santpau.update(dt, time);

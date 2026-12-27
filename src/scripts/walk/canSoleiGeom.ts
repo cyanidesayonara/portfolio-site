@@ -5,9 +5,13 @@
   Three.js so node --test can exercise it.
 */
 import { clampCasagemes } from './casagemesGeom.ts';
+import { EDGE_STREET, LAYRET_WEST } from './townRoadsGeom.ts';
 
 /** Carrer de Sant Pau's continuation through the top block of Sant Pau i Prim. */
 export const CS_PASSAGE = { x0: -126, x1: -118, z0: 126, z1: 172 } as const;
+/** Carrer de Prim's own stretch beside it. */
+export const PRIM_PASSAGE = { x0: -170, x1: -162, z0: 126, z1: 172 } as const;
+const PASSAGES = [CS_PASSAGE, PRIM_PASSAGE] as const;
 /** Avinguda del President Companys (road and sidewalks). */
 export const CS_AVENUE = { x0: -228, x1: -110, z0: 172, z1: 182 } as const;
 /** The park, from the avenue's far sidewalk back to the C-31's verge. */
@@ -110,8 +114,10 @@ export const CS_FLOWER_BEDS: readonly [number, number][] = [[-137.5, 223], [-168
 
 const M = 0.4;
 
-/** In the passage or brushing its walls. */
-const nearPassage = (x: number) => x > CS_PASSAGE.x0 - 1 && x < CS_PASSAGE.x1 + 1;
+/** The passage that x is in, or whose walls it brushes. */
+const nearPassage = (x: number) => PASSAGES.find((p) => x > p.x0 - 1 && x < p.x1 + 1);
+/** Between the two walls of the street at the edge of town, which comes out on the avenue as well. */
+const onEdgeStreet = (x: number) => x > EDGE_STREET.x0 + M - 0.01 && x < EDGE_STREET.x1 - M + 0.01;
 
 /**
   In the avenue or the park (the walkable area north of Sant Pau i Prim)? A step over the
@@ -124,19 +130,20 @@ export const inCanSolei = (x: number, z: number) => x < CS_PARK.x1 && x > CS_PAR
 export function clampCanSolei(x: number, z: number): { x: number; z: number } {
   return {
     x: Math.max(CS_PARK.x0 + M, Math.min(CS_PARK.x1 - M, x)),
-    z: Math.max(CS_AVENUE.z0 - M, Math.min(CS_PARK.z1 - M, z)),
+    z: Math.max(CS_AVENUE.z0 - (onEdgeStreet(x) ? 1 : M), Math.min(CS_PARK.z1 - M, z)),
   };
 }
 
-/** Within Carrer de Sant Pau's line, where a walker may go on north past the old street end. */
-export const inSantPauPassage = (x: number) => x > CS_PASSAGE.x0 + M && x < CS_PASSAGE.x1 - M;
+/** Within Carrer de Sant Pau's or Carrer de Prim's line, where a walker may go on north past the old streets' end. */
+export const inSantPauPassage = (x: number) => PASSAGES.some((p) => x > p.x0 + M && x < p.x1 - M);
 
 /**
   Keep a walker in the old streets of Sant Pau i Prim, whose streets end at `endZ`, or in the
   passage that runs on from there, or on the square in Casagemes. A step into the passage's wall is undone sideways.
 */
 export function clampSantPau(x: number, z: number, minX: number, endZ: number): { x: number; z: number } {
-  if (z > endZ + 0.4 && nearPassage(x)) return { x: Math.max(CS_PASSAGE.x0 + M, Math.min(CS_PASSAGE.x1 - M, x)), z: Math.min(z, CS_PASSAGE.z1) };
+  const p = nearPassage(x), out = p === CS_PASSAGE && z > LAYRET_WEST.z0 + M && z < LAYRET_WEST.z1 - M;
+  if (z > endZ + 0.4 && p) return { x: Math.max(p.x0 + M, out ? x : Math.min(p.x1 - M, x)), z: Math.min(z, p.z1) };
   const square = clampCasagemes(x, z);
   if (square) return square;
   return { x: Math.max(minX, x), z: Math.min(z, inSantPauPassage(x) ? CS_PASSAGE.z1 : endZ) };

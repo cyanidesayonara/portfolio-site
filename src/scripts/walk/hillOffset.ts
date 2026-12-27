@@ -13,11 +13,11 @@ import type { StairDef } from './terrain';
 /** World x = hill-local x + HILL_DX. */
 export const HILL_DX = -62;
 
-const X_KEYS = new Set(['x', 'x0', 'x1', 'minX', 'maxX']);
+const X_KEYS = new Set(['x', 'x0', 'x1', 'minX', 'maxX', 'armX1']);
 
 /**
- * A deep copy of `v` with every x shifted by `dx`: numeric fields named x, x0, x1, minX
- * or maxX, and two-number arrays, which are read as [x, z] points.
+ * A deep copy of `v` with every x shifted by `dx`: numeric fields named x, x0, x1, minX,
+ * maxX or armX1, and two-number arrays, which are read as [x, z] points.
  */
 const Z_KEYS = new Set(['z', 'z0', 'z1', 'minZ', 'maxZ', 'gateZ0', 'gateZ1', 'rampZ', 'rampZ1']);
 

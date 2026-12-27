@@ -401,10 +401,10 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   // Outer borders: west, north, east (leave south open toward Gorg). The short panels at z 109 close
   // the gap down to Gorg's edge fences, which end at z 108.
   place(makeHeras(2.0), -220, Y, 109, Math.PI / 2);
-  // The fences stop where the avenue runs on out of the park.
+  // The fences stop where the avenue runs on out of the park; toward town one can walk on along its pavements.
   const open = (z: number) => z > ROAD.z0 - 2 && z < ROAD.z1 + 2;
-  for (let z = 112; z <= 192; z += 4) if (!open(z)) place(makeHeras(4.0), -220, Y, z, Math.PI / 2);
-  addBox({ x0: -220.2, x1: -219.8, z0: 108, z1: 196, top: 9, kind: 'fence' });
+  for (const z of [112, 116, 120, 124, 127, 153, 156, 160, 164, 168, 172, 176, 180, 184, 188, 192]) place(makeHeras(4.0), -220, Y, z, Math.PI / 2);
+  for (const [z0, z1] of [[108, 129], [151, 196]]) addBox({ x0: -220.2, x1: -219.8, z0, z1, top: 9, kind: 'fence' });
   for (let x = -218; x <= -106; x += 4) if (!onStreet(x, 194.5, 1.6)) place(makeHeras(4.0), x, Y, 194.5, 0);
   addBox({ x0: -220, x1: -104, z0: 194.3, z1: 194.7, top: 9, kind: 'fence' });
   place(makeHeras(2.0), -104, Y, 109, Math.PI / 2);

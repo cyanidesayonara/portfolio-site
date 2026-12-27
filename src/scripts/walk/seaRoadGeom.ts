@@ -149,15 +149,23 @@ export const BEACH_POSTS: readonly Pt[] = [
   ...offsetLine(BEACH_LINE, SIDES.left - 0.35).filter(([x], i) => x > 68.4 && x < 84 && i % 4 === 0),
   ...offsetLine(BEACH_LINE, SIDES.right + 0.35).filter(([x, z], i) => x > 68 && z < 3.4 && i % 4 === 1),
 ].filter(([x]) => Math.abs(x - BEACH_ZEBRA.x) > 1.9);
+/**
+ * The garden round the bend, open to the beach: sandy ground with small trees and benches, and a dark paved
+ * path along its Montgat side and along the sand (ICGC aerial). `x0`..`x1` by `z0`..`z1`, the path not included.
+ */
+export const BEACH_GARDEN = { x0: 43.4, x1: 85.4, z0: -17.9, z1: -9.9, path: 2.1 } as const;
+export const GARDEN_TREES: readonly Pt[] = [[46.6, -14.9], [52.6, -12.1], [57.2, -16.2], [66.8, -12.6], [71.2, -16.4], [76.4, -13], [81.6, -15.8], [82.6, -11.4]];
+/** Its benches: x, z, turn. */
+export const GARDEN_BENCHES: readonly (readonly [number, number, number])[] = [[50.6, -16.4, Math.PI], [61.6, -12.4, 0], [73.6, -12, 0], [77.6, -16.7, Math.PI]];
 /** Palms on the triangle inside the bend. */
 export const BEND_PALMS: readonly Pt[] = [[57.4, -0.2], [63.6, 0.9]];
 
-/** What the traffic drives, from the avenue's ramp down to the car park and back up to the ramp. */
-export const SEA_LANE: readonly Pt[] = (() => {
-  const mid: Pt[] = [[SEA_ROAD.x, CUT.z1 - 1], [SEA_ROAD.x, COVER.sea + 0.4], ...BEACH_LINE], off = 1.35;
-  return [
-    ...offsetLine(mid, off),
-    [92.4, BEND.z + off], [97.2, -0.8], [97.4, -6.8], [95, -8.8], [89.6, -9.1], [87.6, -7.4], [87.6, -2.6], [86.6, BEND.z - off],
-    ...offsetLine([...mid].reverse(), off),
-  ];
-})();
+/** What the traffic drives, from the avenue's ramp down to where Carrer d'Eduard Maristany starts, and back up. */
+const LANES: Pt[] = [[SEA_ROAD.x, CUT.z1 - 1], [SEA_ROAD.x, COVER.sea + 0.4], ...BEACH_LINE], LANE_OFF = 1.35;
+export const SEA_DOWN: readonly Pt[] = offsetLine(LANES, LANE_OFF), SEA_UP: readonly Pt[] = offsetLine([...LANES].reverse(), LANE_OFF);
+/** The same with a turn round the car park between. */
+export const SEA_LANE: readonly Pt[] = [
+  ...SEA_DOWN,
+  [92.4, BEND.z + LANE_OFF], [97.2, -0.8], [97.4, -6.8], [95, -8.8], [89.6, -9.1], [87.6, -7.4], [87.6, -2.6], [86.6, BEND.z - LANE_OFF],
+  ...SEA_UP,
+];

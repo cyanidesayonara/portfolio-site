@@ -54,7 +54,6 @@ const MAP_PLACES: (Ref & { color: string; label: string; kind: 'place' | 'threat
   { district: 'hill', poi: 'church', color: '#f4f1ea', label: 'Església', kind: 'place' },
   { district: 'hill', poi: 'mirador', color: '#1fc9b7', label: 'Mirador', kind: 'place' },
   { district: 'marina', poi: 'port', color: '#3d73c7', label: 'Port', kind: 'place' },
-  { district: 'marina', poi: 'pipica4', color: '#8bcb3c', label: 'Pipicà', kind: 'place' },
   { district: 'marina', poi: 'lighthouse', color: '#5eea8c', label: 'Far del Port', kind: 'place' },
   { district: 'gorg', poi: 'canal', color: '#1fc9b7', label: 'Canal', kind: 'place' },
   { district: 'gorg', poi: 'galeria', color: '#ffb020', label: 'Galeria', kind: 'place' },
@@ -87,6 +86,6 @@ export function boneSpots(layout: PlacementLayout): { district: string; spots: [
     { district: 'plaza', spots: [[10, 108], [-17, 148], [40, 158.4]] },
     { district: 'town', spots: [[1.5, 48], [-20, 53], [22, 71], [-14, 89], [30, 88.8]] },
     { district: 'rambla', spots: [[-40, 24], [40, 29], [60, 20], [-1, 9]] },
-    { district: 'seafront', spots: [[-60, -5], [70, -3], [pierX, -60], [pierX, -100], [70, -27], [0, -40]] },
+    { district: 'seafront', spots: [[-60, -5], [70, -3], [pierX, -60], [pierX, -100], [28, -27], [0, -40]] },
   ];
 }

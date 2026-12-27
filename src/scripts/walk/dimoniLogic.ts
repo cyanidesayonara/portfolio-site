@@ -3,7 +3,7 @@
   Kept free of Three.js imports so node --test can exercise all phases and counters.
 */
 
-export const DIMONI_POS = { x: 24, z: -38 };
+export const DIMONI_POS = { x: 57, z: -38 };
 export const DIMONI_MAX_HP = 3;
 export const DIMONI_MAX_PLAYER_HITS = 3;
 export const DIMONI_FLEE_Z = -15.5;

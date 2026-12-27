@@ -75,10 +75,10 @@ export const PROM_BOARDWALK_TREES: readonly PromTree[] = [
 
 /**
  * Beach ramps that extend onto the dry sand via slatted timber walkways (passarel·les).
- * Skips the ramp at x -184 (its own walkway), the ramp at x 64 (above the beach pipicà), and x 340.
+ * Skips the ramp at x -184 (its own walkway), and x 340.
  */
 export const DUCKBOARD_RAMPS: readonly number[] = [
-  -152, -120, -64, -40, -23, 6, 21, 34, 46, 112, 136, 160, 184, 208, 240, 264, 288, 314,
+  -152, -120, -64, -40, -23, 6, 16.5, 38.5, 48, 64, 112, 136, 160, 184, 208, 240, 264, 288, 314,
 ];
 
 export const DUCKBOARD_Z0 = -23.4;

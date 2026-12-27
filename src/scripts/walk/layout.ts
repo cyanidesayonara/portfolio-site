@@ -22,6 +22,7 @@ import { emitArt } from './streetArt';
 import { rng } from './textures';
 import type { OccluderBlock } from './occlusion';
 import { emitClutter, emitWashing } from './clutter';
+import { balconyFlagGeo, balconyFlagMat } from './flags';
 
 export type Face = '+x' | '-x' | '+z' | '-z';
 export type FacadeStyle = 'catalan' | 'rambla' | 'industrial';
@@ -152,7 +153,6 @@ export interface TownLayout {
   swim: { x0: number; x1: number; z: number; shoreZ: number };
   pipica: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
   pipica3: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
-  pipica4: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
   pipica5?: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
   pipica6?: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
   pipica7?: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
@@ -416,6 +416,8 @@ function emitFacade(b: BlockDef, h: number, ctx: BlockBuildCtx) {
             inst.add('rail', railGeo, ironMat, mtx(...P(s, y - 1.08, 0.3), ry), false);
             const wash = spotHash(s + fixed, y, 41);
             const washed = wash < 0.13;
+            // Here and there somebody hangs the town's flag out.
+            if (wash > 0.972) inst.add('flagB', balconyFlagGeo, balconyFlagMat, mtx(...P(s, y - 0.1, 0.63), ry));
             if (washed) emitWashing(inst, wash / 0.13, ry, (off) => P(s + off, y - 0.11, 0.6));
             if (r() < 0.42) {
               // The washing takes the planter's place; the draws stay, so nothing after this moves.

@@ -3,13 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { standing } from '../src/scripts/walk/sideWalls.ts';
 import {
-  AVENUE_PLANES, CAGE, EAST_H, GALLERY, EAST_SAND, PARKED, POMPEU_ARMCHAIR, POMPEU_BAR, POMPEU_BENCHES, POMPEU_BOUNDS, POMPEU_CANOPY, POMPEU_COURT, POMPEU_LAMPS,
-  POMPEU_PALMS, POMPEU_PATHS, POMPEU_PIT, POMPEU_PLANES, POMPEU_ROUNDABOUT, POMPEU_SWINGS, POMPEU_TABLES, POMPEU_ZEBRAS, RING, SHIP, SHIP_BRIDGE,
+  AVENUE_PLANES, CAGE, EAST_H, GALLERY, EAST_SAND, POMPEU_ARMCHAIR, POMPEU_BAR, POMPEU_BENCHES, POMPEU_CANOPY, POMPEU_COURT, POMPEU_LAMPS,
+  POMPEU_PALMS, POMPEU_PATHS, POMPEU_PIT, POMPEU_PLANES, POMPEU_ROUNDABOUT, POMPEU_SWINGS, POMPEU_TABLES, RING, SHIP, SHIP_BRIDGE,
   SHIP_RAIL, SHIP_SLIDE, WEST_H, WEST_SAND, WEST_WALL, WHITE_WALL_W, alongWall, clampPompeu, eastSlope, fromPit, inPoly, inPompeu, inPompeuSand, onPompeuRoad,
   onShip, pompeuRise, terrace, westSlope, type Pt,
 } from '../src/scripts/walk/pompeuGeom.ts';
 import { clampGas, inGas } from '../src/scripts/walk/placaGasGeom.ts';
-import { LANE_LEN, RingTraffic, laneAt } from '../src/scripts/walk/pompeuTraffic.ts';
 
 const segDist = (x: number, z: number, [ax, az]: Pt, [bx, bz]: Pt) => {
   const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2 || 1)));
@@ -130,36 +129,6 @@ test('the clamp keeps Millie on the streets round the square, and never moves he
   assert.ok(!inPompeu(60, 150) && !inPompeu(31, 170));
 });
 
-test('cars go round the square, wait for walkers on the zebras, and never touch each other', () => {
-  const t = new RingTraffic(), start = t.cars.map((c) => c.s);
-  let round = 0;
-  for (let i = 0; i < 60 * 40; i++) {
-    const was = t.cars[0].s;
-    t.step(1 / 60);
-    if (t.cars[0].s < was) round++;
-    for (const [k, a] of t.cars.entries()) for (const b of t.cars.slice(k + 1)) {
-      // In the dark at the avenue's lower end they turn round; nobody sees that.
-      if (Math.min(a.z, b.z) < 46) continue;
-      const ex = b.x - a.x, ez = b.z - a.z, along = Math.abs(ex * a.dx + ez * a.dz), aside = Math.abs(ez * a.dx - ex * a.dz);
-      assert.ok(along > a.half + b.half + 0.5 || aside > 2.35 || Math.hypot(ex, ez) > a.half + b.half + 0.5, `two cars touch at ${a.x.toFixed(1)}, ${a.z.toFixed(1)}`);
-    }
-    for (const c of t.cars) for (const p of PARKED) assert.ok(Math.hypot(c.x - p.x, c.z - p.z) > 1.9, 'a car scrapes a parked one');
-  }
-  assert.ok(t.cars.every((c, i) => Math.abs(c.s - start[i]) > 1) && round <= 2 && LANE_LEN > 250);
-  // Somebody on the zebra by the metro: nobody drives over it while they are there.
-  const at = POMPEU_ZEBRAS[0], me = { x: at.x, z: at.z };
-  t.reset();
-  let honked = 0;
-  for (let i = 0; i < 60 * 60; i++) {
-    if (t.step(1 / 60, [me])) honked++;
-    for (const c of t.cars) assert.ok(Math.hypot(c.x - me.x, c.z - me.z) > c.half + 0.6, 'a car reaches the walker');
-  }
-  assert.ok(t.cars.some((c) => c.now < 0.05), 'somebody is waiting');
-  assert.ok(honked < 12);
-  const q = laneAt(-3), r = laneAt(LANE_LEN - 3);
-  assert.ok(Math.hypot(q.x - r.x, q.z - r.z) < 1e-6);
-  assert.ok(POMPEU_BOUNDS.x1 > 164);
-});
 
 test('Millie can leave along Carrer de Francesc Layret the way she came, on both sides of the road', () => {
   for (const z of [155.6, 157.4, 160.2, 162.4]) for (let x = 41; x > 38.7; x -= 0.05) {

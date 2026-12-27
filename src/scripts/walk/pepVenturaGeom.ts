@@ -18,6 +18,9 @@ export const PV_NOVA = { x0: 277, x1: 309, z0: 150, z1: 162 } as const;
 export const PV_PLACA = { x0: 276, x1: 298, z0: 186, z1: 196 } as const;
 /** Carrer de la Indústria and Carrer del Progrés, from El Progrés (placaGasGeom.ts) to Carrer de la República Argentina. */
 export const PV_CROSS = [{ x0: 276, x1: 309, z0: 60, z1: 66 }, { x0: 276, x1: 309, z0: 104, z1: 110 }] as const;
+/** Carrer de la República Argentina from the square on to the avenue, and Carrer del Progrés to Canal i Galeria. */
+export const PV_NORD = { x0: 309, x1: 317, z0: 196, z1: 219 } as const;
+export const PV_EAST = { x0: 317, x1: 352, z0: 104, z1: 110 } as const;
 /** The bare half of the square, and the garden half. */
 export const PV_COURT = { x0: 298, x1: 310.6, z0: 165, z1: 186 } as const;
 export const PV_GARDEN = { x0: 317.8, x1: 328, z0: 156, z1: 186 } as const;
@@ -35,8 +38,12 @@ const OPEN = [
   { x0: PV_NOVA.x0 - 1, x1: PV_NOVA.x1 + 1, z0: PV_NOVA.z0 + M, z1: PV_NOVA.z1 - M },
   { x0: PV_PLACA.x0 - 1, x1: PV_PLACA.x1 + 1, z0: PV_PLACA.z0 + M, z1: PV_PLACA.z1 - M },
   ...PV_CROSS.map((c) => ({ x0: c.x0 - 1, x1: c.x1 + 1, z0: c.z0 + M, z1: c.z1 - M })),
+  { x0: PV_NORD.x0 + M, x1: PV_NORD.x1 - M, z0: PV_NORD.z0 - 1, z1: PV_NORD.z1 },
+  // On into Canal i Galeria along its fence: that side of the street only, where the two overlap.
+  { x0: PV_EAST.x0 - 1, x1: PV_EAST.x1 - 0.5, z0: PV_EAST.z0 + M, z1: PV_EAST.z1 - M },
+  { x0: PV_EAST.x1 - 1, x1: PV_EAST.x1 + 1, z0: PV_EAST.z0 + M, z1: 105.9 },
 ] as const;
-const SHAPES = [{ ...PV_STREET, z0: MOUTH }, PV_SQUARE, PV_NOVA, PV_PLACA, ...PV_CROSS] as const;
+const SHAPES = [{ ...PV_STREET, z0: MOUTH }, PV_SQUARE, PV_NOVA, PV_PLACA, ...PV_CROSS, PV_NORD, PV_EAST] as const;
 
 /** Is (x, z) in the walkable streets or square (with the clamp margin)? */
 export const inPepVentura = (x: number, z: number) =>
