@@ -53,7 +53,7 @@ Carrer del Mar, the market hall, Plaça de la Vila and Francesc Layret are alrea
 
 Each round is one or more pull requests, and each leaves the whole map walkable.
 
-1. **Center.** Francesc Layret gets lanes of real width (done with this document). Then Avinguda d'en Martí Pujol, 21 m wide, from Francesc Layret down to the station, on what was empty ground behind Carrer del Mar's houses (done). Next the station moves just past its mouth, toward Barcelona, with its forecourt. Then Plaça de Pompeu Fabra goes about 25 to 30 m further inland and Francesc Layret grows to meet the avenue.
+1. **Center.** Francesc Layret gets lanes of real width (done with this document). Then Avinguda d'en Martí Pujol, 21 m wide, from Francesc Layret down to the station, on what was empty ground behind Carrer del Mar's houses (done). The station moves just past its mouth, toward Barcelona, with its forecourt, and the avenue's underpass runs on to the beach (done). Then Plaça de Pompeu Fabra goes about 25 to 30 m further inland and Francesc Layret grows to meet the avenue.
 2. **Pier, distillery, La Llauna, Pont Vermell.** Between 45 and 100 m toward Barcelona.
 3. **Pep Ventura and Mercat Torner.** 60 to 105 m toward Barcelona and about 30 m inland, with real blocks in the gap.
 4. **Port, canal, Gorg, Palau, Màgica.** 160 to 190 m toward Barcelona. Gorg and the Palau also go about 50 m inland.
