@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { standing } from '../src/scripts/walk/sideWalls.ts';
 import { onPompeuRoad } from '../src/scripts/walk/pompeuGeom.ts';
-import { ARCADE_OUT, ARCADE_PILLAR, BAR_RAIL, MASTS, SAUSAGE_BAR, VILA_BENCHES, VILA_BINS, VILA_BOLLARDS, VILA_ORANGES, VILA_ROAD, VILA_ROAD_HALF, VILA_SIGNAL } from '../src/scripts/walk/vilaGeom.ts';
+import { LAYRET_ASPHALT } from '../src/scripts/walk/layretGeom.ts';
+import { ARCADE_OUT, ARCADE_PILLAR, BAR_RAIL, MASTS, SAUSAGE_BAR, VILA_BENCHES, VILA_BINS, VILA_BOLLARDS, VILA_ORANGES, VILA_ROAD, VILA_ROAD_HALF, VILA_SIGNAL, vilaRoadZ } from '../src/scripts/walk/vilaGeom.ts';
 
 interface Front { face: string; kind?: string; sign?: string }
 interface Block { x0: number; x1: number; z0: number; z1: number; floors: number; faces: string[]; landmark?: number; instead?: Block[]; front?: Front | Front[] }
@@ -22,13 +23,12 @@ test('nothing on the square stands inside a house or on the road', () => {
   for (const [x, z] of all) {
     for (const b of [...plaza, ...town]) assert.ok(!(x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r), `${x}, ${z} is in the house at ${b.x0}, ${b.z0}`);
     assert.ok(!onPompeuRoad(x, z, 0.1), `${x}, ${z} is on Pompeu Fabra's streets`);
-    if (x > -45) assert.ok(Math.abs(z - VILA_ROAD[0][1]) > VILA_ROAD_HALF + 0.1 || x > VILA_ROAD[0][0], `${x}, ${z} is on the road`);
+    if (x > -45) assert.ok(Math.abs(z - vilaRoadZ(x)) > VILA_ROAD_HALF + 0.1 || x > VILA_ROAD[0][0], `${x}, ${z} is on the road`);
   }
 });
 
-test('the road runs on into the streets round Pompeu Fabra', () => {
-  const [x, z] = VILA_ROAD[0];
-  assert.ok(onPompeuRoad(x, z), 'the road stops short of the next street');
+test('the road runs on into Carrer de Francesc Layret', () => {
+  assert.deepEqual(VILA_ROAD[0], LAYRET_ASPHALT[LAYRET_ASPHALT.length - 1]);
   for (const [a, c] of VILA_ROAD) for (const b of plaza) assert.ok(!(a > b.x0 && a < b.x1 && c + VILA_ROAD_HALF > b.z0 && c - VILA_ROAD_HALF < b.z1), `the road runs through the house at ${b.x0}, ${b.z0}`);
 });
 

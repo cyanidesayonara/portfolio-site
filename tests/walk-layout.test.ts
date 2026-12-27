@@ -251,10 +251,10 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     assert.ok(inPepVentura(213, 40) && inPepVentura(200, 170) && !inPepVentura(200, 120));
     assert.deepEqual(clampPepVentura(205, 120), { x: PV_STREET.x0 + 0.4, z: 120 });
     assert.deepEqual(clampPepVentura(230, 198), { x: PV_SQUARE.x1 - 0.4, z: PV_SQUARE.z1 - 0.4 });
-    // The side streets are open from the square, and close at their far ends.
+    // The side streets are open from the square, and run on into Plaça de Pompeu Fabra at their far ends.
     assert.ok(inPepVentura(185, 156) && inPepVentura(185, 191) && !inPepVentura(185, 175));
     for (const [x, zz] of [[198, 158], [198, 191], [209.2, 153]]) assert.deepEqual(clampPepVentura(x, zz), { x, z: zz }, 'nothing in the way between them');
-    assert.deepEqual(clampPepVentura(176.8, 155), { x: PV_NOVA.x0 + 0.4, z: 155 });
+    assert.deepEqual(clampPepVentura(176.8, 155), { x: 176.8, z: 155 });
   });
 
   it('puts the metro entrances close to real ones, each in a square of its own', () => {
@@ -262,7 +262,8 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     const plaza = metros.find((m) => m.id === 'plaza')!, pv = metros.find((m) => m.id === 'progres')!;
     const gorg = metros.find((m) => m.id === 'gorg')!;
     // Entrances on OpenStreetMap, in the walk's scale: La Creu, Plaça Països Catalans, Antoni Bori.
-    for (const [m, x, zz, r] of [[plaza, 49, 185, 22], [pv, 222, 194, 6], [gorg, 293, 182, 8]] as const) {
+    // La Creu's goes with its square, which stands farther along to leave room for Carrer de Francesc Layret.
+    for (const [m, x, zz, r] of [[plaza, 49 + 51, 185, 22], [pv, 222, 194, 6], [gorg, 293, 182, 8]] as const) {
       assert.ok(Math.hypot((m.x0 + m.x1) / 2 - x, (m.z0 + m.z1) / 2 - zz) < r, `metro ${m.id}`);
     }
     assert.ok(gorg.x0 > GN_SQUARE.x0 && gorg.x1 < GN_SQUARE.x1 && gorg.z0 > GN_SQUARE.z0 && gorg.z1 < GN_SQUARE.z1, 'Gorg inside its square');
@@ -273,8 +274,8 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     const metros = (layout as unknown as { metros: (Rect & { id: string })[] }).metros;
     assert.deepEqual(metros.map((m) => m.id), ['plaza', 'progres', 'gorg']);
     for (const m of metros) {
-      // Gorg's entrance is in its own square on Rambla del Gorg, north of Canal i Galeria.
-      const d = byId.get(m.id === 'gorg' ? 'gorgnord' : m.id)!;
+      // Gorg's entrance is in its own square on Rambla del Gorg, north of Canal i Galeria; the first one is in Plaça de Pompeu Fabra.
+      const d = byId.get(m.id === 'gorg' ? 'gorgnord' : m.id === 'plaza' ? 'raval' : m.id)!;
       assert.ok(inside(d.bounds, m.x0, m.z0) && inside(d.bounds, m.x1, m.z1), `metro ${m.id} outside its district`);
     }
     // Southwest (+x) in the real order: town hall terminus, then the middle stop, then Gorg.

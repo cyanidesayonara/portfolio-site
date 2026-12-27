@@ -8,6 +8,7 @@ import {
   SHIP_RAIL, SHIP_SLIDE, WEST_H, WEST_SAND, WEST_WALL, WHITE_WALL_W, alongWall, clampPompeu, eastSlope, fromPit, inPoly, inPompeu, inPompeuSand, onPompeuRoad,
   onShip, pompeuRise, terrace, westSlope, type Pt,
 } from '../src/scripts/walk/pompeuGeom.ts';
+import { clampPepVentura, inPepVentura } from '../src/scripts/walk/pepVenturaGeom.ts';
 import { LANE_LEN, RingTraffic, laneAt } from '../src/scripts/walk/pompeuTraffic.ts';
 
 const segDist = (x: number, z: number, [ax, az]: Pt, [bx, bz]: Pt) => {
@@ -27,10 +28,10 @@ const trees: readonly Pt[] = [...POMPEU_PLANES, ...AVENUE_PLANES, ...POMPEU_PALM
 test('streets run all the way round Plaça de Pompeu Fabra, with no house in them or in the square', () => {
   const [a, b] = [RING[0], RING[RING.length - 1]];
   assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01, 'the ring closes');
-  for (const [x, z] of [[20, 163.6], [0.1, 180], [60, 197.2], [106, 183]]) assert.ok(onPompeuRoad(x, z), `no street at ${x}, ${z}`);
+  for (const [x, z] of [[71, 163.6], [51.1, 180], [111, 197.2], [157, 183]]) assert.ok(onPompeuRoad(x, z), `no street at ${x}, ${z}`);
   for (const k of layout.districts.flatMap((d) => standing(d.blocks))) {
     for (const [x, z] of RING) assert.ok(x < k.x0 - 2.6 || x > k.x1 + 2.6 || z < k.z0 - 2.6 || z > k.z1 + 2.6, `a house at ${k.x0}, ${k.z0} stands in the street`);
-    assert.ok(k.x1 <= 2.6 || k.x0 >= 108 || k.z1 <= 163 || k.z0 >= 200, `a house at ${k.x0}, ${k.z0} stands in the square`);
+    assert.ok(k.x1 <= 53.6 || k.x0 >= 159 || k.z1 <= 163 || k.z0 >= 200, `a house at ${k.x0}, ${k.z0} stands in the square`);
   }
 });
 
@@ -69,11 +70,11 @@ test('the terraces rise gently from the streets and the crossing, and only step 
     for (let x = x0; x < x1; x += 0.4) for (let z = z0; z < z1; z += 0.4) most = Math.max(most, Math.hypot(h(x + 0.05, z) - h(x, z), h(x, z + 0.05) - h(x, z)) / 0.05);
     return most;
   };
-  assert.ok(steep(westSlope, 1, 30, 171, 195) < 0.45);
-  assert.ok(steep(eastSlope, 40, 81, 174, 195) < 0.5);
-  assert.ok(Math.abs(terrace(14, 185) - WEST_H) < 0.02 && Math.abs(terrace(60, 184) - EAST_H) < 0.02);
+  assert.ok(steep(westSlope, 52, 81, 171, 195) < 0.45);
+  assert.ok(steep(eastSlope, 91, 132, 174, 195) < 0.5);
+  assert.ok(Math.abs(terrace(65, 185) - WEST_H) < 0.02 && Math.abs(terrace(111, 184) - EAST_H) < 0.02);
   // Level with the paving at the crossing, the curb and the far end.
-  for (const [x, z] of [[33, 184], [60, 194.6], [81, 184], [2, 184], [20, 176], [50, 176]]) assert.ok(terrace(x, z) < 0.03, `${x}, ${z} stands at ${terrace(x, z)}`);
+  for (const [x, z] of [[84, 184], [111, 194.6], [132, 184], [53, 184], [71, 176], [101, 176]]) assert.ok(terrace(x, z) < 0.03, `${x}, ${z} stands at ${terrace(x, z)}`);
   // The court is flat.
   const C = POMPEU_COURT;
   for (const x of [C.x0, C.x1]) for (const z of [C.z0, C.z1]) assert.ok(Math.abs(terrace(x, z) - EAST_H) < 0.01, `the court slopes at ${x}, ${z}`);
@@ -108,25 +109,25 @@ test('Millie can climb the stairs to the walkway round the court, and go down in
     }
     return top;
   };
-  assert.ok(Math.abs(walk([[78, z1 + m], [x0 - m, z1 + m], [x0 - m, z0 - m], [x1 - 0.5, z0 - m]], 0.2) - EAST_H - GALLERY.up) < 0.01);
-  walk([[31, 184.6], [10, 184.6]], 0.3);
+  assert.ok(Math.abs(walk([[129, z1 + m], [x0 - m, z1 + m], [x0 - m, z0 - m], [x1 - 0.5, z0 - m]], 0.2) - EAST_H - GALLERY.up) < 0.01);
+  walk([[82, 184.6], [61, 184.6]], 0.3);
   // Under the walkway's inner edge the court is the court.
   assert.ok(Math.abs(pompeuRise(x0 + 0.4, 185) - EAST_H) < 0.01);
 });
 
 test('the sand can be dug, on both terraces and in the pit, but not under the ship', () => {
-  assert.ok(inPompeuSand(12, 180.6) && inPompeuSand(7, 180) && inPompeuSand(47, 189));
-  assert.ok(!inPompeuSand(...(fromPit(SHIP.x0 + 3, SHIP.cz) as [number, number])) && !inPompeuSand(33, 180));
+  assert.ok(inPompeuSand(63, 180.6) && inPompeuSand(58, 180) && inPompeuSand(98, 189));
+  assert.ok(!inPompeuSand(...(fromPit(SHIP.x0 + 3, SHIP.cz) as [number, number])) && !inPompeuSand(84, 180));
   assert.ok(WEST_SAND.length > 3 && EAST_SAND.length > 3 && POMPEU_CANOPY.h > 2.5);
 });
 
 test('the clamp keeps Millie on the streets round the square, and never moves her far', () => {
-  for (const [x, z] of [[60, 180], [-5, 215], [118, 210], [80, 157], [0, 158]]) assert.deepEqual(clampPompeu(x, z), { x, z });
-  for (let x = -11.9; x < 126; x += 1.3) for (let z = 155.5; z < 203; z += 1.3) {
+  for (const [x, z] of [[111, 180], [46, 215], [169, 210], [131, 157], [51, 158], [118, 210], [90, 151]]) assert.deepEqual(clampPompeu(x, z), { x, z });
+  for (let x = 39.1; x < 177; x += 1.3) for (let z = 155.5; z < 203; z += 1.3) {
     const c = clampPompeu(x, z);
     assert.ok(inPompeu(x, z) && Math.hypot(c.x - x, c.z - z) < 2.2, `${x}, ${z} is thrown to ${c.x}, ${c.z}`);
   }
-  assert.ok(!inPompeu(30, 150) && !inPompeu(-20, 170));
+  assert.ok(!inPompeu(60, 150) && !inPompeu(31, 170));
 });
 
 test('cars go round the square, wait for walkers on the zebras, and never touch each other', () => {
@@ -152,11 +153,28 @@ test('cars go round the square, wait for walkers on the zebras, and never touch 
   assert.ok(honked < 12);
   const q = laneAt(-3), r = laneAt(LANE_LEN - 3);
   assert.ok(Math.hypot(q.x - r.x, q.z - r.z) < 1e-6);
-  assert.ok(POMPEU_BOUNDS.x1 > 113);
+  assert.ok(POMPEU_BOUNDS.x1 > 164);
 });
 
-test('Millie can leave along Carrer Major the way she came, on both sides of the town hall road', () => {
-  for (const z of [155.6, 157.4, 160.2]) for (let x = -10; x > -12.3; x -= 0.05) {
+test('Millie can leave along Carrer de Francesc Layret the way she came, on both sides of the road', () => {
+  for (const z of [155.6, 157.4, 160.2, 162.4]) for (let x = 41; x > 38.7; x -= 0.05) {
     if (inPompeu(x, z)) assert.deepEqual(clampPompeu(x, z), { x, z }, `an unseen wall at ${x.toFixed(2)}, ${z}`);
+  }
+});
+
+test('Plaça de Pompeu Fabra opens into Pep Ventura by both of its squares', () => {
+  for (const z of [155.6, 158, 161, 187, 191, 195]) for (let x = 174; x < 180; x += 0.05) {
+    const p = { x, z };
+    const c = inPompeu(x, z) ? clampPompeu(x, z) : clampPepVentura(x, z);
+    assert.ok(Math.hypot(c.x - p.x, c.z - p.z) < 1e-6, `an unseen wall at ${x.toFixed(2)}, ${z}`);
+    assert.ok(inPompeu(x, z) || inPepVentura(x, z));
+  }
+});
+
+test('hugging the houses on the sea side never throws Millie along the street', () => {
+  for (let x = 58; x < 76; x += 0.1) for (let z = x < 70.3 ? 155.3 : 149.6; z < 156; z += 0.1) {
+    if (!inPompeu(x, z)) { assert.ok(x < 61.7, `${x.toFixed(1)}, ${z.toFixed(1)} belongs to nobody`); continue; }
+    const c = clampPompeu(x, z);
+    assert.ok(Math.hypot(c.x - x, c.z - z) < 0.45, `${x.toFixed(1)}, ${z.toFixed(1)} is thrown to ${c.x}, ${c.z}`);
   }
 });

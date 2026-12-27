@@ -5,6 +5,7 @@
   three.js, so node --test can read them.
 */
 import { smoothLine, type Pt } from './avenueGeom.ts';
+import { ASPHALT_X, LAYRET_LANES, LAYRET_Z } from './layretGeom.ts';
 
 /** Tall round posts with two floodlights on top and theater bills pasted round them. */
 export const MASTS: readonly Pt[] = [[-5.5, 133.5], [4, 134.5], [-9.5, 146], [9, 146]];
@@ -20,17 +21,27 @@ export const VILA_BINS: readonly Pt[] = [[13, 137.6], [13, 151.2], [-18.9, 107.8
 /** The orange trees in front of the white arcade. */
 export const VILA_ORANGES: readonly Pt[] = [[-15.9, 112.6], [-15.9, 117.4], [-15.9, 121.6]];
 
-/** The road: out of the streets round Pompeu Fabra and past the town hall, as far as the walking street at the Museu. */
+/** The road: out of Carrer de Francesc Layret (layretGeom.ts) and past the town hall, as far as the walking street at the Museu. */
 export const VILA_ROAD_HALF = 1.9;
-export const VILA_ROAD: readonly Pt[] = smoothLine([[-12.6, 158.2], [-45.6, 158.2]], 0);
-/** Square black posts along both its edges, and three across its end. */
+export const VILA_ROAD: readonly Pt[] = smoothLine([[ASPHALT_X, LAYRET_Z], [3, LAYRET_Z], [-9, 158.2], [-45.6, 158.2]], 3);
+/** The middle of the road at x. */
+export const vilaRoadZ = (x: number): number => {
+  const i = VILA_ROAD.findIndex(([a]) => a <= x);
+  if (i <= 0) return VILA_ROAD[i < 0 ? VILA_ROAD.length - 1 : 0][1];
+  const [a, b] = [VILA_ROAD[i - 1], VILA_ROAD[i]];
+  return a[1] + ((b[1] - a[1]) * (a[0] - x)) / (a[0] - b[0]);
+};
+/** Square black posts along both its edges, away from the mouths of the side streets, and three across its end. */
 export const VILA_BOLLARDS: readonly Pt[] = (() => {
-  const out: Pt[] = [];
-  for (let x = -14.2; x > -45; x -= 2.6) for (const s of [-1, 1]) out.push([Math.round(x * 100) / 100, 158.2 + s * (VILA_ROAD_HALF + 0.28)]);
+  const out: Pt[] = [], round = (v: number) => Math.round(v * 100) / 100;
+  for (let x = 14.4; x > -45; x -= 2.6) for (const s of [-1, 1]) {
+    if (s > 0 && LAYRET_LANES.some((l) => x > l.x0 && x < l.x1)) continue;
+    out.push([round(x), round(vilaRoadZ(x) + s * (VILA_ROAD_HALF + 0.28))]);
+  }
   out.push([-46, 156.6], [-46, 158.3], [-46, 160]);
   return out;
 })();
-export const VILA_SIGNAL: Pt = [-12.6, 155.9];
+export const VILA_SIGNAL: Pt = [-12.6, 155.8];
 
 /** The sausage bar on the corner of Carrer del Mar: its front is the wall z 101, from x0 to the corner at x1. */
 export const SAUSAGE_BAR = { x0: -13.2, x1: -3.5, z: 101 } as const;
