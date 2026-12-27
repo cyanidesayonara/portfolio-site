@@ -27,7 +27,7 @@ const layout = JSON.parse(
 describe('Hotel Marinada and Port Badalona squares', () => {
   const seafront = layout.districts.find((d) => d.id === 'seafront')!;
   const marina = layout.districts.find((d) => d.id === 'marina')!;
-  const antigaFabrica = seafront.blocks!.find((b) => b.x0 === 237.5)!;
+  const antigaFabrica = seafront.blocks!.find((b) => b.x0 === 337.5)!;
 
   it('keeps Hotel Marinada on the seafront strip with a walkable passage past Antiga Fàbrica and clear of the street behind it', () => {
     assert.ok(HOTEL_BOUNDS.x0 >= antigaFabrica.x1 + 1.2, 'walkable passage between Antiga Fàbrica and Hotel Marinada');
@@ -36,9 +36,9 @@ describe('Hotel Marinada and Port Badalona squares', () => {
     assert.ok(HOTEL_BOUNDS.podiumH < HOTEL_BOUNDS.gapH && HOTEL_BOUNDS.gapH < HOTEL_BOUNDS.towerTop && HOTEL_BOUNDS.towerTop < HOTEL_BOUNDS.crownTop);
   });
 
-  it('keeps coastal trees clear of the beach ramp at x 240 and leaves a wide sunlit corridor in front of the blocks', () => {
+  it('keeps coastal trees clear of the beach ramp at x 340 and leaves a wide sunlit corridor in front of the blocks', () => {
     const ramp = layout.ramps.find((rx) => rx > ESPLANADE_X0 && rx < HOTEL_BOUNDS.x0)!;
-    assert.equal(ramp, 240);
+    assert.equal(ramp, 340);
     for (const [tx, tz] of COASTAL_TREES) {
       assert.ok(tx > ESPLANADE_X0 && tx < HOTEL_BOUNDS.x0, `coastal tree (${tx}, ${tz}) stays on the pale esplanade`);
       assert.ok(tz <= -14.5 && tz >= -19.2, `coastal tree (${tx}, ${tz}) leaves >4 m open corridor along z -10`);

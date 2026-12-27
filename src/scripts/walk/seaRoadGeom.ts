@@ -139,7 +139,10 @@ const zebraZ = BEACH_LINE.reduce((a, b) => (Math.abs(b[0] - 73) < Math.abs(a[0] 
 /** The zebra where the road comes up. */
 export const BEACH_ZEBRA = { x: zebraZ[0], z: zebraZ[1], turn: 0.24 } as const;
 /** The car park at the start of Carrer d'Eduard Maristany, where the traffic turns round: its asphalt, and the island the parked cars stand on. */
-export const CAR_PARK = { x0: 86.6, x1: 99, z0: -10.3, z1: -1.8 } as const;
+export const CAR_PARK = { x0: 86.6, x1: 117.5, z0: -10.3, z1: -1.8 } as const;
+/** The far part of the car park, which the traffic leaves alone: a row of cars facing the sea, and small trees along the street. */
+export const PARKED_ROW: readonly Pt[] = [102.4, 104.6, 106.8, 111.2, 113.4].map((x) => [x, -7.6]);
+export const CAR_PARK_TREES: readonly Pt[] = [[101.6, -3.1], [106.4, -3], [111.2, -3.1], [116, -3]];
 export const PARKED_BY_BEACH: readonly Pt[] = [[90.3, -4.4], [92.4, -4.4], [94.5, -4.4]];
 /** Wooden posts along the open sides of the road, where there is no wall any more. */
 export const BEACH_POSTS: readonly Pt[] = [

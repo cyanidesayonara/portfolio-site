@@ -81,7 +81,7 @@ export const PEP_VENTURA = {
     [PV_NOVA.x0 + 3, PV_NOVA.z1 - 0.8], [PV_PLACA.x0 + 9, PV_PLACA.z1 - 0.8],
   ] as [number, number][],
   pedPaths: [
-    [[213, 36], [213, 152], [182, 156], [213, 152], [209.4, 176], [209.4, 188.5], [180, 190], [209.4, 188.5], [209.4, 176], [213, 150], [213, 36]],
+    [[313, 36], [313, 152], [282, 156], [313, 152], [309.4, 176], [309.4, 188.5], [280, 190], [309.4, 188.5], [309.4, 176], [313, 150], [313, 36]],
   ] as [number, number][][],
 };
 
@@ -122,7 +122,7 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
       place(arc, H.x, Y + 0.026, H.z - 5);
       place(makeHoop(), H.x, Y, H.z, Math.PI / 2);
       addCircle(H.x, H.z, 0.25, Y + 3.5, 'hoop', true, true);
-      for (const [x, z] of [[205.4, 167.6], [207.2, 169.4]]) flat(x, z, 1.3, 1.3, red);
+      for (const [x, z] of [[305.4, 167.6], [307.2, 169.4]]) flat(x, z, 1.3, 1.3, red);
       yield;
       // Plane trees round the garden.
       let seed = 300;
@@ -140,25 +140,25 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
       }
       // A newsstand and a churro stand.
       yield;
-      place(makeKiosk(0x3d73c7), 215.9, Y, 183.4, Math.PI);
-      addBox({ x0: 214.3, x1: 217.5, z0: 182.2, z1: 184.6, top: Y + 3, kind: 'kiosk' });
+      place(makeKiosk(0x3d73c7), 315.9, Y, 183.4, Math.PI);
+      addBox({ x0: 314.3, x1: 317.5, z0: 182.2, z1: 184.6, top: Y + 3, kind: 'kiosk' });
       yield;
-      place(makeKiosk(0xe86a1a), 225.6, Y, 158.2);
-      addBox({ x0: 224, x1: 227.2, z0: 157, z1: 159.4, top: Y + 3, kind: 'kiosk' });
+      place(makeKiosk(0xe86a1a), 325.6, Y, 158.2);
+      addBox({ x0: 324, x1: 327.2, z0: 157, z1: 159.4, top: Y + 3, kind: 'kiosk' });
       const churros = new THREE.Mesh(
         new THREE.BoxGeometry(2.4, 0.5, 0.06),
         new THREE.MeshStandardMaterial({ map: signTexture('Xurreria', 'Xocolata', '#e86a1a', { aspect: 2.4 / 0.5 }), roughness: 0.6 }),
       );
-      place(churros, 225.6, Y + 3.3, 159.45);
+      place(churros, 325.6, Y + 3.3, 159.45);
       // Café tables outside the churro stand, a drinking fountain by the playground, and avenue planters/benches.
-      for (const [tx, tz] of [[222.4, 161.4], [226, 162.6]]) {
+      for (const [tx, tz] of [[322.4, 161.4], [326, 162.6]]) {
         const chairRy = tx * 0.5;
         place(makeCafeSet(0xe86a1a), tx, Y, tz, chairRy);
         addCircle(tx, tz, 0.5, Y + 0.8, 'table', false, false);
         for (const [cx, cz] of cafeChairs(tx, tz, chairRy)) addCircle(cx, cz, 0.24, Y + 0.87, 'chair', false, false);
       }
-      place(makeFountain(), 209.5, Y, 159.5, Math.PI / 2);
-      addCircle(209.5, 159.5, 0.25, Y + 1.1, 'fountain', true, false);
+      place(makeFountain(), 309.5, Y, 159.5, Math.PI / 2);
+      addCircle(309.5, 159.5, 0.25, Y + 1.1, 'fountain', true, false);
       for (const [bx, bz, ry] of [
         [PV_STREET.x0 + 0.65, 58, Math.PI / 2],
         [PV_STREET.x1 - 0.65, 86, -Math.PI / 2],
@@ -176,19 +176,19 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
 
       // Shared bikes between the benches on the -x side, clear of the quests by the metro stairs.
       const ambigos = makeBikeStation([true, false, true, true, false]);
-      place(ambigos.group, 199.6, Y, 172.2, Math.PI / 2);
-      addBox({ x0: 198.8, x1: 200.6, z0: 172.2 - ambigos.half, z1: 172.2 + ambigos.half, top: Y + 1, kind: 'bike' });
-      addCircle(199.6 + ambigos.totem.z, 172.2 - ambigos.totem.x, ambigos.totem.r, Y + ambigos.totem.top, 'pole', true, false);
+      place(ambigos.group, 299.6, Y, 172.2, Math.PI / 2);
+      addBox({ x0: 298.8, x1: 300.6, z0: 172.2 - ambigos.half, z1: 172.2 + ambigos.half, top: Y + 1, kind: 'bike' });
+      addCircle(299.6 + ambigos.totem.z, 172.2 - ambigos.totem.x, ambigos.totem.r, Y + ambigos.totem.top, 'pole', true, false);
       yield;
 
       // A small playground on a soft blue floor: a climbing tower with a slide, and a spring rider.
-      const pvPlay = env.ground(200.5, 207.5, 158.5, 164.5, Y + 0.006, getPvPlayMat(), 3);
+      const pvPlay = env.ground(300.5, 307.5, 158.5, 164.5, Y + 0.006, getPvPlayMat(), 3);
       pvPlay.userData.baked = true;
       root.add(pvPlay);
-      place(makePlayTower(0x3d73c7, 0xffb020, 0xe5487a), 203, Y, 161);
-      addBox({ x0: 202.1, x1: 203.9, z0: 160.1, z1: 161.9, top: Y + 2.4, kind: 'play' });
-      place(makeSpringRider(0x8bcb3c), 206.4, Y, 159.4);
-      addCircle(206.4, 159.4, 0.4, Y + 0.9, 'play', false, false);
+      place(makePlayTower(0x3d73c7, 0xffb020, 0xe5487a), 303, Y, 161);
+      addBox({ x0: 302.1, x1: 303.9, z0: 160.1, z1: 161.9, top: Y + 2.4, kind: 'play' });
+      place(makeSpringRider(0x8bcb3c), 306.4, Y, 159.4);
+      addCircle(306.4, 159.4, 0.4, Y + 0.9, 'play', false, false);
       yield;
 
       // A round bed: a clipped hedge inside a low stone ring, with two palms and massed shrubs.
@@ -210,24 +210,24 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
         if (o.panes) addPanes(inst, inland ? o.panes.map((p) => ({ ...p, x: -p.x, z: -p.z, ry: p.ry + Math.PI })) : o.panes, x, Y, z, env.mats.litWindow, env.mats.darkWindow);
         yield;
       };
-      yield* set(yield* makeMercatTorner(24, 24), 189, PV_NOVA.z0, true);
-      yield* set(yield* makeCasaAgusti(22, 10, env.mats.iron), 187, PV_PLACA.z0, true);
-      yield* set(yield* makeCasaLleal(11, 10, env.mats.iron), 183.5, PV_PLACA.z1, false);
+      yield* set(yield* makeMercatTorner(24, 24), 289, PV_NOVA.z0, true);
+      yield* set(yield* makeCasaAgusti(22, 10, env.mats.iron), 287, PV_PLACA.z0, true);
+      yield* set(yield* makeCasaLleal(11, 10, env.mats.iron), 283.5, PV_PLACA.z1, false);
       const torner = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.5, 0.08), new THREE.MeshStandardMaterial({ map: signTexture('Mercat Torner', 'Plaça Nova', '#3f9a86', { aspect: 6.4 }), roughness: 0.7 }));
-      place(torner, 189, Y + 2.98, PV_NOVA.z0 + 0.9);
+      place(torner, 289, Y + 2.98, PV_NOVA.z0 + 0.9);
       // Casa Lleal's yard wall, up to the next street's houses.
-      _builder.addBox(176, Y, 197, 178, Y + 2.3, 197.3, 0xcfc4a8);
+      _builder.addBox(276, Y, 197, 278, Y + 2.3, 197.3, 0xcfc4a8);
       yield;
 
-      // Benches facing the market and the houses, and planters: a gateway where Alfons XII comes
-      // in from Plaça de Pompeu Fabra, and across Carrer de la República Argentina where the avenue crosses it.
-      for (const [bx, bz, ry] of [[186, 159.4, 0], [192, 159.4, 0], [193.5, 194.9, 0], [201.6, 194.9, 0]] as const) {
+      // Benches facing the market and the houses, and planters: one where Alfons XII comes
+      // in from El Progrés, and two across Carrer de la República Argentina where the avenue crosses it.
+      for (const [bx, bz, ry] of [[286, 159.4, 0], [292, 159.4, 0], [293.5, 194.9, 0], [301.6, 194.9, 0]] as const) {
         place(makeBench(), bx, Y, bz, ry);
         addBox({ x0: bx - 0.95, x1: bx + 0.95, z0: bz - 0.35, z1: bz + 0.35, top: Y + 0.5, kind: 'bench' });
       }
       const ends = new THREE.Group(), kit = { groundY: Y, addBox, addCircle };
-      for (const [i, z] of [152.2, 159.8].entries()) addPlanter(ends, 177.6, z, 3.4, 1, kit, true, 11 + i * 10);
-      for (const [i, x] of [210.6, 215.4].entries()) addPlanter(ends, x, 195.4, 3.9, 1, kit, false, 41 + i * 5);
+      addPlanter(ends, 277.6, 159.4, 3.4, 1, kit, true, 21);
+      for (const [i, x] of [310.6, 315.4].entries()) addPlanter(ends, x, 195.4, 3.9, 1, kit, false, 41 + i * 5);
       evenShadows(ends);
       place(ends, 0, Y, 0);
 

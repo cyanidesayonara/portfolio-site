@@ -94,7 +94,7 @@ describe('Plaça del Pati de Vela', () => {
     assert.deepEqual(patiWaypoint(on(S, 7), past), { x: cx, z: zs });
     assert.ok(patiWaypoint(on(S, 1), past)!.x < S.foot);
     // Human on the ground, Millie up on the deck: round to the nearest foot, then up its middle.
-    const foot = patiWaypoint({ x: 214, y: G, z: -2 }, deck(8))!;
+    const foot = patiWaypoint({ x: 314, y: G, z: -2 }, deck(8))!;
     assert.ok(foot.x < S.foot && near(foot.z, zs));
     assert.deepEqual(patiWaypoint({ x: S.foot - 0.5, y: G, z: zs }, deck(8)), { x: cx, z: zs });
   });

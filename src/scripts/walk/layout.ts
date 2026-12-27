@@ -90,6 +90,8 @@ export interface BlockDef {
     A landmark may reach over into the next block's ground when that one gives way too.
   */
   instead?: BlockDef[];
+  /** Added after the others: it draws its own random numbers, so theirs stay as they were. */
+  own?: boolean;
   /** Hand-placed signs: the bays behind one sell that trade and get no board of their own. */
   shops?: { face: Face; at: number; trade: Trade }[];
   /** Faces drawn as a Carrer del Mar house instead of by the general rules (carrerMar.ts): one, or two on a corner. */
@@ -487,7 +489,7 @@ export function* buildDistrictBlocksSteps(district: DistrictData, ctx: BlockBuil
       emitBlock(b, unseen(b));
       // Each stands on its own seeded numbers, never the shared ones.
       for (const q of b.instead) { emitStanding(q, { ...ctx, r: rng(Math.round(Math.abs(q.x0 * 7 + q.z0 * 13)) + 1) }); yield 'Buildings'; }
-    } else emitStanding(b, ctx);
+    } else emitStanding(b, b.own ? { ...ctx, r: rng(Math.round(Math.abs(b.x0 * 7 + b.z0 * 13)) + 1) } : ctx);
     if ((i + 1) % 6 === 0) yield 'Buildings';
   }
   emitClutter(ctx.inst, ctx.boxes, district.id, ctx.groundY);

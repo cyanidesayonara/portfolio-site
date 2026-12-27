@@ -16,15 +16,15 @@ export const isPepVenturaItem = (c: string | null): c is PepVenturaItem => c ===
 
 type P = { x: number; z: number };
 
-/** Positions in world coordinates (the square is x 198..228, z 156..196; the street x 209..217). */
+/** Positions in world coordinates (the square is x 298..328, z 156..196; the street x 309..317). */
 export const PV_QUESTS = {
-  center: { x: 213, z: 120 },
-  kid: { x: 207.6, z: 165.2 },
-  toy: { x: 214.6, z: 96 },
-  feeder: { x: 223, z: 166 },
-  pigeons: { x: 220.6, z: 166 },
-  commuter: { x: 216.4, z: 188.2 },
-  card: { x: 211.4, z: 45 },
+  center: { x: 313, z: 120 },
+  kid: { x: 307.6, z: 165.2 },
+  toy: { x: 314.6, z: 96 },
+  feeder: { x: 323, z: 166 },
+  pigeons: { x: 320.6, z: 166 },
+  commuter: { x: 316.4, z: 188.2 },
+  card: { x: 311.4, z: 45 },
 } as const;
 
 /** Keep still within 3.2 m of the pigeons for 6 s; a bark within 12 m scatters them. */

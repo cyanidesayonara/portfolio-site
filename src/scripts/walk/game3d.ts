@@ -2942,7 +2942,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       if (tr.wait <= 0) {
         tr.dir = Math.random() < 0.5 ? 1 : -1;
         tr.z = tr.dir > 0 ? TRAIN_Z + 1.6 : TRAIN_Z - 1.6;
-        tr.x = tr.dir > 0 ? -280 : 280;
+        tr.x = tr.dir > 0 ? -280 : 380;
         tr.speed = 16;
         tr.stop = Math.random() < 0.55;
         tr.stopped = false;
@@ -2974,7 +2974,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         tr.horned = true;
       }
       if (!tr.rumbled && Math.abs(tr.x - dog.x) < 50 && tr.speed > 4) { audio.rumble(4); tr.rumbled = true; }
-      if (Math.abs(tr.x) > 290) tr.wait = rand(22, 38);
+      if (tr.x < -290 || tr.x > 390) tr.wait = rand(22, 38);
     }
     train.group.rotation.y = tr.dir > 0 ? 0 : Math.PI;
     train.group.position.set(tr.x + (tr.dir > 0 ? -1 : 1) * (train.length / 2 - 8.5), TRAIN_Y + 0.35, tr.z);
@@ -3420,7 +3420,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       marks.push({ x: cf.x, z: level.correfoc.z, color: '#ff8a2a', label: 'Correfoc', kind: 'threat' });
       marks.push({ x: level.dimoni.x, z: level.dimoni.z, color: '#ff4a3d', label: 'Dimoni', kind: 'threat' });
       marks.push({ x: level.fishBucket.x, z: level.fishBucket.z, color: '#ff8a2a', label: 'Fish bucket', kind: 'threat' });
-      if (Math.abs(tr.x) < 220) marks.push({ x: tr.x, z: tr.z, color: '#e8e4dc', kind: 'train' });
+      if (tr.x > -220 && tr.x < 320) marks.push({ x: tr.x, z: tr.z, color: '#e8e4dc', kind: 'train' });
       minimap.draw(dog, human, marks, camMode === 'follow' ? camYaw : 0);
     }
 

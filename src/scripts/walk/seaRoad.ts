@@ -13,11 +13,11 @@ import { addClutter } from './clutter';
 import type { InstanceSink } from './layout';
 import type { BoxCollider } from './level';
 import { M, box, cyl } from './models';
-import { makeDatePalm } from './props';
+import { makeCoastalTree, makeDatePalm } from './props';
 import { wallAlong } from './pompeuFabra';
 import { CUT } from './pujolGeom';
 import {
-  BEACH_BAY, BEACH_LINE, BEACH_POSTS, BEACH_ZEBRA, BEND, BEND_PALMS, CAR_PARK, COVER, PARKED_BY_BEACH, RAMBLA_HOLE, SEA_ROAD, SIDES, WALLED, besideRoad, roadDrop,
+  BEACH_BAY, BEACH_LINE, BEACH_POSTS, BEACH_ZEBRA, BEND, BEND_PALMS, CAR_PARK, CAR_PARK_TREES, COVER, PARKED_BY_BEACH, PARKED_ROW, RAMBLA_HOLE, SEA_ROAD, SIDES, WALLED, besideRoad, roadDrop,
 } from './seaRoadGeom';
 import { emitArt } from './streetArt';
 import { brickTextures, concreteTexture, signTexture } from './textures';
@@ -195,7 +195,7 @@ export function buildSeaRoad(root: THREE.Object3D, env: SeaRoadEnv) {
   for (const [z0, z1] of [[14, H4.z0], [H4.z1, 22]]) own(strip([[H4.x0, z0], [H4.x0, z1]], 0, -(H4.x1 - H4.x0), () => 0, env.rambla.tile, env.rambla.mat));
 
   // ---- Up at street level: zebra, posts, the car park ----
-  const lines = roadLines(0.026), C = CAR_PARK, Z = BEACH_ZEBRA;
+  const lines = roadLines(0.026), lines2 = roadLines(0.026), C = CAR_PARK, Z = BEACH_ZEBRA;
   own(strip([[C.x0, C.z0], [C.x0, C.z1]], 0, -(C.x1 - C.x0), () => 0.007, 6, avenueAsphalt()));
   for (let i = -2; i <= 2; i++) lines.line(3, 0.5, Z.x - Math.sin(Z.turn) * i, Z.z + Math.cos(Z.turn) * i, -Z.turn);
   for (const [x, z] of PARKED_BY_BEACH) for (const s of [-1, 1]) lines.line(0.1, 4.4, x + s * 1.05, z);
@@ -205,6 +205,18 @@ export function buildSeaRoad(root: THREE.Object3D, env: SeaRoadEnv) {
   for (const [i, [x, z]] of PARKED_BY_BEACH.entries()) {
     put(outside, makeCar('car', i * 4 + 2, false), x, 0.012, z, i % 2 ? Math.PI / 2 : -Math.PI / 2);
     env.boxes.push({ x0: x - 0.86, x1: x + 0.86, z0: z - 2.05, z1: z + 2.05, top: G + 1.4, kind: 'car' });
+  }
+  // The far part: a row of cars facing the sea between painted bays, and small trees along the street.
+  for (let x = 101.3; x < 115; x += 2.2) lines2.line(0.1, 4.4, x, PARKED_ROW[0][1]);
+  lines2.lay(outside);
+  for (const [i, [x, z]] of PARKED_ROW.entries()) {
+    put(outside, makeCar('car', i * 5 + 1, false), x, 0.012, z, i % 3 ? Math.PI / 2 : -Math.PI / 2);
+    env.boxes.push({ x0: x - 0.86, x1: x + 0.86, z0: z - 2.05, z1: z + 2.05, top: G + 1.4, kind: 'car' });
+  }
+  for (const [i, [x, z]] of CAR_PARK_TREES.entries()) {
+    const tree = makeCoastalTree(940 + i * 17);
+    put(outside, tree.group, x, 0, z);
+    env.addCircle(x, z, tree.radius, G + 4.6, 'tree', true, false);
   }
   const wood = M(0x8a6a48, 0.9);
   const posts: Pt[] = [...BEACH_POSTS];

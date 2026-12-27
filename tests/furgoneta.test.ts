@@ -24,10 +24,10 @@ describe('FUR-GONETA placement and clearances', () => {
         `van too close to Rambla dog park wall at x ${x0}..${x1}: gap ${(FURGONETA_BOUNDS.z0 - (z1 + wallHalf)).toFixed(2)} m`,
       );
     }
-    // North Rambla palm pit at (228, 31), 1.5 x 1.5 m -> z 30.25..31.75
+    // North Rambla palm pit at (328, 31), 1.5 x 1.5 m -> z 30.25..31.75
     assert.ok(30.25 - FURGONETA_BOUNDS.z1 >= 0.7, 'van clears north Rambla palm pit');
-    // Rambla drinking fountain at (234, 29), radius ~0.45 m
-    assert.ok(234 - 0.45 - FURGONETA_BOUNDS.x1 >= 1.5, 'van clears Rambla fountain at (234, 29)');
+    // Rambla drinking fountain at (334, 29), radius ~0.45 m
+    assert.ok(334 - 0.45 - FURGONETA_BOUNDS.x1 >= 1.5, 'van clears Rambla fountain at (334, 29)');
     // North Rambla building line at z 34
     assert.ok(34 - FURGONETA_BOUNDS.z1 >= 4.0, 'van leaves wide passage along north Rambla buildings');
   });
@@ -38,7 +38,7 @@ describe('FUR-GONETA placement and clearances', () => {
       assert.ok(w.x > FURGONETA_BOUNDS.x0 && w.x < FURGONETA_BOUNDS.x1, `wheel x ${w.x} inside collider`);
       assert.ok(w.z > FURGONETA_BOUNDS.z0 && w.z < FURGONETA_BOUNDS.z1, `wheel z ${w.z} inside collider`);
     }
-    assert.ok(Math.hypot(FURGONETA_SPOT.x - 229, FURGONETA_SPOT.z - 28.6) < 1.0, 'parked near x 229, z 28.6');
+    assert.ok(Math.hypot(FURGONETA_SPOT.x - 329, FURGONETA_SPOT.z - 28.6) < 1.0, 'parked near x 329, z 28.6');
   });
 });
 

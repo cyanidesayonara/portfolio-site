@@ -13,7 +13,7 @@
                   Maristany up to the tracks
     z −10 .. −20  the promenade with the project pavilions: concrete, then a strip of wooden
                   boardwalk along the sand (z −16 .. −20)
-    z −20 .. −60  the beach, then the sea; the old oil pier runs out at x 167, in front
+    z −20 .. −60  the beach, then the sea; the old oil pier runs out at x 226, in front
                   of the old distillery (+x is southwest, toward the city)
 
   Borders: works at the street ends, rock breakwaters, the railway fences and
@@ -59,6 +59,8 @@ import {
   DUCKBOARD_Z0,
   DUCKBOARD_Z1,
   PROM_BOARDWALK_TREES,
+  COURT_BUS,
+  COURT_LOOP,
   PROM_COURT,
 } from './promenadeGeom';
 import {
@@ -87,6 +89,9 @@ import { makeMetroEntrance } from './metro';
 import { MUSEUM } from './museumGeom';
 import { CG_FOUNTAIN, CG_LAMPS, cgWorld } from './casagemesGeom';
 import { PEP_VENTURA, clampPepVentura, inPepVentura, makePepVenturaDistrict } from './pepVentura';
+import { makeCar } from './vehicles';
+import { makeGasDistricts } from './placaGas';
+import { GAS_LAMPS, GAS_PATHS, STRIP_LAMPS, clampGas, inGas } from './placaGasGeom';
 import { GORG_NORD, clampGorgNord, makeGorgNordDistrict } from './gorgNord';
 import { makeC31District, makeMagicaDistrict } from './c31';
 import { CAN_SOLEI, clampCanSolei, clampSantPau, inCanSolei, makeCanSoleiDistrict } from './canSolei';
@@ -151,18 +156,18 @@ const EDGE = {
   /** The fingerpost at the mouth of Avinguda de la Fàbrica. */
   fabricaPost: 94,
   /** The Rambla runs on past Avinguda de la Fàbrica into Canal i Galeria (gorg.ts). */
-  ramblaE: 252,
+  ramblaE: 352,
   /** The promenade and the beach run on past the old pier to the port, at the breakwater's root. */
-  promE: 258,
+  promE: 358,
   /** The beach sand's far edge (under the breakwater's root). */
-  sandE: 262,
+  sandE: 362,
   /** Where the railway, its fences and catenary run out on the +x side, past the port. */
-  trackE: 380,
+  trackE: 480,
   /** ... and on the -x side, toward Montgat. */
   trackW: -232,
 } as const;
 /** Harbor basin water inside the port's breakwater (marina.ts), kept apart from the open sea. */
-const HARBOR_WATER = { x0: 266, x1: 372, z0: -40.02, z1: -17.5 } as const;
+const HARBOR_WATER = { x0: 366, x1: 472, z0: -40.02, z1: -17.5 } as const;
 const RAMPS = SEAFRONT_LAYOUT.ramps;
 /** Beach showers at the foot of the main promenade's ramps (life.ts sends rinsers to them). */
 const SHOWERS = RAMPS.filter((x) => x > -96 && x < 80).map((rx) => ({ x: rx - 3.4, z: -22.2 }));
@@ -573,13 +578,13 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     { cx: -25, cz: -55, rx: 32, rz: 18, y: 15.5, speed: 0.19, phase: 0.2, scale: 1.0 },
     { cx: 18, cz: -72, rx: 38, rz: 22, y: 18.0, speed: -0.16, phase: 1.4, scale: 1.08 },
     { cx: 75, cz: -62, rx: 34, rz: 20, y: 16.5, speed: 0.18, phase: 2.7, scale: 0.96 },
-    { cx: 145, cz: -85, rx: 42, rz: 26, y: 20.5, speed: -0.15, phase: 3.9, scale: 1.12 },
-    { cx: 185, cz: -95, rx: 30, rz: 24, y: 17.5, speed: 0.21, phase: 5.1, scale: 1.02 },
-    { cx: 230, cz: -60, rx: 36, rz: 20, y: 19.0, speed: -0.17, phase: 0.8, scale: 0.94 },
+    { cx: 170, cz: -85, rx: 42, rz: 26, y: 20.5, speed: -0.15, phase: 3.9, scale: 1.12 },
+    { cx: 235, cz: -95, rx: 30, rz: 24, y: 17.5, speed: 0.21, phase: 5.1, scale: 1.02 },
+    { cx: 320, cz: -60, rx: 36, rz: 20, y: 19.0, speed: -0.17, phase: 0.8, scale: 0.94 },
     { cx: -70, cz: -80, rx: 40, rz: 22, y: 21.5, speed: 0.14, phase: 4.3, scale: 1.1 },
     { cx: 45, cz: -105, rx: 48, rz: 28, y: 23.0, speed: 0.13, phase: 2.0, scale: 1.15 },
     { cx: 115, cz: -45, rx: 28, rz: 16, y: 14.5, speed: -0.20, phase: 5.7, scale: 0.92 },
-    { cx: 176, cz: -128, rx: 26, rz: 22, y: 16.0, speed: 0.22, phase: 3.1, scale: 1.04 },
+    { cx: 226, cz: -128, rx: 26, rz: 22, y: 16.0, speed: 0.22, phase: 3.1, scale: 1.04 },
   ];
   const makeWingGeo = (side: 1 | -1) => {
     const geo = new THREE.BufferGeometry();
@@ -606,7 +611,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const boatE = new THREE.Euler();
   const boatS = new THREE.Vector3();
   const updateSailboats = (time: number) => {
-    const span = 580; // -260 .. 320
+    const span = 700; // -260 .. 440
     for (let i = 0; i < boats.length; i++) {
       const b = boats[i];
       const raw = b.x0 + b.dir * b.speed * time;
@@ -813,17 +818,17 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       for (const [cx, cz] of cafeChairs(tx, -11.4, chairRy)) addCircle(cx, cz, 0.24, GROUND_Y + 0.87, 'chair', false, false);
     }
   };
-  namedFront(100, 107, 'Club de Rem', 'Rem · Caiac', '#2a5aa8');
-  namedFront(108.5, 113.5, "L'Esplèndid", 'Bar · Platja', '#3d73c7', 2);
-  namedFront(115, 119, 'Mona Beach', 'Cocktails', '#e5487a', 2);
-  namedFront(119, 123, 'El Pescaire', 'Peix fresc', '#2f6b4f', 2);
-  namedFront(123, 127, 'La Terrasseta', 'Vermut · Tapes', '#b5700a', 2);
-  namedFront(176, 180, 'El Mico Feliç', 'Brunch · Cafè', '#8a2f2c', 2);
-  namedFront(195, 199, 'Aroma de Sal', 'Arrossos', '#4f6f7a', 2);
-  namedFront(201, 204, 'Dolcetta', 'Gelateria', '#e5487a', 1);
-  namedFront(206, 210, 'Pizzeria Vesuvi', 'Forn de llenya', '#b5700a', 2);
+  namedFront(120, 127, 'Club de Rem', 'Rem · Caiac', '#2a5aa8');
+  namedFront(128.5, 133.5, "L'Esplèndid", 'Bar · Platja', '#3d73c7', 2);
+  namedFront(135, 139, 'Mona Beach', 'Cocktails', '#e5487a', 2);
+  namedFront(139, 143, 'El Pescaire', 'Peix fresc', '#2f6b4f', 2);
+  namedFront(143, 147, 'La Terrasseta', 'Vermut · Tapes', '#b5700a', 2);
+  namedFront(276, 280, 'El Mico Feliç', 'Brunch · Cafè', '#8a2f2c', 2);
+  namedFront(295, 299, 'Aroma de Sal', 'Arrossos', '#4f6f7a', 2);
+  namedFront(301, 304, 'Dolcetta', 'Gelateria', '#e5487a', 1);
+  namedFront(306, 310, 'Pizzeria Vesuvi', 'Forn de llenya', '#b5700a', 2);
   r(); r(); // A bar's two tables stood here: the draws stay, so everything built later does too.
-  namedFront(239, 246, 'Antiga Fàbrica', 'Futur museu del còmic', '#5a5f66');
+  namedFront(339, 346, 'Antiga Fàbrica', 'Futur museu del còmic', '#5a5f66');
   // Footpaths drawn as outlines (x, z): gray sidewalk tiles, and a stone curb along an edge.
   const pave = (points: [number, number][]) => {
     const g = new THREE.ShapeGeometry(new THREE.Shape(points.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2);
@@ -855,10 +860,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     root.add(ground(SX0, SX1, FOOT1, ROAD1, GROUND_Y + 0.006, asphaltMat, 4));
     // Gentle sweep behind Hotel Marinada into the small roundabout just past the hotel (marina.ts).
     paveCurb([[SX0, FOOT1], [CAR_PARK.x0, FOOT1]]);
-    paveCurb([[CAR_PARK.x1, FOOT1], [249.4, FOOT1], [254.0, FOOT1 + 0.15], [SX1 - 0.8, FOOT1 + 0.35]]);
+    paveCurb([[CAR_PARK.x1, FOOT1], [349.4, FOOT1], [354.0, FOOT1 + 0.15], [SX1 - 0.8, FOOT1 + 0.35]]);
     // A narrow footpath along the railway fence too. It widens under Pont Vermell's stairs, which
     // stand on it (Santtu's note), and the road is a single lane there.
-    const RAIL_FOOT = 3.05, WIDE = 0.95, bx0 = 213.6, bx1 = 240.8;
+    const RAIL_FOOT = 3.05, WIDE = 0.95, bx0 = 313.6, bx1 = 340.8;
     const railEdge: [number, number][] = [[SX0, RAIL_FOOT], [bx0 - 2, RAIL_FOOT], [bx0, WIDE], [bx1, WIDE], [bx1 + 2, RAIL_FOOT], [SX1 - 1.2, RAIL_FOOT]];
     pave([...railEdge, [SX1, RAIL_FOOT], [SX1, ROAD1 - 0.1], [SX0, ROAD1 - 0.1]]);
     paveCurb(railEdge);
@@ -871,7 +876,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       dash.position.set(x + 1.3, GROUND_Y + 0.012, mid);
       root.add(dash);
     }
-    for (const [ex0, ex1, ez] of [[CAR_PARK.x1 + 0.5, 253.5, FOOT1 + 0.3], [SX0 + 0.5, bx0 - 2, RAIL_FOOT - 0.3], [bx0, bx1, WIDE - 0.3], [bx1 + 2, 253.5, RAIL_FOOT - 0.3]]) {
+    for (const [ex0, ex1, ez] of [[CAR_PARK.x1 + 0.5, 353.5, FOOT1 + 0.3], [SX0 + 0.5, bx0 - 2, RAIL_FOOT - 0.3], [bx0, bx1, WIDE - 0.3], [bx1 + 2, 353.5, RAIL_FOOT - 0.3]]) {
       const edgeLine = box(ex1 - ex0, 0.01, 0.1, lineM);
       edgeLine.position.set((ex0 + ex1) / 2, GROUND_Y + 0.012, ez);
       root.add(edgeLine);
@@ -886,19 +891,19 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     // while keeping both car lanes and the footpath clear for walking.
     const sb = seafrontBuilder;
     const postCol = 0x2f3644, potCol = 0xb86446, bushCol = 0x4f7f44, woodCol = 0x8a5e3c, binCol = 0x4a5364;
-    for (const lx of [104, 128, 152, 176, 198, 232, 248.8]) {
+    for (const lx of [127.8, 150, 187, 213, 231, 257.2, 273, 298, 332, 348.8]) {
       const lz = FOOT1 - 0.25;
       sb.addBox(lx - 0.07, GROUND_Y, lz - 0.07, lx + 0.07, GROUND_Y + 4.4, lz + 0.07, postCol);
       sb.addBox(lx - 0.06, GROUND_Y + 4.25, lz - 0.06, lx + 0.06, GROUND_Y + 4.4, lz + 0.65, postCol);
       sb.addBox(lx - 0.16, GROUND_Y + 4.18, lz + 0.48, lx + 0.16, GROUND_Y + 4.30, lz + 0.82, 0xfff0c4);
       circles.push({ x: lx, z: lz, r: 0.18, top: GROUND_Y + 4.4, kind: 'lamp', canPee: true, canWhirl: true, marked: false });
     }
-    for (const px of [106, 120, 141, 160, 182, 203, 234, 244]) {
+    for (const px of [125.6, 140, 191, 210, 235, 247, 261, 282, 303, 334, 344]) {
       const pz = FOOT0 + 0.38;
       sb.addBox(px - 0.42, GROUND_Y, pz - 0.32, px + 0.42, GROUND_Y + 0.52, pz + 0.32, potCol);
       sb.addBox(px - 0.34, GROUND_Y + 0.48, pz - 0.24, px + 0.34, GROUND_Y + 0.92, pz + 0.24, bushCol);
     }
-    for (const bx of [133, 168]) {
+    for (const bx of [148, 186.6, 231.4, 250.6, 257.6]) {
       // Pedestrian bollards framing the wider passage openings onto the promenade.
       const bz = FOOT1 - 0.22;
       sb.addBox(bx - 0.08, GROUND_Y, bz - 0.08, bx + 0.08, GROUND_Y + 0.78, bz + 0.08, postCol);
@@ -910,12 +915,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       sb.addBox(bp.x - 0.085, GROUND_Y + 0.62, bp.z - 0.085, bp.x + 0.085, GROUND_Y + 0.7, bp.z + 0.085, 0xf2efe6);
       circles.push({ x: bp.x, z: bp.z, r: 0.14, top: GROUND_Y + 0.82, kind: 'bollard', canPee: true, canWhirl: true, marked: false });
     }
-    for (const wx of [114, 155, 192, 236.5]) {
+    for (const wx of [134.2, 205, 249, 292, 336.5]) {
       const wz = FOOT0 + 0.35;
       sb.addBox(wx - 0.22, GROUND_Y, wz - 0.22, wx + 0.22, GROUND_Y + 0.82, wz + 0.22, binCol);
     }
     // Two street benches tucked against blank wall spans facing the road.
-    for (const bx of [149, 186]) {
+    for (const bx of [199, 241, 286]) {
       const bz = FOOT0 + 0.45;
       sb.addBox(bx - 0.9, GROUND_Y + 0.40, bz - 0.22, bx + 0.9, GROUND_Y + 0.48, bz + 0.22, woodCol);
       sb.addBox(bx - 0.9, GROUND_Y + 0.48, bz - 0.22, bx + 0.9, GROUND_Y + 0.88, bz - 0.14, woodCol);
@@ -925,7 +930,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     // Bike rack near Plaça del Pati de Vela.
     for (let i = 0; i < 4; i++) {
-      const rx = 207.5 + i * 0.7;
+      const rx = 307.5 + i * 0.7;
       const rz = FOOT1 - 0.35;
       sb.addBox(rx - 0.04, GROUND_Y, rz - 0.25, rx + 0.04, GROUND_Y + 0.72, rz - 0.18, postCol);
       sb.addBox(rx - 0.04, GROUND_Y, rz + 0.18, rx + 0.04, GROUND_Y + 0.72, rz + 0.25, postCol);
@@ -1047,6 +1052,32 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     root.add(courtGround);
     const redPaint = M(0xc84540, 0.78);
     redPaint.userData.noFade = true;
+    // The road that loops round it, down from the street and back (promenadeGeom.ts): asphalt between low curbs.
+    {
+      const L = COURT_LOOP, w = L.width, zi = L.z0 + w, grey = M(0xc9c4b8, 0.85), white = M(0xf2efe6, 0.8);
+      for (const [a, b, c, d] of [[L.x0, L.x0 + w, zi, L.z1], [L.x1 - w, L.x1, zi, L.z1], [L.x0, L.x1, L.z0, zi]]) root.add(ground(a, b, c, d, GROUND_Y + 0.0075, asphaltMat, 4));
+      const strip = (m: THREE.Material, w2: number, d2: number, h: number, x: number, z: number) => {
+        const s = box(w2, h, d2, m);
+        s.position.set(x, GROUND_Y + h / 2, z);
+        s.receiveShadow = true;
+        root.add(s);
+      };
+      for (const x of [L.x0 - 0.08, L.x1 + 0.08]) strip(grey, 0.16, L.z1 - L.z0 + 0.16, 0.09, x, (L.z0 + L.z1) / 2);
+      strip(grey, L.x1 - L.x0, 0.16, 0.09, (L.x0 + L.x1) / 2, L.z0 - 0.08);
+      // The bus's box, and where the way back meets the street.
+      for (const s of [-1.3, 1.3]) strip(white, 0.1, 9.2, 0.012, COURT_BUS.x + s, COURT_BUS.z);
+      for (const z of [-10.98, -1.82]) strip(white, 2.6, 0.1, 0.012, COURT_BUS.x, z);
+      for (let k = 0; k < 4; k++) strip(white, 0.36, 0.2, 0.012, L.x1 - w + 0.45 + k * 0.7, L.z1 - 0.3);
+      place(makeCar('bus', 0, false), COURT_BUS.x, GROUND_Y + 0.012, COURT_BUS.z, Math.PI / 2);
+      boxes.push({ x0: COURT_BUS.x - 1.1, x1: COURT_BUS.x + 1.1, z0: COURT_BUS.z - 4.2, z1: COURT_BUS.z + 4.2, top: GROUND_Y + 2.9, kind: 'car' });
+      const stop = new THREE.Group();
+      stop.add(rod(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 2.6, 0), 0.04, M(0x4a5364, 0.5, 0.4), 8));
+      const flag = box(0.06, 0.42, 0.42, M(0xc23b32, 0.6));
+      flag.position.set(0, 2.42, 0.2);
+      stop.add(flag);
+      place(stop, L.x0 - 0.5, GROUND_Y, -4.4);
+      addCircle(L.x0 - 0.5, -4.4, 0.1, GROUND_Y + 2.7, 'pole', true, true);
+    }
     // Outer court lines and center line.
     for (const lz of [CZ0 + 0.28, CZ1 - 0.28]) {
       const l = box(cw - 0.56, 0.01, 0.08, redPaint);
@@ -1094,7 +1125,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   }
 
   // Plaça de l'Anís del Mono: the warm compacted-sand square with scattered Mediterranean trees
-  // between Fàbrica del Mono (x1 = 162) and the Pont del Petroli blocks (x0 = 174).
+  // between Fàbrica del Mono (x1 = 212) and the Pont del Petroli.
   {
     const { x0, x1, z0, z1 } = ANIS_SQUARE;
     const alberoM = M(0xdac396, 0.94);
@@ -1136,7 +1167,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     });
   }
   // Beach bars on the sand in front of the strip.
-  for (const [bx, bz, title, accent] of [[122, -30, 'Xiringuito Candela', 0xe5487a], [156, -31, 'Xiringuito Sol', 0xffb020], [226, -30, 'Xiringuito La Ona', 0x1fc9b7]] as const) {
+  for (const [bx, bz, title, accent] of [[142, -30, 'Xiringuito Candela', 0xe5487a], [201, -31, 'Xiringuito Sol', 0xffb020], [326, -30, 'Xiringuito La Ona', 0x1fc9b7]] as const) {
     const y = sandFloor(bz);
     place(makeBeachBar(title, accent), bx, y, bz);
     boxes.push({ x0: bx - 2.1, x1: bx + 2.1, z0: bz - 1.4, z1: bz + 1.6, top: y + 3, kind: 'building' });
@@ -1263,8 +1294,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     place(makeFingerpost([
       { title: 'Port · Espigó', sub: 'Boats · Far', color: '#3d73c7', angle: 0 },
       { title: 'Platja', sub: 'Passeig · Pier', color: '#ffb020', angle: Math.PI },
-    ]), 248.4, GROUND_Y, -12.6);
-    addCircle(248.4, -12.6, 0.14, GROUND_Y + 3.2, 'pole', true, true);
+    ]), 348.4, GROUND_Y, -12.6);
+    addCircle(348.4, -12.6, 0.14, GROUND_Y + 3.2, 'pole', true, true);
   }
   // Hotel Marinada at the root of the port (hotelMarinada.ts): a white courtyard podium with
   // timber louvers and green terraces under a tall white tower with angled yacht-sail fins and a
@@ -1273,14 +1304,14 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   buildHotelMarinada(root, boxes, { groundY: GROUND_Y, grassMat, deckMat });
   {
     // Loose cluster of darker round coastal trees on the big pale open square (clear of the beach
-    // ramp at x 240 and leaving a wide sunlit walk along Antiga Fàbrica at z -14..-10).
+    // ramp at x 340 and leaving a wide sunlit walk along Antiga Fàbrica at z -14..-10).
     COASTAL_TREES.forEach(([tx, tz], i) => {
       const tree = makeCoastalTree(701 + i * 13);
       place(tree.group, tx, GROUND_Y, tz, i * 1.1);
       addCircle(tx, tz, tree.radius, GROUND_Y + 4.2, 'tree', true, false);
     });
     // Seaward half of the yellow palm square in front of Hotel Marinada: a neat 3 x 3 grid of small
-    // palms continuing into marina.ts across x 258.
+    // palms continuing into marina.ts across x 358.
     let pIdx = 0;
     for (const px of HOTEL_PALM_XS) {
       for (const pz of HOTEL_PALM_ZS) {
@@ -1296,12 +1327,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // the stairs on a narrow footpath between it and the fence (Santtu's note). That there is a street
   // is his; its line and width are guesses.
   {
-    const LX0 = 211.2, LX1 = 214.4, Z0 = 17.3, Z1 = 20.4, END = 251.2, lineM = M(0xf2efe6, 0.8);
+    const LX0 = 311.2, LX1 = 314.4, Z0 = 17.3, Z1 = 20.4, END = 351.2, lineM = M(0xf2efe6, 0.8);
     root.add(ground(LX0, LX1, Z0, 34, GROUND_Y + 0.006, asphaltMat, 4));
     root.add(ground(LX1, END, Z0, Z1, GROUND_Y + 0.006, asphaltMat, 4));
     pave([[LX0 - 1.4, 14.25], [END, 14.25], [END, Z0], [LX0, Z0], [LX0, 34], [LX0 - 1.4, 34]]);
     pave([[LX1, Z1], [END, Z1], [END, Z1 + 1.1], [LX1 + 1.4, Z1 + 1.1], [LX1 + 1.4, 34], [LX1, 34]]);
-    const crossings = [[219, 221.4], [241.5, 243.9]];
+    const crossings = [[319, 321.4], [341.5, 343.9]];
     for (const [cx0, cx1] of crossings) {
       for (let z = Z0 + 0.25; z < Z1 - 0.3; z += 0.75) {
         const stripe = box(cx1 - cx0, 0.01, 0.4, lineM);
@@ -1313,7 +1344,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     paveCurb([[LX1, 33.9], [LX1, Z1], [crossings[0][0], Z1]]);
     for (const z of [Z0, Z1]) { paveCurb([[crossings[0][1], z], [crossings[1][0], z]]); paveCurb([[crossings[1][1], z], [END, z]]); }
     // One way: an arrow on the asphalt each side of the bridge.
-    for (const ax of [224.5, 247]) {
+    for (const ax of [324.5, 347]) {
       const shaft = box(1.5, 0.01, 0.12, lineM);
       shaft.position.set(ax, GROUND_Y + 0.012, (Z0 + Z1) / 2);
       root.add(shaft);
@@ -1365,6 +1396,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
 
   yield 'The Rambla';
   // ---- The Rambla (central + east/west extensions) ------------------------------------
+  /**
+    La Rambla's palms, lamps and benches were counted out before the town was cut at x 176 and everything
+    past it moved to its real distance: `shifted` takes one of their places to where it is now, so the
+    shared random numbers are drawn as often as ever. What stands on the new stretch is placaGas.ts's.
+  */
+  const shifted = (x: number) => (x < 176 ? x : x + 100);
   const ramblaNorthOpen = (x: number) =>
     Math.abs(x) < 5 || (x > -172 && x < -116) || (x > 106 && x < 130) || (x > 205 && x < 221);
   const ramblaSouthOpen = (x: number) =>
@@ -1382,20 +1419,21 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     for (let x = -196 + off; x <= 246; x += 8) {
       if (rowZ > 25 ? ramblaNorthOpen(x) : ramblaSouthOpen(x)) continue;
       const palm = makeDatePalm(Math.floor(x * 13 + rowZ * 7 + 500), 10 + r() * 4);
-      if (rowZ < 25 && (inSteps(x, 1) || inFrontOfStation(x))) continue;
-      place(palm.group, x, GROUND_Y, rowZ);
-      addCircle(x, rowZ, palm.radius, 14, 'palm', true, false);
+      if (rowZ < 25 && (inSteps(shifted(x), 1) || inFrontOfStation(x))) continue;
+      const px = shifted(x);
+      place(palm.group, px, GROUND_Y, rowZ);
+      addCircle(px, rowZ, palm.radius, 14, 'palm', true, false);
       const earth = box(1.48, 0.02, 1.48, pitEarthM);
-      earth.position.set(x, GROUND_Y + 0.008, rowZ);
+      earth.position.set(px, GROUND_Y + 0.008, rowZ);
       earth.receiveShadow = true;
       ramblaPits.add(earth);
       for (const s of [-1, 1] as const) {
         const curbX = box(1.74, 0.055, 0.13, pitCurbM);
-        curbX.position.set(x, GROUND_Y + 0.028, rowZ + s * 0.805);
+        curbX.position.set(px, GROUND_Y + 0.028, rowZ + s * 0.805);
         curbX.receiveShadow = true;
         ramblaPits.add(curbX);
         const curbZ = box(0.13, 0.055, 1.48, pitCurbM);
-        curbZ.position.set(x + s * 0.805, GROUND_Y + 0.028, rowZ);
+        curbZ.position.set(px + s * 0.805, GROUND_Y + 0.028, rowZ);
         curbZ.receiveShadow = true;
         ramblaPits.add(curbZ);
       }
@@ -1427,26 +1465,27 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   root.add(ramblaPits);
   for (let x = -188; x <= 244; x += 16) {
     if (ramblaSouthOpen(x)) continue;
-    if (!inFrontOfStation(x)) addLamp(makeLanternPost(), x, GROUND_Y, 15.4);
+    if (!inFrontOfStation(x)) addLamp(makeLanternPost(), shifted(x), GROUND_Y, 15.4);
     // Two together in the middle of every second gap between palms, clear of the tree pits.
     for (const dx of [-6.3, 6.3]) {
       const bx = x + dx;
       if (ramblaSouthOpen(bx) || bx < -196 || bx > 246) continue;
       if (Math.abs(bx - 239) < 2.5) continue; // the foot of Pont Vermell's stairs
-      if (inSteps(bx, 0.9) || inFrontOfStation(bx)) continue;
-      place(makeBench(), bx, GROUND_Y, 15.8, Math.PI);
-      boxes.push({ x0: bx - 0.9, x1: bx + 0.9, z0: 15.4, z1: 16.1, top: GROUND_Y + 0.5, kind: 'bench', face: [0, -1] });
+      const at = shifted(bx);
+      if (inSteps(at, 0.9) || inFrontOfStation(bx)) continue;
+      place(makeBench(), at, GROUND_Y, 15.8, Math.PI);
+      boxes.push({ x0: at - 0.9, x1: at + 0.9, z0: 15.4, z1: 16.1, top: GROUND_Y + 0.5, kind: 'bench', face: [0, -1] });
     }
   }
   // Café terraces under square cream umbrellas along central and extended Rambla.
   const terraceSeats: { x: number; z: number; ry: number }[] = [];
-  for (const tx of [-182, -176, -108, -102, -68, -62, -30, -24, -18, 12, 18, 24, 50, 56, 138, 144, 166, 172, 198, 238]) {
+  for (const tx of [-182, -176, -108, -102, -68, -62, -30, -24, -18, 12, 18, 24, 50, 56, 138, 144, 166, 172, 298, 338]) {
     for (const row of [21, 26.5]) {
       if (r() < 0.25) continue;
       // Keep Estació de Badalona's front doorway forecourt open while preserving seeded draws.
       if (tx === 50 && row === 21) { r(); r(); continue; }
       // Clear of the little street by Pont Vermell.
-      const tz = tx === 238 && row === 21 ? 23.2 : row;
+      const tz = tx === 338 && row === 21 ? 23.2 : row;
       place(makeTerrace(), tx, GROUND_Y, tz);
       addCircle(tx, tz, 0.15, GROUND_Y + 2.4, 'umbrella', true, false);
       addCircle(tx - 0.8, tz - 0.8, 0.45, GROUND_Y + 0.8, 'table', false, false);
@@ -1460,12 +1499,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   buildRocaIPiMonument(root, boxes, { groundY: GROUND_Y, place, addCircle });
   buildLeapfrog(root, boxes, { groundY: GROUND_Y, place, addCircle });
   buildRamblaPergolas(root, boxes, { groundY: GROUND_Y, place, addCircle });
-  const fountains = [{ x: -140, z: 18 }, { x: -8, z: 30 }, { x: 30, z: 18 }, { x: 156, z: 29 }, { x: 234, z: 29 }, { x: -44, z: -2 }, { x: 30, z: -3 }];
+  const fountains = [{ x: -140, z: 18 }, { x: -8, z: 30 }, { x: 30, z: 18 }, { x: 156, z: 29 }, { x: 334, z: 29 }, { x: -44, z: -2 }, { x: 30, z: -3 }];
   for (const f of fountains) {
     place(makeFountain(), f.x, GROUND_Y, f.z, Math.PI / 2);
     addCircle(f.x, f.z, 0.25, GROUND_Y + 1.1, 'fountain', true, false);
   }
-  for (const [kx, col] of [[86, 0x1fc9b7], [186, 0xe5487a], [-126, 0xffb020]] as const) {
+  for (const [kx, col] of [[86, 0x1fc9b7], [286, 0xe5487a], [-126, 0xffb020]] as const) {
     place(makeKiosk(col), kx, GROUND_Y, 24, -Math.PI / 2);
     boxes.push({ x0: kx - 1, x1: kx + 1, z0: 22.6, z1: 25.4, top: GROUND_Y + 2.8, kind: 'kiosk' });
   }
@@ -1839,7 +1878,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // (its frontage is a narrow lane, kept clear).
   // Along the strip toward the port the masts stand on the promenade's seaward edge, clear of
   // the buildings and terraces.
-  for (const x of [118, 130, 166, 190, 214, 238]) addLamp(makeSpotMast(), x, GROUND_Y, -18.8);
+  for (const x of [118, 130, 154, 178, 198, 214, 244, 268, 290, 314, 338]) addLamp(makeSpotMast(), x, GROUND_Y, -18.8);
   // Extra promenade mast right beside spawn (seaward of Millie so it stays clear of the camera foreground)
   // while keeping a whirl pole within 4 m of spawn as an immediate first-screen hook.
   addLamp(makeSpotMast(), -24.5, GROUND_Y, -4.0);
@@ -1862,7 +1901,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
   }
   for (let x = -192; x <= EDGE.promE - 4; x += 12) {
-    if (Math.abs(x) < 6 || (x > 80 && x < 100) || Math.abs(x - PIER_X) < 6 || x > 246) continue;
+    if (Math.abs(x) < 6 || (x > 80 && x < 100) || Math.abs(x - PIER_X) < 6 || x > 346) continue;
     if (RAMPS.some((rx) => Math.abs(x - rx) < 4.5)) continue;
     // Concrete block bench with a wooden seat.
     const b = new THREE.Group();
@@ -1885,7 +1924,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
   }
   // Promenade by the port (ICGC aerial ortho): loose staggered round coastal trees and small
-  // palms along the seaward edge of the wooden boardwalk (x 102..234).
+  // palms along the seaward edge of the wooden boardwalk (x 102..334).
   for (const [i, t] of PROM_BOARDWALK_TREES.entries()) {
     const built = t.kind === 'palm' ? makeSmallSquarePalm(720 + i * 29) : makeCoastalTree(780 + i * 31);
     place(built.group, t.x, GROUND_Y, t.z);
@@ -2248,10 +2287,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   }
   // Freestanding wooden café A-frame menu boards tucked beside promenade and Rambla café fronts.
   for (const [bx, bz, ry, col] of [
-    [113.8, -10.45, 0.15, 0x3d73c7],
-    [127.4, -10.45, -0.18, 0xb5700a],
-    [175.2, -10.45, 0.12, 0x8a2f2c],
-    [204.6, -10.45, -0.14, 0xe5487a],
+    [133.8, -10.45, 0.15, 0x3d73c7],
+    [147.4, -10.45, -0.18, 0xb5700a],
+    [275.2, -10.45, 0.12, 0x8a2f2c],
+    [304.6, -10.45, -0.14, 0xe5487a],
     [-26.5, 32.8, Math.PI + 0.16, 0x2f6b4f],
     [20.5, 32.8, Math.PI - 0.12, 0x2a5aa8],
     [140.5, 32.8, Math.PI + 0.1, 0xb5700a],
@@ -2270,8 +2309,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     [15, -32, 0xffb020],
     [39, -29, 0x3d73c7],
     [118, -33, 0xe5487a],
-    [194, -30, 0xffb020],
-    [218, -31, 0x1fc9b7],
+    [216, -30, 0xffb020],
+    [318, -31, 0x1fc9b7],
   ] as const) {
     toppleSpecs.push({ id: `bucket-${toppleSpecs.length}`, kind: 'bucket', x: bx, y: sandFloor(bz), z: bz, ry: bx * 0.7, color: col });
   }
@@ -3198,6 +3237,17 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     districts.push(d);
     root.add(d.root);
   }
+  // El Progrés (placaGas.ts): the streets between La Fàbrica and Pep Ventura. It draws its own random numbers.
+  const gasGlass = makeLanternPost().glass;
+  lampGlass.push(gasGlass);
+  for (const [x, z] of [...GAS_LAMPS, ...STRIP_LAMPS]) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 4.4, z));
+  fountains.push({ x: 219.9, z: 78.6 });
+  for (const d of makeGasDistricts({
+    groundY: GROUND_Y, grid, layout: layoutById.get('gas')!, ground, newInstancer: () => new Instancer(), r: rng(1176), mats: blocksMats,
+  }, layoutById.get('conquista')!, gasGlass)) {
+    districts.push(d);
+    root.add(d.root);
+  }
   for (const id of ['raval', 'collipujol', 'pepventuranord', 'casagemes']) {
     const d = makeBlocksDistrict({ groundY: GROUND_Y, grid, layout: layoutById.get(id)!, ground, newInstancer: () => new Instancer(), r, mats: blocksMats });
     districts.push(d);
@@ -3322,6 +3372,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       p.z = Math.max(RONDA_CLAMP.z0 + RONDA_DZ, Math.min(RONDA_CLAMP.z1 + RONDA_DZ, p.z));
       return;
     }
+    // El Progrés, between La Fàbrica and Pep Ventura.
+    if (inGas(p.x, p.z)) {
+      const c = clampGas(p.x, p.z);
+      p.x = c.x; p.z = c.z;
+      return;
+    }
     // Pep Ventura: up Carrer de la República Argentina from the Rambla to the metro square.
     if (inPepVentura(p.x, p.z)) {
       const c = clampPepVentura(p.x, p.z);
@@ -3403,7 +3459,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     [[-86, 24], [-40, 23.5], [0, 24.5], [40, 23.5], [66, 23.2], [82, 22], [90, 24]],
     [[90, 19], [80, 21], [42, 21.8], [30, 19.5], [6, 23.4], [-6, 23.4], [-30, 18.6], [-86, 19]],
     [[-86, 29], [-20, 28.4], [20, 29], [86, 28.5]],
-    [[-86, -7.6], [-30, -7.4], [10, -7.7], [38, -7.6], [43, -10.8], [62, -11], [84, -11.4], [94, -13.6], [140, -13.8], [196, -13.6]],
+    [[-86, -7.6], [-30, -7.4], [10, -7.7], [38, -7.6], [43, -10.8], [62, -11], [84, -11.4], [94, -13.6], [140, -13.8], [196, -13.6], [246, -13.7], [296, -13.6]],
     // Along the pavilion fronts (not through them), clear of the blog kiosk and the pier.
     [[-8, -10.9], [14, -11], [36, -10.9]],
     [[-44, -10.9], [-32, -11], [-20.5, -10.9]],
@@ -3418,6 +3474,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     ...FABRICA.pedPaths,
     ...SANTPAU.pedPaths,
     ...PEP_VENTURA.pedPaths,
+    ...GAS_PATHS,
     ...GORG_NORD.pedPaths,
     ...CAN_SOLEI.pedPaths,
   ];

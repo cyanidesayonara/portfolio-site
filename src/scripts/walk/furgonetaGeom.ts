@@ -9,7 +9,7 @@ export const FURGONETA_GROUND_Y = 0.12;
 
 /** Parked in the open pocket behind the stepped Rambla dog park wall, facing -x toward Pont Vermell. */
 export const FURGONETA_SPOT = {
-  x: 229.6,
+  x: 329.6,
   z: 28.4,
   yaw: -Math.PI / 2,
 } as const;

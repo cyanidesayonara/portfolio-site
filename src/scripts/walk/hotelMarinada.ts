@@ -190,8 +190,8 @@ export function buildHotelMarinada(root: THREE.Object3D, boxes: BoxCollider[], o
   }
 
   // ---- 3. Recessed "floating" shadow-gap floor under the tower (y = 8.6..10.6 m) ----
-  const TX0 = H.x0 + 3.95; // 253.35
-  const TX1 = H.x1;        // 257.80 (4.45 m along coast)
+  const TX0 = H.x0 + 3.95; // 353.35
+  const TX1 = H.x1;        // 357.8 (4.45 m along coast)
   const TZ0 = H.z0 + 0.15; // -11.05
   const TZ1 = H.z1 - 0.15; // -3.15 (7.90 m deep)
   addBox(TX0 + 0.36, H.podiumH, TZ0 + 0.36, TX1 - 0.36, H.gapH, TZ1 - 0.36, lobbyGlass);
