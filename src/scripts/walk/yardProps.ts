@@ -1,5 +1,5 @@
 /*
-  Bigger outdoor props that used to be plain boxes: the digger and skip at the street works,
+  Bigger outdoor props that used to be plain boxes: the digger at the street works,
   playground pieces, the skate park and flower beds. Each stands on y 0, built from the shared M()
   materials, so the scenery bake merges it.
 */
@@ -85,31 +85,6 @@ export function makeExcavator() {
   for (let i = 0; i < 4; i++) put(house, box(0.16, 0.05, 0.07, steel), 2.76, -0.31, az - 0.24 + i * 0.16);
   // Hazard stripes on the counterweight.
   for (let i = 0; i < 6; i++) put(house, box(0.02, 0.2, 0.15, i % 2 ? dark : M(0xf0eee6, 0.6)), -1.665, 0.24, -0.75 + i * 0.3);
-  shadowed(g);
-  return g;
-}
-
-/** A builder's skip: sloped ends, ribbed sides, a rim, and a load of rubble and planks. */
-export function makeSkip(color = 0xeba81f) {
-  const g = new THREE.Group();
-  const paint = M(color, 0.65, 0.2), inside = M(0x4b4236, 0.95);
-  g.add(mesh(slab([[-1.35, 0.06], [1.35, 0.06], [1.95, 1.1], [-1.95, 1.1]], 1.66, 0.01), paint));
-  put(g, box(3.8, 0.02, 1.5, inside), 0, 1.115, 0);
-  for (const s of [-1, 1]) {
-    put(g, box(4.0, 0.09, 0.09, paint), 0, 1.13, s * 0.84);
-    put(g, box(0.09, 0.09, 1.76, paint), s * 1.96, 1.13, 0);
-    for (const x of [-1.05, -0.35, 0.35, 1.05]) put(g, box(0.09, 1.02, 0.07, paint), x, 0.6, s * 0.85);
-    for (const x of [-0.9, 0.9]) { const lug = cyl(0.06, 0.06, 0.16, M(0x55585c, 0.5, 0.5), 8); lug.rotation.x = Math.PI / 2; put(g, lug, x, 0.86, s * 0.95); }
-    put(g, box(2.4, 0.08, 0.14, M(0x33353a, 0.8)), 0, 0.04, s * 0.6);
-  }
-  const cols = [0x9c6249, 0xa9a196, 0xb8ada0, 0x8f5a44, 0x857c70];
-  for (let i = 0; i < 26; i++) {
-    const s = 0.16 + h(i) * 0.24, x = (h(i + 40) - 0.5) * 3.3, z = (h(i + 80) - 0.5) * 1.25;
-    const o = box(s * 1.5, s * 0.8, s, M(cols[i % 5], 0.95));
-    o.rotation.set(h(i + 7) * 1.2, h(i + 11) * 3, h(i + 17) * 1.2);
-    put(g, o, x, 1.12 + (1 - Math.abs(x) / 1.9) * 0.22 * h(i + 3), z);
-  }
-  for (let i = 0; i < 3; i++) g.add(rod(V(-1.4 + i * 0.3, 1.2, -0.5 + i * 0.3), V(0.7 + i * 0.5, 1.62 - i * 0.08, 0.1 + i * 0.2), 0.045, M(0xa8845a, 0.9), 4));
   shadowed(g);
   return g;
 }

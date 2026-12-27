@@ -1,9 +1,10 @@
-/* The cars going round Plaça de Pompeu Fabra (pompeuTraffic.ts), drawn while Millie is near enough to see them. */
+/* The cars going round Plaça de Pompeu Fabra and down the avenue (pompeuTraffic.ts), drawn while Millie is near enough to see them. */
 import type * as THREE from 'three';
 import { makeCar } from './vehicles';
 import { outOfVehicle } from './rondaLogic';
 import { POMPEU_BOUNDS as B } from './pompeuGeom';
-import { RingTraffic } from './pompeuTraffic';
+import { RingTraffic, laneDrop } from './pompeuTraffic';
+import { PUJOL as A } from './pujolGeom';
 
 interface P { x: number; z: number }
 export interface PompeuLifeCtx {
@@ -31,18 +32,22 @@ export function createPompeuLife(ctx: PompeuLifeCtx) {
     reset: () => traffic.reset(),
     update(dt: number) {
       const { dog, human } = ctx;
-      const seen = dog.x > B.x0 - VIEW && dog.x < B.x1 + VIEW && dog.z > B.z0 - VIEW && dog.z < B.z1 + VIEW;
+      const near = (p: P, b: { x0: number; x1: number; z0: number; z1: number }, pad: number) => p.x > b.x0 - pad && p.x < b.x1 + pad && p.z > b.z0 - pad && p.z < b.z1 + pad;
+      const seen = near(dog, B, VIEW) || near(dog, A, VIEW);
       for (const m of meshes) m.visible = seen;
       if (!seen) return;
       people.length = 0;
       people.push(dog);
       if (human) people.push(human);
-      for (const w of ctx.walkers()) if (w.x > B.x0 && w.x < B.x1 && w.z > B.z0 - 2 && w.z < B.z1) people.push(w);
+      for (const w of ctx.walkers()) if (near(w, B, 2) || near(w, A, 0)) people.push(w);
       const loud = traffic.step(dt, people);
       if (loud) ctx.honk(loud);
       traffic.cars.forEach((v, i) => {
-        meshes[i].position.set(v.x, ctx.groundY, v.z);
-        meshes[i].rotation.y = Math.atan2(-v.dz, v.dx);
+        // On the ramp a car tips with the road: read under its front and its back wheels.
+        const w = v.half * 0.62, f = laneDrop(v.x + v.dx * w, v.z + v.dz * w), b = laneDrop(v.x - v.dx * w, v.z - v.dz * w);
+        meshes[i].position.set(v.x, ctx.groundY - (f + b) / 2, v.z);
+        meshes[i].rotation.set(0, Math.atan2(-v.dz, v.dx), Math.atan2(b - f, w * 2), 'YXZ');
+        if (f + b > 1.2) return;
         for (const [who, r] of [[dog, 0.3], [human, 0.28]] as const) {
           const to = who && outOfVehicle(v, who, r);
           if (who && to) { who.x = to.x; who.z = to.z; }

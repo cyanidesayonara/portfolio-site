@@ -135,6 +135,13 @@ export function emitLayret(kind: LayretKind, T: FrontTools) {
     for (let s = a0 + 0.55; s < a1; s += 0.55) b(s - 0.01, s + 0.01, 0, 4, 0.12, 0.126, joint);
     b(d - 1.2, d + 1.2, 0, 3.1, 0.12, 0.2, 0x8b6aa8);
     for (let i = 0; i < 17; i++) b(d - 1.05, d + 1.05, 0.1 + i * 0.165, 0.225 + i * 0.165, 0.2, 0.23, violet);
+    // Along a wide front, shop windows in violet frames past the shutter.
+    const n = Math.floor((a1 - d - 1.6) / 3);
+    for (let i = 0; i < n; i++) {
+      const s = d + 1.6 + ((a1 - d - 1.6) * (i + 0.5)) / n;
+      b(s - 1.2, s + 1.2, 0.55, 2.95, 0.12, 0.2, 0x8b6aa8);
+      T.glass(s, 1.75, 2.0, 1.02, 0.21);
+    }
     b(mid - W / 2, mid + W / 2, 4.0, 4.15, 0, 0.3, trim);
   }
 }

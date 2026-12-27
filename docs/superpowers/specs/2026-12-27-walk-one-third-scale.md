@@ -43,7 +43,7 @@ And the center's streets, from OpenStreetMap:
 | Street | Now | At a third |
 | --- | --- | --- |
 | Carrer de Francesc Layret, Plaça de la Vila to the avenue | x -12 to 39, z 159 | x -7 to 61, z 153 to 174 |
-| Avinguda d'en Martí Pujol, Francesc Layret to the railway | not built | x 51 to 67, z 174 down to 33 |
+| Avinguda d'en Martí Pujol, Francesc Layret to the railway | x 41 to 62, z 155 down to 34 | x 51 to 67, z 174 down to 33 |
 | Carrer de la Creu, the sea side of Pompeu Fabra | z 164 | z 174 to 203 |
 | Carrer d'Anselm Clavé, its inland side | z 197 | z 201 to 225 |
 
@@ -53,7 +53,7 @@ Carrer del Mar, the market hall, Plaça de la Vila and Francesc Layret are alrea
 
 Each round is one or more pull requests, and each leaves the whole map walkable.
 
-1. **Center.** Francesc Layret gets lanes of real width (done with this document). Then Avinguda d'en Martí Pujol, about 20 m wide, from Francesc Layret down to the station, on the empty ground behind Carrer del Mar's houses; the station moves just past its mouth. Then Plaça de Pompeu Fabra goes about 25 to 30 m further inland and Francesc Layret grows to meet the avenue.
+1. **Center.** Francesc Layret gets lanes of real width (done with this document). Then Avinguda d'en Martí Pujol, 21 m wide, from Francesc Layret down to the station, on what was empty ground behind Carrer del Mar's houses (done). Next the station moves just past its mouth, toward Barcelona, with its forecourt. Then Plaça de Pompeu Fabra goes about 25 to 30 m further inland and Francesc Layret grows to meet the avenue.
 2. **Pier, distillery, La Llauna, Pont Vermell.** Between 45 and 100 m toward Barcelona.
 3. **Pep Ventura and Mercat Torner.** 60 to 105 m toward Barcelona and about 30 m inland, with real blocks in the gap.
 4. **Port, canal, Gorg, Palau, Màgica.** 160 to 190 m toward Barcelona. Gorg and the Palau also go about 50 m inland.

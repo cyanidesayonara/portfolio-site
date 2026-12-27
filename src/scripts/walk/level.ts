@@ -31,6 +31,8 @@ import { DirectBuilder } from './meshbuilder';
 import { beaconPoints, makeCitySkyline, makeInlandHills, makeSantRocHorizon } from './horizon';
 import { PLAZA, makePlazaDistrict } from './plaza';
 import { makePompeuDistrict } from './pompeuFabra';
+import { makePujolDistrict } from './pujol';
+import { MAST, PUJOL_MASTS, clampPujol, inPujol } from './pujolGeom';
 import { POMPEU_LAMPS, POMPEU_LAMP_H, clampPompeu, inPompeu, lampHead, terrace } from './pompeuGeom';
 import { HILL, hillFloor, inHillPipica, makeChurchLandmark, makeHillDistrict } from './hill';
 import { MARINA, inMarinaPipica, makeMarinaDistrict, BREAKWATER_Y } from './marina';
@@ -101,7 +103,7 @@ import { makeRadioStation, RADIO_STATION } from './radioStation';
 import { buildMontgatExtras } from './montgatLandmarks';
 import { buildKiteHouse } from './murals';
 import pedRoutes from './data/ped-routes.json';
-import { EXCAVATOR_ROUNDS, makeExcavator, makeSkip } from './yardProps';
+import { EXCAVATOR_ROUNDS, makeExcavator } from './yardProps';
 import {
   makeLanternPost, makeSpotMast, makeTerrace, terraceChairs, makeTamarisk, makeDatePalm, makeChimney, makeXemeneies,
   makeBunting, makeBeaconMast, makeBeachBar, makeSmallSquarePalm, makeCoastalTree, railFenceGeometry, makeFingerpost, makeParkedBike, makeBikeStation,
@@ -401,9 +403,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Town: flagstones down Carrer del Mar, four-pad sidewalk tiles in the side streets.
   root.add(ground(-3.5, 3.5, 34, 101, GROUND_Y + 0.002, slateMat, slate.tileMeters));
   root.add(ground(-41, 41, 34, 101, GROUND_Y, panotMat, panot.tileMeters));
-  // Behind the town's houses: the back square (-x), and a yard only in view past the street ends (+x).
+  // Behind the town's houses: the back square (-x), and ground under the houses across the avenue (+x).
   root.add(ground(-104, -41, 60, 101, GROUND_Y, panotMat, panot.tileMeters));
-  root.add(ground(41, 98, 60, 104.3, GROUND_Y - 0.004, panotMat, panot.tileMeters));
+  root.add(ground(62, 98, 60, 104.3, GROUND_Y - 0.004, panotMat, panot.tileMeters));
   // Carrer del Mar is one flat floor from wall to wall, no curbs and no gutter (photos on Pobles de
   // Catalunya, 2007 to 2024): only small square covers set flush along the middle.
   {
@@ -1225,16 +1227,13 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
   };
   // Light traffic cones at works edges and the underpass mouth, toppleable at zoomies speed.
-  for (const [cx, cz] of [[-2.9, -4.4], [2.9, -4.4], [33.2, 50.8]] as const) {
+  for (const [cx, cz] of [[-2.9, -4.4], [2.9, -4.4]] as const) {
     toppleSpecs.push({ id: `cone-${toppleSpecs.length}`, kind: 'cone', x: cx, y: GROUND_Y, z: cz });
   }
   // (The top of Carrer del Mar is open now: it leads on to Plaça del Mercat, plaza.ts.)
-  // Side street B's -x end is open too: it leads into the back square.
-  for (const z of [53, 71, 89]) {
-    if (z !== 71) obresLine(-34, z - 3, -34, z + 3, false);
-    obresLine(34, z - 3, 34, z + 3, false);
-  }
-  place(makeSkip(), 37, GROUND_Y, 71, Math.PI / 2);
+  // Side street B's -x end is open too: it leads into the back square. The +x ends open onto
+  // Avinguda d'en Martí Pujol (pujol.ts).
+  for (const z of [53, 89]) obresLine(-34, z - 3, -34, z + 3, false);
   placeExcavator(-38, 89, 1.2);
   // The Rambla's -x end is closed; its +x end runs on past Avinguda de la Fàbrica (fabrica.ts) and the
   // streets of Carrer del Progrés into Canal i Galeria (gorg.ts), with a fingerpost before the canal.
@@ -2982,8 +2981,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     { id: 'railway', outOfSight: inBackSquare, label: 'La Rambla', bounds: { x0: EDGE.trackW, x1: EDGE.trackE, z0: 3.7, z1: 14.3 }, root: new THREE.Group(), floor: (x, z, y) => underpassFloor(x, z, y, GROUND_Y) ?? GROUND_Y, surface: () => 'paving', built: true, baked: false, state: 'live' },
   ];
   // Plaça de Pompeu Fabra (pompeuFabra.ts) lies across the edges of four districts, and answers first for its own ground.
-  let pompeu: District | undefined;
-  const districtAt = (x: number, z: number) => (pompeu && inBounds(pompeu.bounds, x, z) ? pompeu : districts.find((d) => inBounds(d.bounds, x, z)) ?? districts[0]);
+  // So does Avinguda d'en Martí Pujol (pujol.ts), between the town, the plaza and the streets past them.
+  let pompeu: District | undefined, pujol: District | undefined;
+  const districtAt = (x: number, z: number) => (pompeu && inBounds(pompeu.bounds, x, z) ? pompeu : pujol && inBounds(pujol.bounds, x, z) ? pujol : districts.find((d) => inBounds(d.bounds, x, z)) ?? districts[0]);
   /**
     The district that owns a thing drawn at a spot. Signs and balconies stand a little outside
     their building, so past the last resident district's edge the nearest one owns them.
@@ -3057,6 +3057,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   pompeu = makePompeuDistrict({ groundY: GROUND_Y, grid, ground, metro: SEAFRONT_LAYOUT.metros.find((m) => m.id === 'plaza')!, mats: { panot: panotMat, panotTile: panot.tileMeters, lampGlass: plazaGlass } });
   districts.push(pompeu);
   root.add(pompeu.root);
+  for (const [x, z, side] of PUJOL_MASTS) lampSpots.push(new THREE.Vector3(x + side * MAST.arm, GROUND_Y + MAST.h, z));
+  pujol = makePujolDistrict({ groundY: GROUND_Y, grid, ground, newInstancer: () => new Instancer(), mats: { panot: panotMat, panotTile: panot.tileMeters, lampGlass: plazaGlass } });
+  districts.push(pujol);
+  root.add(pujol.root);
   // Dalt de la Vila (hill.ts): streams in beyond Carrer Major.
   const hillGlass = makeLanternPost().glass;
   lampGlass.push(hillGlass);
@@ -3261,6 +3265,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     // Up on the Pati de Vela footbridge (or its stairs) over the railway: the deck's own rails
     // keep walkers on it, and the track band below must not push them off.
     if (onPatiSteel(p.x, p.z, p.y)) return;
+    // Avinguda d'en Martí Pujol, from La Rambla up to the square.
+    if (inPujol(p.x, p.z)) {
+      const c = clampPujol(p.x, p.z);
+      p.x = c.x; p.z = c.z;
+      return;
+    }
     // Plaça de Pompeu Fabra and the streets round it.
     if (inPompeu(p.x, p.z)) {
       const c = clampPompeu(p.x, p.z);
@@ -3324,7 +3334,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     // The town's streets, and at their -x end the back square: houses close it off except for
     // side street B, the passage to Sant Pau and the yard behind the market's houses.
-    if (p.z > 34 && p.z < PLAZA.z0) { p.x = Math.min(33.6, p.x); return; }
+    if (p.z > 34 && p.z < PLAZA.z0) return;
     if (p.z >= PLAZA.z0 && p.z < BACK_YARD_Z1 && p.x < -41) { p.x = Math.max(p.z > 133 ? -103.6 : -69.6, p.x); return; }
     if (p.z >= PLAZA.z0 && p.z < HILL.z0) {
       p.x = Math.max(PLAZA.street.x0 + 0.4, Math.min(PLAZA.street.x1 - 0.4, p.x));
