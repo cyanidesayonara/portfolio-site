@@ -17,30 +17,20 @@ import { bakeSteps, collapseRig } from './bake';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
 import { signTexture, grassTextures, rng } from './textures';
 import { cypressGeometry, foliageMaterial, makeShrub } from './foliage';
-import { HeightGrid, stairFloor, addStairsToBuilder, slopedWall, type StairDef } from './terrain';
+import { HeightGrid, stairFloor, addStairsToBuilder, slopedWall } from './terrain';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider, Surface } from './level';
 import { makeChurch } from './church';
 import { makeTorreVella } from './torreVella';
 import { addPanes } from './canalParts';
-import { HILL_DX, shiftX } from './hillOffset';
+import { BASE_Y, HILL_DX, HILL_STAIRS, MID_Y, TOP_Y, shiftX } from './hillOffset';
 import { addWallMurals } from './murals';
 import { buildHillOldTownExtras } from './hillLandmarks';
 
-const BASE_Y = 0.12;
-const MID_Y = 5.2;
-const TOP_Y = 10.5;
 /** The third pipicà in the hill's local frame (the layout data holds world positions). */
 const PIP = shiftX(SEAFRONT_LAYOUT.pipica3, -HILL_DX);
 
-const STAIRS_E: StairDef = {
-  x0: 12, x1: 16, z0: 178, z1: 196, y0: BASE_Y, y1: MID_Y, steps: 24,
-  stepColor: 0xd8cdb8, wallColor: 0xbfb39d, wallHeight: 0.9,
-};
-const STAIRS_TOP: StairDef = {
-  x0: -4.5, x1: 4.5, z0: 204, z1: 218, y0: MID_Y, y1: TOP_Y, steps: 26,
-  stepColor: 0xdcd2be, wallColor: 0xc2b6a0, wallHeight: 0.95,
-};
+const [STAIRS_E, STAIRS_TOP] = HILL_STAIRS;
 
 /** Dalt de la Vila's shared positions in its own local frame (church on x 0). */
 const HL = {

@@ -5,7 +5,8 @@
 
   Changing the sky is a transition, not a cut: `applySky()` writes the new hour's values,
   then `go()` winds them back and eases every one of them over a few seconds (the "channels"
-  below), so the sun really sinks into the sunset. Rain leaves the streets wet, and they dry
+  below), so the sun really sinks into the sunset. In between the sun and the moon move on along their
+  paths (sunPath.ts), and the shadows turn with them. Rain leaves the streets wet, and they dry
   slowly; if the sun comes out behind it, a rainbow stands over the sea.
 */
 import * as THREE from 'three';
@@ -13,6 +14,7 @@ import { waterUniforms } from './waterShaders';
 import { foliageUniforms } from './foliage';
 import { isNightTheme, onThemeChange, SKY, type SkyMode } from './theme';
 import { facadeUniforms, groundUniforms } from './facadeShaders';
+import { firstHour, HOURS, moonAt, nextHour, sunAt } from './sunPath';
 
 export interface SkyTargets {
   waterMat: THREE.MeshStandardMaterial;
@@ -28,8 +30,10 @@ const RAIN_COUNT = 900;
 const RAIN_OPACITY = 0.55;
 /** The horizon opposite the sun: only the sunset's differs (the dusky band over the sea). */
 const awayHex = (mode: SkyMode) => (mode === 'sunset' ? 0x9a86ac : SKY[mode].skyHorizon);
-/** The sunset sun's height (light and sky): low and long-shadowed, still above the hills. */
-const SUNSET_Y = 11;
+/** How far off the sunlight's camera stands (m). */
+const SUN_AT = 58;
+/** How far shadows fall round the player, toward the sun and away from it, and how high up walls (m). */
+const SHADOW_REACH = 36, SHADOW_WALLS = 14;
 /** Seconds a change of hour or weather takes. */
 const FADE = 5;
 /** Seconds for the ground to soak in the rain, and to dry after it. */
@@ -355,7 +359,8 @@ export function createSkySystem(
         top: { value: new THREE.Color(s.skyTop) },
         horizon: { value: new THREE.Color(s.skyHorizon) },
         away: { value: new THREE.Color(awayHex(mode)) },
-        sunXZ: { value: new THREE.Vector2(46, 20).normalize() },
+        // The sun is on +x here; aimLight() turns the whole map to where it stands now.
+        sunXZ: { value: new THREE.Vector2(1, 0) },
         ground: { value: new THREE.Color(s.hemiGround) },
       },
       vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
@@ -368,7 +373,7 @@ export function createSkySystem(
       color: mode === 'night' ? 0xd2dcff : mode === 'sunset' ? 0xffc684 : mode === 'rain' ? 0xd0d8e0 : 0xfff5d6,
     });
     const disc = new THREE.Mesh(discGeo, discMat);
-    disc.position.set(mode === 'night' ? -6 : mode === 'sunset' ? 14 : 9, mode === 'sunset' ? 4.5 : 12, mode === 'night' ? -14 : 6);
+    disc.position.set(mode === 'night' || mode === 'sunset' ? 15.2 : 10.8, mode === 'sunset' ? 4.5 : 12, 0);
     es.add(disc);
     const bandGeo = new THREE.RingGeometry(19.4, 19.6, 24);
     const bandMat = new THREE.MeshBasicMaterial({
@@ -478,8 +483,10 @@ export function createSkySystem(
   let skyMode: SkyMode = isNightTheme() ? 'night' : 'day';
   let shownMode: SkyMode = skyMode;
   let bound: SkyTargets | null = null;
-  /** Plain numbers that ease with the rest: hemisphere light, how low the sun is, the rain. */
-  const eased = { hemi: 1, low: 0, rain: 0 };
+  /** Plain numbers that ease with the rest: hemisphere light, the rain. */
+  const eased = { hemi: 1, rain: 0 };
+  /** The hour of the sun, or of the moon at night. */
+  let hour = HOURS[skyMode].from, moonUp = skyMode === 'night';
   let wet = 0, wetShown = -1;
   let bowT = -1;
   const fog = new THREE.Fog(0xffffff, 80, 290);
@@ -493,11 +500,11 @@ export function createSkySystem(
   const makeChannels = (): Channel[] => {
     const u = skyUniforms, w = waterUniforms;
     const list: Channel[] = [
-      ...[u.top, u.horizon, u.horizonAway, u.sunCol, u.cloudCol, u.cloudShade, u.cityCol, u.glowXZ, u.lightXZ, glintUniforms.glintCol, w.uDeep, w.uShallow].map((x) => vec(x.value)),
+      ...[u.top, u.horizon, u.horizonAway, u.sunCol, u.cloudCol, u.cloudShade, u.cityCol, glintUniforms.glintCol, w.uDeep, w.uShallow].map((x) => vec(x.value)),
       ...[u.cloudAmt, u.cirrus, u.night, u.cityAmt, w.uClarity, w.uChop, w.uCaustic, foliageUniforms.uWind, facadeUniforms.uInteriorLight, facadeUniforms.uShopLight, facadeUniforms.uFarLit, starUniforms.uOn].map((x) => num(x, 'value')),
       vec(fog.color), num(fog, 'near'), num(fog, 'far'),
       vec(sun.color), num(sun, 'intensity'), vec(rim.color), num(rim, 'intensity'), vec(hemi.color), vec(hemi.groundColor),
-      num(eased, 'hemi'), num(eased, 'low'), num(eased, 'rain'), num(scene, 'environmentIntensity'),
+      num(eased, 'hemi'), num(eased, 'rain'), num(scene, 'environmentIntensity'),
     ];
     if (bound) {
       list.push(vec(bound.waterMat.color), num(bound.waterMat, 'envMapIntensity'), num(bound.litWindowMat, 'emissiveIntensity'), num(bound.underpassLight, 'intensity'));
@@ -506,14 +513,25 @@ export function createSkySystem(
     return list;
   };
   /*
-    The sun's (or moon's) direction and glare. By day the sun slides from one place to the
-    next; to and from the night its glare fades out first, then the light changes places.
+    The hour, and the sun's (or moon's) glare. By day the sun runs along its path from one hour to
+    the next; to and from the night the light fades out, changes places, and comes up again.
   */
-  interface Glare { sun: THREE.Vector3; glint: THREE.Vector3; glow: number; amt: number }
-  const glare = (): Glare => ({
-    sun: skyUniforms.sunDir.value.clone(), glint: glintUniforms.glintDir.value.clone(),
-    glow: skyUniforms.sunGlow.value, amt: glintUniforms.glintAmt.value,
-  });
+  interface Glare { hour: number; glow: number; amt: number; turn: number }
+  const glare = (): Glare => ({ hour, glow: skyUniforms.sunGlow.value, amt: glintUniforms.glintAmt.value, turn: scene.environmentRotation.y });
+  /** Put the sun or the moon, and all that depends on where it is, at the present hour. */
+  const aimLight = () => {
+    const dir = skyUniforms.sunDir.value.fromArray(moonUp ? moonAt(hour) : sunAt(hour)), flat = Math.hypot(dir.x, dir.z) || 1;
+    if (moonUp) skyUniforms.moonDir.value.copy(dir);
+    else {
+      skyUniforms.glowXZ.value.set(dir.x / flat, dir.z / flat);
+      if (bowT < 0) skyUniforms.bowDir.value.set(-dir.x / flat, -0.25, -dir.z / flat).normalize();
+    }
+    skyUniforms.lightXZ.value.set(dir.x / flat, dir.z / flat);
+    // The glitter lies on the sea even when the sun has gone round behind the town.
+    glintUniforms.glintDir.value.set(dir.x, Math.min(dir.y, 0.56), Math.min(dir.z, -0.4)).normalize();
+    // The reflections have the sun on +x.
+    if (!fade) scene.environmentRotation.y = Math.atan2(-dir.z, dir.x);
+  };
   interface Fade { t: number; channels: Channel[]; from: number[][]; to: number[][]; g0: Glare; g1: Glare; swap: boolean; before: SkyMode }
   let fade: Fade | null = null;
   const stepFade = (dt: number) => {
@@ -525,16 +543,15 @@ export function createSkySystem(
       c.set(a.map((v, j) => v + (b[j] - v) * k));
     });
     const { g0, g1, swap } = fade;
+    hour = swap ? (k < 0.5 ? g0.hour : g1.hour) : g0.hour + (g1.hour - g0.hour) * k;
+    moonUp = (k < 0.5 ? fade.before : skyMode) === 'night';
     const mix = (a: number, b: number) => (swap ? (k < 0.5 ? a * (1 - 2 * k) : b * (2 * k - 1)) : a + (b - a) * k);
     skyUniforms.sunGlow.value = mix(g0.glow, g1.glow);
     glintUniforms.glintAmt.value = mix(g0.amt, g1.amt);
-    if (swap) {
-      skyUniforms.sunDir.value.copy(k < 0.5 ? g0.sun : g1.sun);
-      glintUniforms.glintDir.value.copy(k < 0.5 ? g0.glint : g1.glint);
-    } else {
-      skyUniforms.sunDir.value.lerpVectors(g0.sun, g1.sun, k).normalize();
-      glintUniforms.glintDir.value.lerpVectors(g0.glint, g1.glint, k).normalize();
-    }
+    if (swap) sun.intensity *= Math.min(1, Math.abs(1 - 2 * k) * 1.4);
+    aimLight();
+    const turn = g1.turn - g0.turn;
+    scene.environmentRotation.y = g0.turn + (turn - Math.round(turn / (Math.PI * 2)) * Math.PI * 2) * k;
     shownMode = k < 0.5 ? fade.before : skyMode;
     setEnv(skyMode, k);
     onApply?.(skyMode, k);
@@ -544,14 +561,14 @@ export function createSkySystem(
   let lastFrame = -1e9;
   const go = (mode: SkyMode, force = false) => {
     if (mode === skyMode && !fade) return;
-    if (!force && (reduced.matches || performance.now() - lastFrame > 400)) { applySky(mode); return; }
+    if (!force && (reduced.matches || performance.now() - lastFrame > 400)) { applySky(mode, skyMode); return; }
     const before = shownMode, was = skyMode;
     const channels = makeChannels();
     const from = channels.map((c) => c.get()), g0 = glare();
     holdEnv();
     onApply?.(mode, 0);
     const keepWet = wet, bowOn = was === 'rain' && (mode === 'day' || mode === 'sunset');
-    applySky(mode);
+    applySky(mode, was);
     wet = keepWet;
     if (bowOn) bowT = 0;
     fade = { t: 0, channels, from, to: channels.map((c) => c.get()), g0, g1: glare(), swap: (before === 'night') !== (mode === 'night'), before };
@@ -577,9 +594,12 @@ export function createSkySystem(
   };
 
   /** Set the sky at once, everything at its final value. */
-  const applySky = (mode: SkyMode) => {
+  const applySky = (mode: SkyMode, was?: SkyMode) => {
     skyMode = shownMode = mode;
     fade = null;
+    hour = firstHour(mode, was);
+    moonUp = mode === 'night';
+    aimLight();
     wet = mode === 'rain' ? 1 : 0;
     const s = SKY[mode];
     skyUniforms.top.value.setHex(s.skyTop);
@@ -587,13 +607,6 @@ export function createSkySystem(
     skyUniforms.horizonAway.value.setHex(awayHex(mode));
     skyUniforms.sunCol.value.setHex(mode === 'day' ? 0xfff0c4 : mode === 'sunset' ? 0xffc07a : mode === 'night' ? 0xdbe6ff : 0xc9d4e0);
     skyUniforms.sunGlow.value = mode === 'day' ? 1.0 : mode === 'sunset' ? 1.2 : mode === 'night' ? 0.2 : 0.0;
-    skyUniforms.sunDir.value.set(
-      mode === 'night' ? -120 : mode === 'sunset' ? 46 : 30,
-      mode === 'night' ? 140 : mode === 'sunset' ? SUNSET_Y : 48,
-      mode === 'night' ? -420 : mode === 'sunset' ? 20 : 22,
-    ).normalize();
-    if (mode !== 'night') skyUniforms.glowXZ.value.set(mode === 'sunset' ? 46 : 30, mode === 'sunset' ? 20 : 22).normalize();
-    skyUniforms.lightXZ.value.set(skyUniforms.sunDir.value.x, skyUniforms.sunDir.value.z).normalize();
     // Clouds: lit tops and shaded bases per time of day; the rain is a full, low deck.
     skyUniforms.cloudCol.value.setHex(mode === 'day' ? 0xffffff : mode === 'sunset' ? 0xffc39a : mode === 'rain' ? 0x8e98a4 : 0x3a4a76);
     skyUniforms.cloudShade.value.setHex(mode === 'day' ? 0xa6b4c8 : mode === 'sunset' ? 0x6c5878 : mode === 'rain' ? 0x4c5664 : 0x131b34);
@@ -604,11 +617,6 @@ export function createSkySystem(
     skyUniforms.cityAmt.value = mode === 'night' ? 0.32 : mode === 'rain' ? 0.12 : mode === 'sunset' ? 0.06 : 0;
     glintUniforms.glintCol.value.setHex(mode === 'sunset' ? 0xffbe76 : mode === 'night' ? 0xd2e0ff : 0xfff5dc);
     glintUniforms.glintAmt.value = mode === 'sunset' ? 0.85 : mode === 'day' ? 0.45 : mode === 'night' ? 0.36 : 0.0;
-    glintUniforms.glintDir.value.set(
-      mode === 'night' ? -120 : mode === 'sunset' ? 46 : 30,
-      mode === 'night' ? 140 : mode === 'sunset' ? SUNSET_Y - 2 : 32,
-      mode === 'night' ? -420 : mode === 'sunset' ? -24 : -28,
-    ).normalize();
     setEnv(mode, 1);
     // The sky-colored environment is the main fill; the hemisphere light only lifts the ground bounce.
     scene.environmentIntensity = mode === 'day' ? 0.9 : mode === 'sunset' ? 0.78 : mode === 'rain' ? 0.78 : 0.55;
@@ -623,7 +631,6 @@ export function createSkySystem(
     hemi.color.setHex(s.hemiSky);
     hemi.groundColor.setHex(s.hemiGround);
     eased.hemi = s.hemiIntensity;
-    eased.low = mode === 'sunset' ? 1 : 0;
     eased.rain = mode === 'rain' ? 1 : 0;
     onApply?.(mode, 1);
     // Unlit rooms behind the glass: dim by day, near black at night (lit rooms use the emissive).
@@ -678,7 +685,8 @@ export function createSkySystem(
     starUniforms.uTime.value = skyUniforms.uTime.value;
     starUniforms.uPx.value = renderer.getPixelRatio();
     lastFrame = performance.now();
-    stepFade(dt);
+    if (fade) stepFade(dt);
+    else { hour = nextHour(skyMode, hour, dt); aimLight(); }
     if (shownMode === 'rain') wet = Math.min(1, wet + dt / SOAK);
     else if (wet > 0) wet = Math.max(0, wet - dt / DRY);
     if (bowT >= 0) { bowT += dt; if (bowT > 72) bowT = -1; }
@@ -715,11 +723,15 @@ export function createSkySystem(
   };
 
   const followTarget = (camLook: THREE.Vector3) => {
-    const low = eased.low;
-    sun.position.set(camLook.x + 30 + 16 * low, camLook.y + 48 + (SUNSET_Y - 48) * low, camLook.z + 22 - 2 * low);
+    const dir = skyUniforms.sunDir.value, flat = Math.hypot(dir.x, dir.z) || 1;
+    sun.position.copy(camLook).addScaledVector(dir, SUN_AT);
+    // The shadow map's box covers the same stretch of ground whatever the sun's height, plus the walls that stand on it.
+    const box = sun.shadow.camera, bottom = -SHADOW_REACH * dir.y, top = Math.min(34, -bottom + SHADOW_WALLS * flat);
+    if (Math.abs(box.top - top) + Math.abs(box.bottom - bottom) > 0.02) { box.top = top; box.bottom = bottom; box.updateProjectionMatrix(); }
     sun.target.position.copy(camLook);
     sun.target.updateMatrixWorld();
-    rim.position.set(camLook.x - 24, camLook.y + 18, camLook.z - 28);
+    // The cool fill comes from the other side.
+    rim.position.set(camLook.x - (dir.x / flat) * 37, camLook.y + 18, camLook.z - (dir.z / flat) * 37);
     rim.target.position.copy(camLook);
     rim.target.updateMatrixWorld();
   };
@@ -743,10 +755,13 @@ export function createSkySystem(
     getMode: () => shownMode,
     /** How hard it is raining, 0 to 1. */
     raining: () => eased.rain,
+    /** Walktest: the hour, and how to set it. */
+    getHour: () => hour,
+    setHour: (h: number) => { hour = h; aimLight(); },
     /** Change the sky over a few seconds (the buttons and the theme do this too). */
     go,
     /** After a lost graphics context: the reflection maps lived on the GPU, so draw them again. */
-    restore: () => { envCache.forEach((rt) => rt.dispose()); envCache.clear(); applySky(skyMode); },
+    restore: () => { const at = hour; envCache.forEach((rt) => rt.dispose()); envCache.clear(); applySky(skyMode); hour = at; aimLight(); },
     /** Walktest: strike on the next rain frame. */
     strikeSoon: () => { nextStrike = 0; },
     /** Called at each lightning strike with its distance (m), for the thunder. */
