@@ -64,7 +64,7 @@ const gravel = () => (gravelM ??= earth(0xa86a62));
 let gravelM: THREE.MeshStandardMaterial | undefined, clearM: THREE.MeshStandardMaterial | undefined, settM: THREE.MeshStandardMaterial | undefined, meshM: THREE.MeshStandardMaterial | undefined, petalM: THREE.MeshStandardMaterial | undefined;
 const clear = () => (clearM ??= new THREE.MeshStandardMaterial({ color: 0xbfd3d0, transparent: true, opacity: 0.3, roughness: 0.08, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false }));
 /** Dark granite setts, laid in rows across the street. */
-function setts() {
+export function setts() {
   if (!settM) {
     const c = document.createElement('canvas'), n = 16, w = 512 / 8, h = 512 / n;
     c.width = c.height = 512;
@@ -533,20 +533,24 @@ export function makePompeuDistrict(env: PompeuEnv): District {
 
 /** The roadways, their curbs, zebras and parked cars. */
 const BOLLARDS: readonly Pt[] = [[30.1, 160.6], [33.9, 160.6], [30.2, 166.6], [34, 166.6], [34.1, 194.2], [37.6, 194.2], [81, 171.7], [80.4, 170.2]];
+/** A strip of roadway along a line, `half` to each side, for `setts`. */
+export function roadRibbon(line: readonly Pt[], half: number, y = 0.012) {
+  const L = offsetLine(line, half), R = offsetLine(line, -half), pos: number[] = [], uv: number[] = [], run = [0];
+  for (let i = 1; i < line.length; i++) run.push(run[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+  for (let i = 0; i + 1 < line.length; i++) {
+    for (const [u, v] of [[i, 1], [i + 1, -1], [i, -1], [i, 1], [i + 1, 1], [i + 1, -1]]) uv.push((v * half) / 1.9, run[u] / 1.9);
+    for (const [x, z] of [L[i], R[i + 1], R[i], L[i], L[i + 1], R[i + 1]]) pos.push(x, y, z);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.computeVertexNormals();
+  return geo;
+}
 function* streets(g: THREE.Object3D, addBox: (b: Omit<BoxCollider, 'district'>) => void, addPost: (x: number, z: number) => void) {
   const roads = [{ line: RING, half: RING_HALF }, ...SPURS], tar: THREE.BufferGeometry[] = [], curb = M(0xbdb7aa, 0.9);
   for (const [k, { line, half }] of roads.entries()) {
-    const L = offsetLine(line, half), R = offsetLine(line, -half);
-    const pos: number[] = [], uv: number[] = [];
-    const run = [0];
-    for (let i = 1; i < line.length; i++) run.push(run[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
-    for (let i = 0; i + 1 < line.length; i++) for (const [u, v] of [[i, 1], [i + 1, -1], [i, -1], [i, 1], [i + 1, 1], [i + 1, -1]]) uv.push((v * half) / 1.9, run[u] / 1.9);
-    for (let i = 0; i + 1 < line.length; i++) for (const [x, z] of [L[i], R[i + 1], R[i], L[i], L[i + 1], R[i + 1]]) { pos.push(x, 0.012, z); }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    geo.computeVertexNormals();
-    tar.push(geo);
+    tar.push(roadRibbon(line, half));
     // Curbs, but not where another street opens.
     const others = roads.filter((_, i) => i !== k);
     const open = ([x, z]: Pt) => others.some((o) => o.line.some(([a, b]) => Math.hypot(a - x, b - z) < o.half + 0.12));

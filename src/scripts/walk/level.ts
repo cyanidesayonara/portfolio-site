@@ -77,6 +77,7 @@ import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, buildDistrictStandin, winGeo
 import { makeBlocksDistrict } from './blocksDistrict';
 import { standing } from './sideWalls';
 import { makeMarSigns, makeStreetArch } from './carrerMar';
+import { MASTS } from './vilaGeom';
 import { makeMetroEntrance } from './metro';
 import { MUSEUM } from './museumGeom';
 import { CG_FOUNTAIN, CG_LAMPS, cgWorld } from './casagemesGeom';
@@ -1137,7 +1138,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
 
   // Pale steel arches from wall to wall over Carrer del Mar, the round boat signs near its ends, and
   // bunting along the middle stretch and over the side streets (from walking videos).
-  root.add(makeMarSigns(standing(townLayout.blocks), GROUND_Y, [36.8, 97.6]));
+  root.add(makeMarSigns(standing(townLayout.blocks), GROUND_Y, { boats: [36.8, 97.6] }));
   for (const z of [36.8, 47, 58.5, 66, 76.5, 84.5, 97.6]) place(makeStreetArch(7), 0, GROUND_Y, z);
   for (let z = 57; z < 82; z += 6) {
     root.add(makeBunting(new THREE.Vector3(-3.5, GROUND_Y + 6.2, z), new THREE.Vector3(3.5, GROUND_Y + 6.4, z + 2.5)));
@@ -3039,7 +3040,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Plaça del Mercat (plaza.ts): streams in when Millie heads up Carrer del Mar.
   const plazaGlass = makeLanternPost().glass;
   lampGlass.push(plazaGlass);
-  for (const [x, z] of PLAZA.lamps) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 4.4, z));
+  for (const [x, z] of [...PLAZA.lamps, ...MASTS]) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 4.4, z));
   const plaza = makePlazaDistrict({
     groundY: GROUND_Y, grid, layout: layoutById.get('plaza')!, ground, newInstancer: () => new Instancer(), r,
     mats: {

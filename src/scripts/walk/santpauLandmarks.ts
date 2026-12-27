@@ -35,7 +35,7 @@ function plateMat(name: string) {
 }
 
 /** A clipped orange tree: a slim trunk, a round crown and a few oranges showing in it. */
-function makeOrangeTree(seed: number) {
+export function makeOrangeTree(seed: number) {
   const g = new THREE.Group(), r = rng(seed), bark = M(0x6d5a47, 0.92), fruit = M(0xf08a24, 0.55);
   put(g, cyl(0.075, 0.11, 2.0, bark, 9), 0, 1.0, 0);
   for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + r(), b = put(g, cyl(0.04, 0.06, 0.8, bark, 6), Math.cos(a) * 0.2, 2.2, Math.sin(a) * 0.2); b.rotation.set(Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55); }
