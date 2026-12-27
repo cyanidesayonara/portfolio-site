@@ -12,8 +12,8 @@
 */
 import { freeTree } from './world';
 import * as THREE from 'three';
-import { M, box, cyl, shadowed, makeBench, makeWaterBowl, makeFountain, makePlaneTree, makeKiosk, makeCafeSet, cafeChairs, makeFruitCrate } from './models';
-import { makePlayTower, makeSpringRider } from './yardProps';
+import { M, box, cyl, shadowed, makeBench, makeFountain, makePlaneTree, makeKiosk, makeCafeSet, cafeChairs, makeFruitCrate } from './models';
+import { POMPEU_PATHS } from './pompeuGeom';
 import { makeLanternPost, makeBunting, makeDatePalm, makeFingerpost } from './props';
 import { makeShrub } from './foliage';
 import { addPanes } from './canalParts';
@@ -23,7 +23,7 @@ import { makeClippedCypress, makeTownHall } from './townHall';
 import { makeMarketHall, makeProduce, makeStallAwning } from './marketHall';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
-import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
+import { buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
 import { MILLIE_WALL } from './muralsGeom';
 import { standing } from './sideWalls';
 import { emitArt } from './streetArt';
@@ -32,23 +32,10 @@ import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import { HILL_DX } from './hillOffset';
 import { TRIP_STATUE } from './schoolTripLogic';
-import { groundAroundMetro } from './metro';
 import { buildBaetuloSite, buildPompeuFabraAndCurbs } from './plazaLandmarks';
 import { buildMercatCivicExtras } from './civicLandmarks';
 
 
-let cachedPlayMat: THREE.MeshStandardMaterial | undefined;
-function getPlayMat() {
-  if (!cachedPlayMat) {
-    const c = concreteTexture('#c4583f');
-    cachedPlayMat = new THREE.MeshStandardMaterial({
-      map: c.map, normalMap: c.normalMap, normalScale: new THREE.Vector2(0.45, 0.45),
-      roughnessMap: c.roughnessMap, roughness: 0.92,
-    });
-    cachedPlayMat.userData.noFade = true;
-  }
-  return cachedPlayMat;
-}
 let cachedDigEarthMat: THREE.MeshStandardMaterial | undefined;
 function getDigEarthMat() {
   if (!cachedDigEarthMat) {
@@ -102,8 +89,6 @@ export const PLAZA = {
   center: { x: 0, z: 128 },
   square: { x0: -20, x1: 20, z0: 101, z1: 155 },
   street: { x0: -65, x1: 62, z0: 155, z1: 161 },
-  /** Plaça de Pompeu Fabra: the square off Carrer Major's north side with the metro entrance (`metro` in the layout data). */
-  metroSquare: { x0: 14, x1: 48, z0: 161, z1: 200 },
   fountain: { x: 0, z: 114, r: 2.7 },
   /** A small drinking fountain by the square's entrance. */
   drink: { x: -18.6, z: 103.4 },
@@ -135,7 +120,7 @@ export const PLAZA = {
     [[50, 158.4], [12.5, 158.2], [12.5, 143], [6.5, 137], [8, 124], [7.6, 108], [1.4, 99]],
     [[-58, 157.2], [-20, 157.4], [20, 157.2], [58, 157.4]],
     [[-8, 133], [0, 135], [5.5, 134], [5.5, 124], [-7, 124]],
-    [[20, 158.2], [20, 176], [36, 184], [44, 176], [44, 158.4]],
+    ...POMPEU_PATHS,
   ] as [number, number][][],
 };
 
@@ -204,68 +189,10 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   // The way up to Dalt de la Vila, through the north side of Carrer Major at the foot of the climb.
   // The Museu's front stands back from the corner, so the paving runs on to its glass.
   root.add(env.ground(HILL_DX - 3.2, MUSEUM.x, 161, 173.2, Y + 0.001, mats.panot, mats.panotTile));
-  // Plaça de Pompeu Fabra: the metro square off Carrer Major's north side, running back to the
-  // next row of houses. Paved around the stairwell (the entrance itself is resident, built in
-  // level.ts), with plane trees down both sides, benches, a drinking fountain, a small playground
-  // and a corner bar.
-  {
-    const MS = PLAZA.metroSquare;
-    for (const [gx0, gx1, gz0, gz1] of groundAroundMetro(MS.x0, MS.x1, MS.z0, MS.z1, SEAFRONT_LAYOUT.metros.find((m) => m.id === 'plaza')!)) {
-      root.add(env.ground(gx0, gx1, gz0, gz1, Y + 0.001, mats.panot, mats.panotTile));
-    }
-    let seed = 500;
-    const tree = function* (x: number, z: number) {
-      yield;
-      const t = makePlaneTree(seed++);
-      place(t.group, x, Y, z);
-      addCircle(x, z, t.radius, Y + 4, 'tree', true, false);
-    };
-    for (let z = 176; z <= 194; z += 6) { yield* tree(MS.x0 + 2.5, z); yield* tree(MS.x1 - 2.5, z); }
-    for (const x of [21, 28]) yield* tree(x, MS.z1 - 2.5);
-    for (const [bx, bz, ry] of [[MS.x0 + 5.5, 182, -Math.PI / 2], [MS.x0 + 5.5, 190, -Math.PI / 2], [MS.x1 - 5.5, 182, Math.PI / 2], [MS.x1 - 5.5, 190, Math.PI / 2]] as const) {
-      place(makeBench(), bx, Y, bz, ry);
-      addBox({ x0: bx - 0.35, x1: bx + 0.35, z0: bz - 0.95, z1: bz + 0.95, top: Y + 0.5, kind: 'bench' });
-    }
-    place(makeFountain(), 31, Y, 179);
-    addCircle(31, 179, 0.25, Y + 1.1, 'fountain', true, false);
-    // A small playground on a soft red floor.
-    yield;
-    const playGround = env.ground(25, 33, 186, 194, Y + 0.006, getPlayMat(), 3);
-    playGround.userData.baked = true;
-    root.add(playGround);
-    yield;
-    place(makePlayTower(), 27.6, Y, 188.6);
-    addBox({ x0: 26.75, x1: 28.45, z0: 187.75, z1: 189.45, top: Y + 2.6, kind: 'play' });
-    addBox({ x0: 28.45, x1: 30.9, z0: 188.25, z1: 188.95, top: Y + 0.7, kind: 'play' });
-    for (const [rx, rz, col] of [[27, 192, 0x8bcb3c], [30, 192.4, 0xffb020]] as const) {
-      yield;
-      place(makeSpringRider(col), rx, Y, rz, 0.4);
-      addCircle(rx, rz, 0.42, Y + 1, 'rider', false, false);
-    }
-    // The corner bar, with a couple of tables out front.
-    place(makeKiosk(0x2f6b4f), 40, Y, 196.5, Math.PI);
-    addBox({ x0: 38.4, x1: 41.6, z0: 195.3, z1: 197.7, top: Y + 3, kind: 'kiosk' });
-    const barSign = new THREE.Mesh(
-      new THREE.BoxGeometry(2.4, 0.5, 0.06),
-      new THREE.MeshStandardMaterial({ map: signTexture('Bar El Racó', 'Cafè · Entrepans', '#2f6b4f', { aspect: 2.4 / 0.5 }), roughness: 0.6 }),
-    );
-    place(barSign, 40, Y + 3.3, 195.25);
-    for (const tx of [37, 43]) {
-      const chairRy = r() * 3;
-      place(makeCafeSet(0x2f6b4f), tx, Y, 193.6, chairRy);
-      addCircle(tx, 193.6, 0.5, Y + 0.8, 'table', false, false);
-      for (const [cx, cz] of cafeChairs(tx, 193.6, chairRy)) addCircle(cx, cz, 0.24, Y + 0.87, 'chair', false, false);
-    }
-    for (const [lx, lz] of [[MS.x0 + 1, MS.z0 + 13], [MS.x1 - 1, MS.z0 + 13], [MS.x0 + 1, MS.z1 - 1], [MS.x1 - 1, MS.z1 - 1]]) {
-      const lamp = makeLanternPost();
-      lamp.group.traverse((o) => { const m = o as THREE.Mesh; if (m.material === lamp.glass) m.material = mats.lampGlass; });
-      place(lamp.group, lx, Y, lz);
-      addCircle(lx, lz, lamp.radius, Y + 9, 'lamp', true, true);
-      addCircle(lx, lz, lamp.foot.r, Y + lamp.foot.h, 'lampFoot', false, false);
-    }
-    yield;
-    buildPompeuFabraAndCurbs(root, PLAZA.trees.slice(2), { groundY: Y, addBox, addCircle });
-  }
+  // Plaça de Pompeu Fabra, across from here, is a district of its own (pompeuFabra.ts). Two numbers its
+  // café tables used to draw are still drawn, so that everything after them stays as it was.
+  r(); r();
+  buildPompeuFabraAndCurbs(root, PLAZA.trees.slice(2), { groundY: Y, addBox, addCircle });
   // ---- Baetulo: excavated Roman town remains (Termes + Jardí de Quint Licini) on Carrer Major ----
   {
     const R = { x0: -40, x1: -20, z0: 161, z1: 173 };
@@ -464,9 +391,9 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   const shops: [string, string, string, number, number, 1 | -1][] = [
     ['Ferreteria', 'Hardware', '#b5700a', -42.75, 160.9, -1],
     ['Forn', 'Bakery', '#e3b45c', -18, 160.9, -1],
-    ['Llibreria', 'Books', '#2a5aa8', 12, 160.9, -1],
-    ['Fruiteria', 'Fruit and veg', '#5f9e4a', 2.6, 160.9, -1],
-    ['Farmàcia', 'Pharmacy', '#2f9e4f', 53.25, 160.9, -1],
+    ['Llibreria', 'Books', '#2a5aa8', 23.6, 155.1, 1],
+    ['Fruiteria', 'Fruit and veg', '#5f9e4a', 31, 155.1, 1],
+    ['Farmàcia', 'Pharmacy', '#2f9e4f', 44.5, 155.1, 1],
     ['Bar', 'Tapes i vermut', '#c23b32', -52, 155.1, 1],
     ['Merceria', 'Haberdashery', '#e5487a', 52, 155.1, 1],
   ];
@@ -478,15 +405,16 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   const crossM = M(0x2fd06a, 0.4, 0, { emissive: 0x1fa050, emissiveIntensity: 0.9 });
   const cross = new THREE.Group();
   cross.add(box(0.08, 0.9, 0.3, crossM), box(0.08, 0.3, 0.9, crossM));
-  place(cross, 55.6, Y + 4.4, 160.2);
+  place(cross, 46.9, Y + 4.4, 155.8);
   cross.userData.dynamic = true;
-  for (const x of [1.3, 4.3]) {
+  for (const x of [29.6, 32.4]) {
     const crate = makeFruitCrate();
-    place(crate.group, x, Y, 160.3, Math.PI);
-    addBox({ x0: x - 0.6, x1: x + 0.6, z0: 159.8, z1: 160.9, top: Y + 0.8, kind: 'crate' });
+    place(crate.group, x, Y, 155.7);
+    addBox({ x0: x - 0.6, x1: x + 0.6, z0: 155.1, z1: 156.2, top: Y + 0.8, kind: 'crate' });
   }
-  for (const [ax, bx] of [[-40, -10], [10, 40]]) {
-    place(makeBunting(new THREE.Vector3(ax, Y + 5.4, 155.2), new THREE.Vector3(bx, Y + 5.4, 160.8)), 0, 0, 0);
+  // From house to house, and from the corner house to the street lamp across the way.
+  for (const [ax, bx, by] of [[-40, -13, 5.4], [20.6, 50, 4.2]]) {
+    place(makeBunting(new THREE.Vector3(ax, Y + 5.4, 155.2), new THREE.Vector3(bx, Y + by, by > 5 ? 160.8 : 160.4)), 0, 0, 0);
   }
   // Diagonal festival bunting over the main market square + stacked wooden produce crates by the portal.
   place(makeBunting(new THREE.Vector3(-18, Y + 6.4, 108), new THREE.Vector3(-5, Y + 6.2, 134)), 0, 0, 0);

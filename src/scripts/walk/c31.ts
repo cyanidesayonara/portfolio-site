@@ -6,7 +6,7 @@
     portals at both ends (beyond them it goes on under cover and off the map).
   - Màgica (district `magica`, x 252..368, z 284..324): the big shopping center beyond Ronda i
     Parc at the bottom right of the map, with its name in big letters. A made-up name, like
-    every business in the game (AGENTS.md rule 6).
+    every business in the game (AGENTS.md rule 6). Beside it stands an orange dome like half a basketball.
 
   Both are scenery seen from the hilltop, Pep Ventura and Palau i Parc; nobody walks in them.
 */
@@ -52,6 +52,29 @@ function getC31GrassMat() {
 export const C31 = { x0: -228, x1: 252, z0: 264, z1: 278, floorY: -4, lanes: [266.6, 269.6, 272.4, 275.4] as const };
 /** The shopping center building. */
 export const MAGICA = { x0: 262, x1: 340, z0: 296, z1: 322, height: 15 };
+
+/** The orange dome beside it, faceted and seamed like a basketball. */
+export const DOME = { x: 354, z: 303, r: 8.6 };
+
+function makeBallDome(r: number) {
+  const g = new THREE.Group(), seam = M(0xf6dcb8, 0.7), low = r * 0.16;
+  // Everything under the ground is cut off, so the skirt meets the paving.
+  const skin = new THREE.IcosahedronGeometry(r, 5), p = skin.attributes.position, keep: number[] = [];
+  for (let i = 0; i < p.count; i += 3) { if (Math.max(p.getY(i), p.getY(i + 1), p.getY(i + 2)) < -low) continue; for (let k = 0; k < 3; k++) keep.push(p.getX(i + k), Math.max(-low, p.getY(i + k)), p.getZ(i + k)); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3));
+  geo.computeVertexNormals();
+  const ball = new THREE.Mesh(geo, M(0xe2742c, 0.55, 0, { flatShading: true }));
+  ball.position.y = low;
+  // Three pale seams crossing at the top.
+  for (let i = 0; i < 3; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(r + 0.02, 0.09, 5, 56, Math.PI), seam); t.position.y = low; t.rotation.y = (i / 3) * Math.PI + 0.3; g.add(t); }
+  const base = cyl(r * 0.995, r * 0.995, 0.5, M(0x8f4a26, 0.8), 40);
+  base.position.y = 0.25;
+  g.add(ball, base);
+  g.scale.y = 0.78;
+  g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.castShadow = m.receiveShadow = true; });
+  return g;
+}
 
 type Car = { mesh: THREE.Object3D; x: number; z: number; dir: number; speed: number };
 /** The motorway's traffic while the district is built (rebuilt with it). */
@@ -189,6 +212,15 @@ export function makeMagicaDistrict(env: Omit<BlocksEnv, 'extra'>): District {
       letters.mesh.position.set(300, Y + B.height - 1.5, B.z0 - 3.8);
       letters.mesh.rotation.y = Math.PI; // face Palau i Parc (-z), reading left to right from there
       root.add(letters.mesh);
+      yield;
+      // The basketball dome next door, on its red paving.
+      const court = new THREE.Mesh(new THREE.PlaneGeometry(37, 36).rotateX(-Math.PI / 2), M(0xc97a6c, 0.94));
+      court.position.set(360.5, Y + 0.012, 306);
+      court.receiveShadow = true;
+      root.add(court);
+      const dome = makeBallDome(DOME.r);
+      dome.position.set(DOME.x, Y, DOME.z);
+      root.add(dome);
       yield;
       // Palms in planters along the forecourt.
       for (let i = 0; i < 6; i++) {

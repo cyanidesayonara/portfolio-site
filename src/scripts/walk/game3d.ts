@@ -69,6 +69,7 @@ import { localFrame } from './localFrame';
 import { createGorgLife, type GorgItem } from './gorgLife';
 import { GORG } from './gorg';
 import { createRondaLife, type RondaItem } from './rondaLife';
+import { createPompeuLife } from './pompeuLife';
 import { RONDA } from './ronda';
 import { updateC31 } from './c31';
 import { createFabricaLife, type FabricaItem } from './fabricaLife';
@@ -607,6 +608,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       dog.onGround = false;
     },
   });
+  // Plaça de Pompeu Fabra: the cars going round it.
+  const pompeu = createPompeuLife({ scene, groundY: GROUND_Y, dog, human, walkers: () => walkers, honk: (at) => audio.honk(at) });
   // La Fàbrica: Avinguda de la Fàbrica, the chimney square, pipicà 7 & runaway recycling bins.
   fabrica = createFabricaLife({
     scene, hud, audio, telegraphs, feel, dog, addBones, completeGoal, bumpGoal, burst,
@@ -1420,6 +1423,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     marina.reset();
     gorg.reset();
     ronda.reset();
+    pompeu.reset();
     fabrica.reset();
     santpau.reset();
     pepVentura.reset();
@@ -2813,6 +2817,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     marina.update(dt, time);
     gorg.update(dt, time);
     ronda.update(dt, time);
+    pompeu.update(dt);
     updateC31(dt);
     fabrica.update(dt, time);
     santpau.update(dt, time);
