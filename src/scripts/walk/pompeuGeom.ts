@@ -27,6 +27,8 @@ export const RING: readonly Pt[] = (() => {
 export const SPURS: readonly { line: readonly Pt[]; half: number }[] = [
   { line: smoothLine([[-9.1, 226], [-9.1, 163.6], [0, 163.6]], 2.4), half: 1.5 },
   { line: smoothLine([[0.1, 194], [0.1, 226]], 0), half: 2.5 },
+  // The way in from Plaça de la Vila's road (vilaGeom.ts).
+  { line: smoothLine([[-12.7, 158.2], [-8.6, 158.2], [-4.6, 163.6], [0, 163.6]], 2.4), half: 1.9 },
   { line: smoothLine([[118, 221], [118, 208], [110.4, 191.4]], 4), half: 2.9 },
 ];
 const near = (l: readonly Pt[], x: number, z: number, d: number) => l.some(([a, b]) => Math.abs(a - x) < d && Math.abs(b - z) < d && Math.hypot(a - x, b - z) < d);
@@ -49,6 +51,8 @@ export const PARKED: readonly { x: number; z: number; ry: number; paint: number 
 })();
 /** Where Millie can go: streets, the square and the pavements. */
 export const POMPEU_WALK: readonly { x0: number; x1: number; z0: number; z1: number }[] = [
+  // Carrer Major runs on out of this part of town, past the line `inPompeu` draws.
+  { x0: -12.4, x1: 0, z0: 155.4, z1: 160.6 },
   { x0: -11.6, x1: 124.6, z0: 155.4, z1: 201.6 }, { x0: -11.6, x1: 2.6, z0: 200, z1: 225 }, { x0: 111.4, x1: 124.6, z0: 200, z1: 219 },
 ];
 /** Is (x, z) in, or a step outside, this part of town? (Carrer Major's own stretch below z 155 is not.) */

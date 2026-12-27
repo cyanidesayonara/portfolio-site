@@ -12,7 +12,12 @@
 */
 import { freeTree } from './world';
 import * as THREE from 'three';
-import { M, box, cyl, shadowed, makeBench, makeFountain, makePlaneTree, makeKiosk, makeCafeSet, cafeChairs, makeFruitCrate } from './models';
+import { makeMarSigns } from './carrerMar';
+import { roadRibbon, setts } from './pompeuFabra';
+import { makeOrangeTree } from './santpauLandmarks';
+import { buildVila, vilaBills, vilaBoards } from './vila';
+import { VILA_ORANGES, VILA_ROAD, VILA_ROAD_HALF } from './vilaGeom';
+import { M, box, cyl, shadowed, makeBench, makeFountain, makeKiosk, makeCafeSet, cafeChairs, makeFruitCrate } from './models';
 import { POMPEU_PATHS } from './pompeuGeom';
 import { makeLanternPost, makeBunting, makeDatePalm, makeFingerpost } from './props';
 import { makeShrub } from './foliage';
@@ -22,7 +27,7 @@ import { MUSEUM, MUSEUM_POST, MUSEUM_STEPS } from './museumGeom';
 import { makeClippedCypress, makeTownHall } from './townHall';
 import { makeMarketHall, makeProduce, makeStallAwning } from './marketHall';
 import { DirectBuilder } from './meshbuilder';
-import { bakeSteps } from './bake';
+import { bakeSteps, vcMaterial } from './bake';
 import { buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
 import { MILLIE_WALL } from './muralsGeom';
 import { standing } from './sideWalls';
@@ -77,7 +82,7 @@ function getFountainWaterMat() {
 let cachedTownWall: THREE.MeshStandardMaterial | undefined;
 /** The town's plaster in the town hall's cream. */
 function townWall(plaster: THREE.MeshStandardMaterial) {
-  if (!cachedTownWall) cachedTownWall = new THREE.MeshStandardMaterial({ color: 0xf0e8d8, map: plaster.map, normalMap: plaster.normalMap, normalScale: new THREE.Vector2(0.3, 0.3), roughness: 0.92 });
+  if (!cachedTownWall) cachedTownWall = new THREE.MeshStandardMaterial({ color: 0xf2e5ca, map: plaster.map, normalMap: plaster.normalMap, normalScale: new THREE.Vector2(0.3, 0.3), roughness: 0.92 });
   return cachedTownWall;
 }
 
@@ -111,14 +116,14 @@ export const PLAZA = {
   /** The open ground past the flower stall where the frisbee regular plays. */
   fetch: { x0: 5, x1: 17.5, z0: 125.5, z1: 137 },
   regular: { x: 12.5, z: 133.5 },
-  lamps: [[-6, 104.2], [6, 104.2], [-5.5, 133.5], [4, 134.5], [-50, 160.4], [-25, 155.6], [0, 160.4], [25, 155.6], [50, 160.4], [-9.5, 146], [9, 146]] as [number, number][],
-  /** The first two are the town hall's clipped cypresses, the third the palm beside it; the rest are planes. */
-  trees: [[-18.65, 142.95], [-18.65, 149.05], [-17.2, 136], [16.2, 139.5], [16.2, 146], [16.2, 152.5], [-6, 151.5], [-17, 121]] as [number, number][],
+  lamps: [[-6, 104.2], [6, 104.2], [-50, 161.2], [-25, 155.45], [0, 160.4], [25, 155.6], [50, 160.4]] as [number, number][],
+  /** The first two are the town hall's clipped cypresses, the third the palm beside it; the rest are oranges. */
+  trees: [[-18.65, 142.95], [-18.65, 149.05], [-17.2, 136], ...VILA_ORANGES] as [number, number][],
   /** Pedestrian paths for the town's walkers. */
   pedPaths: [
-    [[-1.4, 99], [-8, 108], [-9, 120], [-2.5, 136], [-13, 142], [-13, 157.6], [-50, 157.8]],
-    [[50, 158.4], [12.5, 158.2], [12.5, 143], [6.5, 137], [8, 124], [7.6, 108], [1.4, 99]],
-    [[-58, 157.2], [-20, 157.4], [20, 157.2], [58, 157.4]],
+    [[-1.4, 99], [-8, 108], [-9, 120], [-2.5, 136], [-13, 142], [-13, 157], [-50, 157.4]],
+    [[50, 158.4], [16.6, 158.2], [16.6, 137.2], [9.5, 135.6], [8, 124], [7.6, 108], [1.4, 99]],
+    [[-55, 157.2], [-20, 157.4], [20, 157.2], [58, 157.4]],
     [[-8, 133], [0, 135], [5.5, 134], [5.5, 124], [-7, 124]],
     ...POMPEU_PATHS,
   ] as [number, number][][],
@@ -181,8 +186,16 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   };
 
   // ---- Ground: flagstones on the square, pavers elsewhere ----
-  root.add(env.ground(-20, 20, 101, 155, Y + 0.002, mats.flag, mats.flagTile));
-  root.add(env.ground(-65, 62, 155, 161, Y, mats.panot, mats.panotTile));
+  // The same slate runs out of the square to the houses across the road.
+  root.add(env.ground(-20, 20, 101, 161, Y + 0.002, mats.flag, mats.flagTile));
+  for (const [x0, x1] of [[-65, -20], [20, 62]]) root.add(env.ground(x0, x1, 155, 161, Y, mats.panot, mats.panotTile));
+  {
+    const road = new THREE.Mesh(roadRibbon(VILA_ROAD, VILA_ROAD_HALF), setts());
+    road.position.y = Y;
+    road.receiveShadow = true;
+    road.userData.baked = true;
+    root.add(road);
+  }
   for (const [x0, x1] of [[-65, -20], [20, 62]]) root.add(env.ground(x0, x1, 139, 155, Y, mats.panot, mats.panotTile));
   // The yards behind the market square's houses (the -x one is open, see clampBounds).
   for (const [x0, x1] of [[-70, -41], [41, 70]]) root.add(env.ground(x0, x1, 101, 139, Y, mats.panot, mats.panotTile));
@@ -220,7 +233,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   const boxes: BoxCollider[] = [];
   const blocks = buildDistrictBlocksSteps(env.layout, {
     groundY: Y, builder, wallMat: mats.wall, inst, boxes,
-    litWindowMat: mats.litWindow, darkWindowMat: mats.darkWindow, ironMat: mats.iron, r,
+    litWindowMat: mats.litWindow, darkWindowMat: mats.darkWindow, ironMat: mats.iron, r, paleReveals: true,
   });
   while (!blocks.next().done) yield;
   for (const b of boxes) grid.addBox(b);
@@ -341,11 +354,12 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     const turn = r() * Math.PI;
     if (i < 2) { place(makeClippedCypress(6.6), x, Y, z, turn); addCircle(x, z, 0.42, Y + 3.4, 'tree', true, true); yield; continue; }
     if (i === 2) { place(makeDatePalm(300, 10.5).group, x, Y, z, turn); addCircle(x, z, 0.4, Y + 3.4, 'tree', true, true); yield; continue; }
-    const t = makePlaneTree(300 + i);
-    place(t.group, x, Y, z, turn);
-    addCircle(x, z, t.radius, Y + 3.4, 'tree', true, true);
+    place(makeOrangeTree(300 + i), x, Y, z, turn);
+    addCircle(x, z, 0.13, Y + 3.2, 'tree', true, true);
     yield;
   }
+  // Two planes used to stand here as well; their numbers are still drawn, as everything built later uses the same ones.
+  for (let i = PLAZA.trees.length; i < 8; i++) r();
   for (const [x, z] of PLAZA.lamps) {
     const lamp = makeLanternPost();
     lamp.group.traverse((o) => { const m = o as THREE.Mesh; if (m.material === lamp.glass) m.material = mats.lampGlass; });
@@ -364,9 +378,11 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   bench(PLAZA.grandpa.x, PLAZA.grandpa.z + 0.1, '-z');
   bench(6, 121.8, '-z');
   bench(-9.5, 112, '+x');
-  // Two more look across at the town hall.
-  bench(14.9, 142.75, '-x');
-  bench(14.9, 149.25, '-x');
+  yield;
+  // ---- Plaça de la Vila: posts, black benches, the sausage bar's corner, the road's bollards (vila.ts) ----
+  buildVila(root, { groundY: Y, lampGlass: mats.lampGlass, addBox, addCircle });
+  yield;
+  root.add(makeMarSigns(standing(env.layout.blocks), Y, { loose: vilaBoards(PLAZA.square.x0), bills: vilaBills }));
   yield;
 
   // ---- The newsstand and the café terrace ----
@@ -379,8 +395,6 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     addCircle(x, z, 0.5, Y + 0.8, 'table', false, false);
     for (const [cx, cz] of cafeChairs(x, z, chairRy)) addCircle(cx, cz, 0.24, Y + 0.87, 'chair', false, false);
   }
-  const cafeSign = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, 2.6), new THREE.MeshStandardMaterial({ map: signTexture('Cafè', 'Terrace', '#8bcb3c', { aspect: 2.6 / 0.7 }), roughness: 0.7 }));
-  place(cafeSign, -19.9, Y + 3.4, 128.8);
   yield;
 
   // ---- Carrer Major: shop signs, fruit crates, bunting ----
@@ -390,8 +404,6 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   };
   const shops: [string, string, string, number, number, 1 | -1][] = [
     ['Ferreteria', 'Hardware', '#b5700a', -42.75, 160.9, -1],
-    ['Forn', 'Bakery', '#e3b45c', -18, 160.9, -1],
-    ['Llibreria', 'Books', '#2a5aa8', 23.6, 155.1, 1],
     ['Fruiteria', 'Fruit and veg', '#5f9e4a', 31, 155.1, 1],
     ['Farmàcia', 'Pharmacy', '#2f9e4f', 44.5, 155.1, 1],
     ['Bar', 'Tapes i vermut', '#c23b32', -52, 155.1, 1],
@@ -434,7 +446,19 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   buildMercatCivicExtras(root, { groundY: Y, addCircle });
   yield;
 
-  yield* builder.flushSteps(root);
+  // The fronts' boxes join the scenery's own meshes when the district is baked, each group in the
+  // chunk its middle lies in: a handful of draw calls less all over the square.
+  const boxesG = new THREE.Group(), plain = vcMaterial(THREE.FrontSide, false);
+  yield* builder.flushSteps(boxesG);
+  for (const m of [...boxesG.children] as THREE.Mesh[]) {
+    if (m.material === plain) {
+      const c = m.geometry.boundingSphere!.center.clone();
+      m.geometry.translate(-c.x, -c.y, -c.z);
+      m.position.copy(c);
+      m.userData.baked = false;
+    }
+    root.add(m);
+  }
   yield;
   inst.build(() => root);
 }

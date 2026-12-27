@@ -4,7 +4,7 @@
   bounds, zones, streets, building blocks, pavilions, landmarks and POIs,
   shared by the 3D builders, colliders, stand-ins and minimap.
 */
-import { emitStreetFront, frontParapet, type StreetFront } from './carrerMar';
+import { emitStreetFront, frontParapet, frontsOf, type StreetFront } from './carrerMar';
 import * as THREE from 'three';
 import seafrontRaw from './data/seafront.json';
 import { M } from './models';
@@ -92,8 +92,8 @@ export interface BlockDef {
   instead?: BlockDef[];
   /** Hand-placed signs: the bays behind one sell that trade and get no board of their own. */
   shops?: { face: Face; at: number; trade: Trade }[];
-  /** One face drawn as a Carrer del Mar house instead of by the general rules (carrerMar.ts). */
-  front?: StreetFront;
+  /** Faces drawn as a Carrer del Mar house instead of by the general rules (carrerMar.ts): one, or two on a corner. */
+  front?: StreetFront | StreetFront[];
 }
 
 export interface PavilionDef {
@@ -197,6 +197,8 @@ export interface BlockBuildCtx {
   darkWindowMat: THREE.Material;
   ironMat: THREE.Material;
   r: () => number;
+  /** Every window in the district gets the pale surround of the drawn fronts: one draw call for all. */
+  paleReveals?: boolean;
   /** How far this district's frame is shifted from the town's (hill.ts). */
   dx?: number;
 }
@@ -375,8 +377,9 @@ function emitFacade(b: BlockDef, h: number, ctx: BlockBuildCtx) {
   const bayWidth = industrial ? 4.0 : 3.2;
 
   for (const f of b.faces) {
-    if (b.front?.face === f) {
-      emitStreetFront(b, b.front, h, ctx, { reveal: revealGeo, win: winGeo, slab: slabGeo, rail: railGeo, shutter: shutterGeo, shutterMat: shutter, mtx });
+    const front = frontsOf(b).find((q) => q.face === f);
+    if (front) {
+      emitStreetFront(b, front, h, ctx, { reveal: revealGeo, win: winGeo, slab: slabGeo, rail: railGeo, shutter: shutterGeo, shutterMat: shutter, mtx });
       continue;
     }
     const along = f === '+z' || f === '-z';
@@ -495,6 +498,7 @@ export function* buildDistrictBlocksSteps(district: DistrictData, ctx: BlockBuil
     // A landmark's block still runs through the generator, so the shared random numbers behind every
     // other block stay the same; all it makes is thrown away but the side walls' windows.
     emitBlock(b, b.landmark ? { ...unseen(b), r: shown.r } : shown);
+    for (const c of shown.boxes) c.district ??= district.id; // A front's pillars.
     emitSides(b, shown); // Uses no random numbers, and a landmark's bare side walls want it too.
   }
 }
@@ -504,7 +508,7 @@ function emitBlock(b: BlockDef, ctx: BlockBuildCtx) {
   const h = 4.2 + b.floors * 3.05 + 0.6;
   builder.addBuilding(b.x0, y0, b.z0, b.x1, y0 + h, b.z1, parseHex(b.color), parseHex(b.roofColor), ctx.wallMat, {
     roofMat: terratMaterial(),
-    parapet: b.front ? frontParapet(b.front) : b.facadeStyle === 'industrial' ? 0.5 : 0.95,
+    parapet: b.front ? frontParapet(frontsOf(b)) : b.facadeStyle === 'industrial' ? 0.5 : 0.95,
   });
   emitFacade(b, h, ctx);
   const bw = b.x1 - b.x0, bd = b.z1 - b.z0;

@@ -154,3 +154,9 @@ test('cars go round the square, wait for walkers on the zebras, and never touch 
   assert.ok(Math.hypot(q.x - r.x, q.z - r.z) < 1e-6);
   assert.ok(POMPEU_BOUNDS.x1 > 113);
 });
+
+test('Millie can leave along Carrer Major the way she came, on both sides of the town hall road', () => {
+  for (const z of [155.6, 157.4, 160.2]) for (let x = -10; x > -12.3; x -= 0.05) {
+    if (inPompeu(x, z)) assert.deepEqual(clampPompeu(x, z), { x, z }, `an unseen wall at ${x.toFixed(2)}, ${z}`);
+  }
+});

@@ -6,7 +6,8 @@ import { standing } from '../src/scripts/walk/sideWalls.ts';
 interface House { x0: number; x1: number; z0: number; z1: number; floors: number; color: string; faces: string[]; instead?: House[]; front?: { face: string; sign?: string; blade?: string; top: string; windows: string } }
 const layout = JSON.parse(readFileSync(new URL('../src/scripts/walk/data/seafront.json', import.meta.url), 'utf8')) as { districts: { id: string; blocks: House[] }[] };
 const town = layout.districts.find((d) => d.id === 'town')!.blocks;
-const houses = standing(town).filter((b) => b.front);
+// A corner house can have two fronts; the first is the one on this street.
+const houses = standing(town).filter((b) => b.front).map((b) => ({ ...b, front: [b.front!].flat()[0] }));
 
 test('the houses on Carrer del Mar fill the ground of the blocks they stand on, with no gap or overlap', () => {
   const old = town.filter((b) => b.instead?.some((k) => k.front));
@@ -19,7 +20,7 @@ test('the houses on Carrer del Mar fill the ground of the blocks they stand on, 
       assert.deepEqual([k.x0, k.x1], [b.x0, b.x1]);
       if (i) assert.equal(k.z0, row[i - 1].z1, `a gap or an overlap at z ${k.z0}`);
       assert.ok(k.z1 - k.z0 >= 3.9 && k.z1 - k.z0 <= 6.6, `the house at ${k.x0}, ${k.z0} is not a narrow town house`);
-      assert.ok(k.faces.includes(k.front!.face), `the house at ${k.x0}, ${k.z0} does not face the street`);
+      assert.ok(k.faces.includes([k.front!].flat()[0].face), `the house at ${k.x0}, ${k.z0} does not face the street`);
       // The side streets keep their fronts at the corners.
       if (i === 0) assert.ok(k.faces.includes('-z'));
       if (i === row.length - 1) assert.ok(k.faces.includes('+z'));

@@ -1249,9 +1249,9 @@ export function makePlaneTree(seed: number) {
 }
 
 /** Banc romàntic: wooden slats on cast-iron legs with armrests. */
-export function makeBench() {
+export function makeBench(paint = 0x946b42) {
   const g = new THREE.Group();
-  const wood = M(0x946b42, 0.8), ir = iron();
+  const wood = M(paint, 0.8), ir = iron();
   for (let i = 0; i < 3; i++) {
     const slat = box(1.8, 0.05, 0.11, wood);
     slat.position.set(0, 0.45, -0.15 + i * 0.13);
