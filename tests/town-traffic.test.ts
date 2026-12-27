@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { AVENUE_HALF, AVENUE_Z, ROUNDABOUT, onStreet } from '../src/scripts/walk/avenueGeom.ts';
+import { COAST_HALF, COAST_WORLD } from '../src/scripts/walk/coastGeom.ts';
 import { RONDA_DX, RONDA_DZ } from '../src/scripts/walk/marinaOffset.ts';
 import { PARKED, onPompeuRoad } from '../src/scripts/walk/pompeuGeom.ts';
 import { CUT, onPujolRoad } from '../src/scripts/walk/pujolGeom.ts';
@@ -24,7 +25,7 @@ const onRoadway = (x: number, z: number) => onTownRoad(x, z, -0.4) || onPompeuRo
   || (Math.abs(z - AVENUE_Z) < AVENUE_HALF - 0.6 && x > 40.4) || onStreet(x - RONDA_DX, z - RONDA_DZ, -0.6)
   || near(VILA_ROAD, x, z) < VILA_ROAD_HALF - 0.4 || (x > 16 && x < 44 && z > 156.8 && z < 163.2) || (z > 21 && z < 30.5 && x < -200)
   || (x > 85.9 && x < CAR_PARK.x1 && z > CAR_PARK.z0 && z < 2.6)
-  || HARBOR_ROADS.some((r) => x > r.x0 - 0.4 && x < r.x1 + 0.4 && z > r.z0 + 0.4 && z < r.z1 - 0.4) || Math.hypot(x - HARBOR_END.x, z - HARBOR_END.z) < HARBOR_END.out - 0.9 || Math.abs(roadAt(x, z)?.lat ?? 9) < SEA_ROAD.half - 0.7;
+  || HARBOR_ROADS.some((r) => x > r.x0 - 0.4 && x < r.x1 + 0.4 && z > r.z0 + 0.4 && z < r.z1 - 0.4) || near(COAST_WORLD, x, z) < COAST_HALF - 0.6 || Math.hypot(x - HARBOR_END.x, z - HARBOR_END.z) < HARBOR_END.out - 0.9 || Math.abs(roadAt(x, z)?.lat ?? 9) < SEA_ROAD.half - 0.7;
 
 test('every circuit is a closed way on the roads, clear of the houses and of what is parked', () => {
   CIRCUITS.forEach((c, w) => {

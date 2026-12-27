@@ -153,7 +153,6 @@ export interface TownLayout {
   swim: { x0: number; x1: number; z: number; shoreZ: number };
   pipica: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
   pipica3: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
-  pipica4: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
   pipica5?: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
   pipica6?: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };
   pipica7?: { x0: number; x1: number; z0: number; z1: number; gateZ0: number; gateZ1: number };

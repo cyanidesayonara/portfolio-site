@@ -43,7 +43,7 @@ import { makePujolDistrict } from './pujol';
 import { MAST, PUJOL_MASTS, clampPujol, inPujol } from './pujolGeom';
 import { POMPEU_LAMPS, POMPEU_LAMP_H, clampPompeu, inPompeu, lampHead, terrace } from './pompeuGeom';
 import { HILL, hillFloor, inHillPipica, makeChurchLandmark, makeHillDistrict } from './hill';
-import { MARINA, inMarinaPipica, makeMarinaDistrict, marinaFloor } from './marina';
+import { MARINA, makeMarinaDistrict, marinaFloor } from './marina';
 import { GORG, inGorgPipica, makeGorgDistrict } from './gorg';
 import { RONDA, inRondaPipica, makeRondaDistrict } from './ronda';
 import { MARINA_CLAMP } from './marinaGeom';
@@ -175,7 +175,7 @@ const EDGE = {
   trackW: -232,
 } as const;
 /** Harbor basin water inside the port's breakwater (marina.ts), kept apart from the open sea. */
-const HARBOR_WATER = { x0: 392, x1: 472, z0: -40.02, z1: -17.5 } as const;
+const HARBOR_WATER = { x0: 392, x1: 472, z0: -40.02, z1: -12 } as const;
 const RAMPS = SEAFRONT_LAYOUT.ramps;
 /** Beach showers at the foot of the main promenade's ramps (life.ts sends rinsers to them). */
 const SHOWERS = RAMPS.filter((x) => x > -96 && x < 80).map((rx) => ({ x: rx - 3.4, z: -22.2 }));
@@ -3161,6 +3161,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const marinaGlass = makeLanternPost().glass;
   lampGlass.push(marinaGlass);
   for (const [x, z] of MARINA.lamps) lampSpots.push(new THREE.Vector3(x, marinaFloor(x, z) + 4.4, z));
+  for (const [x, z] of MARINA.streetLamps) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 6.5, z - 1));
   const marina = makeMarinaDistrict({
     groundY: GROUND_Y, grid, layout: layoutById.get('marina')!, ground, newInstancer: () => new Instancer(), r,
     mats: {
@@ -3340,15 +3341,14 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   /** Add a collider after the build (props placed by the game's systems). */
   const addRuntimeCircle = (c: CircleCollider) => { c.district = districtAt(c.x, c.z).id; circles.push(c); grid.addCircle(c); };
 
-  /** Which pipicà (x, z) is in: 0 beach, 1 Hill, 2 Marina, 3 Gorg, 4 Ronda, 5 La Fàbrica, 6 Sant Pau i Prim, -1 neither. */
+  /** Which pipicà (x, z) is in: 0 beach, 1 Hill, 2 Gorg, 3 Ronda, 4 La Fàbrica, 5 Sant Pau i Prim, -1 none. */
   const pipicaAt = (x: number, z: number) => (
     x > P.x0 && x < P.x1 && z > P.z0 && z < P.z1 ? 0
       : inHillPipica(x, z) ? 1
-      : inMarinaPipica(x, z) ? 2
-      : inGorgPipica(x, z) ? 3
-      : inRondaPipica(x, z) ? 4
-      : inFabricaPipica(x, z) ? 5
-      : inSantPauPipica(x, z) ? 6
+      : inGorgPipica(x, z) ? 2
+      : inRondaPipica(x, z) ? 3
+      : inFabricaPipica(x, z) ? 4
+      : inSantPauPipica(x, z) ? 5
       : -1
   );
   const inPipica = (x: number, z: number) => pipicaAt(x, z) >= 0;
@@ -3356,7 +3356,6 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const pipicaBenches: { x: number; z: number; heading?: number }[] = [
     humanBench,
     { ...HILL.pipicaBench, heading: Math.PI },
-    { ...MARINA.pipicaBench, heading: Math.PI },
     { ...GORG.pipicaBench, heading: Math.PI },
     { ...RONDA.pipicaBench, heading: Math.PI },
     { ...FABRICA.pipicaBench, heading: 0 },

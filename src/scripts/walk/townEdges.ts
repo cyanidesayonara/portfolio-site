@@ -15,6 +15,8 @@ import { makeFarBlocks, type FarBlock } from './farBlocks';
 import { joinRoads, layAvenue, layStreet } from './avenue';
 import { ARM_LINES, AVENUE_WIDTH, AVENUE_X1, AVENUE_Z, streetWorld } from './avenueGeom';
 import { layRoads } from './streetRoads';
+import { COAST_WORLD } from './coastGeom';
+import { layCoastRoad } from './coastStreet';
 import { EDGE_ROAD } from './townRoadsGeom';
 import type { ColliderGrid, District } from './world';
 
@@ -170,6 +172,9 @@ export function makeTownEdge(env: EdgeEnv): District {
       layAvenue(root, env.ground, Y, near, AVENUE_X1, AVENUE_Z);
       for (const id of ['magica', 'sea'] as const) layStreet(root, Y, streetWorld(ARM_LINES[id]), (x) => x > 479);
       joinRoads(root);
+      // Carrer d'Eduard Maristany on along the coast, from the end of the port.
+      layCoastRoad(root, Y, COAST_WORLD.slice(-2), { back: 3.7, bank: 0.75, stops: 540 });
+      put(box(0.24, 0.8, 5.4, M(0xf1eee6, 0.9)), 468.1, Y + 0.4, 1);
     }
     yield;
 
@@ -183,7 +188,7 @@ export function makeTownEdge(env: EdgeEnv): District {
     }
     // The promenade: palms and lamps along the sea wall.
     for (let i = 0; i < 6; i++) {
-      put(makePalm(7400 + i, 8 + r() * 2).group, near + s * (12 + i * 19), Y, seaEdge + 4);
+      put(makePalm(7400 + i, 8 + r() * 2).group, near + s * (12 + i * 19), Y, seaEdge + 3.2);
       put(cyl(0.06, 0.09, 5, mast, 6), near + s * (21 + i * 19), Y + 2.5, seaEdge + 2); put(cyl(0.3, 0.2, 0.16, mast, 10), near + s * (21 + i * 19), Y + 5.05, seaEdge + 2);
       heads.push([near + s * (21 + i * 19), Y + 4.93, seaEdge + 2]);
       if (i % 2) yield;

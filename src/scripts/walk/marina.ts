@@ -1,8 +1,8 @@
 /*
   Phase 6: The Marina & Breakwater (west beyond the promenade breakwater rocks).
   Connects seamlessly along x = -104 via stone quays, leads across a timber
-  canal footbridge to the quay by the breakwater's root (Moll de Llevant), drops down floating timber
-  pontoons beside moored boats, hosts a fourth pipicà, and runs out past the sunken boat yard along an
+  the street over the canal to the quay by the breakwater's root (Moll de Llevant), drops down floating timber
+  pontoons beside moored boats, and runs out past the sunken boat yard along an
   armored breakwater to a green-beacon harbor lighthouse (Far del Port).
 
   Streamable district: builds in small slices when Millie approaches the west
@@ -12,26 +12,30 @@ import { freeTree } from './world';
 import * as THREE from 'three';
 import {
   M, box, cyl, shadowed,
-  makeBench, makeWaterBowl, makeFountain, makeBollard, makeCafeSet, cafeChairs, makeHeras,
+  makeBench, makeSeaLamp, makeWaterBowl, makeFountain, makeBollard, makeCafeSet, cafeChairs,
 } from './models';
 import { makeLanternPost, makeFingerpost, makeLetterSign, makeSmallSquarePalm } from './props';
 import { patchPavement } from './facadeShaders';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
-import { SEAFRONT_LAYOUT, type DistrictData, type InstanceSink } from './layout';
+import { type DistrictData, type InstanceSink } from './layout';
 import { signTexture, slabTexture, plasterTextures, asphaltTextures } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import {
-  BREAKWATER, BREAKWATER_Y, CANAL, MARINA_GROUND_Y, MARINA_PIPICA,
+  BREAKWATER, BREAKWATER_Y, CANAL, QUAY_Z, MARINA_GROUND_Y,
   HARBOR, HARBOR_ROAD, HARBOR_STEPS, MARINA_WATER_Y, PONTOON_A, PONTOON_B, PONTOON_Y, TUNNEL, YARD,
-  marinaFloor as marinaFloorLocal, marinaSurface as marinaSurfaceLocal, inMarinaPipica as inMarinaPipicaLocal,
+  marinaFloor as marinaFloorLocal, marinaSurface as marinaSurfaceLocal,
 } from './marinaGeom';
+import { GORG_PIPICA } from './gorgGeom';
 import { MARINA_DX, shiftX } from './marinaOffset';
 import { PORT_ROUNDABOUT } from './hotelGeom';
 import { buildBoatYard } from './boatYard';
 import { buildHarborQuay } from './harborQuay';
 import { addPanes } from './canalParts';
+import { makeMooredBoat } from './boats';
+import { CAPITANIA, COAST_BUMP, COAST_HALF, COAST_LINE, COAST_ZEBRA, ROW_Z, SHOP_STAIRS } from './coastGeom';
+import { buildCoastShops, layCoastRoad, makeAnchor } from './coastStreet';
 import { makeClubhouse } from './landmarkHouses';
 
 export { PONTOON_Y, BREAKWATER_Y };
@@ -39,10 +43,7 @@ export { PONTOON_Y, BREAKWATER_Y };
 /** Ground height in the port, in world coordinates (marinaGeom.ts works in the marina's local frame). */
 export const marinaFloor = (x: number, z: number, y?: number) => marinaFloorLocal(x - MARINA_DX, z, y);
 export const marinaSurface = (x: number, z: number) => marinaSurfaceLocal(x - MARINA_DX, z);
-export const inMarinaPipica = (x: number, z: number) => inMarinaPipicaLocal(x - MARINA_DX, z);
 
-/** The fourth pipicà in the marina's local frame (the layout data holds world positions). */
-const PIP = SEAFRONT_LAYOUT.pipica4 ? shiftX(SEAFRONT_LAYOUT.pipica4, -MARINA_DX) : MARINA_PIPICA;
 
 /**
  * Anchors shared between marina geometry (marina.ts) and its runtime (marinaLife.ts, kickabout.ts),
@@ -58,15 +59,15 @@ export const MARINA_LOCAL = {
   maxZ: 3.6,
   minZ: -104,
   center: { x: -162, z: -40 },
-  pipica: PIP,
-  pipicaBench: { x: -142.2, z: (PIP.gateZ0 + PIP.gateZ1) / 2 },
-  bowl: { x: -156.5, z: -5.5 },
-  drink: { x: -112, z: -2.0 },
+  /** Where Bimba, the harbor's dog, runs about: Gorg's pipicà, across the tracks (it shares this frame). */
+  romp: { x0: GORG_PIPICA.x0 + 1.4, x1: GORG_PIPICA.x1 - 1.4, z0: GORG_PIPICA.z0 + 1.4, z1: GORG_PIPICA.z1 - 1.4 },
+  bowl: { x: -105.7, z: -1.95 },
+  drink: { x: -120, z: -9.5 },
   sailor: { x: -124, z: -46 },
-  buoyPos: { x: -169, z: -6.0 },
+  buoyPos: { x: -169, z: -9.9 },
   fisherman: { x: -204, z: -12 },
   cratePos: { x: -209, z: -14 },
-  terraceLocal: { x: -114.6, z: -7.2 },
+  terraceLocal: { x: -112.6, z: -11 },
   lighthouse: { x: -60, z: -100 },
   pontoonA: PONTOON_A,
   pontoonB: PONTOON_B,
@@ -74,10 +75,12 @@ export const MARINA_LOCAL = {
     [-204, -18], [-190, -18], [-204, -6], [-190, -6],
   ] as [number, number][],
   lamps: [
-    [-110, -2.5], [-136, -2.5], [-156, -2.5], [-187.6, -2.7], [-204, -2.7],
+    [-187.6, -2.7], [-204, -2.7],
     [-204, -20], [-192.8, -46], [-192.8, -72], [-192.8, -96.8], [-174, -96.7], [-152, -96.7], [-130, -96.7], [-108, -96.7], [-86, -96.7],
     [-186.2, -41], [-186.2, -63.4], [-186.2, -82.6],
   ] as [number, number][],
+  /** Plain gray ones with an arm, along Carrer d'Eduard Maristany. */
+  streetLamps: [[-164, -3.65], [-146, -3.65], [-128.5, -3.65], [-111, -3.65]] as [number, number][],
   boats: [
     [-118.6, -30, Math.PI / 2, 0x2a5aa8, 'sail'],
     [-118.6, -47, Math.PI / 2, 0xc8322a, 'sail'],
@@ -89,8 +92,9 @@ export const MARINA_LOCAL = {
     [-155.4, -48, -Math.PI / 2, 0xd9705a, 'fisher'],
   ] as readonly [number, number, number, number, 'sail' | 'fisher'][],
   pedPaths: [
-    [[-106, -9.5], [-140, -11], [-169, -6], [-196, -10], [-186, -15], [-169, -6], [-114, -9.5]],
-    [[-197.6, -34], [-197.4, -64], [-196, -100], [-64.4, -100], [-196, -100], [-197.4, -64], [-197.6, -34]],
+    [[-106, -9.6], [-134, -9.6], [-164, -9.7], [-172, -9.9], [-179, -6], [-187, -6], [-196, -10], [-187, -6], [-179, -6], [-172, -9.6], [-164, -9.6], [-134, -9.7]],
+    [[-160, -2.85], [-141.4, -2.85], [-141.4, -9.7], [-133, -9.6], [-141.4, -9.7], [-141.4, -2.85], [-160, -2.85]],
+    [[-116, -2.85], [-105.4, -2.85]],
     [[-188.4, -23.4], [-188.4, -30], [-187.3, -36], [-187.3, -60], [-187.3, -83], [-190.7, -87], [-190.7, -94], [-190.7, -87], [-187.3, -83], [-187.3, -36], [-188.4, -30]],
     [[-124, -24], [-124, -52], [-124, -24]],
   ] as [number, number][][],
@@ -231,54 +235,37 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   const inst = env.newInstancer();
   const botY = MARINA_WATER_Y - 1.1;
 
-  // ---- Quays, canal bridge water, and pipicà ground ----
-  // East side of canal: inland promenade + seaward concrete apron.
-  root.add(env.ground(-162, -104, -14, 4, Y + 0.002, mats.panot, mats.panotTile));
-  root.add(env.ground(-162, -104, -18, -14, Y + 0.003, mats.conc, mats.concTile));
-  // Beach side of the canal + the Moll de Llevant boss quay by the breakwater's root.
-  root.add(env.ground(-214, -178, -14, 4, Y + 0.002, mats.panot, mats.panotTile));
-  root.add(env.ground(-214, -178, -18, -14, Y + 0.003, mats.conc, mats.concTile));
-  root.add(env.ground(-214, -180, -26, -18, Y + 0.003, mats.conc, mats.concTile));
-  // Sandy pipicà.
-  root.add(env.ground(PIP.x0, PIP.x1, PIP.z0, PIP.z1, Y + 0.008, mats.sand, 4));
-  // Canal water surface + timber footbridge across it.
-  const canalWater = env.ground(CANAL.x0, CANAL.x1, -18, 4, MARINA_WATER_Y, mats.water, 12);
-  canalWater.userData.dynamic = true;
-  root.add(canalWater);
-  // A dark canal bed, so the sky does not tint through the water.
-  root.add(env.ground(CANAL.x0, CANAL.x1, -18, 4, botY, M(0x2a3a3a, 1), 8));
-  root.add(env.ground(CANAL.x0 - 0.1, CANAL.x1 + 0.1, CANAL.bridgeZ0, CANAL.bridgeZ1, Y + 0.015, mats.deck, 3));
+  // ---- Quays, and the canal's water ----
+  // Along Carrer d'Eduard Maristany, out to the water's edge.
+  root.add(env.ground(-180, -104, QUAY_Z, 4, Y + 0.002, mats.panot, mats.panotTile));
+  // The Moll de Llevant quay by the breakwater's root.
+  root.add(env.ground(-214, -180, -14, 4, Y + 0.002, mats.panot, mats.panotTile));
+  root.add(env.ground(-214, -180, -26, -14, Y + 0.003, mats.conc, mats.concTile));
 
   // Underwater quay masonry walls down to basin bottom.
   const quayCol = 0xb9b2a4;
   const copingCol = 0xd8d0c0;
-  // North quay seaward drop wall (east & west of canal).
-  builder.addBox(-162, botY, -18.1, -104, Y + 0.01, -17.4, quayCol, { skipBottom: true });
-  builder.addBox(-180, botY, -18.1, -178, Y + 0.01, -17.4, quayCol, { skipBottom: true });
-  // Canal vertical retaining walls.
-  builder.addBox(-178.4, botY, -18.1, -177.8, Y + 0.01, 4.0, quayCol, { skipBottom: true });
-  builder.addBox(-162.2, botY, -18.1, -161.6, Y + 0.01, 4.0, quayCol, { skipBottom: true });
+  builder.addBox(-180, botY, QUAY_Z - 0.05, CANAL.x0, Y + 0.01, QUAY_Z + 0.5, quayCol, { skipBottom: true });
+  builder.addBox(CANAL.x1, botY, QUAY_Z - 0.05, -104, Y + 0.01, QUAY_Z + 0.5, quayCol, { skipBottom: true });
+  builder.addBox(-104.3, botY, -18, -99.8, Y - 0.02, QUAY_Z + 0.4, quayCol, { skipBottom: true });
+  // The canal's mouth in it: three openings between piers, dark behind.
+  builder.addBox(CANAL.x0, Y - 0.62, QUAY_Z, CANAL.x1, Y - 0.01, QUAY_Z + 0.7, copingCol);
+  builder.addBox(CANAL.x0, botY, QUAY_Z + 0.7, CANAL.x1, Y - 0.05, QUAY_Z + 0.9, 0x20262a);
+  for (let i = 0; i <= 3; i++) { const x = CANAL.x0 + 0.2 + i * 5.2; builder.addBox(x - 0.35, botY, QUAY_Z - 0.12, x + 0.35, Y - 0.3, QUAY_Z + 0.75, quayCol); }
   // West quay east & south & west sea walls.
-  builder.addBox(-180.4, botY, -26.0, -179.8, Y + 0.01, -18.0, quayCol, { skipBottom: true });
+  builder.addBox(-180.4, botY, -26.0, -179.8, Y + 0.01, QUAY_Z, quayCol, { skipBottom: true });
   builder.addBox(BREAKWATER.x1, botY, -25.98, -180.0, Y + 0.01, -25.6, quayCol, { skipBottom: true });
   builder.addBox(-214.4, botY, -26.2, -213.8, Y + 0.01, -20.2, quayCol, { skipBottom: true });
-  // Bridge steel deck trim + north/south wooden railings.
-  for (const rz of [CANAL.bridgeZ0 + 0.08, CANAL.bridgeZ1 - 0.08]) {
-    builder.addBox(CANAL.x0, Y + 0.02, rz - 0.06, CANAL.x1, Y + 0.96, rz + 0.06, 0x7c5a3a);
-    addBox({ x0: CANAL.x0, x1: CANAL.x1, z0: rz - 0.12, z1: rz + 0.12, top: Y + 1.5, kind: 'rail' });
-  }
-  // Future Gorg canal north border sealed with Heras works.
-  for (let i = 0; i < 4; i++) place(makeHeras(4.0), CANAL.x0 + 2 + i * 4, Y, 3.6, 0);
-  addBox({ x0: CANAL.x0 - 0.2, x1: CANAL.x1 + 0.2, z0: 3.3, z1: 3.9, top: 9, kind: 'fence' });
-  const canalSign = new THREE.Mesh(
-    new THREE.BoxGeometry(3.2, 0.55, 0.08),
-    new THREE.MeshStandardMaterial({ map: signTexture('Canal', 'Future path', '#ffb020', { aspect: 3.2 / 0.55 }), roughness: 0.7 }),
-  );
-  place(canalSign, -170, Y + 1.4, 3.4);
   yield;
 
+  // ---- Carrer d'Eduard Maristany, on along the railway, and the boat shops beside it ----
+  layCoastRoad(root, Y, COAST_LINE.filter(([x]) => x <= -104), { from: -180.6, zebra: COAST_ZEBRA.x, bump: COAST_BUMP, quay: QUAY_Z, shops: { x: SHOP_STAIRS.x0, z: ROW_Z.front }, back: 3.6, bank: 0, stops: -104 });
+  yield* buildCoastShops({ root, builder, Y, addBox, inst, lit: mats.litWindow, dark: mats.darkWindow });
+  place(makeAnchor(), -168.6, Y, 1.8, 0.35);
+  addBox({ x0: -169.5, x1: -167.7, z0: 1.1, z1: 2.5, top: Y + 1.4, kind: 'statue' });
+
   // ---- Capitania (yacht club), terrace, benches, fountains ----
-  const CX0 = -140, CX1 = -118, CZ0 = -6, CZ1 = 3.5;
+  const CX0 = CAPITANIA.x0, CX1 = CAPITANIA.x1, CZ0 = ROW_Z.front, CZ1 = 3.5;
   {
     const club = makeClubhouse(CX1 - CX0, CZ1 - CZ0);
     place(club.group, (CX0 + CX1) / 2, Y, (CZ0 + CZ1) / 2);
@@ -293,13 +280,13 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   );
   place(capSign, (CX0 + CX1) / 2, Y + 3.88, CZ0 - 1.95);
 
-  for (const [tx, tz] of [[-114.6, -7.2], [-109.2, -7.2]] as [number, number][]) {
+  for (const [tx, tz] of [[-112.6, -11], [-107.6, -11]] as [number, number][]) {
     const chairRy = r() * 3;
     place(makeCafeSet(0x284c75), tx, Y, tz, chairRy);
     addCircle(tx, tz, 0.5, Y + 0.8, 'table', false, false);
     for (const [cx, cz] of cafeChairs(tx, tz, chairRy)) addCircle(cx, cz, 0.24, Y + 0.87, 'chair', false, false);
   }
-  for (const [bx, bz] of [[-112, -15.6], [-136, -15.6], [-186, -16.2]]) {
+  for (const [bx, bz] of [[-117.4, -11.4], [-136, -11.4], [-186, -16.2]]) {
     place(makeBench(), bx, Y, bz, 0);
     addBox({ x0: bx - 0.9, x1: bx + 0.9, z0: bz - 0.45, z1: bz + 0.45, top: Y + 0.5, kind: 'bench', face: [0, 1] });
   }
@@ -313,42 +300,26 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     addCircle(x, z, lamp.radius, ly + 9, 'lamp', true, true);
     addCircle(x, z, lamp.foot.r, ly + lamp.foot.h, 'lampFoot', false, false);
   }
+  for (const [x, z] of MARINA_LOCAL.streetLamps) {
+    const lamp = makeSeaLamp();
+    lamp.group.traverse((o) => { const m = o as THREE.Mesh; if (m.material === lamp.glass) m.material = mats.lampGlass; });
+    place(lamp.group, x, Y, z, Math.PI / 2); // the arm over the roadway
+    addCircle(x, z, lamp.radius + 0.04, Y + 6.5, 'lamp', true, true);
+  }
   yield;
 
-  // ---- Fourth Pipicà (by North Quay) ----
-  const pFence = 0x2f6b4f;
-  const pTop = Y + 1.3;
-  const fenceSeg = (x0: number, z0: number, x1: number, z1: number) => {
-    const len = Math.hypot(x1 - x0, z1 - z0);
-    for (let s = 0; s <= len; s += 0.28) {
-      const t = s / len;
-      builder.addBox(
-        x0 + (x1 - x0) * t - 0.015, Y, z0 + (z1 - z0) * t - 0.015,
-        x0 + (x1 - x0) * t + 0.015, Y + 1.2, z0 + (z1 - z0) * t + 0.015, pFence, { cast: false },
-      );
-    }
-    const minX = Math.min(x0, x1), maxX = Math.max(x0, x1), minZ = Math.min(z0, z1), maxZ = Math.max(z0, z1);
-    builder.addBox(minX - 0.03, pTop - 0.08, minZ - 0.03, maxX + 0.03, pTop - 0.02, maxZ + 0.03, pFence);
-    addBox({ x0: minX - 0.1, x1: maxX + 0.1, z0: minZ - 0.1, z1: maxZ + 0.1, top: pTop, kind: 'fence' });
-  };
-  fenceSeg(PIP.x0, PIP.z0, PIP.x1, PIP.z0);
-  fenceSeg(PIP.x0, PIP.z1, PIP.x1, PIP.z1);
-  fenceSeg(PIP.x0, PIP.z0, PIP.x0, PIP.z1);
-  fenceSeg(PIP.x1, PIP.z0, PIP.x1, PIP.gateZ0);
-  fenceSeg(PIP.x1, PIP.gateZ1, PIP.x1, PIP.z1);
-  for (const gz of [PIP.gateZ0, PIP.gateZ1]) builder.addBox(PIP.x1 - 0.08, Y, gz - 0.08, PIP.x1 + 0.08, Y + 1.6, gz + 0.08, pFence);
-  const pipSign = new THREE.Mesh(
-    new THREE.BoxGeometry(0.08, 0.7, 2.2),
-    new THREE.MeshStandardMaterial({ map: signTexture('Pipicà', 'Off-leash area', '#8bcb3c', { aspect: 2.2 / 0.7 }), roughness: 0.7 }),
-  );
-  place(pipSign, PIP.x1 + 0.1, Y + 1.75, PIP.gateZ0 - 1.4);
+  // ---- On the open quay: crab pots by the water, and a bowl of water outside the bait shop ----
   place(makeWaterBowl(), MARINA_LOCAL.bowl.x, Y, MARINA_LOCAL.bowl.z);
-  place(makeBench(), MARINA_LOCAL.pipicaBench.x + 0.35, Y, MARINA_LOCAL.pipicaBench.z, -Math.PI / 2);
-  addBox({ x0: MARINA_LOCAL.pipicaBench.x - 0.15, x1: MARINA_LOCAL.pipicaBench.x + 0.85, z0: MARINA_LOCAL.pipicaBench.z - 0.9, z1: MARINA_LOCAL.pipicaBench.z + 0.9, top: Y + 0.5, kind: 'bench' });
-  builder.addBox(-154.5, Y, -11.4, -151.5, Y + 0.32, -10.8, 0x7a5a3c);
-  builder.addBox(-149.2, Y, -6.5, -146.8, Y + 0.28, -5.9, 0x7a5a3c);
-  addBox({ x0: -154.5, x1: -151.5, z0: -11.4, z1: -10.8, top: Y + 0.32, kind: 'log' });
-  addBox({ x0: -149.2, x1: -146.8, z0: -6.5, z1: -5.9, top: Y + 0.28, kind: 'log' });
+  {
+    // Pots stacked three and two, their netting as thin bars.
+    [[0, 0], [1, 0], [2, 0], [0.5, 1], [1.5, 1]].forEach(([i, k]) => {
+      const px = -143.4 + i * 0.78, py = Y + k * 0.46, pz = QUAY_Z + 0.25;
+      for (const e of [0, 1]) for (const f of [0, 1]) builder.addBox(px + e * 0.68, py, pz + f * 0.5, px + e * 0.68 + 0.04, py + 0.44, pz + f * 0.5 + 0.04, 0x7a5a3c);
+      for (let n = 0; n < 5; n++) { const y = py + 0.02 + n * 0.1; for (const f of [0, 0.51]) builder.addBox(px, y, pz + f, px + 0.72, y + 0.018, pz + f + 0.02, 0x2f6b6a, { cast: false }); for (const e of [0, 0.7]) builder.addBox(px + e, y, pz, px + e + 0.02, y + 0.018, pz + 0.54, 0x2f6b6a, { cast: false }); }
+      builder.addBox(px, py + 0.42, pz, px + 0.72, py + 0.45, pz + 0.54, 0x3d8583);
+    });
+    addBox({ x0: -143.5, x1: -141, z0: QUAY_Z, z1: QUAY_Z + 0.85, top: Y + 0.95, kind: 'crates' });
+  }
   yield;
 
   // ---- The Port Badalona square, roundabout behind the hotel, and gray boat yard ----
@@ -434,9 +405,6 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     addCircle(bx, bz, 0.18, Y + 1.1, 'bollard', true, true);
     builder.addBox(bx + 0.32, Y, bz - 0.24, bx + 0.76, Y + 0.22, bz + 0.2, 0xc99c62);
   }
-  for (const px of [-139.2, -125]) {
-    builder.addBox(px + 0.14, Y + 1.25, -5.85, px + 0.22, Y + 1.75, -5.35, 0xf26c22);
-  }
   // Fish & rope crates on West Quay (where the marina gulls perch).
   builder.addBox(-210.4, Y, -15.0, -207.8, Y + 0.95, -13.0, 0x8c6442);
   builder.addBox(-210.2, Y + 0.95, -14.6, -208.6, Y + 1.45, -13.4, 0x284c75);
@@ -462,23 +430,17 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     }
     addBox({ x0: minX - 0.12, x1: maxX + 0.12, z0: minZ - 0.12, z1: maxZ + 0.12, top: yBase + 1.8, kind: 'rail', ...(yBase === BREAKWATER_Y ? { minY: yBase - 0.6 } : {}) }); // a rail on the walk does not stop anybody below it
   };
-  // East of canal: quay edge minus Pontoon A (-126..-122) & Pontoon B (-152..-148).
-  quayRail(-162, -17.95, -152.2, -17.95);
-  quayRail(-147.8, -17.95, -126.2, -17.95);
-  quayRail(-121.8, -17.95, -104, -17.95);
-  // Canal sides north and south of the footbridge.
-  for (const cx of [CANAL.x1 + 0.05, CANAL.x0 - 0.05]) {
-    quayRail(cx, -17.95, cx, CANAL.bridgeZ0 - 0.15);
-    quayRail(cx, CANAL.bridgeZ1 + 0.15, cx, 3.6);
-  }
+  // Along the street, but for the two pontoons.
+  const q = QUAY_Z + 0.06;
+  quayRail(-180, q, -152.2, q);
+  quayRail(-147.8, q, -126.2, q);
+  quayRail(-121.8, q, -104, q);
   // West quay east/south/west borders.
-  quayRail(-179.95, -17.95, -178.05, -17.95);
-  quayRail(-180.05, -25.95, -180.05, -18.05);
+  quayRail(-180.05, -25.95, -180.05, q);
   quayRail(-213.95, -25.95, BREAKWATER.x0, -25.95); // over the drop to the boat yard
   quayRail(-213.95, -25.95, -213.95, -20.3);
-  // The far end of the port (toward the boatyard) is closed off for now.
-  quayRail(-104.05, -17.95, -104.05, 3.6);
-  for (let i = 0; i < 5; i++) place(makeHeras(4.0), -103.6, Y, -15.8 + i * 4, Math.PI / 2);
+  // The far end of the quay. The street goes on past it into the haze (townEdges.ts).
+  quayRail(-104.05, q, -104.05, COAST_LINE[COAST_LINE.length - 1][1] - COAST_HALF - 0.5);
   yield;
 
   // ---- Floating wooden pontoons & sloped gangways ----
@@ -509,6 +471,11 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   };
   buildPontoon(PONTOON_A);
   buildPontoon(PONTOON_B);
+  // More boats between the ones that rock (marinaLife.ts).
+  for (const [i, [x, z]] of ([[-118.6, -21], [-129.4, -20], [-144.6, -21.5], [-155.4, -20.5], [-118.6, -39], [-129.4, -41.5], [-144.6, -40.5], [-155.4, -41], [-118.6, -55], [-144.6, -56.5]] as const).entries()) {
+    place(makeMooredBoat([0x284c75, 0xc8322a, 0x2f8fa8, 0xd8dbdc, 0x5f7a5a][i % 5], i % 3 === 1 ? 'fisher' : 'sail'), x, MARINA_WATER_Y, z, x === -118.6 || x === -144.6 ? Math.PI / 2 : -Math.PI / 2);
+    if (i % 3 === 2) yield;
+  }
   yield;
 
   // ---- Stone breakwater (Espigó), armor boulders & Harbor Lighthouse ----

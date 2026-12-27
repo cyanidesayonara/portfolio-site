@@ -78,11 +78,11 @@ export function* buildHarborQuay(root: THREE.Object3D, env: Env) {
   put(root, cyl(T.island - 0.18, T.island - 0.18, 0.2, M(0x6b553c, 0.96), 20), T.x, L + 0.085, T.z);
   // Curbs, open where cars or stairs come in.
   const edge = (ax: number, az: number, bx: number, bz: number, y: number) => builder.addBox(ax, y, az, bx, y + 0.09, bz, curb, { cast: false });
-  edge(S.x0 + 0.6, S.z0 - 0.16, R.x0 - 0.16, S.z0, Y); edge(S.x0 + 0.6, S.z1, S.x1 + 0.16, S.z1 + 0.16, Y);
-  edge(R.x0 - 0.16, HARBOR_STEPS.z0, R.x0, S.z0, Y); edge(R.x1, HARBOR_STEPS.z0, R.x1 + 0.16, S.z1, Y);
+  edge(S.x0 + 0.6, S.z0 - 0.16, R.x0 - 0.16, S.z0, Y); edge(S.x0 + 0.6, S.z1, S.x1 + 0.4, S.z1 + 0.16, Y);
+  edge(R.x0 - 0.16, HARBOR_STEPS.z0, R.x0, S.z0, Y); edge(R.x1, HARBOR_STEPS.z0, R.x1 + 0.16, -2.1, Y);
   for (const [z0, z1] of [[TUNNEL.z1 - 0.5, R.ramp], [T.z + T.out, TUNNEL.z0 + 0.5]]) edge(R.x0 - 0.16, z0, R.x0, z1, L);
   for (const z of [TUNNEL.z0 + 0.34, TUNNEL.z1 - 0.5]) edge(P.x1 + 0.2, z, R.x0, z + 0.16, L);
-  // A zebra from the quay to the footbridge.
+  // A zebra on the way along the quay.
   const lines = roadLines(0.004);
   for (let k = 0; k < 5; k++) lines.line(0.42, 2.2, R.x0 + 0.4 + k * 0.8, HARBOR_ZEBRA.z);
   const paint = new THREE.Group();

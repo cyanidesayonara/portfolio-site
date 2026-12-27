@@ -1,7 +1,7 @@
 /*
   The Marina & Breakwater at runtime: moored boats gently bobbing on the harbor
   swell, a flashing green beacon atop Far del Port, a sailor looking for his
-  lifebuoy, a fisherman beset by crate gulls, Bimba the playmate in pipica 4,
+  lifebuoy, a fisherman beset by crate gulls, Bimba in the pipicà across the tracks,
   the kids' kickabout on Moll de Llevant, and the Llevant swell over the breakwater.
 */
 import * as THREE from 'three';
@@ -34,7 +34,7 @@ export interface MarinaLayout {
   beaconY: number;
   viewRadius: number;
   center: P;
-  pipica: { x0: number; x1: number; z0: number; z1: number };
+  romp: { x0: number; x1: number; z0: number; z1: number };
   sailor: P;
   buoyPos: P;
   fisherman: P;
@@ -57,7 +57,7 @@ export const V1_MARINA_LAYOUT: MarinaLayout = {
   beaconY: BREAKWATER_Y + 10.35,
   viewRadius: 130, // out to the lighthouse at the end of the pier
   center: MARINA.center,
-  pipica: MARINA.pipica,
+  romp: MARINA.romp,
   sailor: MARINA.sailor,
   buoyPos: MARINA.buoyPos,
   fisherman: MARINA.fisherman,
@@ -207,8 +207,8 @@ export function createMarinaLife(ctx: MarinaCtx) {
     return { b, hx, hz, hy, x: hx, y: hy, z: hz, vx: 0, vy: 0, vz: 0, fly: 0, gone: false };
   });
 
-  // ---- Bimba, playful harbor pup inside the fourth pipicà ----
-  const PP = L.pipica;
+  // ---- Bimba, playful harbor pup, in Gorg's pipicà right across the tracks ----
+  const PP = L.romp;
   const playmateM = makeDog({
     breed: 'lab', fur: 0x6e4f38, dark: 0x422d1e, muzzle: 0xd9b896, paws: 0xf4efe2, collar: 0x1fc9b7, scale: 0.74,
   });
@@ -375,14 +375,14 @@ export function createMarinaLife(ctx: MarinaCtx) {
       g.b.group.visible = near && (!g.gone || g.fly > 0) && g.y < Y + 40;
     }
 
-    // Playmate pup inside pipica4.
+    // Bimba wants to be chased, off the leash.
     if (playmate.tagCd > 0) playmate.tagCd -= dt;
-    const inPip = dog.x > PP.x0 && dog.x < PP.x1 && dog.z > PP.z0 && dog.z < PP.z1;
-    if (!quests.playmate && inPip && ctx.offLeash() && playmate.tagCd <= 0 && dist(dog, playmate) < 2.2) {
+    const by = ctx.offLeash() && dog.x > PP.x0 - 1.4 && dog.x < PP.x1 + 1.4 && dog.z > PP.z0 - 1.4 && dog.z < PP.z1 + 1.4;
+    if (!quests.playmate && by && playmate.tagCd <= 0 && dist(dog, playmate) < 2.2) {
       playmate.tagCd = 1.4;
       playmate.tags++;
-      playmate.tx = rand(PP.x0 + 1.4, PP.x1 - 1.4);
-      playmate.tz = rand(PP.z0 + 1.4, PP.z1 - 1.4);
+      playmate.tx = rand(PP.x0, PP.x1);
+      playmate.tz = rand(PP.z0, PP.z1);
       audio.bark();
       if (playmate.tags >= 3) {
         say('playmate', 'Guau guau! Quina carrera!', 2.0, 'win');
@@ -394,11 +394,11 @@ export function createMarinaLife(ctx: MarinaCtx) {
     playmate.t -= dt;
     if (playmate.t <= 0) {
       playmate.t = rand(1.1, 2.8);
-      playmate.tx = rand(PP.x0 + 1.5, PP.x1 - 1.5);
-      playmate.tz = rand(PP.z0 + 1.5, PP.z1 - 1.5);
+      playmate.tx = rand(PP.x0, PP.x1);
+      playmate.tz = rand(PP.z0, PP.z1);
     }
     const pdx = playmate.tx - playmate.x, pdz = playmate.tz - playmate.z, pdd = Math.hypot(pdx, pdz);
-    const psp = pdd > 0.35 ? (inPip && ctx.offLeash() ? 4.4 : 2.2) : 0;
+    const psp = pdd > 0.35 ? (by ? 4.4 : 2.2) : 0;
     if (pdd > 0.35) {
       playmate.x += (pdx / pdd) * psp * dt;
       playmate.z += (pdz / pdd) * psp * dt;

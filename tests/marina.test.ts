@@ -18,8 +18,8 @@ import {
   onHarborQuay,
   MARINA_GROUND_Y,
   MARINA_WATER_Y,
+  PONTOON_A,
   PONTOON_Y,
-  inMarinaPipica,
   marinaFloor,
   marinaSurface,
   onBreakwater,
@@ -33,13 +33,13 @@ describe('Marina & Breakwater geometry and streaming bounds', () => {
   it('computes floor heights across quays, sloped pontoons, breakwater ramp, and canal bridge', () => {
     assert.equal(marinaFloor(-130, -10), MARINA_GROUND_Y);
     assert.equal(marinaFloor(-196, -15), MARINA_GROUND_Y);
-    assert.equal(marinaFloor(-169, -6), MARINA_GROUND_Y); // canal footbridge
-    assert.ok(marinaFloor(-169, -15) < MARINA_WATER_Y); // canal inlet off the bridge
+    assert.equal(marinaFloor(-169, -6), MARINA_GROUND_Y); // the street over the canal
+    assert.ok(marinaFloor(-169, -15) < MARINA_WATER_Y); // the water by the canal's mouth
 
     // Pontoon A gangway ramps smoothly from North Quay down to PONTOON_Y
     assert.equal(onPontoon(-124, -40), 'A');
     assert.equal(onPontoon(-150, -40), 'B');
-    const midGangwayY = marinaFloor(-124, -20);
+    const midGangwayY = marinaFloor(-124, (PONTOON_A.z1 + PONTOON_A.rampZ1) / 2);
     assert.ok(Math.abs(midGangwayY - (MARINA_GROUND_Y + PONTOON_Y) / 2) < 1e-6);
     assert.equal(marinaFloor(-124, -46), PONTOON_Y);
     assert.equal(marinaFloor(-150, -46), PONTOON_Y);
@@ -89,12 +89,10 @@ describe('Marina & Breakwater geometry and streaming bounds', () => {
     for (const [x, cz] of YARD_CARS) assert.ok(x < -204 || cz - 2.1 > TUNNEL.z1 || cz + 2.1 < TUNNEL.z0, 'a parked car before the tunnel');
   });
 
-  it('reports expected surface types and fourth pipicà bounds', () => {
-    assert.equal(inMarinaPipica(-151, -9), true);
-    assert.equal(inMarinaPipica(-141, -9), false);
-    assert.equal(marinaSurface(-151, -9), 'sand');
+  it('reports expected surface types', () => {
+    assert.equal(marinaSurface(-151, -12), 'paving');
     assert.equal(marinaSurface(-124, -40), 'deck');
-    assert.equal(marinaSurface(-169, -6), 'deck');
+    assert.equal(marinaSurface(-169, -6), 'paving');
     assert.equal(marinaSurface(-196, -12), 'paving');
     assert.equal(marinaSurface(-162, -100), 'paving');
     assert.equal(marinaSurface(-140, -40), 'water');

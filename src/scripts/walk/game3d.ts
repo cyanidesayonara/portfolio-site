@@ -269,7 +269,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   // Fixed minimap markers, looked up once from the layout data and district constants (placements.ts).
   const placeMarks: MapMarker[] = mapPlaceMarks(level.layout);
   const miradorPos = poiPos(level.layout, 'hill', 'mirador');
-  const harborTagPos = poiPos(level.layout, 'marina', 'pipica4');
+  const harborTagPos = { x: (MARINA.romp.x0 + MARINA.romp.x1) / 2, z: (MARINA.romp.z0 + MARINA.romp.z1) / 2 };
   // Scenery that never moves, merged by material.
   const statics = new THREE.Group();
   scene.add(statics);

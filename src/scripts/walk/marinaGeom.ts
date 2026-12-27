@@ -11,17 +11,10 @@ export const PIER_STEP = { high: 0.165, deep: 0.36, n: 7, landing: 1.4 } as cons
 /** The pier is a walk on the roof of the restaurants and boat shops along the harbor. */
 export const BREAKWATER_Y = MARINA_GROUND_Y + PIER_STEP.high * PIER_STEP.n * 2;
 
-export const MARINA_PIPICA = {
-  x0: -158,
-  x1: -144,
-  z0: -14,
-  z1: -4,
-  gateZ0: -10.2,
-  gateZ1: -7.8,
-};
-
-export const PONTOON_A = { x0: -126, x1: -122, z0: -58, z1: -22, rampZ1: -18 };
-export const PONTOON_B = { x0: -152, x1: -148, z0: -58, z1: -22, rampZ1: -18 };
+/** The edge of the quay along Carrer d'Eduard Maristany: a pavement's width from the street. */
+export const QUAY_Z = -12.4;
+export const PONTOON_A = { x0: -126, x1: -122, z0: -58, z1: QUAY_Z - 4, rampZ1: QUAY_Z };
+export const PONTOON_B = { x0: -152, x1: -148, z0: -58, z1: QUAY_Z - 4, rampZ1: QUAY_Z };
 export const BREAKWATER = {
   x0: -200,
   x1: -192,
@@ -45,7 +38,7 @@ export const HARBOR_ROAD = { x0: -185, x1: -181, ramp: -34, z0: -88 } as const;
 export const TURNAROUND = { x: -185.3, z: -89.2, r: 2.9, island: 1.1, out: 4.2 } as const;
 /** On the land side it goes on over Moll de Llevant and round to the little roundabout behind the hotel, where Carrer d'Eduard Maristany comes in. */
 export const PORT_STREET = { x0: -206.8, x1: HARBOR_ROAD.x1, z0: -1.8, z1: 3.05 } as const;
-/** The zebra on the way to the footbridge. */
+/** The zebra on the way along the quay. */
 export const HARBOR_ZEBRA = { z: -6 } as const;
 /** The tunnel under the walk, by which cars get from the boat yard to that street. */
 export const TUNNEL = { z0: -54, z1: -49, top: 1.95 } as const;
@@ -93,13 +86,8 @@ export const YARD_CARS: readonly (readonly [number, number, number, number])[] =
 /** Where the safety clamp keeps Millie in the marina (beyond the promenade's seam). */
 export const MARINA_CLAMP = { x0: -222, z0: -108, z1: 3.6 } as const;
 
-export const CANAL = { x0: -178, x1: -162, bridgeZ0: -10, bridgeZ1: -2 };
-
-export const inMarinaPipica = (x: number, z: number) =>
-  x > MARINA_PIPICA.x0 && x < MARINA_PIPICA.x1 && z > MARINA_PIPICA.z0 && z < MARINA_PIPICA.z1;
-
-export const onCanalBridge = (x: number, z: number) =>
-  x >= CANAL.x0 && x <= CANAL.x1 && z >= CANAL.bridgeZ0 && z <= CANAL.bridgeZ1;
+/** The canal comes out from under Carrer d'Eduard Maristany, through the quay's wall. */
+export const CANAL = { x0: -178, x1: -162 };
 
 export function onPontoon(x: number, z: number): 'A' | 'B' | null {
   if (x >= PONTOON_A.x0 && x <= PONTOON_A.x1 && z >= PONTOON_A.z0 && z <= PONTOON_A.rampZ1) return 'A';
@@ -114,12 +102,8 @@ export function onBreakwater(x: number, z: number): boolean {
 }
 
 export function onMarinaQuay(x: number, z: number): boolean {
-  if (x >= -214 && x <= -180 && z >= -26 && z <= -18) return true;
-  if (x >= -214 && x <= -104 && z >= -18 && z <= 4) {
-    // Canal inlet slices north-south across x [-178, -162], crossed only by the footbridge.
-    if (x > CANAL.x0 && x < CANAL.x1) return onCanalBridge(x, z);
-    return true;
-  }
+  if (x >= -214 && x <= -180 && z >= -26 && z <= 4) return true;
+  if (x > -180 && x <= -104 && z >= QUAY_Z && z <= 4) return true;
   return false;
 }
 
@@ -149,9 +133,8 @@ export function marinaFloor(x: number, z: number, y = Infinity): number {
   return MARINA_WATER_Y - 1.2;
 }
 
-export function marinaSurface(x: number, z: number): 'paving' | 'sand' | 'deck' | 'water' {
-  if (inMarinaPipica(x, z)) return 'sand';
-  if (onPontoon(x, z) || onCanalBridge(x, z)) return 'deck';
+export function marinaSurface(x: number, z: number): 'paving' | 'deck' | 'water' {
+  if (onPontoon(x, z)) return 'deck';
   if (onBreakwater(x, z) || onMarinaQuay(x, z) || onHarborQuay(x, z) || inYard(x, z)) return 'paving';
   return 'water';
 }

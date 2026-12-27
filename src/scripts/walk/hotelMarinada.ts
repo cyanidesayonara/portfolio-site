@@ -160,17 +160,15 @@ export function buildHotelMarinada(root: THREE.Object3D, boxes: BoxCollider[], o
   addBox(CY_X1, GF_H, H.z0, H.x1, H.podiumH, H.z1, whitePanel); // +x wing (supports the tower)
 
   // Podium glazing bands and signature warm horizontal timber louvers (brise-soleil), wrapping
-  // all four exterior faces so the street and approach views match the harbor side.
+  // three faces; the harbor end is the tower's white wall.
   for (const yBand of [3.75, 6.05]) {
     const bandH = 1.65;
     addBox(H.x0 + 0.45, yBand, H.z0 - 0.03, H.x1 - 0.45, yBand + bandH, H.z0 + 0.03, lobbyGlass, false);
     addBox(H.x0 + 0.45, yBand, H.z1 - 0.03, H.x1 - 0.45, yBand + bandH, H.z1 + 0.03, lobbyGlass, false);
-    addBox(H.x1 - 0.03, yBand, H.z0 + 0.45, H.x1 + 0.03, yBand + bandH, H.z1 - 0.45, lobbyGlass, false);
     addBox(H.x0 - 0.03, yBand, H.z0 + 0.45, H.x0 + 0.03, yBand + bandH, H.z1 - 0.45, lobbyGlass, false);
     for (let sy = yBand + 0.22; sy < yBand + bandH - 0.1; sy += 0.26) {
       addBox(H.x0 + 0.55, sy, H.z0 - 0.09, H.x1 - 0.55, sy + 0.07, H.z0 - 0.02, timberSlat, false);
       addBox(H.x0 + 0.55, sy, H.z1 + 0.02, H.x1 - 0.55, sy + 0.07, H.z1 + 0.09, timberSlat, false);
-      addBox(H.x1 + 0.02, sy, H.z0 + 0.55, H.x1 + 0.09, sy + 0.07, H.z1 - 0.55, timberSlat, false);
       addBox(H.x0 - 0.09, sy, H.z0 + 0.55, H.x0 - 0.02, sy + 0.07, H.z1 - 0.55, timberSlat, false);
     }
     // Inner courtyard glazed galleries.
@@ -228,9 +226,22 @@ export function buildHotelMarinada(root: THREE.Object3D, boxes: BoxCollider[], o
     addBox(TX1 - 0.18, fy - bandH / 2, TZ0, TX1 + 0.04, fy + bandH / 2, TZ1, whitePanel);
   }
 
-  // Harbor (+x) face: wide curtain-wall blue glass divided by crisp vertical white mullions.
-  for (const mz of [TZ0 + 2.55, TZ0 + 5.15]) {
-    addBox(TX1 - 0.16, H.gapH, mz - 0.12, TX1 + 0.04, H.towerTop + 0.1, mz + 0.12, whitePanel);
+  // Harbor (+x) face, after photos of the real one: a plain white wall from the lobby to the roof with
+  // rows of small windows, wider at the top and the bottom in turn, and a strip of blue glass on the inland side.
+  const WALL = TX1 + 0.12, STRIP = TZ1 - 1.45;
+  addBox(TX1 - 0.3, GF_H, TZ0 - 0.04, WALL, H.towerTop + 0.1, STRIP, whitePanel);
+  addBox(TX1 - 0.3, GF_H, STRIP, TX1 + 0.05, H.towerTop, TZ1 - 0.16, towerGlass, false);
+  for (let y = GF_H + 1.1; y < H.towerTop; y += 1.1) addBox(TX1, y, STRIP, TX1 + 0.08, y + 0.06, TZ1 - 0.16, trimWhite, false);
+  {
+    const pos: number[] = [], nor: number[] = [], rows = Math.floor((H.towerTop - GF_H - 1.2) / 1.08), cols = 9, step = (STRIP - TZ0 - 0.7) / cols;
+    for (let row = 0; row < rows; row++) for (let c = 0; c < cols; c++) {
+      const z = TZ0 + 0.35 + step * (c + 0.5), y = Y + GF_H + 0.8 + row * 1.08, up = (row + c) % 2 === 0, a = up ? 0.12 : 0.2, b = up ? 0.2 : 0.12, x = WALL + 0.012, q = up ? 0.05 : -0.05;
+      for (const [dz, dy] of [[-a, 0], [b + q, 0.74], [a, 0], [-a, 0], [-b + q, 0.74], [b + q, 0.74]]) { pos.push(x, y + dy, z + dz); nor.push(1, 0, 0); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.add(new THREE.Mesh(geo, M(0x33506b, 0.25, 0.3)));
   }
   // Courtyard (-x) face: vertical white piers framing stacked balcony bays.
   for (const mz of [TZ0 + 2.6, TZ0 + 5.2]) {

@@ -56,7 +56,7 @@ describe('walk layout districts', () => {
 
   it('hold every pipicà', () => {
     const pens = Object.entries(layout).filter(([k]) => /^pipica\d*$/.test(k)) as [string, Rect][];
-    assert.ok(pens.length >= 7);
+    assert.ok(pens.length >= 6);
     for (const [k, r] of pens) {
       const owner = layout.districts.find((d) => inside(d.bounds, r.x0, r.z0) && inside(d.bounds, r.x1, r.z1));
       assert.ok(owner, `${k} is not inside a single district`);

@@ -9,6 +9,7 @@
 */
 import { AVENUE_HALF, AVENUE_Z, CROSSINGS, STREET_HALF, offsetLine, roundWay, smoothLine, type ArmId, type Pt } from './avenueGeom.ts';
 import { HARBOR_ROAD, HARBOR_ZEBRA, MARINA_GROUND_Y, PORT_STREET, TURNAROUND, harborStepY } from './marinaGeom.ts';
+import { COAST_BACK, COAST_HALF, COAST_OUT, COAST_WORLD, COAST_ZEBRA } from './coastGeom.ts';
 import { MARINA_DX, RONDA_DX, RONDA_DZ } from './marinaOffset.ts';
 import { POMPEU_ZEBRAS, RING, RING_HALF, SPURS } from './pompeuGeom.ts';
 import { LANE_UP, PUJOL_DOWN, PUJOL_ROAD, PUJOL_UP, PUJOL_ZEBRAS, SIDE_LANE } from './pujolGeom.ts';
@@ -135,13 +136,17 @@ const CORNER: Pt = [62, 164.4];
 const toGuifre: readonly Pt[] = [...PUJOL_DOWN.slice(0, 2), [53.05, 126]];
 /** Down the avenue, by the underpass to the beach, and back up to the ring. */
 const beach: readonly Pt[] = [...way([[60, 164.4], [53.05, 164.4], [53.05, 140]], 2.6), ...way([[53.05, 139], [53.05, 100], ...SEA_LANE, ...PUJOL_UP], 1.5)];
-/** The same, but on along Carrer d'Eduard Maristany to the harbor, round its turnaround and back. Beside Pont Vermell's stairs there is one lane for both directions. */
-const port: readonly Pt[] = (() => {
+/** On along Carrer d'Eduard Maristany to the harbor, round its turnaround, and out along the coast; and all the way back. Beside Pont Vermell's stairs there is one lane for both directions. */
+const [coastOut, coastBack] = ((): Pt[][] => {
   const E = 1.95, W = -0.725, H = HARBOR_END, down = 390.05, back = 387.95, turn: Pt[] = [];
   for (let a = 0; a <= 250; a += 25) turn.push([H.x + Math.cos((a * Math.PI) / 180) * H.r, H.z - Math.sin((a * Math.PI) / 180) * H.r]);
   const there = way([[90, E], [306, E], [312, -0.35], [342, -0.35], [348, E], [357, E], [361, 2.6], [365, E], [down, E], [down, H.z + 5], ...turn], 1.8);
-  const home = way([turn[turn.length - 1], [back, H.z + 6.4], [back, W], [365, W], [361, -1.35], [357, W], [348, W], [342, -0.35], [312, -0.35], [306, W], [88, W]], 1.8);
-  return [...way([[60, 164.4], [53.05, 164.4], [53.05, 140]], 2.6), ...way([[53.05, 139], [53.05, 100], ...SEA_DOWN], 1.5), ...there, ...home, ...way([...SEA_UP, ...PUJOL_UP], 1.5)];
+  const on = way([turn[turn.length - 1], [back, H.z + 6.4], [back, 1], ...COAST_OUT.filter(([x]) => x > 393)], 1.8);
+  const home = way([...COAST_BACK.filter(([x]) => x > 391), [386, W], [365, W], [361, -1.35], [357, W], [348, W], [342, -0.35], [312, -0.35], [306, W], [88, W]], 1.8);
+  return [
+    [...way([[60, 164.4], [53.05, 164.4], [53.05, 140]], 2.6), ...way([[53.05, 139], [53.05, 100], ...SEA_DOWN], 1.5), ...there, ...on],
+    [...home, ...way([...SEA_UP, ...PUJOL_UP], 1.5)],
+  ];
 })();
 const spurDown: readonly Pt[] = offsetLine(SPURS[4].line, STREET_HALF / 2), spurUp: readonly Pt[] = [...offsetLine(SPURS[4].line, -STREET_HALF / 2)].reverse();
 /** The avenue toward Montgat, down to the ring and on along its inland side. */
@@ -168,8 +173,8 @@ export const CIRCUITS: readonly Circuit[] = [
   { id: 'through', cars: 3, buses: 2, legs: [join(round('barcelona', 1, 'montgat', 1).filter(([x]) => x > 300), way([[300, W1], [170.45, W1], [170.45, 214]]), spurDown.filter(([, z]) => z < 214 && z > 194), ring([158.4, 186.6], CORNER), outWest)] },
   // Round the square, down to the beach by the underpass and up again.
   { id: 'beach', cars: 4, legs: [loop(ring(CREU, CORNER), beach, ring([51.9, 171], CREU))] },
-  // Down to the beach, along the sea to the harbor, and back.
-  { id: 'port', cars: 3, legs: [loop(ring(CREU, CORNER), port, ring([51.9, 171], CREU))] },
+  // Down to the beach, along the sea to the harbor, and on along the coast into the haze; then back the same way.
+  { id: 'port', cars: 4, legs: [join(ring(CREU, CORNER), coastOut), join(coastBack, ring([51.9, 171], CREU), [onRing(CREU)])] },
   // The same, but on along the avenue and back round the island by the Palau.
   { id: 'avenue', cars: 3, legs: [loop(
     ring([51.9, 171], [160, 196.4]), way([[161, 196.4], [164.2, 197.6], ...spurUp.filter(([, z]) => z > 200 && z < 215), [167.55, 218], [167.55, E0], [180, E0]], 1.6), [[320, E0]],
@@ -203,6 +208,7 @@ export const ZEBRAS: readonly (Rect & { along: 'x' | 'z'; pad: number })[] = [
   ...PUJOL_ZEBRAS.map((z) => ({ x0: PUJOL_ROAD.x - PUJOL_ROAD.half, x1: PUJOL_ROAD.x + PUJOL_ROAD.half, z0: z - 1.6, z1: z + 1.6, along: 'z' as const, pad: 0.9 })),
   { x0: BEACH_ZEBRA.x - 1.6, x1: BEACH_ZEBRA.x + 1.6, z0: BEACH_ZEBRA.z - SEA_ROAD.half, z1: BEACH_ZEBRA.z + SEA_ROAD.half, along: 'x', pad: 0.9 },
   { x0: 354.6, x1: 356.6, z0: PORT_STREET.z0, z1: PORT_STREET.z1, along: 'x', pad: 0.9 },
+  { x0: MARINA_DX + COAST_ZEBRA.x - COAST_ZEBRA.half, x1: MARINA_DX + COAST_ZEBRA.x + COAST_ZEBRA.half, z0: COAST_WORLD[COAST_WORLD.length - 1][1] - COAST_HALF, z1: COAST_WORLD[COAST_WORLD.length - 1][1] + COAST_HALF, along: 'x', pad: 0.9 },
   { x0: MARINA_DX + HARBOR_ROAD.x0, x1: MARINA_DX + HARBOR_ROAD.x1, z0: HARBOR_ZEBRA.z - 1.2, z1: HARBOR_ZEBRA.z + 1.2, along: 'z', pad: 0.9 },
   ...CROSSINGS.map((c) => ({ x0: c.x0 + RONDA_DX, x1: c.x1 + RONDA_DX, z0: c.z0 + RONDA_DZ, z1: c.z1 + RONDA_DZ, along: c.along, pad: 1.1 })),
   ...AVENUE_ZEBRAS.map((c) => ({ ...c, pad: 0.9 })),
@@ -226,7 +232,7 @@ export const JUNCTIONS: readonly Rect[] = [
   // Where the lane beside the cut comes back to the avenue.
   { x0: 44, x1: 57.2, z0: 86, z1: 104 },
   // Where the two directions come close: the turn in the car park by the beach, and two bends.
-  { x0: 83, x1: 99.5, z0: -11, z1: 3.6 }, { x0: 303, x1: 351, z0: -2, z1: 3.2 }, { x0: 380, x1: 392, z0: -94, z1: -79 }, { x0: 393.4, x1: 403.4, z0: 277, z1: 288.6 }, { x0: 427, x1: 437, z0: 110, z1: 121 },
+  { x0: 83, x1: 99.5, z0: -11, z1: 3.6 }, { x0: 303, x1: 351, z0: -2, z1: 3.2 }, { x0: 380, x1: 392, z0: -94, z1: -79 }, { x0: 383, x1: 396.5, z0: -4.6, z1: 4 }, { x0: 393.4, x1: 403.4, z0: 277, z1: 288.6 }, { x0: 427, x1: 437, z0: 110, z1: 121 },
   // Nobody's way crosses here: the game shuts it while the bottles roll down Carrer de Sant Pau (`SANT_PAU`).
   { x0: -128, x1: -118, z0: 77, z1: 84 },
 ];
