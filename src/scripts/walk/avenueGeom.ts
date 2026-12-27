@@ -120,7 +120,7 @@ function finish(from: ArmId, to: ArmId, pts: Pt[], bus = false): Route {
   for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + dist(pts[i - 1], pts[i]));
   const inRing = pts.map((p) => toC(p) < ROUNDABOUT.r + 0.9), first = inRing.indexOf(true);
   // On the avenue cars wait a little farther back, out of the way of a bus turning in from the next lane.
-  const wait = from === 'magica' ? first : pts.findIndex((p) => toC(p) < ROUNDABOUT.r + 3.4);
+  const wait = from === 'magica' ? first : pts.findIndex((p) => toC(p) < ROUNDABOUT.r + 2.7);
   const crossings = CROSSINGS.flatMap((r, i) => {
     const on = pts.flatMap(([x, z], k) => (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 ? [k] : []));
     return on.length ? [{ i, s0: at[on[0]], s1: at[on[on.length - 1]] }] : [];
