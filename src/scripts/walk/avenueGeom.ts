@@ -63,15 +63,15 @@ export const ARM_LINES: Readonly<Record<ArmId, readonly Pt[]>> = {
   magica: smoothLine([C, [-176, 197.9], [10, 197.9]], 5),
   sea: smoothLine([[-156, 140], [-156, 123], [-142.5, 110], [-142.5, 24.7], [10, 24.7]], 5),
 };
-/** How far the lanes are from the middle of their arm. */
-const LANE_OFFS: Readonly<Record<ArmId, readonly number[]>> = { montgat: [1.6, 4.8], barcelona: [1.6, 4.8], magica: [1.45], sea: [1.45] };
+/** How far the lanes are from the middle of their arm. Toward Barcelona the tram has the middle of the avenue (tramGeom.ts), and there is one lane each way. */
+const LANE_OFFS: Readonly<Record<ArmId, readonly number[]>> = { montgat: [1.6, 4.8], barcelona: [5.3, 5.3], magica: [1.45], sea: [1.45] };
 
 /** The zebra before the Palau's steps, where most of what happens here happens: pavement to pavement. */
 export const CROSSING = { x0: -199, x1: -191, z0: 132, z1: 148 } as const;
 /** All the zebra crossings; the first is CROSSING. `along` is the axis the traffic runs on there. */
 export const CROSSINGS: readonly (Rect & { along: 'x' | 'z' })[] = [
   { ...CROSSING, along: 'x' },
-  { x0: -148, x1: -143, z0: 132, z1: 148, along: 'x' },
+  { x0: -138.5, x1: -133.5, z0: 132, z1: 148, along: 'x' },
   { x0: -179.5, x1: -172.5, z0: 155.6, z1: 159.1, along: 'z' },
   { x0: -159.5, x1: -152.5, z0: 124.9, z1: 128.4, along: 'z' },
 ];

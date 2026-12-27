@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { GORG_CANAL, GORG_TRAM } from '../src/scripts/walk/gorgGeom.ts';
+import { GORG_CANAL } from '../src/scripts/walk/gorgGeom.ts';
 import {
   GORG_NORD_PERGOLAS,
   GORG_NORD_TOTEM,
   GORG_NORD_TREES,
   GORG_PONTOONS,
-  GORG_TRAM_CROSSING,
-  GORG_TRAM_TOTEM,
 } from '../src/scripts/walk/gorgLandmarksGeom.ts';
 import {
   HILL_MIRADOR_EXTRAS,
@@ -42,20 +40,12 @@ function minDistToPath(px: number, pz: number, pts: readonly (readonly number[])
 
 import { PV_GARDEN } from '../src/scripts/walk/pepVenturaGeom.ts';
 
-describe('Gorg canal, TRAM corridor and Rambla del Gorg upgrades', () => {
-  it('keeps pontoons inside the canal basin and clear of both bridges', () => {
+describe('Gorg canal and Rambla del Gorg upgrades', () => {
+  it('keeps pontoons inside the canal basin and clear of the bridge', () => {
     for (const p of GORG_PONTOONS) {
       assert.ok(p.x > GORG_CANAL.x0 && p.x < GORG_CANAL.x1);
-      assert.ok(p.z < GORG_CANAL.bridgeS.z0 - 2 || p.z > GORG_CANAL.bridgeS.z1 + 2);
-      assert.ok(p.z < GORG_CANAL.bridgeN.z0 - 2 || p.z > GORG_CANAL.bridgeN.z1 + 2);
+      assert.ok(p.z < GORG_CANAL.bridge.z0 - 2.4 || p.z > GORG_CANAL.bridge.z1 + 2.4);
     }
-  });
-
-  it('aligns the flush tram crossing with Gorg pedestrian path and clears Parada Canal', () => {
-    assert.ok(GORG_TRAM_CROSSING.x0 > GORG_TRAM.trackX0);
-    assert.ok(GORG_TRAM_CROSSING.x1 < GORG_TRAM.trackX1);
-    assert.ok(-138 > GORG_TRAM_CROSSING.x0 + 1 && -138 < GORG_TRAM_CROSSING.x1 - 1);
-    assert.ok(GORG_TRAM_TOTEM.x < -152.8, 'TRAM totem sits west of shelter');
   });
 
   it('keeps Rambla del Gorg pergolas and civic totem clear of pedestrian loop and lawns', () => {

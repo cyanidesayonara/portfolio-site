@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   GORG_CANAL,
+  GORG_GALLERY,
+  GORG_T4,
   GORG_GROUND_Y,
-  GORG_TRAM,
   GORG_WATER_Y,
   gorgFloor,
   gorgSurface,
@@ -12,25 +13,29 @@ import {
   inGorgPipica,
   onGorgBridge,
 } from '../src/scripts/walk/gorgGeom.ts';
+import { CANAL_STREET } from '../src/scripts/walk/townRoadsGeom.ts';
+import { CIRCUITS } from '../src/scripts/walk/townRoadsGeom.ts';
+import { RONDA_DX, RONDA_DZ } from '../src/scripts/walk/marinaOffset.ts';
+import { ROUNDABOUT } from '../src/scripts/walk/avenueGeom.ts';
+import { TRAM, TRAM_CROSSING, TRAM_PLATFORM, TRAM_SHELTER, TRAM_STRIP } from '../src/scripts/walk/tramGeom.ts';
 import { TramState, CartRushState, CART_LANES } from '../src/scripts/walk/gorgLogic.ts';
 
 const distToBounds = (b: { x0: number; x1: number; z0: number; z1: number }, x: number, z: number) =>
   Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1));
 
 describe('Gorg (Canal i Galeria) geometry and streaming bounds', () => {
-  it('computes floor heights and surfaces across canal, twin bridges, court, and pipica 5', () => {
-    assert.equal(onGorgBridge(-170, 24), 'S');
-    assert.equal(onGorgBridge(-170, 66), 'N');
-    assert.equal(onGorgBridge(-170, 44), null);
+  it('computes floor heights and surfaces across canal, white bridge, court, and pipica 5', () => {
+    assert.equal(onGorgBridge(-170, 44), true);
+    assert.equal(onGorgBridge(-170, 24), false);
+    assert.equal(onGorgBridge(-170, 66), false);
+    assert.equal(gorgFloor(-170, 44), GORG_GROUND_Y);
+    assert.equal(gorgSurface(-170, 44), 'paving');
 
-    assert.equal(gorgFloor(-170, 24), GORG_GROUND_Y);
-    assert.equal(gorgSurface(-170, 24), 'deck');
-    assert.equal(gorgFloor(-170, 66), GORG_GROUND_Y);
-    assert.equal(gorgSurface(-170, 66), 'deck');
-
-    // Deep canal water between the two bridges
-    assert.ok(gorgFloor(-170, 44) < GORG_WATER_Y);
-    assert.equal(gorgSurface(-170, 44), 'water');
+    // Deep canal water on both sides of it
+    for (const z of [24, 66]) {
+      assert.ok(gorgFloor(-170, z) < GORG_WATER_Y);
+      assert.equal(gorgSurface(-170, z), 'water');
+    }
 
     // Fifth pipicà & streetball court
     assert.equal(inGorgPipica(-149, 26), true);
@@ -40,7 +45,10 @@ describe('Gorg (Canal i Galeria) geometry and streaming bounds', () => {
     assert.equal(inGorgCourt(-135, 64), true);
     assert.equal(inGorgCourt(-150, 64), false);
     assert.equal(gorgSurface(-183, 64), 'paving');
-    assert.ok(GORG_CANAL.z1 > GORG_CANAL.bridgeN.z1);
+    // Carrer de la Indústria runs over it with a pavement on each side.
+    const b = GORG_CANAL.bridge, road = CANAL_STREET;
+    assert.ok(road.z - road.half - b.z0 > 1.8 && b.z1 - road.z - road.half > 1.8);
+    assert.ok(GORG_GALLERY.z0 > b.z1 && GORG_T4.z1 < b.z0, 'clear of the Galeria and the strip kept for the T4');
   });
 
   it('keeps gorg beyond warm distance at spawn and unloads the hill from the far side of gorg', () => {
@@ -58,7 +66,7 @@ describe('Gorg (Canal i Galeria) geometry and streaming bounds', () => {
 });
 
 describe('Gorg TramState & CartRushState', () => {
-  it('tram departs Parada Canal, glides east-west, and brakes smoothly for Millie on tracks', () => {
+  it('tram departs its last stop, runs off toward Barcelona, and brakes smoothly for Millie on tracks', () => {
     const t = new TramState();
     let departed = false;
     for (let i = 0; i < 60; i++) {
@@ -66,7 +74,7 @@ describe('Gorg TramState & CartRushState', () => {
       if (ev.departed) departed = true;
     }
     assert.equal(departed, true);
-    assert.ok(t.x > -148);
+    assert.ok(t.x > TRAM.stopX + 1);
 
     // Put Millie right ahead of the eastbound tram on the track
     const aheadX = t.x + 4;
@@ -74,10 +82,18 @@ describe('Gorg TramState & CartRushState', () => {
     assert.equal(braked.brakedForDog, true);
   });
 
-  it('tram terminates at Parada Canal east of the canal and stays inside the district', () => {
-    assert.equal(GORG_TRAM.x0, GORG_TRAM.stopX);
-    assert.ok(GORG_TRAM.trackX0 > GORG_CANAL.x1, 'track corridor must not reach the canal');
-    assert.ok(GORG_TRAM.bufferX > GORG_TRAM.trackX0 && GORG_TRAM.bufferX < GORG_TRAM.x0 - GORG_TRAM.halfLen);
+  it('the tram stops beside the roundabout, between the two lanes of cars, and leaves the zebra free', () => {
+    assert.equal(TRAM.x0, TRAM.stopX);
+    const nose = TRAM.stopX - TRAM.halfLen, tail = TRAM.stopX + TRAM.halfLen;
+    assert.ok(nose > TRAM.bufferX + 0.3 && TRAM.bufferX > TRAM_STRIP.x0, 'short of the buffer');
+    assert.ok(TRAM_STRIP.x0 > ROUNDABOUT.x + ROUNDABOUT.walk && nose < ROUNDABOUT.x + 20, 'beside the roundabout');
+    assert.ok(tail < TRAM_CROSSING.x0 - 1, 'clear of the zebra');
+    assert.ok(TRAM.z - 1.2 > TRAM_STRIP.z0 && TRAM.z + 1.2 < TRAM_PLATFORM.z0 + 0.01 && TRAM_SHELTER.z0 - TRAM_PLATFORM.z0 > 0.9, 'room on the platform');
+    // No car drives on the strip.
+    for (const c of CIRCUITS) for (const leg of c.legs) for (const [wx, wz] of leg) {
+      const x = wx - RONDA_DX, z = wz - RONDA_DZ;
+      assert.ok(x < TRAM_STRIP.x0 || z < TRAM_STRIP.z0 - 1.2 || z > TRAM_STRIP.z1 + 1.2, `${c.id} at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+    }
 
     const t = new TramState();
     let minX = Infinity;
@@ -101,13 +117,8 @@ describe('Gorg TramState & CartRushState', () => {
         lastDepart = now;
       }
     }
-    assert.ok(minX >= GORG_TRAM.stopX - 0.01, `tram center reached ${minX}`);
-    // The tail stays clear of the canal promenade and the buffer stop.
-    assert.ok(minX - GORG_TRAM.halfLen > GORG_CANAL.x1 + 4);
-    assert.ok(minX - GORG_TRAM.halfLen > GORG_TRAM.bufferX);
-    // The nose never reaches the east heras fence at -104.
-    assert.ok(maxX + GORG_TRAM.halfLen < -104, `tram nose reached ${maxX + GORG_TRAM.halfLen}`);
-    assert.ok(maxX > GORG_TRAM.x1 - 0.01);
+    assert.ok(minX >= TRAM.stopX - 0.01, `tram center reached ${minX}`);
+    assert.ok(maxX > TRAM.x1 - 0.01 && maxX + TRAM.halfLen < TRAM_STRIP.x1, `tram center reached ${maxX}`);
     assert.ok(arrived >= 5, `only ${arrived} arrivals`);
   });
 

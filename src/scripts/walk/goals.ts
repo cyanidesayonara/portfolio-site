@@ -90,7 +90,7 @@ export function createGoalSystem(opts: GoalSystemOpts) {
       if (goal('marina_wake').done) doneKeys.add('marina:wake');
       if (goal('marina_mico').done) doneKeys.add('marina:mico');
       if (goal('gorg_quests').done) ['bag', 'hoop', 'tram'].forEach((k) => doneKeys.add(`gorg:${k}`));
-      if (goal('gorg_bridges').done) ['bridgeS', 'bridgeN'].forEach((k) => doneKeys.add(`gorg:${k}`));
+      if (goal('gorg_bridges').done) doneKeys.add('gorg:bridge');
       if (goal('gorg_carts').done) doneKeys.add('gorg:carts');
       if (goal('ronda_quests').done) ['deck', 'bridge', 'fetch'].forEach((k) => doneKeys.add(`ronda:${k}`));
       if (goal('ronda_bridge').done) doneKeys.add('ronda:bridgeCross');
@@ -111,6 +111,8 @@ export function createGoalSystem(opts: GoalSystemOpts) {
       if (goal('hurdles').done) [0, 1, 2].forEach((i) => doneKeys.add(`hurdle:${i}`));
       if (goal('cats').done) [0, 1, 2, 3].forEach((i) => doneKeys.add(`cat:${i}`));
     }
+    // Saves from when Gorg's canal had two footbridges: either one counts as the bridge there now.
+    if (doneKeys.has('gorg:bridgeS') || doneKeys.has('gorg:bridgeN')) { doneKeys.add('gorg:bridge'); goal('gorg_bridges').done = true; }
     opts.setBones(Math.max(0, saved.bones | 0));
   }
 

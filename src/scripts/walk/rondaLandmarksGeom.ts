@@ -9,7 +9,7 @@ import type { Rect } from './civicKit';
 export const RONDA_PATHS: readonly Rect[] = [
   // In from the two crossings, to the skate pad, and on from behind the ramp.
   { x0: -198, x1: -192, z0: 148.2, z1: 152.6 },
-  { x0: -147.5, x1: -143.5, z0: 148.2, z1: 152.6 },
+  { x0: -138, x1: -134, z0: 148.2, z1: 152.6 },
   { x0: -167, x1: -163, z0: 155.6, z1: 158 },
   { x0: -167, x1: -163, z0: 174, z1: 185.7 },
   // Across the park behind the hedges, from the foot of the Palau's steps.

@@ -11,7 +11,7 @@ import { put, type GroundFn } from './civicKit';
 import type { BoxCollider } from './level';
 import { M, box } from './models';
 import { SIDE_LANE } from './pujolGeom';
-import { AVENUE_ZEBRAS, FRONT_STREET, FRONT_ZEBRAS, ROAD_CARS, TOWN_ROADS, type Rect } from './townRoadsGeom';
+import { AVENUE_ZEBRAS, FRONT_STREET, FRONT_ZEBRAS, ROAD_CARS, STREET_ZEBRAS, TOWN_ROADS, type Rect } from './townRoadsGeom';
 import { makeCar } from './vehicles';
 
 /** The stretches of `a`..`b` outside every hole. */
@@ -69,6 +69,10 @@ export function* layRoads(root: THREE.Object3D, env: RoadsEnv, area: Rect): Gene
     yield;
   }
   for (const x of FRONT_ZEBRAS) if (x > area.x0 && x < area.x1 && FRONT_STREET.z > area.z0 && FRONT_STREET.z < area.z1) for (let k = -1.2; k <= 1.21; k += 0.8) line(2.4, 0.42, x, FRONT_STREET.z + k);
+  for (const c of STREET_ZEBRAS) if (c.x > area.x0 && c.x < area.x1 && c.z > area.z0 && c.z < area.z1) {
+    const n = Math.round((c.half * 2 - 0.5) / 0.8), wide = c.half - 0.45;
+    for (let i = 0; i <= n; i++) { const k = -wide + (i / n) * wide * 2; if (c.along === 'x') line(2.4, 0.42, c.x, c.z + k); else line(0.42, 2.4, c.x + k, c.z); }
+  }
   if (painted) lines.lay(g);
   for (const c of ROAD_CARS) {
     if (c.x < area.x0 || c.x >= area.x1 || c.z < area.z0 || c.z >= area.z1) continue;

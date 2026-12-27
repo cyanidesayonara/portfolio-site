@@ -85,7 +85,12 @@ const WAYS: readonly Way[] = CIRCUITS.map((c, way) => {
   });
   return {
     pts, at, most, jumps, length: at[at.length - 1],
-    passes: JUNCTIONS.flatMap((r, j) => inside(pts, at, r).map(([s0, s1]) => ({ way, j, s0, s1 }))),
+    passes: JUNCTIONS.flatMap((r, j) => {
+      const runs = inside(pts, at, r), last = runs[runs.length - 1], length = at[at.length - 1];
+      // A way that starts in the middle of a junction goes through it once, not in two parts.
+      if (runs.length > 1 && runs[0][0] < 1 && last[1] > length - 1 && !jumps.some((q) => q.s > length - 1)) { last[1] = length + runs[0][1]; runs.shift(); }
+      return runs.map(([s0, s1]) => ({ way, j, s0, s1 }));
+    }),
     zebras: ZEBRAS.flatMap((r, i) => inside(pts, at, r).map(([s0, s1]) => ({ i, s0, s1 }))),
   };
 });

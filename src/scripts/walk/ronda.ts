@@ -33,6 +33,8 @@ import { RONDA_PATHS } from './rondaLandmarksGeom';
 import { evenShadows, joinFenceNets, onRects } from './civicKit';
 import { addPanes } from './canalParts';
 import { makePalau } from './palau';
+import { buildTramStop, layTramway } from './tramStop';
+import { TRAM_STRIP } from './tramGeom';
 import { PALAU, PALAU_BOX, palauWalls } from './palauGeom';
 
 export { RONDA_PIPICA, RONDA_SKATE };
@@ -199,7 +201,11 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   yield;
 
   // ---- Avinguda d'Alfons XIII, its roundabout and the crossing ----
-  layAvenue(root, env.ground, Y, ROAD.x0, -92, ROAD.z, [[CROSSING.x0 - 1.4, CROSSING.x1 + 1.4], [CROSSINGS[1].x0 - 1.4, CROSSINGS[1].x1 + 1.4], [ROUNDABOUT.x - ROUNDABOUT.r - 1, ROUNDABOUT.x + ROUNDABOUT.r + 1]], [[-160.8, -151.2]]);
+  layAvenue(root, env.ground, Y, ROAD.x0, -92, ROAD.z, [[CROSSING.x0 - 1.4, CROSSING.x1 + 1.4], [CROSSINGS[1].x0 - 1.4, CROSSINGS[1].x1 + 1.4], [ROUNDABOUT.x - ROUNDABOUT.r - 1, ROUNDABOUT.x + ROUNDABOUT.r + 1]], [[-160.8, -151.2]], TRAM_STRIP.x0);
+  // The tram's line down the middle toward Barcelona, and its last stop.
+  const tram = { Y, root, dx: 0, dz: 0, ground: env.ground, pave: mats.conc, tile: mats.concTile };
+  layTramway(tram, TRAM_STRIP.x0, -92);
+  buildTramStop(tram, { addBox, addCircle }, mats.lampGlass);
   // Up to Màgica, and down beside Rambla del Gorg.
   layStreet(root, Y, ARM_LINES.magica, (_x, z) => z < 196, 0, 0);
   layStreet(root, Y, ARM_LINES.sea, (_x, z) => z > 108 && z < ROAD.z0 + 0.5, 0, 0);
@@ -358,7 +364,7 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   {
     // Clipped hedges between the park and the avenue, open at the crossings and round the roundabout.
     const hedgeC = 0x3f6e36;
-    for (const [hx0, hx1] of [[-216, CROSSING.x0 - 1.5], [CROSSINGS[1].x1 + 1.5, -114]] as const) {
+    for (const [hx0, hx1] of [[-216, CROSSING.x0 - 1.5], [-158, CROSSINGS[1].x0 - 1.5], [CROSSINGS[1].x1 + 1.5, -114]] as const) {
       builder.addBox(hx0, Y, 148.9, hx1, Y + 0.85, 149.8, hedgeC);
       addBox({ x0: hx0, x1: hx1, z0: 148.85, z1: 149.85, top: Y + 0.9, kind: 'hedge' });
     }
@@ -398,13 +404,12 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   ]), -165, Y, 112.5);
   addCircle(-165, 112.5, 0.14, Y + 3.4, 'pole', true, true);
 
-  // Outer borders: west, north, east (leave south open toward Gorg). The short panels at z 109 close
-  // the gap down to Gorg's edge fences, which end at z 108.
-  place(makeHeras(2.0), -220, Y, 109, Math.PI / 2);
+  // Outer borders: west (open to Carrer de Ponent below the avenue), north, east (leave south open toward
+  // Gorg). The short panel at z 109 closes the gap down to Gorg's edge fence, which ends at z 108.
   // The fences stop where the avenue runs on out of the park; toward town one can walk on along its pavements.
   const open = (z: number) => z > ROAD.z0 - 2 && z < ROAD.z1 + 2;
-  for (const z of [112, 116, 120, 124, 127, 153, 156, 160, 164, 168, 172, 176, 180, 184, 188, 192]) place(makeHeras(4.0), -220, Y, z, Math.PI / 2);
-  for (const [z0, z1] of [[108, 129], [151, 196]]) addBox({ x0: -220.2, x1: -219.8, z0, z1, top: 9, kind: 'fence' });
+  for (const z of [153, 156, 160, 164, 168, 172, 176, 180, 184, 188, 192]) place(makeHeras(4.0), -220, Y, z, Math.PI / 2);
+  for (const [z0, z1] of [[151, 196]]) addBox({ x0: -220.2, x1: -219.8, z0, z1, top: 9, kind: 'fence' });
   for (let x = -218; x <= -106; x += 4) if (!onStreet(x, 194.5, 1.6)) place(makeHeras(4.0), x, Y, 194.5, 0);
   addBox({ x0: -220, x1: -104, z0: 194.3, z1: 194.7, top: 9, kind: 'fence' });
   place(makeHeras(2.0), -104, Y, 109, Math.PI / 2);

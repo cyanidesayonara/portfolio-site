@@ -24,7 +24,7 @@ export const PV_QUESTS = {
   feeder: { x: 323, z: 166 },
   pigeons: { x: 320.6, z: 166 },
   commuter: { x: 316.4, z: 188.2 },
-  card: { x: 311.4, z: 45 },
+  card: { x: 310.4, z: 51 },
 } as const;
 
 /** Keep still within 3.2 m of the pigeons for 6 s; a bark within 12 m scatters them. */

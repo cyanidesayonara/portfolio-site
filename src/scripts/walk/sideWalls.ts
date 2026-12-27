@@ -23,8 +23,8 @@ export const EGGS: readonly { face: Face; x: number; z: number; k: number }[] = 
   { face: '-x', x: -41, z: 66, k: 29 }, // Millie was here
   { face: '+z', x: 307.2, z: 104, k: 30 }, // Millie
   { face: '+z', x: -78.8, z: 60, k: 31 }, // Tofu
-  { face: '+z', x: 390.5, z: 152, k: 32 }, // a greyhound
-  { face: '-z', x: 318.9, z: 110, k: 33 }, // a corgi
+  { face: '+z', x: 394.1, z: 152, k: 32 }, // a greyhound
+  { face: '+x', x: 341.5, z: 186, k: 33 }, // a corgi
   { face: '-z', x: -51.5, z: 139, k: 34 }, // a ginger cat
   { face: '-x', x: -41, z: 94.3, k: 35 }, // a black cat
   { face: '+x', x: 468, z: 164.8, k: 36 }, // a dog and three balloons

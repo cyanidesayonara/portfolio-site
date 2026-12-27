@@ -11,8 +11,8 @@ export const GORG_CANAL = {
   x1: -162,
   z0: 14,
   z1: 96,
-  bridgeS: { z0: 20, z1: 28 },
-  bridgeN: { z0: 62, z1: 70 },
+  /** Carrer de la Indústria's bridge, pavements and parapets included (its roadway: townRoadsGeom.ts `CANAL_STREET`). */
+  bridge: { z0: 39.2, z1: 49.8 },
 } as const;
 
 /** The safety clamp's reach for Canal i Galeria: entered between `enterZ0..enterZ1` beyond the Rambla's seam. */
@@ -37,40 +37,23 @@ export const GORG_COURT = {
 } as const;
 
 /**
- * The tramway along z = 37 on the canal's east bank. Parada Canal is the western terminus: the
- * line ends at a buffer stop just east of the canal promenade and never crosses the water. The
- * east end runs on under the district fence toward the Barcelona side.
- * `x0..x1` is the range of the tram's center, `halfLen` its half-length (nose to center), and
- * `trackX0..trackX1` the drawn grass corridor.
+ * Kept free for the T4, which is to be built on along the railway to Badalona (Santtu, 2026-12-27):
+ * a flat strip of grass, open where people cross it. Put nothing on it until the line is there.
  */
-export const GORG_TRAM = {
-  z: 37.0,
-  x0: -148,
-  x1: -114,
-  stopX: -148,
-  stopZ: 34.0,
-  halfLen: 8.9,
-  bufferX: -157.4,
-  trackX0: -158,
-  trackX1: -104,
-} as const;
+export const GORG_T4 = { z0: 34.6, z1: 38.4, runs: [[-157, -140.2], [-135.8, -104.8]] } as const;
 
 export const GORG_GALLERY = {
   x0: -218,
   x1: -188,
-  z0: 44,
-  z1: 86,
+  z0: 50.4,
+  z1: 87,
 } as const;
 
 export const inGorgPipica = (x: number, z: number): boolean =>
   x > GORG_PIPICA.x0 && x < GORG_PIPICA.x1 && z > GORG_PIPICA.z0 && z < GORG_PIPICA.z1;
 
-export function onGorgBridge(x: number, z: number): 'S' | 'N' | null {
-  if (x < GORG_CANAL.x0 || x > GORG_CANAL.x1) return null;
-  if (z >= GORG_CANAL.bridgeS.z0 && z <= GORG_CANAL.bridgeS.z1) return 'S';
-  if (z >= GORG_CANAL.bridgeN.z0 && z <= GORG_CANAL.bridgeN.z1) return 'N';
-  return null;
-}
+export const onGorgBridge = (x: number, z: number): boolean =>
+  x >= GORG_CANAL.x0 && x <= GORG_CANAL.x1 && z >= GORG_CANAL.bridge.z0 && z <= GORG_CANAL.bridge.z1;
 
 export function inGorgCanalWater(x: number, z: number): boolean {
   return (
@@ -90,9 +73,8 @@ export function gorgFloor(x: number, z: number): number {
   return GORG_GROUND_Y;
 }
 
-export function gorgSurface(x: number, z: number): 'paving' | 'sand' | 'deck' | 'water' {
+export function gorgSurface(x: number, z: number): 'paving' | 'sand' | 'water' {
   if (inGorgPipica(x, z)) return 'sand';
-  if (onGorgBridge(x, z)) return 'deck';
   if (inGorgCanalWater(x, z)) return 'water';
   return 'paving';
 }

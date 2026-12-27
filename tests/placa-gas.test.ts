@@ -53,7 +53,7 @@ test('nothing stands in the roadways, and the furniture keeps clear of itself', 
   for (const c of ROAD_CARS) {
     const r = CENTER_ROADS.find((s) => s.along === 'z' && within(s, c.x, c.z))!;
     assert.ok(r && Math.max(r.x1 - c.x, c.x - r.x0) - 0.86 > 2.2, 'room to drive past');
-    for (const s of CENTER_ROADS) if (s.along === 'x') assert.ok(c.z + 2.05 < s.z0 || c.z - 2.05 > s.z1, `a car at ${c.x}, ${c.z} on the corner`);
+    for (const s of CENTER_ROADS) if (s.along === 'x' && c.x > s.x0 && c.x < s.x1) assert.ok(c.z + 2.05 < s.z0 || c.z - 2.05 > s.z1, `a car at ${c.x}, ${c.z} on the corner`);
   }
   for (const [x, z] of GAS_TREES) assert.ok(within(GAS_SAND, x, z, -0.8));
   for (const [x, z] of LLUCH_TREES) assert.ok(within(LLUCH_SAND, x, z, -0.8));

@@ -25,7 +25,7 @@ export const GOAL_DEFS: readonly Readonly<GoalRow>[] = [
   { id: 'marina_wake', label: 'Beat the Llevant swell off the breakwater', done: false, area: 'marina' },
   { id: 'marina_mico', label: 'Keep goal for the kids at Moll de Llevant', done: false, area: 'marina' },
   { id: 'gorg_quests', label: 'Help out around Canal i Galeria', done: false, count: 0, target: 3, area: 'gorg' },
-  { id: 'gorg_bridges', label: 'Cross both bridges over the canal', done: false, count: 0, target: 2, area: 'gorg' },
+  { id: 'gorg_bridges', label: 'Cross the canal on the white bridge', done: false, area: 'gorg' },
   { id: 'gorg_carts', label: 'Dodge the trolley train at Galeria', done: false, area: 'gorg' },
   { id: 'ronda_quests', label: 'Help out around Palau i Parc', done: false, count: 0, target: 3, area: 'ronda' },
   { id: 'ronda_bridge', label: "Cross Avinguda d'Alfons XIII", done: false, area: 'ronda' },

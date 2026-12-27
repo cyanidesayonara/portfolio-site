@@ -1,6 +1,6 @@
 /*
   Canal i Galeria / Gorg at runtime: the gliding Mediterranean tramway stopping
-  at Parada Canal, two canal bridge crossings, a streetball court trick-shot,
+  at Parada Canal, the canal's white bridge, a streetball court trick-shot,
   a lost croissant treat bag, Nala in the fifth pipicà, and Runaway Shopping
   Carts along the Galeria del Canal esplanade.
 */
@@ -11,7 +11,7 @@ import { makeTram } from './vehicles';
 import { collapseRig } from './bake';
 // Runs in Gorg's local frame (game3d.ts passes localFrame views): local anchors and predicates.
 import { GORG_LOCAL as GORG } from './gorg';
-import { GORG_CANAL, GORG_GROUND_Y, GORG_TRAM } from './gorgGeom';
+import { GORG_CANAL, GORG_GROUND_Y } from './gorgGeom';
 import {
   TramState, CartRushState, V1_TRAM_LAYOUT, V1_CART_RUSH_LAYOUT,
   type TramLayout, type CartRushLayout,
@@ -31,8 +31,7 @@ export interface GorgLayout {
   viewRadius: number;
   center: P;
   pipica: Rect;
-  bridgeS: Rect;
-  bridgeN: Rect;
+  bridge: Rect;
   shopper: P;
   bagPos: P;
   baller: P;
@@ -49,15 +48,14 @@ export const V1_GORG_LAYOUT: GorgLayout = {
   viewRadius: 115,
   center: GORG.center,
   pipica: GORG.pipica,
-  bridgeS: { x0: GORG_CANAL.x0, x1: GORG_CANAL.x1, z0: GORG_CANAL.bridgeS.z0, z1: GORG_CANAL.bridgeS.z1 },
-  bridgeN: { x0: GORG_CANAL.x0, x1: GORG_CANAL.x1, z0: GORG_CANAL.bridgeN.z0, z1: GORG_CANAL.bridgeN.z1 },
+  bridge: { x0: GORG_CANAL.x0, x1: GORG_CANAL.x1, z0: GORG_CANAL.bridge.z0, z1: GORG_CANAL.bridge.z1 },
   shopper: GORG.shopper,
   bagPos: GORG.bagPos,
   baller: GORG.baller,
   ballPos: GORG.ballPos,
   hoopPos: GORG.hoopPos,
   commuter: GORG.commuter,
-  tram: { ...V1_TRAM_LAYOUT, stopX: GORG_TRAM.stopX },
+  tram: V1_TRAM_LAYOUT,
   carts: V1_CART_RUSH_LAYOUT,
 };
 
@@ -150,8 +148,6 @@ export function createGorgLife(ctx: GorgCtx) {
   const VIEW = L.viewRadius;
   const bagFloor = L.floorY ?? (() => Y);
   const inRect = (r: Rect, x: number, z: number) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
-  const onBridge = (x: number, z: number): 'S' | 'N' | null =>
-    inRect(L.bridgeS, x, z) ? 'S' : inRect(L.bridgeN, x, z) ? 'N' : null;
   const inPipica = (x: number, z: number) =>
     x > L.pipica.x0 && x < L.pipica.x1 && z > L.pipica.z0 && z < L.pipica.z1;
   const { scene, hud, audio, dog } = ctx;
@@ -171,8 +167,9 @@ export function createGorgLife(ctx: GorgCtx) {
 
   const quests = { bag: false, hoop: false, tram: false };
   let doneCount = 0;
-  let bridges = { S: false, N: false };
-  let bridgeCount = 0;
+  /** Which bank Millie was last seen on, and whether she has crossed the bridge. */
+  let bank: 'town' | 'far' | null = null;
+  let crossed = false;
 
   const finishQuest = (k: keyof typeof quests, msg: string, reward: number) => {
     if (quests[k]) return;
@@ -199,10 +196,13 @@ export function createGorgLife(ctx: GorgCtx) {
     { top: 0x3d73c7, trousers: 0x1e2433, hair: 0x1a1410, hairStyle: 'short', prop: 'none', shorts: true },
     L.baller.x, Y, L.baller.z, Math.PI / 2,
   );
+  /** What belongs to the tram stop, up on the avenue: seen from there, not from the canal. */
+  const atStop: THREE.Object3D[] = [];
   const commuter = person(
     { top: 0x1fc9b7, trousers: 0x2a2f3d, hair: 0x8a8a8a, hairStyle: 'bun', prop: 'phone', height: 0.96 },
-    L.commuter.x, Y, L.commuter.z, Math.PI / 2,
+    L.commuter.x, Y, L.commuter.z, -Math.PI / 2,
   );
+  atStop.push(commuter.group);
 
   const PP = L.pipica;
   const playmateM = makeDog({
@@ -223,6 +223,7 @@ export function createGorgLife(ctx: GorgCtx) {
   const tramMesh = makeTram();
   addBody(tramMesh, { x0: -7.65, x1: 7.65, r: 1.15, top: 2.87 });
   add(collapseRig(tramMesh));
+  atStop.push(tramMesh);
   tramMesh.position.set(tram.x, Y, tram.z);
 
   const bagM = add(makeTreatBag());
@@ -267,21 +268,11 @@ export function createGorgLife(ctx: GorgCtx) {
   };
 
   // ---- Per-frame ----
-  const update = (dt: number, time: number) => {
-    for (const k in saidT) saidT[k] -= dt;
-    const near = dist(dog, L.center) < VIEW;
-    for (const o of all) o.visible = near;
-    if (!near) {
-      if (cartRush.active) cartRush.reset();
-      for (const cm of cartMeshes) cm.visible = false;
-      return;
-    }
-
-    shopper.animate(time, { speed: 0, pose: 'stand' });
-    baller.animate(time + 1, { speed: 0, pose: 'stand' });
+  /** The tram on the avenue. It keeps to its line while nobody is there to see it. */
+  const stepTram = (dt: number, time: number) => {
+    const near = dist(dog, L.commuter) < VIEW;
+    for (const o of atStop) o.visible = near;
     commuter.animate(time + 2, { speed: 0, pose: 'phone' });
-
-    // Tram glide along the avenue.
     const tev = tram.step(dt, dog);
     if (tev.arrived && dist(dog, L.commuter) < 26) audio.bell({ x: tram.x, z: tram.z });
     if (tev.departed && dist(dog, L.commuter) < 26) audio.click();
@@ -290,20 +281,37 @@ export function createGorgLife(ctx: GorgCtx) {
       say('tramStop', 'Ting-ting!', 1.2, 'loud');
     }
     tramMesh.position.set(tram.x, Y, tram.z);
+  };
+  const update = (dt: number, time: number) => {
+    for (const k in saidT) saidT[k] -= dt;
+    const near = dist(dog, L.center) < VIEW;
+    for (const o of all) o.visible = near;
+    stepTram(dt, time);
+    if (!near) {
+      if (cartRush.active) cartRush.reset();
+      for (const cm of cartMeshes) cm.visible = false;
+      return;
+    }
 
-    // Bridge exploration milestones.
-    const br = onBridge(dog.x, dog.z);
-    if (br && !bridges[br]) {
-      bridges[br] = true;
-      bridgeCount++;
-      ctx.onDone?.(`gorg:bridge${br}`);
-      ctx.addBones(3, br === 'S' ? 'SOUTH BRIDGE' : 'NORTH BRIDGE');
-      ctx.bumpGoal('gorg_bridges', bridgeCount);
+    shopper.animate(time, { speed: 0, pose: 'stand' });
+    baller.animate(time + 1, { speed: 0, pose: 'stand' });
+
+    // Over the white bridge, from one bank to the other.
+    if (!inRect(L.bridge, dog.x, dog.z)) {
+      const by = Math.abs(dog.z - (L.bridge.z0 + L.bridge.z1) / 2) < 9;
+      const now = by && dog.x < L.bridge.x0 ? 'town' : by && dog.x > L.bridge.x1 ? 'far' : null;
+      if (now && bank && now !== bank && !crossed) {
+        crossed = true;
+        ctx.onDone?.('gorg:bridge');
+        ctx.addBones(5, 'WHITE BRIDGE');
+        ctx.completeGoal('gorg_bridges');
+      }
+      bank = now;
     }
 
     // Quest 1: croissant treat bag.
     if (!quests.bag && !bag.held && dist(dog, L.shopper) < 4.5) {
-      say('shopper', 'He perdut la bossa al pont sud!', 2.2, 'paper', 10);
+      say('shopper', 'He perdut la bossa al pont blanc!', 2.2, 'paper', 10);
     }
     if (bag.held) {
       hold(bagM, [0.04, -0.04, 0]);
@@ -467,18 +475,23 @@ export function createGorgLife(ctx: GorgCtx) {
     return true;
   };
 
-  const bark = (): boolean => {
-    if (dist(dog, L.center) >= VIEW) return false;
-    if (!bball.shooting && dist(dog, bball) < 2.4) {
-      shootBasketball();
-      return true;
-    }
+  const greetTram = (): boolean => {
     if (dist(dog, L.commuter) < 6.0 && Math.abs(tram.x - L.tram.stopX) < 16) {
       audio.bell({ x: tram.x, z: tram.z });
       if (!quests.tram) {
         say('commuter', 'Bon dia, Tramvia!', 2.2, 'win');
         finishQuest('tram', 'TRAM GREETING', 4);
       }
+      return true;
+    }
+    return false;
+  };
+
+  const bark = (): boolean => {
+    if (greetTram()) return true;
+    if (dist(dog, L.center) >= VIEW) return false;
+    if (!bball.shooting && dist(dog, bball) < 2.4) {
+      shootBasketball();
       return true;
     }
     if (cartRush.tryBarkStart(dog, !(ctx.canStartThreat?.() ?? true))) {
@@ -528,11 +541,9 @@ export function createGorgLife(ctx: GorgCtx) {
     if (doneKeys.has('gorg:bag')) quests.bag = true;
     if (doneKeys.has('gorg:hoop')) quests.hoop = true;
     if (doneKeys.has('gorg:tram')) quests.tram = true;
-    if (doneKeys.has('gorg:bridgeS')) bridges.S = true;
-    if (doneKeys.has('gorg:bridgeN')) bridges.N = true;
+    if (doneKeys.has('gorg:bridge')) crossed = true;
     if (doneKeys.has('gorg:carts')) cartRush.survivedOnce = true;
     doneCount = Number(quests.bag) + Number(quests.hoop) + Number(quests.tram);
-    bridgeCount = Number(bridges.S) + Number(bridges.N);
     if (quests.bag) {
       bag.x = L.shopper.x + 0.6;
       bag.z = L.shopper.z + 0.4;
@@ -552,7 +563,6 @@ export function createGorgLife(ctx: GorgCtx) {
     busy: () => cartRush.active,
     cartsActive: () => cartRush.active,
     quests: () => ({ ...quests }),
-    bridges: () => ({ ...bridges }),
     bubbles: () => [
       { id: 'shopper', x: L.shopper.x, y: Y + 2.1, z: L.shopper.z },
       { id: 'baller', x: L.baller.x, y: Y + 2.1, z: L.baller.z },
@@ -565,7 +575,6 @@ export function createGorgLife(ctx: GorgCtx) {
       bag,
       bball,
       playmate,
-      bridges,
       startCarts: () => {
         if (cartRush.active || !(ctx.canStartThreat?.() ?? true)) return false;
         cartRush.start(dog.x);

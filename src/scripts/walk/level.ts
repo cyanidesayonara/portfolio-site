@@ -38,7 +38,7 @@ import { RISE, RISE_H, RISE_MAST, SAND_END, inRise, riseHeight } from './portRis
 import { avenueAsphalt } from './avenue';
 import { AVENUE_HALF, AVENUE_Z } from './avenueGeom';
 import { layRoads } from './streetRoads';
-import { EDGE_END, FRONT_STREET, LAYRET_WEST, clampEdgeStreet, clampTownStreets, inEdgeStreet, inLayretWest, inTownStreets } from './townRoadsGeom';
+import { EDGE_END, FRONT_STREET, LAYRET_WEST, PONENT, TRACK_LANE, clampEdgeStreet, clampTownStreets, inEdgeStreet, inLayretWest, inTownStreets } from './townRoadsGeom';
 import { makePujolDistrict } from './pujol';
 import { MAST, PUJOL_MASTS, clampPujol, inPujol } from './pujolGeom';
 import { POMPEU_LAMPS, POMPEU_LAMP_H, clampPompeu, inPompeu, lampHead, terrace } from './pompeuGeom';
@@ -96,6 +96,7 @@ import { MASTS } from './vilaGeom';
 import { makeMetroEntrance } from './metro';
 import { MUSEUM } from './museumGeom';
 import { CG_FOUNTAIN, CG_LAMPS, cgWorld } from './casagemesGeom';
+import { PV_PONENT } from './pepVenturaGeom';
 import { PEP_VENTURA, clampPepVentura, inPepVentura, makePepVenturaDistrict } from './pepVentura';
 import { makeCar } from './vehicles';
 import { makeGasDistricts } from './placaGas';
@@ -1294,7 +1295,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   ]), -112, GROUND_Y, 31.6);
   addCircle(-112, 31.6, 0.14, GROUND_Y + 3.2, 'pole', true, true);
   place(makeFingerpost([
-    { title: 'Canal · Galeria', sub: 'Tramvia · Pista', color: '#1fc9b7', angle: 0 },
+    { title: 'Canal · Galeria', sub: 'Passeig · Pista', color: '#1fc9b7', angle: 0 },
     { title: 'Rambla · Centre', sub: 'Metro · Estació', color: '#ffb020', angle: Math.PI },
   ]), EDGE.ramblaE - 8, GROUND_Y, 31.6);
   addCircle(EDGE.ramblaE - 8, 31.6, 0.14, GROUND_Y + 3.2, 'pole', true, true);
@@ -1339,38 +1340,22 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
   }
   // ---- The little street on the inland side of Pont Vermell ------------------------------------
-  // One lane, down from Carrer de la República Argentina and along the tracks toward the port, with
-  // the stairs on a narrow footpath between it and the fence (Santtu's note). That there is a street
-  // is his; its line and width are guesses.
+  // One lane, down from Carrer de la República Argentina and along the tracks to Carrer de Ponent, with
+  // the stairs on a narrow footpath between it and the fence (Santtu's note).
   {
-    const LX0 = 311.2, LX1 = 314.4, Z0 = 17.3, Z1 = 20.4, END = 351.2, lineM = M(0xf2efe6, 0.8);
-    root.add(ground(LX0, LX1, Z0, 34, GROUND_Y + 0.006, asphaltMat, 4));
-    root.add(ground(LX1, END, Z0, Z1, GROUND_Y + 0.006, asphaltMat, 4));
-    pave([[LX0 - 1.4, 14.25], [END, 14.25], [END, Z0], [LX0, Z0], [LX0, 34], [LX0 - 1.4, 34]]);
-    pave([[LX1, Z1], [END, Z1], [END, Z1 + 1.1], [LX1 + 1.4, Z1 + 1.1], [LX1 + 1.4, 34], [LX1, 34]]);
-    const crossings = [[319, 321.4], [341.5, 343.9]];
-    for (const [cx0, cx1] of crossings) {
-      for (let z = Z0 + 0.25; z < Z1 - 0.3; z += 0.75) {
-        const stripe = box(cx1 - cx0, 0.01, 0.4, lineM);
-        stripe.position.set((cx0 + cx1) / 2, GROUND_Y + 0.013, z + 0.2);
-        root.add(stripe);
-      }
-    }
-    paveCurb([[LX0, 33.9], [LX0, Z0], [crossings[0][0], Z0]]);
-    paveCurb([[LX1, 33.9], [LX1, Z1], [crossings[0][0], Z1]]);
-    for (const z of [Z0, Z1]) { paveCurb([[crossings[0][1], z], [crossings[1][0], z]]); paveCurb([[crossings[1][1], z], [END, z]]); }
+    const LX0 = 311.4, LX1 = 314.6, Z0 = TRACK_LANE.z - TRACK_LANE.half, Z1 = TRACK_LANE.z + TRACK_LANE.half, PX0 = PONENT.x - PONENT.half, PX1 = PONENT.x + PONENT.half;
+    pave([[LX0 - 1.4, 14.25], [352, 14.25], [352, 34], [PX1, 34], [PX1, Z0], [LX0, Z0], [LX0, 34], [LX0 - 1.4, 34]]);
+    pave([[LX1, Z1], [PX0, Z1], [PX0, 34], [341.5, 34], [341.5, Z1 + 1.1], [LX1 + 1.05, Z1 + 1.1], [LX1 + 1.05, 34], [LX1, 34]]);
+    yield* layRoads(root, { groundY: GROUND_Y, ground, addBox: (b) => { boxes.push(b as BoxCollider); } }, { x0: 300, x1: 352, z0: 14, z1: 34 });
     // One way: an arrow on the asphalt each side of the bridge.
-    for (const ax of [324.5, 347]) {
+    const lineM = M(0xf2efe6, 0.8);
+    for (const ax of [324.5, 334.5]) {
       const shaft = box(1.5, 0.01, 0.12, lineM);
-      shaft.position.set(ax, GROUND_Y + 0.012, (Z0 + Z1) / 2);
+      shaft.position.set(ax, GROUND_Y + 0.026, TRACK_LANE.z);
       root.add(shaft);
       const head = new THREE.Mesh(new THREE.CircleGeometry(0.34, 3).rotateX(-Math.PI / 2), lineM);
-      head.position.set(ax + 0.9, GROUND_Y + 0.016, (Z0 + Z1) / 2);
+      head.position.set(ax + 0.9, GROUND_Y + 0.03, TRACK_LANE.z);
       root.add(head);
-    }
-    for (const bz of [17.7, 18.85, 20.0]) {
-      townBuilder.addBox(END - 0.08, GROUND_Y, bz - 0.08, END + 0.08, GROUND_Y + 0.78, bz + 0.08, 0x2f3644);
-      circles.push({ x: END, z: bz, r: 0.14, top: GROUND_Y + 0.8, kind: 'bollard', canPee: true, canWhirl: true, marked: false });
     }
   }
   placeExcavator(97, 22, -1.4);
@@ -1685,7 +1670,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   stops0.push({ id: 'station', label: 'Estació', kind: 'Train to 2D street', href: '/?via=train', color: '#e5302a', x: STATION_X, z: 14.2 + stD + 2.2, r: 5.5 });
 
   // ---- Metro entrances where the real L2 stations are (metro.ts): off Carrer Major, in the square on
-  // Carrer del Progrés, and by the tram stop in Canal i Galeria. Their districts lay the paving around them.
+  // Carrer del Progrés, and on Rambla del Gorg. Their districts lay the paving around them.
   // The groups stay out of `root` here so the resident split below never hands them to the seafront;
   // they stream with their host district instead (see the metro wrappers after the districts).
   const metroGroups: { id: string; cx: number; cz: number; group: THREE.Group }[] = [];
@@ -3396,6 +3381,14 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     // Plaça de Pompeu Fabra and the streets round it.
     if (inPompeu(p.x, p.z)) {
       const c = clampPompeu(p.x, p.z);
+      p.x = c.x; p.z = c.z;
+      return;
+    }
+    // Carrer de Ponent, whose far pavement is in Gorg's, Rambla del Gorg's and Palau i Parc's bounds.
+    if (p.x > PV_PONENT.x0 && p.x < PV_PONENT.x1 && p.z > PV_PONENT.z0 && p.z < PV_PONENT.z1) {
+      const [w0, w1] = PV_PONENT.walls;
+      if (p.x > 351 && (p.z < w0 || p.z > w1)) return;
+      const c = clampPepVentura(p.x, p.z);
       p.x = c.x; p.z = c.z;
       return;
     }
