@@ -303,7 +303,7 @@ export function makeCitySkyline(baseY: number): THREE.Object3D {
   return sil.mesh(0x4c5768, 0.42);
 }
 
-/** Mid-distance urban fabric past Gorg and Ronda i Parc (+X/+Z): Sant Roc's slab blocks and towers on the horizon. */
+/** Mid-distance urban fabric past Gorg and Palau i Parc (+X/+Z): Sant Roc's slab blocks and towers on the horizon. */
 export function makeSantRocHorizon(baseY: number): THREE.Object3D {
   const sil = new Silhouettes();
   const band = (cx: number, cz: number, halfW: number, baseH: number, seed: number) => {

@@ -1,8 +1,8 @@
 /*
-  Phase 8: Ronda i Parc (north of Canal i Galeria / Gorg).
-  Features a sunken highway trench with ambient traffic below, a wide pedestrian
-  footbridge (Pont de vianants), a green urban park with a concrete skate ramp,
-  and a sixth off-leash pipicà.
+  Phase 8: Palau i Parc (north of Canal i Galeria / Gorg).
+  Avinguda d'Alfons XIII with its roundabout and a crossing (avenue.ts), a green urban park with the
+  Palau Municipal d'Esports (palau.ts) and a concrete skate ramp, and a sixth off-leash pipicà on
+  the approach.
 
   Streamable district: builds in small slices when Millie heads north from Gorg
   and tears down geometry and colliders on unload.
@@ -18,38 +18,29 @@ import { makeLanternPost, makeFingerpost } from './props';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, type DistrictData, type InstanceSink } from './layout';
-import { signTexture, grassTextures, asphaltTextures } from './textures';
+import { signTexture, grassTextures } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import {
-  RONDA_BRIDGE, RONDA_PIPICA, RONDA_SKATE, RONDA_TRENCH, RONDA_TRENCH_Y,
-  inRondaPipica as inRondaPipicaLocal, onRondaBridge as onRondaBridgeLocal, rondaFloor as rondaFloorLocal, rondaSurface as rondaSurfaceLocal,
+  RONDA_PIPICA, RONDA_SKATE,
+  inRondaPipica as inRondaPipicaLocal, rondaFloor as rondaFloorLocal, rondaSurface as rondaSurfaceLocal,
 } from './rondaGeom';
 import { RONDA_DX, RONDA_DZ, shiftXZ } from './marinaOffset';
-import { buildRondaParkExtras, buildRondaRoadExtras } from './rondaLandmarks';
+import { buildRondaParkExtras, buildRondaRoad } from './rondaLandmarks';
+import { avenueAsphalt, joinRoads, layAvenue, layStreet } from './avenue';
+import { ARM_LINES, AVENUE_WIDTH, AVENUE_X0, CROSSING, CROSSINGS, ROAD, ROUNDABOUT, onStreet } from './avenueGeom';
 import { RONDA_PATHS } from './rondaLandmarksGeom';
 import { evenShadows, joinFenceNets, onRects } from './civicKit';
+import { addPanes } from './canalParts';
+import { makePalau } from './palau';
+import { PALAU, PALAU_BOX, palauWalls } from './palauGeom';
 
-export { RONDA_BRIDGE, RONDA_PIPICA, RONDA_SKATE, RONDA_TRENCH };
+export { RONDA_PIPICA, RONDA_SKATE };
 
-let cachedRondaAsphaltMat: THREE.MeshStandardMaterial | undefined;
-function rondaAsphaltMat() {
-  if (!cachedRondaAsphaltMat) {
-    const a = asphaltTextures();
-    cachedRondaAsphaltMat = new THREE.MeshStandardMaterial({
-      map: a.map, normalMap: a.normalMap, normalScale: new THREE.Vector2(0.6, 0.6),
-      roughnessMap: a.roughnessMap, roughness: 0.92,
-    });
-    cachedRondaAsphaltMat.userData.noFade = true;
-  }
-  return cachedRondaAsphaltMat;
-}
-
-/** Ronda i Parc's predicates in world coordinates (rondaGeom.ts works in the local frame). */
+/** Palau i Parc's predicates in world coordinates (rondaGeom.ts works in the local frame). */
 export const rondaFloor = (x: number, z: number) => rondaFloorLocal(x - RONDA_DX, z - RONDA_DZ);
 export const rondaSurface = (x: number, z: number) => rondaSurfaceLocal(x - RONDA_DX, z - RONDA_DZ);
 export const inRondaPipica = (x: number, z: number) => inRondaPipicaLocal(x - RONDA_DX, z - RONDA_DZ);
-export const onRondaBridge = (x: number, z: number) => onRondaBridgeLocal(x - RONDA_DX, z - RONDA_DZ);
 
 /** This district's pipicà in its local frame (the layout data holds world positions). */
 const PIP = SEAFRONT_LAYOUT.pipica6 ? shiftXZ(SEAFRONT_LAYOUT.pipica6, -RONDA_DX, -RONDA_DZ) : RONDA_PIPICA;
@@ -65,32 +56,35 @@ export const RONDA_LOCAL = {
   center: { x: -165, z: 150 },
   pipica: PIP,
   pipicaBench: { x: -184.6, z: (PIP.gateZ0 + PIP.gateZ1) / 2 },
-  bowl: { x: -193.0, z: 170.5 },
-  drink: { x: -172.0, z: 156.0 },
+  bowl: { x: -210.0, z: 115.5 },
+  drink: { x: -169.4, z: 156.6 },
   skater: { x: -158.0, z: 160.5 },
-  deckPos: { x: -152.0, z: 124.0 },
-  timid: { x: -165.0, z: 134.5 },
-  fetcher: { x: -175.0, z: 178.0 },
+  deckPos: { x: -170.0, z: 118.5 },
+  timid: { x: -195.0, z: 130.6 },
+  fetcher: { x: -168.6, z: 180.0 },
   ballPos: { x: -160.0, z: 182.0 },
   lamps: [
-    [-120, 116], [-148, 116], [-165, 116], [-190, 116], [-210, 116],
+    [-120, 116], [-143.4, 118], [-165, 116], [-184, 116], [-200, 111.5],
     [-165, 128], [-165, 152],
-    [-140, 160], [-180, 160], [-200, 160],
-    [-140, 186], [-180, 186], [-210, 186],
+    [-140, 160], [-182, 160.5], [-213.5, 157.5],
+    [-140, 186], [-182, 187], [-170, 172],
   ] as [number, number][],
   trees: [
-    [-128, 118], [-190, 118], [-210, 122],
-    [-130, 160], [-145, 178], [-210, 178], [-175, 188], [-128, 188],
+    [-128, 118], [-188, 116.5], [-130, 129.5],
+    [-136, 168], [-145, 178], [-183.6, 182], [-166.5, 189.5], [-128, 188],
   ] as [number, number][],
   pedPaths: [
-    [[-165, 110], [-165, 132], [-165, 148], [-165, 180], [-165, 148], [-165, 110]],
-    [[-190, 156], [-190, 175], [-175, 175], [-175, 156]],
-    [[-158, 156], [-158, 174], [-150, 174], [-150, 156]],
+    [[-165, 110], [-172, 122], [-194, 128], [-194, 151], [-188, 154.2], [-194, 151], [-194, 128], [-172, 122], [-165, 110]],
+    [[-206, 154.2], [-184, 154.6], [-180.2, 158.5], [-180.2, 180], [-180.2, 158.5], [-184, 154.6]],
+    [[-158, 156], [-158, 174], [-149.2, 174], [-149.2, 156]],
   ] as [number, number][][],
 };
 
 /** The same anchors in world coordinates (the district is built locally and shifted by RONDA_DX, RONDA_DZ). */
 export const RONDA = shiftXZ(RONDA_LOCAL, RONDA_DX, RONDA_DZ);
+
+/** The lawn stops for the street to Màgica and its two pavements (local x). */
+const PARK_GAP = [-181.4, -170.6] as const;
 
 export interface RondaEnv {
   groundY: number;
@@ -126,7 +120,7 @@ function rondaLawnMat() {
   return lawnMat;
 }
 
-/** Ronda i Parc as a streamable inland overpass district. */
+/** Palau i Parc as a streamable inland overpass district. */
 export function makeRondaDistrict(env: RondaEnv): District {
   const d: District = {
     id: RONDA_LOCAL.id,
@@ -171,108 +165,48 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
 
   const builder = new DirectBuilder(-160);
   const inst = env.newInstancer();
-  const trenchY = RONDA_TRENCH_Y;
-  const T = RONDA_TRENCH;
-  const B = RONDA_BRIDGE;
-  const railDark = 0x383e4a;
-  const wallCol = 0x8a8478;
 
-  // ---- Approach paving (south of trench) & park paving/grass pads ----
-  root.add(env.ground(-220, -104, 108, T.z0, Y + 0.002, mats.panot, mats.panotTile));
+  // ---- Approach paving (seaward of the avenue) & park paving/grass pads ----
+  root.add(env.ground(-220, -92, 108, ROAD.z0, Y + 0.002, mats.panot, mats.panotTile));
   // Paving round the lawn but not under it: a few millimeters apart, the two flickered from afar.
-  for (const [x0, x1, z0, z1] of [[-220, -218, T.z1, 196], [-112, -104, T.z1, 196], [-218, -112, 192, 196], [-218, -112, T.z1, T.z1 + 0.2]] as const) {
+  for (const [x0, x1, z0, z1] of [[-220, -218, ROAD.z1, 196], [-112, -92, ROAD.z1, 196], [-218, -112, 192, 196], [-218, -112, ROAD.z1, 148.2],
+    // The pavements of the street to Màgica, up through the park.
+    [PARK_GAP[0], -178.9, 148.2, 192], [-173.1, PARK_GAP[1], 148.2, 192], [-178.9, -173.1, 148.2, 154]] as const) {
     root.add(env.ground(x0, x1, z0, z1, Y + 0.002, mats.panot, mats.panotTile));
   }
-  // The strip east of the trench's end cap (T.x1..-104), which the trench cut-out above skips.
-  root.add(env.ground(T.x1, -104, T.z0, T.z1, Y + 0.002, mats.panot, mats.panotTile));
-  // Backdrop paving seen over the fences (local frame; world z is RONDA_DZ further inland): east
-  // of the district (world x 368..380) and west of it behind Pep Ventura (world x 176..252, up to
+  // Backdrop paving seen over the fences (local frame; world z is RONDA_DZ further inland): west
+  // of it behind Pep Ventura (world x 176..252, up to
   // the C-31's verge at z 256). North of it is Màgica's forecourt (c31.ts).
-  root.add(env.ground(-104, -92, 108, 196, Y + 0.002, mats.panot, mats.panotTile));
-  root.add(env.ground(-296, -220, 108, 168, Y + 0.002, mats.panot, mats.panotTile));
+  for (const [z0, z1] of [[108, ROAD.z0], [ROAD.z1, 168]]) root.add(env.ground(-296, -220, z0, z1, Y + 0.002, mats.panot, mats.panotTile));
   yield;
-  // Green park lawn north of the trench (visual mesh; friction stays paving).
+  // Green park lawn inland of the avenue (visual mesh; friction stays paving).
   // Its own material (not the cached M() one, which props share) so it can opt out of the
   // see-through fade, and kept out of the bake so it does not fall back onto the shared vertex-color material.
   {
-    const lawn = env.ground(-218, -112, T.z1 + 0.2, 192, Y + 0.006, rondaLawnMat(), 4);
-    lawn.userData.baked = true;
-    root.add(lawn);
+    for (const [x0, x1] of [[-218, PARK_GAP[0]], [PARK_GAP[1], -112]]) {
+      const lawn = env.ground(x0, x1, 148.2, 192, Y + 0.006, rondaLawnMat(), 4);
+      lawn.userData.baked = true;
+      root.add(lawn);
+    }
     yield;
     // Longer grass along the edges, off the walks, the courts and the lawn where the ball flies.
-    const keep = [[-168.5, -147.5, 150, 175], [PIP.x0 - 1, PIP.x1 + 1, PIP.z0 - 1, PIP.z1 + 1], [-168, -162, T.z1, 192], [-135, -117, 173, 185], [-219, -208, 162, 170]] as const;
-    root.add(grassTufts(61, [[-217, -113, T.z1 + 2.2, 191]], () => Y, 1.1, (x, z) => onRects(RONDA_PATHS, x, z, 0.35) || keep.some(([a, b, c, d]) => x > a && x < b && z > c && z < d)));
+    const keep = [[-168.5, -147.5, 150, 175], [PIP.x0 - 1, PIP.x1 + 1, PIP.z0 - 1, PIP.z1 + 1], [-168, -162, 148, 192], [ROUNDABOUT.x - 15, ROUNDABOUT.x + 15, 148, 155], [CROSSING.x0 - 1, CROSSING.x1 + 1, 148, 153], [CROSSINGS[1].x0 - 1, CROSSINGS[1].x1 + 1, 148, 153], [PARK_GAP[0] - 0.4, PARK_GAP[1] + 0.4, 148, 193], [-135, -117, 173, 185], [-124.5, -114, 159, 167], [PALAU_BOX.x0 - 1.6, PALAU_BOX.x1 + 2, 155, 193]] as const;
+    root.add(grassTufts(61, [[-217, -113, 150.2, 191]], () => Y, 1.1, (x, z) => onRects(RONDA_PATHS, x, z, 0.35) || keep.some(([a, b, c, d]) => x > a && x < b && z > c && z < d)));
   }
   // Pipica 6 sand + skate pad concrete.
   root.add(env.ground(PIP.x0, PIP.x1, PIP.z0, PIP.z1, Y + 0.008, mats.sand, 4));
   root.add(env.ground(RONDA_SKATE.x0, RONDA_SKATE.x1, RONDA_SKATE.z0, RONDA_SKATE.z1, Y + 0.01, mats.conc, mats.concTile));
   yield;
 
-  // ---- Sunken highway trench (cheek walls block Millie from falling in) ----
-  const trenchRoad = env.ground(T.x0, T.x1, T.z0, T.z1, trenchY + 0.02, rondaAsphaltMat(), 6);
-  trenchRoad.userData.baked = true;
-  root.add(trenchRoad);
-  // Lane markings on the trench floor.
-  for (const lz of [137.2, 140.0, 142.8]) {
-    builder.addBox(T.x0 + 2, trenchY + 0.03, lz - 0.04, T.x1 - 2, trenchY + 0.05, lz + 0.04, 0xd8d0c0);
-  }
-  // Retaining cheek walls (full height to ground) — solid colliders.
-  builder.addBox(T.x0, trenchY, T.z0 - 0.45, T.x1, Y + 0.05, T.z0 + 0.15, wallCol, { skipBottom: true });
-  builder.addBox(T.x0, trenchY, T.z1 - 0.15, T.x1, Y + 0.05, T.z1 + 0.45, wallCol, { skipBottom: true });
-  // The colliders stop at the overpass, which crosses the trench at ground level.
-  for (const [cx0, cx1] of [[T.x0, B.x0], [B.x1, T.x1]]) {
-    addBox({ x0: cx0, x1: cx1, z0: T.z0 - 0.5, z1: T.z0 + 0.2, top: Y + 1.2, kind: 'wall' });
-    addBox({ x0: cx0, x1: cx1, z0: T.z1 - 0.2, z1: T.z1 + 0.5, top: Y + 1.2, kind: 'wall' });
-  }
-  // End caps of the trench.
-  builder.addBox(T.x0 - 0.4, trenchY, T.z0, T.x0 + 0.2, Y + 0.05, T.z1, wallCol, { skipBottom: true });
-  builder.addBox(T.x1 - 0.2, trenchY, T.z0, T.x1 + 0.4, Y + 0.05, T.z1, wallCol, { skipBottom: true });
-  addBox({ x0: T.x0 - 0.5, x1: T.x0 + 0.25, z0: T.z0, z1: T.z1, top: Y + 1.2, kind: 'wall' });
-  addBox({ x0: T.x1 - 0.25, x1: T.x1 + 0.5, z0: T.z0, z1: T.z1, top: Y + 1.2, kind: 'wall' });
-
-  // Safety railings along the trench lip (open under the bridge).
-  const trenchRail = (x0: number, z: number, x1: number) => {
-    const minX = Math.min(x0, x1), maxX = Math.max(x0, x1);
-    builder.addBox(minX - 0.04, Y + 0.88, z - 0.04, maxX + 0.04, Y + 0.96, z + 0.04, railDark);
-    const len = Math.abs(x1 - x0);
-    const steps = Math.max(1, Math.round(len / 2.2));
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const px = x0 + (x1 - x0) * t;
-      builder.addBox(px - 0.035, Y, z - 0.035, px + 0.035, Y + 0.9, z + 0.035, railDark);
-    }
-    addBox({ x0: minX - 0.12, x1: maxX + 0.12, z0: z - 0.12, z1: z + 0.12, top: Y + 1.8, kind: 'rail' });
-  };
-  trenchRail(T.x0, T.z0 + 0.05, B.x0 - 0.2);
-  trenchRail(B.x1 + 0.2, T.z0 + 0.05, T.x1);
-  trenchRail(T.x0, T.z1 - 0.05, B.x0 - 0.2);
-  trenchRail(B.x1 + 0.2, T.z1 - 0.05, T.x1);
-  yield;
-
-  // ---- Pont de vianants (wide pedestrian overpass) ----
-  root.add(env.ground(B.x0, B.x1, B.z0, B.z1, Y + 0.016, mats.deck, 3));
-  builder.addBox(B.x0, trenchY + 0.5, B.z0, B.x1, Y + 0.01, B.z1, 0x9a9384);
-  // Bridge pillars down into the trench (outside traffic lanes).
-  for (const px of [B.x0 + 1.2, B.x1 - 1.2]) {
-    for (const pz of [B.z0 + 1.5, B.z1 - 1.5]) {
-      builder.addBox(px - 0.35, trenchY, pz - 0.35, px + 0.35, Y + 0.02, pz + 0.35, 0x6d665a);
-    }
-  }
-  // Side parapets along the overpass.
-  for (const rx of [B.x0 + 0.1, B.x1 - 0.1]) {
-    builder.addBox(rx - 0.08, Y + 0.02, B.z0, rx + 0.08, Y + 1.05, B.z1, 0xcfc9bb);
-    addBox({ x0: rx - 0.15, x1: rx + 0.15, z0: B.z0, z1: B.z1, top: Y + 1.6, kind: 'rail' });
-  }
-  {
-    const bridgeSign = new THREE.Mesh(
-      new THREE.BoxGeometry(5.6, 0.7, 0.1),
-      new THREE.MeshStandardMaterial({
-        map: signTexture('Pont de vianants', 'Ronda · Parc', '#1fc9b7', { aspect: 5.6 / 0.7 }),
-        roughness: 0.65,
-      }),
-    );
-    place(bridgeSign, -165, Y + 3.4, B.z0 - 0.4, Math.PI);
-  }
+  // ---- Avinguda d'Alfons XIII, its roundabout and the crossing ----
+  layAvenue(root, env.ground, Y, ROAD.x0, -92, ROAD.z, [[CROSSING.x0 - 1.4, CROSSING.x1 + 1.4], [CROSSINGS[1].x0 - 1.4, CROSSINGS[1].x1 + 1.4], [ROUNDABOUT.x - ROUNDABOUT.r - 1, ROUNDABOUT.x + ROUNDABOUT.r + 1]], [[-160.8, -151.2]]);
+  // Up to Màgica, and down beside Rambla del Gorg.
+  layStreet(root, Y, ARM_LINES.magica, (_x, z) => z < 196, 0, 0);
+  layStreet(root, Y, ARM_LINES.sea, (_x, z) => z > 108 && z < ROAD.z0 + 0.5, 0, 0);
+  // How the avenue runs on toward Montgat before the districts there are up (they lay it over this).
+  const on = env.ground(AVENUE_X0 - RONDA_DX, ROAD.x0, ROAD.z - AVENUE_WIDTH / 2, ROAD.z + AVENUE_WIDTH / 2, Y - 0.04, avenueAsphalt(), 6);
+  on.userData.baked = true;
+  root.add(on);
   yield;
 
   // ---- Skate ramp (quarter-pipe silhouette via DirectBuilder) ----
@@ -345,6 +279,20 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   }
   yield;
 
+  // ---- Palau Municipal d'Esports ----
+  {
+    const palau = yield* makePalau();
+    // Baked by itself, at the origin, so its many small parts come out as one mesh per material.
+    yield* bakeSteps(palau.group, 0, false);
+    place(palau.group, PALAU.x, Y, PALAU.z);
+    addPanes(inst, palau.panes, PALAU.x, Y, PALAU.z, mats.litWindow, mats.darkWindow);
+    for (const b of palauWalls()) addBox({ ...b, top: Y + 12, kind: 'building' });
+    // The stair to its side door.
+    addBox({ x0: PALAU.x + PALAU.a, x1: PALAU.x + PALAU.a + 1.35, z0: 171.6, z1: 178.2, top: Y + 3.4, kind: 'wall' });
+    addCircle(PALAU.x + 1.3, PALAU.z - 14.9, 0.2, Y + 6.6, 'pole', true, false);
+  }
+  yield;
+
   // ---- Trees, lamps, benches, fountain, fingerpost, perimeter ----
   for (let i = 0; i < RONDA_LOCAL.trees.length; i++) {
     const [tx, tz] = RONDA_LOCAL.trees[i];
@@ -364,7 +312,7 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
     addCircle(x, z, lamp.foot.r, Y + lamp.foot.h, 'lampFoot', false, false);
   }
   for (const [bx, bz, ry] of [
-    [-150, 118, 0], [-180, 118, Math.PI], [-140, 170, Math.PI / 2], [-180, 186, Math.PI],
+    [-157, 114, 0], [-195, 118, Math.PI], [-140, 170, Math.PI / 2], [-184.5, 188.5, Math.PI],
   ] as const) {
     place(makeBench(), bx, Y, bz, ry);
     const along = Math.abs(Math.sin(ry)) < 0.5;
@@ -376,10 +324,10 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   }
   place(makeFountain(), RONDA_LOCAL.drink.x, Y, RONDA_LOCAL.drink.z, Math.PI / 2);
   addCircle(RONDA_LOCAL.drink.x, RONDA_LOCAL.drink.z, 0.25, Y + 1.1, 'fountain', true, false);
-  // Urban park picnic tables & stone-bordered flowerbeds north of the Ronda trench.
+  // Urban park picnic tables & stone-bordered flowerbeds in the park.
   {
     const timberC = 0x98724e, legC = 0x4b4640;
-    for (const [tx, tz] of [[-128, 162], [-146, 178], [-194, 174], [-206, 160]] as const) {
+    for (const [tx, tz] of [[-128, 162], [-146, 178], [-131.5, 169]] as const) {
       builder.addBox(tx - 1.0, Y + 0.7, tz - 0.43, tx + 1.0, Y + 0.78, tz + 0.43, timberC);
       for (const dz of [-0.66, 0.66]) {
         builder.addBox(tx - 1.0, Y + 0.41, tz + dz - 0.14, tx + 1.0, Y + 0.47, tz + dz + 0.14, timberC);
@@ -390,7 +338,7 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
       addBox({ x0: tx - 1.05, x1: tx + 1.05, z0: tz - 0.85, z1: tz + 0.85, top: Y + 0.8, kind: 'table' });
     }
     const bloomCols = [0xe5487a, 0xffc93c, 0x1fc9b7];
-    for (const [fx, fz] of [[-136, 158], [-186, 162], [-204, 178]] as const) {
+    for (const [fx, fz] of [[-136, 158], [-186.3, 157.8], [-128, 157.2]] as const) {
       builder.addBox(fx - 1.7, Y, fz - 0.8, fx + 1.7, Y + 0.22, fz + 0.8, 0xc8bfa8, { cast: false });
       builder.addBox(fx - 1.55, Y + 0.02, fz - 0.65, fx + 1.55, Y + 0.24, fz + 0.65, 0x6e533c, { cast: false });
       for (let k = 0; k < 5; k++) {
@@ -405,14 +353,14 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   yield;
 
   // ---- The rest of the lawn: hedges, a playground, a petanca court, more trees ----
-  // The walks (the x -165 spine, the loops by the pipicà and the skate pad) and the open lawn
+  // The walks (the way in from the crossing, the loops by the Palau and the skate pad) and the open lawn
   // north of the skate pad, where the fetch game plays, stay clear.
   {
-    // Clipped hedges along the park side of the trench, open where the footbridge lands.
+    // Clipped hedges between the park and the avenue, open at the crossings and round the roundabout.
     const hedgeC = 0x3f6e36;
-    for (const [hx0, hx1] of [[-216, B.x0 - 2], [B.x1 + 2, -114]] as const) {
-      builder.addBox(hx0, Y, T.z1 + 0.9, hx1, Y + 0.85, T.z1 + 1.8, hedgeC);
-      addBox({ x0: hx0, x1: hx1, z0: T.z1 + 0.85, z1: T.z1 + 1.85, top: Y + 0.9, kind: 'hedge' });
+    for (const [hx0, hx1] of [[-216, CROSSING.x0 - 1.5], [CROSSINGS[1].x1 + 1.5, -114]] as const) {
+      builder.addBox(hx0, Y, 148.9, hx1, Y + 0.85, 149.8, hedgeC);
+      addBox({ x0: hx0, x1: hx1, z0: 148.85, z1: 149.85, top: Y + 0.9, kind: 'hedge' });
     }
     // Children's playground on a rubber pad (x -134..-118, z 174..184).
     const padC = 0xa4553f;
@@ -431,13 +379,13 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
     builder.addBox(-122.4, Y + 0.02, 180.8, -119.6, Y + 0.2, 183.2, 0xe2cf9a, { cast: false });
     addBox({ x0: -122.6, x1: -119.4, z0: 180.6, z1: 183.4, top: Y + 0.25, kind: 'planter' });
     // Petanca court: raked gravel in a timber frame, with a bench for the players.
-    builder.addBox(-218, Y + 0.01, 163, -210, Y + 0.12, 169, 0x7c5a3a, { cast: false });
-    builder.addBox(-217.8, Y + 0.02, 163.2, -210.2, Y + 0.1, 168.8, 0xcdb98f, { cast: false });
-    place(makeBench(), -209, Y, 166, Math.PI / 2);
-    addBox({ x0: -209.45, x1: -208.55, z0: 165.1, z1: 166.9, top: Y + 0.5, kind: 'bench' });
+    builder.addBox(-123.5, Y + 0.01, 160, -115.5, Y + 0.12, 166, 0x7c5a3a, { cast: false });
+    builder.addBox(-123.3, Y + 0.02, 160.2, -115.7, Y + 0.13, 165.8, 0xcdb98f, { cast: false });
+    place(makeBench(), -114.5, Y, 163, Math.PI / 2);
+    addBox({ x0: -114.95, x1: -114.05, z0: 162.1, z1: 163.9, top: Y + 0.5, kind: 'bench' });
     // More shade trees where the lawn was bare.
     let seed = 900;
-    for (const [tx, tz] of [[-118, 152], [-114, 168], [-214, 152], [-150, 190], [-196, 154], [-114, 190]] as const) {
+    for (const [tx, tz] of [[-118, 152], [-114, 168], [-216.5, 187], [-150, 190], [-183.4, 167.2], [-114, 190]] as const) {
       const t = makePlaneTree(seed++);
       place(t.group, tx, Y, tz, r() * Math.PI);
       addCircle(tx, tz, t.radius, Y + 6, 'tree', true, true);
@@ -445,7 +393,7 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
     }
   }
   place(makeFingerpost([
-    { title: 'Ronda', sub: 'Pont · Parc', color: '#ffb020', angle: Math.PI / 2 },
+    { title: "Palau d'Esports", sub: 'Alfons XIII · Parc', color: '#ffb020', angle: Math.PI / 2 },
     { title: 'Canal i Galeria', sub: 'Sud', color: '#1fc9b7', angle: Math.PI },
   ]), -165, Y, 112.5);
   addCircle(-165, 112.5, 0.14, Y + 3.4, 'pole', true, true);
@@ -453,21 +401,24 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   // Outer borders: west, north, east (leave south open toward Gorg). The short panels at z 109 close
   // the gap down to Gorg's edge fences, which end at z 108.
   place(makeHeras(2.0), -220, Y, 109, Math.PI / 2);
-  for (let z = 112; z <= 192; z += 4) place(makeHeras(4.0), -220, Y, z, Math.PI / 2);
+  // The fences stop where the avenue runs on out of the park.
+  const open = (z: number) => z > ROAD.z0 - 2 && z < ROAD.z1 + 2;
+  for (let z = 112; z <= 192; z += 4) if (!open(z)) place(makeHeras(4.0), -220, Y, z, Math.PI / 2);
   addBox({ x0: -220.2, x1: -219.8, z0: 108, z1: 196, top: 9, kind: 'fence' });
-  for (let x = -218; x <= -106; x += 4) place(makeHeras(4.0), x, Y, 194.5, 0);
+  for (let x = -218; x <= -106; x += 4) if (!onStreet(x, 194.5, 1.6)) place(makeHeras(4.0), x, Y, 194.5, 0);
   addBox({ x0: -220, x1: -104, z0: 194.3, z1: 194.7, top: 9, kind: 'fence' });
   place(makeHeras(2.0), -104, Y, 109, Math.PI / 2);
-  for (let z = 112; z <= 192; z += 4) place(makeHeras(4.0), -104, Y, z, Math.PI / 2);
+  for (let z = 112; z <= 192; z += 4) if (!open(z)) place(makeHeras(4.0), -104, Y, z, Math.PI / 2);
   addBox({ x0: -104.2, x1: -103.8, z0: 108, z1: 196, top: 9, kind: 'fence' });
 
   yield;
-  const extras = { groundY: Y, addCircle, addBox, ground: env.ground, lampGlass: mats.lampGlass };
+  const extras = { groundY: Y, addCircle, addBox, ground: env.ground };
   buildRondaParkExtras(root, extras);
   yield;
-  buildRondaRoadExtras(root, extras);
+  buildRondaRoad(root, extras);
   yield;
   evenShadows(root);
+  joinRoads(root);
   joinFenceNets(root);
 
   const flush = builder.flushSteps(root);

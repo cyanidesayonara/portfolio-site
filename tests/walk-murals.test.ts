@@ -26,7 +26,7 @@ describe('the big murals', () => {
     const m = WALL_MURALS.find((w) => w.id === 'pier')!, mid = (m.s0 + m.s1) / 2;
     assert.ok(underMural(m.face, m.at, mid, 1, 1, 3));
     assert.ok(!underMural(m.face, m.at, mid, 1, m.y1 + 0.1, m.y1 + 2));
-    assert.ok(!underMural('-z', m.at, mid, 1, 1, 3));
+    assert.ok(!underMural('+z', m.at, mid, 1, 1, 3));
     assert.ok(!underMural(m.face, m.at + 1, mid, 1, 1, 3));
     for (const e of EGGS) assert.ok(!(e.face[1] === 'z' ? underMural(e.face, e.z, e.x, 1.5, 0, 6) : underMural(e.face, e.x, e.z, 1.5, 0, 6)), `egg ${e.k}`);
   });

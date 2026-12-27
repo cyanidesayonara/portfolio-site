@@ -1,27 +1,53 @@
 /*
   Pure geometry for Pep Ventura (the `progres` district; roadmap Phase C): Carrer de la República
   Argentina runs inland from the Rambla through the blocks to Plaça dels Països Catalans, the
-  square with the Pep Ventura metro entrance, on the same inland line as the other stations.
-  Free of Three.js so node --test can exercise it. The layout data's zones `pepVenturaStreet`
-  and `pepVenturaSquare` match these (a test checks).
+  square with the Pep Ventura metro entrance. Two short streets lead off it toward Montgat: Carrer
+  d'Alfons XII, which widens into Plaça Nova before Mercat Torner, and Plaça de Pep Ventura at the
+  inland end, with Casa Agustí and Casa Antoni Lleal.
+  Free of Three.js so node --test can exercise it. The layout data's zones `pepVenturaStreet`,
+  `pepVenturaSquare`, `pepVenturaNova` and `pepVenturaPlaca` match these (a test checks).
 */
-import { clampStreetSquare, inStreetSquare } from './squareClamp.ts';
 
 /** The street from the Rambla (z 34) up to the square. */
 export const PV_STREET = { x0: 209, x1: 217, z0: 34, z1: 156 } as const;
 /** Plaça dels Països Catalans. */
-export const PV_SQUARE = { x0: 198, x1: 228, z0: 156, z1: 186 } as const;
-/** The bare half of the square (it stops short of the metro stairs), and the garden half. */
+export const PV_SQUARE = { x0: 198, x1: 228, z0: 156, z1: 196 } as const;
+/** Carrer d'Alfons XII and Plaça Nova, before Mercat Torner. */
+export const PV_NOVA = { x0: 177, x1: 209, z0: 150, z1: 162 } as const;
+/** Plaça de Pep Ventura, off the square's inland end. */
+export const PV_PLACA = { x0: 176, x1: 198, z0: 186, z1: 196 } as const;
+/** The bare half of the square, and the garden half. */
 export const PV_COURT = { x0: 198, x1: 210.6, z0: 165, z1: 186 } as const;
 export const PV_GARDEN = { x0: 217.8, x1: 228, z0: 156, z1: 186 } as const;
 /** The hoop, which throws toward -z, and the round bed. */
 export const PV_HOOP = { x: 206.8, z: 184.6 } as const;
 export const PV_BED = { x: 214.6, z: 177.2, r: 2.7 } as const;
+
+const M = 0.4;
 /** Where the Rambla ends inland (walkers come up the street from here). */
-const STREET = { ...PV_STREET, z0: 33.6 };
+const MOUTH = 33.6;
+/** Where a walker's middle may be: each shape less a margin at its walls, run on into the next at its open sides. */
+const OPEN = [
+  { x0: PV_STREET.x0 + M, x1: PV_STREET.x1 - M, z0: MOUTH, z1: PV_SQUARE.z0 + 1 },
+  { x0: PV_SQUARE.x0 + M, x1: PV_SQUARE.x1 - M, z0: PV_SQUARE.z0 + M, z1: PV_SQUARE.z1 - M },
+  { x0: PV_NOVA.x0 + M, x1: PV_NOVA.x1 + 1, z0: PV_NOVA.z0 + M, z1: PV_NOVA.z1 - M },
+  { x0: PV_PLACA.x0 + M, x1: PV_PLACA.x1 + 1, z0: PV_PLACA.z0 + M, z1: PV_PLACA.z1 - M },
+] as const;
+const SHAPES = [{ ...PV_STREET, z0: MOUTH }, PV_SQUARE, PV_NOVA, PV_PLACA] as const;
 
-/** Is (x, z) in the walkable street or square (with the clamp margin)? */
-export const inPepVentura = (x: number, z: number) => inStreetSquare(x, z, STREET, PV_SQUARE);
+/** Is (x, z) in the walkable streets or square (with the clamp margin)? */
+export const inPepVentura = (x: number, z: number) =>
+  z > MOUTH && SHAPES.some((s) => x > s.x0 - M && x < s.x1 + M && z > s.z0 - M && z < s.z1 + M);
 
-/** Keep a walker in the street or the square: up the street, then anywhere in the square. */
-export const clampPepVentura = (x: number, z: number) => clampStreetSquare(x, z, STREET, PV_SQUARE);
+/** Keep a walker in the streets or the square: the nearest open spot. */
+export function clampPepVentura(x: number, z: number): { x: number; z: number } {
+  const sx = Math.max(OPEN[0].x0, Math.min(OPEN[0].x1, x));
+  // Past the wall beside the street's mouth: back out of it, not round the corner into the street.
+  if (z < MOUTH + 1 && Math.abs(sx - x) > z - MOUTH) return { x, z: MOUTH };
+  let best = { x, z }, d = Infinity;
+  for (const o of OPEN) {
+    const cx = Math.max(o.x0, Math.min(o.x1, x)), cz = Math.max(o.z0, Math.min(o.z1, z)), e = (cx - x) ** 2 + (cz - z) ** 2;
+    if (e < d) { d = e; best = { x: cx, z: cz }; }
+  }
+  return best;
+}

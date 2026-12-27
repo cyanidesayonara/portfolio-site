@@ -18,12 +18,12 @@ export const PIECES = 28, PIECE_W = 3, PIECE_H = 1.5;
 export const EGGS: readonly { face: Face; x: number; z: number; k: number }[] = [
   { face: '+z', x: 48.1, z: 60, k: 7 }, // Tofu behind a wall
   { face: '-x', x: -204, z: 59.7, k: 8 }, // cats on the rooftops
-  { face: '+z', x: 339.3, z: 196, k: 9 }, // four dogs out for a walk
+  { face: '+z', x: 349.6, z: 196, k: 9 }, // four dogs out for a walk
   { face: '+x', x: -104, z: 88.9, k: 28 }, // Tofu was here
   { face: '-x', x: -41, z: 66, k: 29 }, // Millie was here
   { face: '+z', x: 199.8, z: 104, k: 30 }, // Millie
   { face: '+z', x: -78.8, z: 60, k: 31 }, // Tofu
-  { face: '+z', x: 321.8, z: 152, k: 32 }, // a greyhound
+  { face: '+z', x: 294.2, z: 152, k: 32 }, // a greyhound
   { face: '+z', x: 222.8, z: 150, k: 33 }, // a corgi
   { face: '-z', x: -51.5, z: 139, k: 34 }, // a ginger cat
   { face: '-x', x: -41, z: 94.3, k: 35 }, // a black cat

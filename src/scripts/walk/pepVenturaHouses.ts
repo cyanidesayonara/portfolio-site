@@ -1,6 +1,5 @@
 /*
-  Landmarks from around Pep Ventura, standing here on Plaça dels Països Catalans (they are a street or
-  two away in town), after photos of the real ones:
+  Landmarks around Pep Ventura, after photos of the real ones:
   - Casa Agustí: a low brick house with white battlements, a round lookout turret at the corner, palms,
     and a brick fence with fans of iron rods.
   - Casa Antoni Lleal: gray cut stone with a pointed door, a stepped gable and a glazed bay at the
@@ -90,6 +89,18 @@ export function* makeCasaAgusti(W: number, D: number, iron: THREE.Material) {
       const t = k / 12;
       g.add(rod(V(a + w * (0.36 + t * 0.28), 0.62, z), V(a + w * t, 1.95 + Math.sin(t * Math.PI) * 0.35, z), 0.013, iron, 4));
       if (k % 2) g.add(rod(V(a + w * t, 0.62, z + 0.02), V(a + w * (t < 0.5 ? 0.06 : 0.94), 1.9, z + 0.02), 0.011, iron, 4));
+    }
+    yield;
+  }
+  // Round the corner by the turret, the same fence runs back along the garden's side.
+  {
+    const x = -W / 2 + 0.2, n = 3, bay = (D - 0.7) / n;
+    bx(0.36, 0.55, D - 0.5, pier, x, 0.275, D / 2 + 0.25); put(g, box(0.44, 0.08, D - 0.5, cap), x, 0.59, D / 2 + 0.25);
+    for (let i = 1; i <= n; i++) {
+      const b = 0.24 + i * bay, a = b - bay;
+      bx(0.46, 2.3, 0.46, pier, x, 1.15, b); for (const [k, w] of [0.56, 0.68, 0.52].entries()) put(g, box(w, 0.11, w, cap), x, 2.33 + k * 0.11, b);
+      g.add(rod(V(x, 1.95, a), V(x, 1.95, b), 0.02, iron, 5));
+      for (let k = 1; k < 12; k++) { const t = k / 12; g.add(rod(V(x, 0.62, a + bay * (0.36 + t * 0.28)), V(x, 1.95 + Math.sin(t * Math.PI) * 0.35, a + bay * t), 0.013, iron, 4)); }
     }
     yield;
   }

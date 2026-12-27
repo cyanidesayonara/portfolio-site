@@ -49,6 +49,8 @@ export interface StreetDef {
   name: string;
   width: number;
   surface: string;
+  /** The avenue: pavements either side of its roadway (avenue.ts). */
+  road?: boolean;
   points: [number, number][];
 }
 

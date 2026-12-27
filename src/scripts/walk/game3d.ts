@@ -572,7 +572,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     },
   });
   // Canal i Galeria / Gorg: turquoise canal, tram, streetball court, Nala & runaway shopping carts.
-  // Canal i Galeria and Ronda i Parc share the port's frame (marinaOffset.ts).
+  // Canal i Galeria and Palau i Parc share the port's frame (marinaOffset.ts).
   const gorgFrame = localFrame(scene, GORG_DX);
   gorg = createGorgLife({
     scene: gorgFrame.scene, hud, audio: gorgFrame.audio(audio), telegraphs: gorgFrame.telegraphs(telegraphs), feel,
@@ -588,11 +588,11 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       dog.onGround = false;
     },
   });
-  // Ronda i Parc: sunken highway trench, overpass, skate park, pipica 6 & delivery scooters.
+  // Palau i Parc: the avenue and its crossing, skate park, pipica 6 & delivery scooters.
   const rondaFrame = localFrame(scene, RONDA_DX, RONDA_DZ);
   ronda = createRondaLife({
     scene: rondaFrame.scene, hud, audio: rondaFrame.audio(audio), telegraphs: rondaFrame.telegraphs(telegraphs), feel,
-    dog: rondaFrame.view(dog), addBones, completeGoal, bumpGoal, burst: rondaFrame.burst(burst),
+    dog: rondaFrame.view(dog), human: rondaFrame.view(human), walkers: () => walkers, addBones, completeGoal, bumpGoal, burst: rondaFrame.burst(burst),
     onDone: markDone,
     humanSay: (t, ttl, tone) => humanSay(t, ttl, tone),
     offLeash: () => offLeash,
@@ -3380,7 +3380,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         if (!gq.tram) marks.push({ x: GORG.commuter.x, z: GORG.commuter.z, color: '#ffc93c', label: 'Tramvia', kind: 'quest' }); }
       { const rq = ronda.quests();
         if (!rq.deck) { const p = dog.carrying === 'rondaDeck' ? RONDA.skater : RONDA.deckPos; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Skateboard', kind: 'quest' }); }
-        if (!rq.bridge) marks.push({ x: RONDA.timid.x, z: RONDA.timid.z, color: '#ffc93c', label: 'Overpass', kind: 'quest' });
+        if (!rq.bridge) marks.push({ x: RONDA.timid.x, z: RONDA.timid.z, color: '#ffc93c', label: 'Crossing', kind: 'quest' });
         if (!rq.fetch) marks.push({ x: RONDA.ballPos.x, z: RONDA.ballPos.z, color: '#ffc93c', label: 'Park fetch', kind: 'quest' }); }
       { const fq = fabrica.quests();
         if (!fq.bread) { const p = dog.carrying === 'fabricaBread' ? FABRICA.baker : FABRICA.breadPos; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Bread bag', kind: 'quest' }); }

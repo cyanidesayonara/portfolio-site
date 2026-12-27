@@ -1,20 +1,20 @@
 /*
-  Details for Ronda i Parc (ronda.ts), in its local frame: earth paths over the lawn, a planted
-  footbridge, sign gantries and barriers on the sunken road, seating at the skate pad, a pergola
+  Details for Palau i Parc (ronda.ts), in its local frame: earth paths over the lawn, the avenue's
+  roundabout and crossing, seating at the skate pad, a pergola
   by the petanca court and a curb round the playground. Positions: rondaLandmarksGeom.ts.
 */
 import * as THREE from 'three';
-import { M, box, cyl, makeBench, shadowed, sphere } from './models';
-import { signTexture } from './textures';
-import { RONDA_BRIDGE as B, RONDA_TRENCH as T, RONDA_TRENCH_Y } from './rondaGeom';
-import { addBikeHoops, addCurbFrame, addPaths, addPergola, addPlanter, addTreeCurb, addWaySign, evenShadows, put, signSheet, type GroundFn, type LandmarkCtx } from './civicKit';
+import { M, box, cyl, shadowed, sphere } from './models';
+import { makeShrub } from './foliage';
+import { makeClippedCypress } from './townHall';
+import { avenueAsphalt, layCrossing, roadLines } from './avenue';
+import { CROSSING, CROSSINGS, FLARES, ROAD, ROUNDABOUT, STREET_HALF } from './avenueGeom';
+import { addBikeHoops, addCurbFrame, addPaths, addPergola, addPlanter, addTreeCurb, addWaySign, evenShadows, put, type GroundFn, type LandmarkCtx } from './civicKit';
 import {
-  RONDA_APPROACH_PLANTERS, RONDA_BLEACHER, RONDA_BOULES, RONDA_BRIDGE_BENCHES, RONDA_BRIDGE_PLANTERS, RONDA_BRIDGE_SIDES,
-  RONDA_GANTRIES, RONDA_GANTRY_CLEARANCE, RONDA_HOOPS, RONDA_PATHS, RONDA_PAVED_TREES, RONDA_PERGOLA, RONDA_PLANTER, RONDA_PLAYGROUND, RONDA_SIGN,
-  RONDA_WALL_LIGHTS,
+  RONDA_APPROACH_PLANTERS, RONDA_BLEACHER, RONDA_BOULES, RONDA_HOOPS, RONDA_PATHS, RONDA_PAVED_TREES, RONDA_PERGOLA, RONDA_PLAYGROUND, RONDA_SIGN,
 } from './rondaLandmarksGeom';
 
-export interface RondaLandmarkCtx extends LandmarkCtx { ground: GroundFn; lampGlass: THREE.Material }
+export interface RondaLandmarkCtx extends LandmarkCtx { ground: GroundFn }
 
 /** The park: paths, seating, shade and planting. */
 export function buildRondaParkExtras(root: THREE.Group, ctx: RondaLandmarkCtx): void {
@@ -35,14 +35,14 @@ export function buildRondaParkExtras(root: THREE.Group, ctx: RondaLandmarkCtx): 
   addPergola(g, RONDA_PERGOLA, ctx, 2.9);
   addCurbFrame(g, RONDA_PLAYGROUND);
   addBikeHoops(g, RONDA_HOOPS.x, RONDA_HOOPS.z, RONDA_HOOPS.n, ctx);
-  RONDA_BOULES.forEach(([x, z], i) => put(g, sphere(i ? 0.05 : 0.025, i ? M(0xa9b0b6, 0.3, 0.8) : M(0xe8b92a, 0.6), 10, 8), x, 0.1 + (i ? 0.05 : 0.025), z));
+  RONDA_BOULES.forEach(([x, z], i) => put(g, sphere(i ? 0.05 : 0.025, i ? M(0xa9b0b6, 0.3, 0.8) : M(0xe8b92a, 0.6), 10, 8), x, 0.13 + (i ? 0.05 : 0.025), z));
 
-  // The paved approach before the footbridge.
+  // The paved approach to the avenue.
   RONDA_APPROACH_PLANTERS.forEach(([x, z], i) => addPlanter(g, x, z, 4.2, 1.2, ctx, false, 21 + i * 2, i % 2 ? 'cypress' : 'leaves'));
   for (const [x, z] of RONDA_PAVED_TREES) addTreeCurb(g, x, z);
   addWaySign(g, [
-    { title: 'Parc', sub: 'Pista · Petanca · Pipicà', color: '#8bcb3c' },
-    { title: 'Pont de vianants', sub: 'Ronda', color: '#1fc9b7' },
+    { title: "Palau d'Esports", sub: 'Pista · Petanca', color: '#8bcb3c' },
+    { title: "Av. d'Alfons XIII", sub: 'Rotonda', color: '#1fc9b7' },
   ], RONDA_SIGN.x, RONDA_SIGN.z, ctx);
 
   evenShadows(g);
@@ -55,65 +55,92 @@ export function buildRondaParkExtras(root: THREE.Group, ctx: RondaLandmarkCtx): 
   root.add(g);
 }
 
-/** The sunken road and the footbridge over it. */
-export function buildRondaRoadExtras(root: THREE.Group, ctx: RondaLandmarkCtx): void {
-  const { groundY: Y, addBox } = ctx;
+/** The roundabout and the zebra crossing on the avenue (avenue.ts lays the street itself). */
+export function buildRondaRoad(root: THREE.Group, ctx: RondaLandmarkCtx): void {
+  const { groundY: Y, addCircle } = ctx, R = ROUNDABOUT, C = CROSSING;
   const g = new THREE.Group();
-  g.name = 'rondaRoadExtras';
-  const conc = M(0xb7b1a5, 0.92), steel = M(0x59626d, 0.42, 0.62), handrail = M(0xaeb6bd, 0.32, 0.76), pier = M(0x7a7468, 0.92);
-  const road = RONDA_TRENCH_Y - Y;
+  g.name = 'rondaRoad';
+  const paint = roadLines(0.036), curb = M(0xbdb7aa, 0.9), pave = M(0xb9b2a4, 0.92), steel = M(0x8a8f96, 0.4, 0.6), blue = M(0x1c4f9c, 0.5), white = M(0xf0eee6, 0.6);
+  const flat = <T extends THREE.Mesh>(o: T) => { o.castShadow = false; o.receiveShadow = true; return o; };
+  const lines = new THREE.Group();
 
-  // Concrete barriers along both walls, a drip course, and pilasters that break up the long walls.
-  for (const [z, s] of [[T.z0 + 0.15, 1], [T.z1 - 0.15, -1]] as const) {
-    put(g, box(T.x1 - T.x0 - 0.6, 0.34, 0.62, conc), (T.x0 + T.x1) / 2, road + 0.19, z + s * 0.31);
-    put(g, box(T.x1 - T.x0 - 0.6, 0.52, 0.26, conc), (T.x0 + T.x1) / 2, road + 0.6, z + s * 0.16);
-    for (const [a, b] of [[T.x0 + 0.3, B.x0], [B.x1, T.x1 - 0.3]]) put(g, box(b - a, 0.16, 0.2, conc), (a + b) / 2, -0.42, z + s * 0.1);
-    for (let x = T.x0 + 3; x < T.x1 - 1; x += 5.2) {
-      if (x > B.x0 - 0.5 && x < B.x1 + 0.5) continue;
-      put(g, box(0.42, 3.0, 0.16, pier), x, road + 2.1, z + s * 0.08);
-    }
-    // Wall lights; their glass is the town's lamp glass, so they come on after dark.
-    for (const x of RONDA_WALL_LIGHTS) {
-      put(g, box(0.9, 0.2, 0.12, steel), x, road + 3.1, z + s * 0.06);
-      put(g, box(0.78, 0.09, 0.06, ctx.lampGlass), x, road + 3.05, z + s * 0.14);
+  // ---- The roundabout: a disc of asphalt over the street, pavement round it, and a planted middle. ----
+  const disc = new THREE.CircleGeometry(R.r, 72).rotateX(-Math.PI / 2), uv = disc.attributes.uv, pos = disc.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / 6, pos.getZ(i) / 6);
+  const top = flat(new THREE.Mesh(disc, avenueAsphalt()));
+  top.userData.baked = true;
+  put(lines, top, R.x, 0.024, R.z);
+  // The pavement and curb leave the three arms' mouths open: `wide` and `narrow` are half of one, as an angle.
+  const wide = Math.asin((ROAD.z1 - ROAD.z) / R.r), narrow = Math.asin((FLARES[0].half + 0.1) / R.r), side = Math.PI / 2 - wide - narrow;
+  for (const [from, arc] of [[wide, Math.PI - wide * 2], [Math.PI + wide, side], [Math.PI * 1.5 + narrow, side]] as const) {
+    put(lines, flat(new THREE.Mesh(new THREE.RingGeometry(R.r, R.walk, 24, 1, from, arc).rotateX(-Math.PI / 2), pave)), R.x, 0.05, R.z);
+    put(lines, flat(new THREE.Mesh(new THREE.TorusGeometry(R.r + 0.08, 0.1, 6, 24, arc).rotateZ(from).rotateX(-Math.PI / 2), curb)), R.x, 0.02, R.z);
+  }
+  // The two smaller streets open out at their mouths, between slanting curbs.
+  for (const f of FLARES) {
+    const s = Math.sign(f.z1 - f.z0), under = f.z0 - s * 1.6;
+    const pts = [[-f.half, under], [f.half, under], [f.half, f.z0], [STREET_HALF, f.z1], [-STREET_HALF, f.z1], [-f.half, f.z0]].map(([a, b]) => new THREE.Vector2(f.x + a, -b));
+    const mouth = flat(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts)).rotateX(-Math.PI / 2), avenueAsphalt())), fu = mouth.geometry.attributes.uv;
+    for (let i = 0; i < fu.count; i++) fu.setXY(i, fu.getX(i) / 6, fu.getY(i) / 6);
+    mouth.userData.baked = true;
+    put(lines, mouth, 0, 0.018, 0);
+    const slant = Math.hypot(f.half - STREET_HALF, f.z1 - f.z0), turn = Math.atan2(f.half - STREET_HALF, f.z1 - f.z0);
+    for (const k of [-1, 1]) put(lines, flat(box(0.2, 0.09, slant, curb)), f.x + k * ((f.half + STREET_HALF) / 2 + 0.1), 0.045, (f.z0 + f.z1) / 2, -k * turn);
+  }
+  // Dashes between the two lanes, and give-way lines where the street comes in.
+  for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * Math.PI * 2, r = 9;
+    paint.line(1.2, 0.12, R.x + Math.cos(a) * r, R.z + Math.sin(a) * r, -a + Math.PI / 2);
+  }
+  for (const s of [-1, 1]) for (let i = 0; i < 7; i++) paint.line(0.3, 0.6, R.x - s * (R.r + 1.5), R.z + s * (0.7 + i));
+  for (let i = 0; i < 3; i++) paint.line(0.6, 0.3, R.x + 0.5 + i * 0.95, R.z + R.r + 0.4);
+  paint.lay(lines);
+  // The island: a stone rim, a low mound of grass, shrubs and three clipped cypresses.
+  put(g, cyl(R.island, R.island + 0.06, 0.2, curb, 40), R.x, 0.1, R.z);
+  put(g, cyl(R.island - 1.4, R.island - 0.3, 0.3, M(0x6a8f52, 0.95), 40), R.x, 0.33, R.z);
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * Math.PI * 2;
+    put(g, makeShrub(60 + i, 0.5, 0.42, 'leaves'), R.x + Math.cos(a) * 3.0, 0.66, R.z + Math.sin(a) * 3.0, i * 1.7);
+  }
+  for (let i = 0; i < 3; i++) { const a = 0.5 + (i / 3) * Math.PI * 2; put(g, makeClippedCypress(4.6), R.x + Math.cos(a) * 1.3, 0.4, R.z + Math.sin(a) * 1.3); }
+  addCircle(R.x, R.z, R.island, Y + 1.2, 'planter', true, false);
+  // The blue sign that faces whoever drives in: three arrows round a ring.
+  for (const s of [-1, 1]) {
+    const x = R.x - s * (R.island - 0.55), z = R.z + s * 1.6;
+    put(g, cyl(0.035, 0.035, 2.0, steel, 8), x, 1.1, z);
+    const plate = put(g, cyl(0.36, 0.36, 0.03, blue, 28), x - s * 0.05, 2.0, z);
+    plate.rotation.z = Math.PI / 2;
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2 + 0.3;
+      const ring = put(g, new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.028, 5, 12, 1.35), white), x - s * 0.075, 2.0, z, s * -Math.PI / 2);
+      ring.rotation.order = 'YXZ'; ring.rotation.z = a;
+      const tip = put(g, new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.13, 3), white), x - s * 0.078, 2.0 + Math.sin(a + 1.42) * 0.21, z + s * -Math.cos(a + 1.42) * -0.21 * 1, s * -Math.PI / 2);
+      tip.rotation.order = 'YXZ'; tip.rotation.z = a + 1.42;
+      tip.scale.z = 0.3;
     }
   }
-  // Sign gantries: a lattice beam on two legs that stand against the walls.
-  const faces: (readonly [string, string])[] = RONDA_GANTRIES.map((G): readonly (readonly [string, string])[] => G.signs).flat(), face = signSheet(faces.map(([title, sub]) =>
-    signTexture(title, sub, '#f4f1ea', { bg: '#1c4f9c', fg: '#f4f1ea', aspect: 5.2 / 1.5 })), 0.5);
-  for (const G of RONDA_GANTRIES) {
-    const y0 = road + RONDA_GANTRY_CLEARANCE, z0 = T.z0 + 0.95, z1 = T.z1 - 0.95, span = z1 - z0, mid = (z0 + z1) / 2;
-    for (const z of [z0, z1]) put(g, box(0.28, RONDA_GANTRY_CLEARANCE + 0.9, 0.28, steel), G.x, road + (RONDA_GANTRY_CLEARANCE + 0.9) / 2, z);
-    for (const y of [y0 + 0.06, y0 + 0.82]) put(g, box(0.12, 0.12, span, steel), G.x, y, mid);
-    const n = 9;
-    for (let i = 0; i < n; i++) {
-      const d = put(g, box(0.06, Math.hypot(span / n, 0.7), 0.06, steel), G.x, y0 + 0.44, z0 + (i + 0.5) * (span / n));
-      d.rotation.x = (i % 2 ? 1 : -1) * Math.atan2(span / n, 0.7);
-    }
-    // The signs face the traffic driving toward the towns on them.
-    const s = -G.toward;
-    G.signs.forEach((sign, k) => {
-      const z = mid + (k ? 3.1 : -3.1);
-      put(g, box(0.08, 1.6, 5.3, steel), G.x + s * 0.12, y0 + 0.62, z);
-      put(g, face(faces.indexOf(sign), 5.2, 1.5), G.x + s * 0.17, y0 + 0.62, z, s * Math.PI / 2);
-    });
-  }
 
-  // The footbridge: planters and benches along the parapets, and a steel handrail on top of them.
-  RONDA_BRIDGE_SIDES.forEach((x, i) => {
-    const s = i ? -1 : 1;
-    RONDA_BRIDGE_PLANTERS.forEach((z, k) => addPlanter(g, x, z, RONDA_PLANTER.len, RONDA_PLANTER.wid, ctx, true, 31 + i * 7 + k * 3, k === 1 ? 'cypress' : 'leaves'));
-    for (const z of RONDA_BRIDGE_BENCHES) {
-      put(g, makeBench(), x, 0, z, s * Math.PI / 2);
-      addBox({ x0: x - 0.4, x1: x + 0.4, z0: z - 0.92, z1: z + 0.92, top: Y + 0.5, kind: 'bench' });
-    }
-    const rx = i ? B.x1 - 0.1 : B.x0 + 0.1;
-    const rail = put(g, cyl(0.035, 0.035, B.z1 - B.z0, handrail, 10), rx, 1.22, (B.z0 + B.z1) / 2);
-    rail.rotation.x = Math.PI / 2;
-    for (let z = B.z0 + 0.5; z < B.z1; z += 2.5) put(g, box(0.04, 0.2, 0.04, handrail), rx, 1.12, z);
-  });
+  // ---- The zebras round it, and signs and bollards at the one before the Palau. ----
+  for (const c of CROSSINGS) layCrossing(lines, 0, c);
+  const w = C.x1 - C.x0, mx = (C.x0 + C.x1) / 2;
+  for (const s of [-1, 1]) {
+    const x = mx + s * (w / 2 + 0.2), z = ROAD.z - s * (ROAD.z1 - ROAD.z + 0.7);
+    put(g, cyl(0.04, 0.04, 2.9, steel, 8), x, 1.45, z);
+    put(g, box(0.05, 0.62, 0.62, blue), x + s * 0.05, 2.55, z);
+    const tri = put(g, new THREE.Mesh(new THREE.CircleGeometry(0.27, 3), white), x + s * 0.08, 2.5, z, s * Math.PI / 2);
+    tri.rotation.order = 'YXZ'; tri.rotation.z = Math.PI / 2;
+    for (const [a, b, c, d] of [[0, 2.47, 0.05, 0.16], [0, 2.6, 0.06, 0.06]]) put(g, box(0.01, d, c, blue), x + s * 0.088, b, z + a);
+    addCircle(x, z, 0.08, Y + 2.9, 'pole', true, true);
+  }
+  // Bollards keep cars off the pavement either side of it.
+  for (const x of [C.x0 - 3, C.x0 - 1.6, C.x1 + 1.6, C.x1 + 3]) {
+    const z = ROAD.z0 - 0.7;
+    put(g, cyl(0.07, 0.08, 0.9, M(0x2b323c, 0.44, 0.56), 10), x, 0.45, z);
+    addCircle(x, z, 0.1, Y + 0.9, 'bollard', true, false);
+  }
 
   evenShadows(g);
+  g.add(lines);
   g.position.y = Y;
   root.add(g);
 }
