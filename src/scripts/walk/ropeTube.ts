@@ -119,6 +119,17 @@ export function slackLoop(t: number, r: number, chord: number, out: LoopPoint): 
 /** Clear space between the middle of the drawn rope and what it lies against (m); the rope is 0.018 thick each way. */
 export const ROPE_PAD = 0.03;
 
+/**
+  Lay the rope's curve over the ground under it. `tops` has the ground's height at each ring; between
+  two rings the rope clears the higher one, so it goes over a step's edge and not through it. The
+  ends, in a hand and at a collar, stay.
+*/
+export function layOver(center: Float32Array, rings: number, tops: ArrayLike<number>, gap = 0.02) {
+  for (let i = 1; i < rings - 1; i++) {
+    center[i * 3 + 1] = Math.max(center[i * 3 + 1], Math.max(tops[i - 1], tops[i], tops[i + 1]) + gap);
+  }
+}
+
 interface Round { x: number; z: number; r: number }
 
 /** Push a point in the xyz array `a` (at offset `k`) sideways out of everything round. */

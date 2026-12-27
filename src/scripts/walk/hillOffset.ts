@@ -8,6 +8,8 @@
   Kept free of Three.js imports so node --test can use it.
 */
 
+import type { StairDef } from './terrain';
+
 /** World x = hill-local x + HILL_DX. */
 export const HILL_DX = -62;
 
@@ -52,3 +54,11 @@ export function shiftX<T>(v: T, dx: number): T {
   }
   return v;
 }
+
+/** Dalt de la Vila's three levels. */
+export const BASE_Y = 0.12, MID_Y = 5.2, TOP_Y = 10.5;
+/** Its two stone stairways, in its own frame: from the street to the middle terrace, and on up to the church. */
+export const HILL_STAIRS: readonly [StairDef, StairDef] = [
+  { x0: 12, x1: 16, z0: 178, z1: 196, y0: BASE_Y, y1: MID_Y, steps: 24, stepColor: 0xd8cdb8, wallColor: 0xbfb39d, wallHeight: 0.9 },
+  { x0: -4.5, x1: 4.5, z0: 204, z1: 218, y0: MID_Y, y1: TOP_Y, steps: 26, stepColor: 0xdcd2be, wallColor: 0xc2b6a0, wallHeight: 0.95 },
+];

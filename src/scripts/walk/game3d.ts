@@ -35,7 +35,8 @@ import {
   Leash, applyTug, capStretch, WhirlDetector, whirlBudget, type Obstacle,
   YANK_TIME, YANK_SHORTEN, YANK_REACT, YANK_HUMAN_MASS, yankRest, yankReact, reelToward,
 } from './leash';
-import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube, loopRadius, slackLoop, slideTo, layRound, easeKinks } from './ropeTube';
+import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube, loopRadius, slackLoop, slideTo, layRound, layOver, easeKinks } from './ropeTube';
+import { stepTop } from './stepTops';
 import { Ending } from './ending';
 import { PadReader, isPlaystation, padButton } from './gamepad';
 import { createEndingCard } from './endingCard';
@@ -333,7 +334,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd9403a, emissive: 0xff8c1a, emissiveIntensity: 0, roughness: 0.6 });
   const ropeRings = ropeRingCount(leash.N);
   const ropeCtl = new Float32Array(leash.N * 3), ropeEased = new Float32Array(leash.N * 3);
-  const ropeCenter = new Float32Array(ropeRings * 3);
+  const ropeCenter = new Float32Array(ropeRings * 3), ropeTops = new Float32Array(ropeRings);
   const ropeGeo = new THREE.BufferGeometry();
   const ropePosAttr = new THREE.BufferAttribute(new Float32Array(ropeRings * ROPE_SIDES * 3), 3).setUsage(THREE.DynamicDrawUsage);
   const ropeNorAttr = new THREE.BufferAttribute(new Float32Array(ropeRings * ROPE_SIDES * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -348,6 +349,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   let ropeTautVis = 0;
   let loopR = 0, loopSide = 1, ropeObs: Obstacle[] = [];
   const NO_POLES: Obstacle[] = [];
+  /** What the rope lies on at (x, z), `t` of the way from Millie to the hand: on stairs, the steps under that part of it. */
+  const ropeGround = (x: number, z: number, t: number) => stepTop(x, z, level.floor(x, z, lerp(dog.y, human.y, t) + 0.3));
   const loopSpot = { x: 0, z: 0 }, loopAt = { along: 0, side: 0, low: 0, turn: 0 };
   let offLeash = false;
 
@@ -3495,13 +3498,15 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         let sag = Math.sin(Math.PI * t) * (0.15 + slack * leash.rest * 0.32) * (1 - ropeTautVis);
         // A yank sends a whip down the rope, from the hand to the collar.
         if (whipAge >= 0) sag += 0.12 * Math.sin(Math.PI * t) * Math.sin(20 * whipAge - 9 * (1 - t)) * Math.exp(-6 * whipAge);
-        const fy = level.floor(x, z, Math.min(dog.y, human.y) + 0.3) + 0.02;
+        const fy = ropeGround(x, z, t) + 0.02;
         // Down on the ground in the loop, and over itself where it crosses.
         const hang = Math.max(fy, baseY - sag);
         ropeCtl[i * 3 + 1] = lerp(hang, lerp(t < 0.5 ? collarPos.y : handPos.y, fy + 0.04 * lp.turn, lp.low), lie);
       }
       sampleCatmullRom(ropeCtl, N, ropeCenter, ropeRings);
       layRound(ropeCenter, ropeRings, ropeObs);
+      for (let i = 0; i < ropeRings; i++) ropeTops[i] = ropeGround(ropeCenter[i * 3], ropeCenter[i * 3 + 2], i / (ropeRings - 1));
+      layOver(ropeCenter, ropeRings, ropeTops);
       writeTube(ropeCenter, ropeRings, 0.018, ropePosAttr.array as Float32Array, ropeNorAttr.array as Float32Array);
       ropePosAttr.needsUpdate = true;
       ropeNorAttr.needsUpdate = true;
@@ -3956,6 +3961,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       gullThreat,
       telegraphs,
       setSky: (mode: 'day' | 'sunset' | 'rain' | 'night') => skySys.applySky(mode),
+      /** The hour of the sun, or of the moon at night (sunPath.ts). */
+      get hour() { return skySys.getHour(); },
+      setHour: (h: number) => skySys.setHour(h),
       /** Ease into a sky, as the buttons do (setSky cuts straight to it). */
       goSky: (mode: 'day' | 'sunset' | 'rain' | 'night') => skySys.go(mode, true),
       /** Show the opening flight or the idle views (walktest starts with neither). */
