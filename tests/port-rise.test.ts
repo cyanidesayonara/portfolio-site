@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  RISE, RISE_BENCHES, RISE_DECK, RISE_FLAG, RISE_H, RISE_MAST, RISE_TREES, SLOPE, SPIT, STEPS, SAND_END, clip, inRise, riseEdge, riseHeight, slopeAt, slopeZ, spitAt, stepX, type Pt,
+  RISE, RISE_BENCH, RISE_BENCHES, RISE_DECK, RISE_FLAG, RISE_H, RISE_MAST, RISE_TREES, SLOPE, SPIT, STEPS, SAND_END, clip, inRise, riseEdge, riseHeight, slopeAt, slopeZ, spitAt, stepX, type Pt,
 } from '../src/scripts/walk/portRiseGeom.ts';
 import { BREAKWATER, YARD, YARD_BOATS, YARD_CARS, inYard, marinaFloor, onBreakwater, onMarinaQuay } from '../src/scripts/walk/marinaGeom.ts';
 import { MARINA_DX } from '../src/scripts/walk/marinaOffset.ts';
@@ -36,6 +36,17 @@ test('nothing on the rise stands in anything else', () => {
   assert.ok(!marks.some((l) => l.id === 'crane'));
   const area = (p: readonly Pt[]) => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
   assert.ok(Math.abs(area(clip(RISE, (x) => x - 342)) + area(clip(RISE, (x) => 342 - x)) - area(RISE)) < 1e-6);
+});
+
+test('every bench faces the sea, on the square or on the slope but never on the steps', () => {
+  for (const [x, z, ry] of RISE_BENCHES) {
+    assert.ok(Math.abs(ry) < 0.3);
+    for (const s of [-1, 1]) for (const e of [-1, 1]) {
+      const a = (s * RISE_BENCH.len) / 2, b = (e * RISE_BENCH.deep) / 2, px = x + a * Math.cos(ry) + b * Math.sin(ry), pz = z - a * Math.sin(ry) + b * Math.cos(ry);
+      assert.ok(inRise(px, pz) && px > RISE_DECK.x1, `${px}, ${pz}`);
+      assert.ok(px < STEPS.x0 - 0.6 ? riseHeight(px, pz) === 0 : riseHeight(px, pz) === slopeAt(pz) && riseHeight(px - 0.8, pz) === slopeAt(pz), `${px}, ${pz} is on the steps`);
+    }
+  }
 });
 
 test('a spit of rocks ends the beach, and the sand stops under it', () => {

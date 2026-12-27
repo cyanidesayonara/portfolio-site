@@ -49,10 +49,10 @@ export const RISE_TREES: readonly Pt[] = [
   [337.4, -21.6], [340.4, -23.8], [339.2, -27], [340.6, -30.6], [339.6, -36.4],
   [347.2, -22.2], [350.6, -25.4], [353.9, -23], [354.6, -29.4], [352.2, -32.4], [356.1, -26.4], [355.6, -36], [356.3, -32.8],
 ];
-/** The long benches (x, z, turn). */
+/** The long benches (x, z, turn), all facing the sea: on the small square, and on the plain slope clear of the steps. */
 export const RISE_BENCHES: readonly (readonly [number, number, number])[] = [
-  [337.3, -24.6, Math.PI / 2], [337, -29, Math.PI / 2], [337.3, -33.4, Math.PI / 2], [340.2, -33.7, Math.PI / 2], [337.6, -40, Math.PI / 2],
-  [352.4, -27.6, 0.2], [354.2, -39.2, 0.2],
+  [335.2, -24.8, 0.16], [335.4, -29.4, 0.16], [335.6, -34, 0.16], [339.4, -33.6, 0.16], [336.9, -39.6, 0.16],
+  [352.4, -27.6, 0.16], [353.7, -34.2, 0.16],
 ];
 export const RISE_BENCH = { len: 2.6, deep: 0.56 } as const;
 /** The railing round the top, from the white wall over the rocks to the yard's corner. */
