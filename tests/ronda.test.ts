@@ -60,19 +60,30 @@ describe('Ronda TrafficState & ScooterRushState', () => {
     }
   });
 
-  it('runs for five minutes through every street without a jam or a bump', () => {
+  it('runs for ten minutes through every street without a jam or a bump', () => {
     const t = new TrafficState(), ways = new Set<string>(), still = t.vehicles.map(() => 0);
-    const parts = (v: (typeof t.vehicles)[number]) => [-1, 0, 1].map((k) => [v.x + v.dx * (v.half - 0.9) * k, v.z + v.dz * (v.half - 0.9) * k]);
+    type V = (typeof t.vehicles)[number];
+    const corners = (v: V) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => {
+      const l = a * v.half, w = b * (v.kind === 'bus' ? 1.1 : 0.86);
+      return [v.x + v.dx * l - v.dz * w, v.z + v.dz * l + v.dx * w];
+    });
+    /** Do the two overlap? They do unless a line along one of their sides parts them. */
+    const touch = (a: V, b: V) => [[a.dx, a.dz], [-a.dz, a.dx], [b.dx, b.dz], [-b.dz, b.dx]].every(([x, z]) => {
+      const [p, q] = [a, b].map((v) => corners(v).map((c) => c[0] * x + c[1] * z));
+      return Math.min(...p) < Math.max(...q) && Math.min(...q) < Math.max(...p);
+    });
     let passed = 0;
-    for (let i = 0; i < 30 * 300; i++) {
+    for (let i = 0; i < 30 * 600; i++) {
       passed += t.step(1 / 30).passed;
       if (i % 3) continue;
-      const at = t.vehicles.map(parts);
       t.vehicles.forEach((v, j) => {
         ways.add(ROUTES[v.route].to);
         still[j] = v.now < 0.05 ? still[j] + 0.1 : 0;
         assert.ok(still[j] < 12, `a ${v.kind} is stuck at ${v.x.toFixed(0)}, ${v.z.toFixed(0)}`);
-        for (let k = 0; k < j; k++) for (const a of at[j]) for (const b of at[k]) assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 1.7, `${i / 30} s: two of them touch at ${v.x.toFixed(0)}, ${v.z.toFixed(0)}`);
+        for (let k = 0; k < j; k++) {
+          const o = t.vehicles[k];
+          if (Math.hypot(o.x - v.x, o.z - v.z) < 9) assert.ok(!touch(v, o), `${i / 30} s: two of them touch at ${v.x.toFixed(0)}, ${v.z.toFixed(0)}`);
+        }
       });
     }
     assert.ok(passed > 30, `${passed} went through`);
