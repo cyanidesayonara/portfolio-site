@@ -12,18 +12,11 @@ import {
 } from '../src/scripts/walk/swimClubGeom.ts';
 
 test('Club Natació del Mar stays on the boardwalk and clear of the x 64 ramp and ped diagonal', () => {
-  // Ramp at x 64 extends roughly 62.4..65.6; keep generous walkway clearance.
-  assert.ok(SWIM_CLUB.x0 >= 68, `club x0 ${SWIM_CLUB.x0} too close to x 64 ramp`);
-  // Boardwalk spans z -20..-10; promenade ped lane runs at z -7.5.
+  // Clear of the ramps down to the sand on either side, and of the walkers on the promenade.
+  for (const x of [16.5, 38.5]) assert.ok(x < SWIM_CLUB.x0 - 1 || x > SWIM_CLUB.x1 + 1, `the ramp at ${x}`);
   assert.ok(SWIM_CLUB.z0 >= -19.6 && SWIM_CLUB.z1 <= -11.5);
-  // Diagonal ped segment (86, -7.5) -> (94, -13.6): verify NE corner (x1, z1) has >= 3 m clearance.
-  const ax = 86, az = -7.5, bx = 94, bz = -13.6;
-  const dx = bx - ax, dz = bz - az;
-  const t = Math.max(0, Math.min(1, ((SWIM_CLUB.x1 - ax) * dx + (SWIM_CLUB.z1 - az) * dz) / (dx * dx + dz * dz)));
-  const dist = Math.hypot(SWIM_CLUB.x1 - (ax + t * dx), SWIM_CLUB.z1 - (az + t * dz));
-  assert.ok(dist >= 3.0, `club NE corner only ${dist.toFixed(2)} m from ped diagonal`);
-  // Pool lies strictly inside the east terrace wing.
-  assert.ok(SWIM_CLUB.pool.x0 > SWIM_CLUB.clubX1 && SWIM_CLUB.pool.x1 < SWIM_CLUB.x1);
+  // The pool lies on the Montgat side, clear of the hall.
+  assert.ok(SWIM_CLUB.pool.x0 > SWIM_CLUB.x0 && SWIM_CLUB.pool.x1 < SWIM_CLUB.hallX0);
   assert.ok(SWIM_CLUB.pool.z0 > SWIM_CLUB.z0 && SWIM_CLUB.pool.z1 < SWIM_CLUB.z1);
 });
 
@@ -32,7 +25,7 @@ test('Patí de Vela beach boat yard and slipway stay clear of pipicà, the x 112
   assert.equal(onBoatSlipway(95.0, -30.0), true);
   assert.equal(onBoatSlipway(82.0, -30.0), false);
   for (const b of BEACH_BOATS) {
-    // Clear of beach pipicà (x 60..80, z -34..-22.5) and the x 112 ramp/duckboard.
+    // Clear of beach pipicà and the x 112 ramp/duckboard.
     assert.ok(b.x >= 82.0 && b.x <= 108.5, `boat at x ${b.x} outside yard bounds`);
     assert.ok(b.z <= -24.5 && b.z >= -36.0, `boat at z ${b.z} outside dry sand yard`);
     // Clear of the wooden boat-launch slipway.

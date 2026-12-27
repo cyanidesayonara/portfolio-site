@@ -16,10 +16,10 @@ export const PUJOL_ROAD = { x: 51.5, half: 5.2, bay: 2.1 } as const;
  * two lanes, each `half` wide, and a raised walk on their Barcelona side. seaRoadGeom.ts takes it on from `z0`.
  */
 export const CUT = { x0: 44.4, x1: 51.3, z1: 90, z0: 56, depth: 3.6, wall: 0.25, half: 2.85, walk: 1.2 } as const;
-/** The lane beside the cut: from the wall to the curb, and where it runs out onto La Rambla. */
-export const SIDE_LANE = { x0: CUT.x1 + CUT.wall, x1: PUJOL_ROAD.x + PUJOL_ROAD.half, z0: 34 } as const;
-/** Where the houses on the Barcelona side leave a street open, as far as the works fence at `x1`. */
-export const SIDE_STREETS: readonly { z0: number; z1: number; x1: number }[] = [{ z0: 123, z1: 129, x1: 69.6 }, { z0: 85, z1: 90.5, x1: 69.6 }];
+/** The lane beside the cut: from the wall to the curb, and where the street along La Rambla comes into it. */
+export const SIDE_LANE = { x0: CUT.x1 + CUT.wall, x1: PUJOL_ROAD.x + PUJOL_ROAD.half, z0: 32.4 } as const;
+/** Where the houses on the Barcelona side leave a street open: Carrer de Guifré, on through El Raval (townRoadsGeom.ts). */
+export const SIDE_STREETS: readonly { z0: number; z1: number }[] = [{ z0: 123, z1: 129 }];
 
 /** How far below the street the road in the cut lies. */
 export function cutDrop(z: number): number {
@@ -45,6 +45,8 @@ export function onPujolRoad(x: number, z: number, pad = 0): boolean {
 /** Zebras: where along the avenue. */
 export const PUJOL_ZEBRAS: readonly number[] = [156.4, 132, 99.6];
 
+/** Up the lane beside the cut, clear of the scooters, and into the way up. */
+export const LANE_UP: readonly Pt[] = [[53.1, 60], [53.1, 90.5], [49.95, 101.5]];
 /** What the traffic drives: down to the cut on the right, and back up from it (seaRoadGeom.ts has the way between). */
 export const PUJOL_DOWN: readonly Pt[] = [[58, 164.4], [53.05, 164.4], [53.05, 100]];
 export const PUJOL_UP: readonly Pt[] = [[49.95, 100], [49.95, 159], [51.9, 170]];
@@ -80,11 +82,11 @@ export const PUJOL_BINS: readonly Pt[] = [[58, 130.2], [57.4, 103.6], [45.2, 134
 export const PUJOL_SIGNALS: readonly Pt[] = [[57.3, 134], [45.7, 130.2], [57.3, 101.6], [45.7, 98.4]];
 export const PUJOL_WAY_SIGN = { x: 57.4, z: 106 } as const;
 
-/** Where Millie may go, houses aside: the avenue and its two short side streets (clampRoad in seaRoadGeom.ts minds the cut). */
+/** Where Millie may go, houses aside: the avenue and the start of its side street (clampRoad in seaRoadGeom.ts minds the cut). */
 export const inPujol = (x: number, z: number): boolean => z > PUJOL.z0 && z <= 155.4 && x > 40.6 && x < 70.4;
 export function clampPujol(x: number, z: number): { x: number; z: number } {
   if (x > PUJOL.x1) {
-    if (SIDE_STREETS.some((s) => z > s.z0 && z < s.z1)) return { x: Math.min(x, SIDE_STREETS[0].x1 - 0.4), z };
+    if (SIDE_STREETS.some((s) => z > s.z0 && z < s.z1)) return { x, z };
     // In a house's wall: out by the nearest side.
     const out = x - PUJOL.x1, up = 155.4 - z, down = z - PUJOL.z0;
     return out < Math.min(up, down) ? { x: PUJOL.x1, z } : { x, z: up < down ? 155.41 : PUJOL.z0 };

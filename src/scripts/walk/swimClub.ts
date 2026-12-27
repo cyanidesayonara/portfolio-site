@@ -48,13 +48,13 @@ export function buildSwimClub(
   const accentBlueM = M(0x2a5aa8, 0.72);
   const woodM = M(0xa97d54, 0.84);
 
-  const { x0, x1, z0, z1, clubX1, height, pool } = SWIM_CLUB;
-  const clubW = clubX1 - x0;
-  const clubCx = (x0 + clubX1) / 2;
+  const { x0, x1, z0, z1, hallX0, height, pool } = SWIM_CLUB;
+  const clubW = x1 - hallX0;
+  const clubCx = (hallX0 + x1) / 2;
   const clubD = z1 - z0 - 0.4;
   const clubCz = (z0 + z1) / 2;
 
-  // ---- West wing: maroon-and-white clubhouse with rooftop solar array ----
+  // ---- The hall: maroon and white, with a flat white roof ----
   const plinth = box(clubW + 0.12, 0.45, clubD + 0.12, stoneM);
   plinth.position.set(clubCx, 0.225, clubCz);
   g.add(plinth);
@@ -71,15 +71,18 @@ export function buildSwimClub(
   roofFascia.position.set(clubCx, height + 0.12, clubCz);
   g.add(roofFascia);
 
-  // Tilted dark solar-panel banks on the clubhouse roof (matching the ICGC aerial).
-  for (const rz of [clubCz - 1.6, clubCz + 0.7]) {
-    const rack = box(clubW - 1.0, 0.08, 1.7, solarM);
-    rack.position.set(clubCx, height + 0.52, rz);
+  // The roof itself, and a strip of solar panels along the edge by the pool (matching the ICGC aerial).
+  const roof = box(clubW + 0.1, 0.06, clubD + 0.1, whiteM);
+  roof.position.set(clubCx, height + 0.26, clubCz);
+  g.add(roof);
+  for (let i = 0; i < 4; i++) {
+    const rack = box(1.5, 0.07, 1.3, solarM), rz = clubCz + (i - 1.5) * 1.6;
+    rack.position.set(hallX0 + 1.1, height + 0.52, rz);
     rack.rotation.x = 0.24;
     g.add(rack);
-    for (const sx of [clubCx - 2.0, clubCx, clubCx + 2.0]) {
-      const leg = box(0.08, 0.34, 0.08, darkMetalM);
-      leg.position.set(sx, height + 0.27, rz + 0.52);
+    for (const sx of [-0.6, 0.6]) {
+      const leg = box(0.07, 0.3, 0.07, darkMetalM);
+      leg.position.set(hallX0 + 1.1 + sx, height + 0.4, rz + 0.4);
       g.add(leg);
     }
   }
@@ -89,7 +92,7 @@ export function buildSwimClub(
   const glazing = box(clubW - 1.1, 2.15, 0.08, glassM);
   glazing.position.set(clubCx, 1.42, frontZ + 0.02);
   g.add(glazing);
-  for (const mx of [clubCx - 1.6, clubCx, clubCx + 1.6]) {
+  for (const mx of [-3, -1.5, 0, 1.5, 3].map((k) => clubCx + k)) {
     const mullion = box(0.08, 2.2, 0.12, darkMetalM);
     mullion.position.set(mx, 1.42, frontZ + 0.04);
     g.add(mullion);
@@ -101,7 +104,7 @@ export function buildSwimClub(
 
   // Small terracotta life-ring buoy beside the clubhouse entrance.
   const buoy = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.075, 8, 16), M(0xd94832, 0.65));
-  buoy.position.set(x0 + 0.34, 1.65, frontZ + 0.1);
+  buoy.position.set(x1 - 0.34, 1.65, frontZ + 0.1);
   g.add(buoy);
 
   // Seaward-facing (-z) club windows looking onto the beach.
@@ -110,12 +113,8 @@ export function buildSwimClub(
   seaGlass.position.set(clubCx, 1.95, seaZ - 0.02);
   g.add(seaGlass);
 
-  // ---- East wing: raised limestone solarium terrace + outdoor turquoise lap pool ----
-  const deckX0 = clubX1;
-  const deckW = x1 - deckX0;
-  const deckCx = (deckX0 + x1) / 2;
-  const deckD = z1 - z0;
-  const deckCz = (z0 + z1) / 2;
+  // ---- The raised limestone terrace + outdoor turquoise lap pool ----
+  const deckX1 = hallX0;
   const deckH = 0.38;
 
   // Four deck surrounds around the recessed pool basin so the water sits cleanly inside.
@@ -129,8 +128,8 @@ export function buildSwimClub(
     m.position.set((ax0 + ax1) / 2, h / 2, (az0 + az1) / 2);
     g.add(m);
   };
-  addSlab(deckX0, pool.x0, z0, z1, deckH, stoneM);
-  addSlab(pool.x1, x1, z0, z1, deckH, stoneM);
+  addSlab(x0, pool.x0, z0, z1, deckH, stoneM);
+  addSlab(pool.x1, deckX1, z0, z1, deckH, stoneM);
   addSlab(pool.x0, pool.x1, z0, pool.z0, deckH, stoneM);
   addSlab(pool.x0, pool.x1, pool.z1, z1, deckH, stoneM);
 
@@ -171,23 +170,23 @@ export function buildSwimClub(
   for (let b = 0; b < 4; b++) {
     const bz = pool.z0 + (poolD * (b + 0.5)) / 4;
     const ped = box(0.32, 0.36, 0.32, darkMetalM);
-    ped.position.set(pool.x0 - 0.28, deckH + 0.18, bz);
+    ped.position.set(pool.x1 + 0.28, deckH + 0.18, bz);
     g.add(ped);
     const top = box(0.42, 0.07, 0.42, whiteM);
-    top.position.set(pool.x0 - 0.24, deckH + 0.38, bz);
-    top.rotation.z = -0.14;
+    top.position.set(pool.x1 + 0.24, deckH + 0.38, bz);
+    top.rotation.z = 0.14;
     g.add(top);
   }
 
   // Chrome entry ladder on the promenade-side pool corner.
   for (const dx of [-0.22, 0.22]) {
     const rail = cyl(0.022, 0.022, 0.72, chromeM, 6);
-    rail.position.set(pool.x1 - 0.8 + dx, deckH + 0.34, pool.z1 + 0.18);
+    rail.position.set(pool.x0 + 0.8 + dx, deckH + 0.34, pool.z1 + 0.18);
     g.add(rail);
   }
 
   // Two tidy white timber-and-canvas beach loungers along the seaward solarium edge.
-  for (const lx of [77.6, 81.8]) {
+  for (const lx of [pool.x0 + 1.8, pool.x0 + 5.6]) {
     const base = box(1.85, 0.22, 0.64, woodM);
     base.position.set(lx, deckH + 0.11, z0 + 0.58);
     g.add(base);
@@ -222,9 +221,9 @@ export function buildSwimClub(
       g.add(p);
     }
   };
-  addFenceSpan(deckX0 + 0.08, z1 - 0.08, x1 - 0.08, z1 - 0.08);
-  addFenceSpan(x1 - 0.08, z1 - 0.08, x1 - 0.08, z0 + 0.08);
-  addFenceSpan(x1 - 0.08, z0 + 0.08, deckX0 + 0.08, z0 + 0.08);
+  addFenceSpan(deckX1 - 0.08, z1 - 0.08, x0 + 0.08, z1 - 0.08);
+  addFenceSpan(x0 + 0.08, z1 - 0.08, x0 + 0.08, z0 + 0.08);
+  addFenceSpan(x0 + 0.08, z0 + 0.08, deckX1 - 0.08, z0 + 0.08);
 
   shadowed(g, true, true);
   bakeStatic(g, 0, false);
@@ -244,7 +243,7 @@ export function buildSwimClub(
       roughness: 0.58,
     }),
   );
-  sign.position.set(clubCx, 3.22, frontZ + 0.08);
+  sign.position.set(clubCx, height - 0.52, frontZ + 0.08);
   g.add(sign);
 
   g.position.set(0, groundY, 0);

@@ -5,18 +5,21 @@
   transition bollards, and Estació / La Rambla forecourt details (ICGC 2025 aerial ortho).
 */
 
-/** Club Natació del Mar boardwalk footprint (clear of the x 64 ramp and the x 86..94 ped diagonal). */
+/**
+ * Club Natació del Mar, between the ramps at x 16.5 and x 38.5: a white hall right by the garden round the
+ * road to the beach, and its pool on the Montgat side, as in the aerial. The dog beach is on the sand behind it.
+ */
 export const SWIM_CLUB = {
-  x0: 69.0,
-  x1: 85.5,
+  x0: 18.4,
+  x1: 36.6,
   z0: -19.4,
   z1: -12.0,
-  clubX1: 75.0,
-  height: 3.6,
-  pool: { x0: 75.8, x1: 84.7, z0: -18.2, z1: -13.2 },
+  hallX0: 27.4,
+  height: 4.4,
+  pool: { x0: 19.2, x1: 26.6, z0: -18.2, z1: -13.2 },
 } as const;
 
-/** Cluster of three tall coastal palms beside the swimming club & boat yard (ICGC aerial). */
+/** Three tall palms between the beach garden and the boat yard (ICGC aerial). */
 export const CLUB_PALMS: readonly { x: number; z: number; h: number }[] = [
   { x: 88.4, z: -18.2, h: 10.6 },
   { x: 92.6, z: -17.8, h: 11.4 },
@@ -41,11 +44,11 @@ export interface BeachBoatSpec {
 
 /**
  * Catalan patins de vela (twin-hull beach catamarans) and colorful sea kayaks resting on the
- * dry sand beside Club Natació del Mar and Club de Rem (x 83..107, z -34..-24), clear of
- * pipica (x 60..80), the x 112 ramp/duckboard and the shoreline walking lane (z -54).
+ * dry sand by the car park (x 83..107, z -34..-24), clear of
+ * the x 112 ramp/duckboard and the shoreline walking lane (z -54).
  */
 export const BEACH_BOATS: readonly BeachBoatSpec[] = [
-  // West row (between pipica's east fence x 80 and the launch slipway x 93.8)
+  // West row, as far as the launch slipway
   { x: 83.4, z: -26.8, ry: 0.06, kind: 'pati', accent: 0x2a5aa8 },
   { x: 87.0, z: -27.2, ry: -0.05, kind: 'pati', accent: 0xc83a32 },
   { x: 90.6, z: -26.6, ry: 0.04, kind: 'pati', accent: 0xe8a33d },

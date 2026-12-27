@@ -87,6 +87,6 @@ export function boneSpots(layout: PlacementLayout): { district: string; spots: [
     { district: 'plaza', spots: [[10, 108], [-17, 148], [40, 158.4]] },
     { district: 'town', spots: [[1.5, 48], [-20, 53], [22, 71], [-14, 89], [30, 88.8]] },
     { district: 'rambla', spots: [[-40, 24], [40, 29], [60, 20], [-1, 9]] },
-    { district: 'seafront', spots: [[-60, -5], [70, -3], [pierX, -60], [pierX, -100], [70, -27], [0, -40]] },
+    { district: 'seafront', spots: [[-60, -5], [70, -3], [pierX, -60], [pierX, -100], [28, -27], [0, -40]] },
   ];
 }

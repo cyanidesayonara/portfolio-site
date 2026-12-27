@@ -53,7 +53,7 @@ export function joinRoads(root: THREE.Object3D) {
       return g.applyMatrix4(back.clone().multiply(o.matrixWorld));
     });
     for (const o of found) { o.removeFromParent(); o.geometry.dispose(); }
-    const one = new THREE.Mesh(mergeGeometries(parts), m);
+    const one = new THREE.Mesh(mergeGeometries(parts.some((p) => !p.index) ? parts.map((p) => (p.index ? p.toNonIndexed() : p)) : parts), m);
     one.receiveShadow = true;
     one.userData.baked = true;
     root.add(one);

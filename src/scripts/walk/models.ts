@@ -16,7 +16,8 @@ import { FaceMotion, HUMAN_FACES, faceFor, setShape } from './faces';
 import { surfaceGeometry } from './bodyGeometry';
 import { HEAD_Y, SHOULDER, hairFlow, BIND_ARM, BIND_LEG, FACE_FROM, PARTS, PART_SURFACE, hasBody, humanBody, keepBody, packFace, specKey, type BodySpec, type HairStyle, type HumanBody } from './humans';
 import { buildAnimal, type AnimalLook, type AnimalModel } from './animals';
-import { canopyGeometry, foliageMaterial, foliageUniforms, frondGeometry } from './foliage';
+import { canopyGeometry, foliageMaterial, frondGeometry } from './foliage';
+import { flagShadow, fliesInWind } from './flagWind';
 import { trackPersonShadows } from './personShadows';
 
 // ---- Shared materials & primitives -------------------------------------------------
@@ -1433,19 +1434,7 @@ export function makeTowel(color: number) {
 }
 
 /** The lifeguard towers' flag: one material, so a change of weather recolors every flag. */
-export const SAFETY_FLAG_MAT = (() => {
-  const m = new THREE.MeshStandardMaterial({ color: 0x38b85a, roughness: 0.75, side: THREE.DoubleSide });
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.uFolTime = foliageUniforms.uFolTime;
-    sh.uniforms.uWind = foliageUniforms.uWind;
-    sh.vertexShader = 'uniform float uFolTime; uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      float fly = position.x / 0.55;
-      transformed.z += sin(position.x * 11.0 - uFolTime * 9.0) * 0.05 * fly * uWind;
-      transformed.y -= fly * fly * 0.03 / uWind;`);
-  };
-  m.customProgramCacheKey = () => 'safetyFlag1';
-  return m;
-})();
+export const SAFETY_FLAG_MAT = fliesInWind(new THREE.MeshStandardMaterial({ color: 0x38b85a, roughness: 0.8, side: THREE.DoubleSide }), 0.55);
 
 export function makeLifeguardTower() {
   const g = new THREE.Group();
@@ -1487,8 +1476,9 @@ export function makeLifeguardTower() {
   // Beach-safety flag on a corner mast: it flies in the wind, and its color follows the
   // weather (SAFETY_FLAG_MAT; game3d.ts sets green, or red in a storm).
   g.add(rod(V(-0.55, 2.2, 0.55), V(-0.55, 4.1, 0.55), 0.022, M(0xb8bec8, 0.4, 0.6), 6));
-  const flag = new THREE.Mesh(G('safetyFlag', () => new THREE.PlaneGeometry(0.55, 0.34, 8, 1).translate(0.275, 0, 0)), SAFETY_FLAG_MAT);
+  const flag = new THREE.Mesh(G('safetyFlag', () => new THREE.PlaneGeometry(0.55, 0.34, 14, 4).translate(0.275, 0, 0)), SAFETY_FLAG_MAT);
   flag.position.set(-0.55, 3.88, 0.55);
+  flagShadow(flag, 0.55);
   flag.userData.dynamic = true; // keep it out of the bake: shared material, animated
   g.add(flag);
   const umbrella = new THREE.Mesh(G('lgu', () => new THREE.ConeGeometry(0.95, 0.32, 8, 1, true)), M(0xffb020, 0.8, 0, { side: THREE.DoubleSide }));

@@ -3,18 +3,20 @@ import { freeTree } from './world';
 /*
   Where the town goes on past the map's ends, so neither end rail looks out over nothing: the
   railway, the seafront road, the beach and rows of apartment blocks run on until the haze takes
-  them. Toward Montgat (district `edge-west`) and toward Sant Adrià (`edge-east`). Scenery only:
-  nobody walks here (level.ts `clampBounds` stops them at the fences).
+  them. Toward Montgat (district `edge-west`) and toward Sant Adrià (`edge-east`). Scenery, but for the
+  street at the edge of town on the Montgat side, which leads from La Rambla up to Avinguda del President Companys.
 */
 import * as THREE from 'three';
-import { M, box, cyl, makePalm, makePlaneTree } from './models';
+import { M, box, cyl, makeBench, makePalm, makePlaneTree } from './models';
 import { makeCar } from './vehicles';
 import { asphaltTextures, rng } from './textures';
 import { bakeSteps } from './bake';
 import { makeFarBlocks, type FarBlock } from './farBlocks';
 import { joinRoads, layAvenue, layStreet } from './avenue';
 import { ARM_LINES, AVENUE_WIDTH, AVENUE_X1, AVENUE_Z, streetWorld } from './avenueGeom';
-import type { District } from './world';
+import { layRoads } from './streetRoads';
+import { EDGE_ROAD } from './townRoadsGeom';
+import type { ColliderGrid, District } from './world';
 
 type Ground = (x0: number, x1: number, z0: number, z1: number, y: number, mat: THREE.Material, tile: number, segX?: number, segZ?: number, heightFn?: (x: number, z: number) => number) => THREE.Mesh;
 
@@ -30,10 +32,13 @@ export interface EdgeEnv {
   sandFloor: (z: number) => number;
   /** The railway's track bed. */
   ballast: THREE.Material;
+  grid: ColliderGrid;
   /** Lamp heads, lit after dark (sky.ts). */
   lampGlass: THREE.Material;
 }
 
+/** The trees along the street at the edge of town, Montgat side. */
+const EDGE_TREE_X = -221.4, EDGE_TREES = [48, 62, 76, 90, 104, 118, 132, 146, 160];
 /** How far each end runs on: past the fog's far distance from the last spot a player can stand. */
 const OUT = 290;
 const COLORS = [0xe3d6bd, 0xd9c7a6, 0xe8e2d4, 0xcdbf9f, 0xd8b48a, 0xdcd8cc];
@@ -76,22 +81,41 @@ export function makeTownEdge(env: EdgeEnv): District {
   };
 
   function* build(): Generator<void, void, void> {
-    const r = rng(west ? 611 : 612), [x0, x1] = span(near, end), len = x1 - x0, mid = (x0 + x1) / 2;
+    const r = rng(west ? 611 : 612), [x0, x1] = span(near, end);
     // ---- Ground: promenade, the seafront road, and the streets between the blocks ----
     const seaEdge = west ? -20 : -17.5, seaNear = west ? near : 472;
     flat(seaNear, end, seaEdge, 4, Y, env.paving, env.pavingTile);
     flat(near, end, 14, 20, Y, env.paving, env.pavingTile);
-    flat(near, end, 20, 31, Y - 0.02, road(), 6);
+    // On the Montgat side the road turns up the street at the edge of town; La Rambla begins behind its curb.
+    const roadEnd = west ? EDGE_ROAD.x + EDGE_ROAD.half : near;
+    if (west) flat(near, roadEnd, 20, 31, Y, env.paving, env.pavingTile);
+    flat(roadEnd, end, 20, 31, Y - 0.02, road(), 6);
     flat(near, end, 31, 37, Y, env.paving, env.pavingTile);
     // Beside the inland districts, whose own ground starts further in on the west side.
     const inland = west ? -228 : 480;
     flat(inland, end, 37, 330, Y - 0.02, road(), 6);
     // Under the last meters of the inland districts' paving, whose edges do not quite meet this.
     if (!west) { flat(466, 480, 14, 330, Y - 0.05, env.paving, env.pavingTile); flat(467, 472, -17.5, 4, Y - 0.01, env.paving, env.pavingTile); }
-    if (west) flat(near, inland, 37, 174, Y - 0.02, road(), 6);
-    for (const z of [20, 31]) put(box(len, 0.16, 0.18, M(0xb9b4aa, 0.9)), mid, Y - 0.06, z);
+    if (west) {
+      // The street at the edge of town: its road, and a wide pavement under trees on the far side.
+      flat(near, inland, 37, 174, Y, env.paving, env.pavingTile);
+      const kit = { groundY: Y, ground: env.ground, addBox: (b: Parameters<ColliderGrid['addBox']>[0]) => env.grid.addBox({ ...b, district: d.id }) };
+      yield* layRoads(root, kit, { x0: -228, x1: near, z0: 31, z1: 172 });
+      for (const [i, z] of EDGE_TREES.entries()) {
+        const t = makePlaneTree(7360 + i);
+        put(t.group, EDGE_TREE_X, Y, z).rotation.y = i * 1.3;
+        env.grid.addCircle({ x: EDGE_TREE_X, z, r: t.radius, top: Y + 5, kind: 'tree', canPee: true, canWhirl: true, marked: false, district: d.id, obstacle: { x: EDGE_TREE_X, z, r: t.radius, kind: 'pole' } });
+        if (i % 2) continue;
+        put(makeBench(), EDGE_TREE_X + 0.2, Y, z + 4.6).rotation.y = Math.PI / 2;
+        env.grid.addBox({ x0: EDGE_TREE_X - 0.15, x1: EDGE_TREE_X + 0.55, z0: z + 3.65, z1: z + 5.55, top: Y + 0.5, kind: 'bench', district: d.id });
+      }
+      yield;
+    }
+    const curbs: [number, number, number][] = west ? [[x0, roadEnd, 20], [x0, EDGE_ROAD.x - EDGE_ROAD.half, 31]] : [[x0, x1, 20], [x0, x1, 31]];
+    for (const [a, b, z] of curbs) put(box(b - a, 0.16, 0.18, M(0xb9b4aa, 0.9)), (a + b) / 2, Y - 0.06, z);
+    if (west) put(box(0.18, 0.16, 11.1, M(0xb9b4aa, 0.9)), roadEnd, Y - 0.06, 25.5);
     const paint = M(0xd8d5cc, 0.8);
-    for (let x = x0 + 4; x < x1; x += 7) put(box(3, 0.012, 0.14, paint), x, Y - 0.01, 25.5);
+    for (let x = x0 + 4; x < (west ? roadEnd - 6 : x1); x += 7) put(box(3, 0.012, 0.14, paint), x, Y - 0.01, 25.5);
     // ---- The beach, over a low sea wall ----
     const [bx0, bx1] = span(west ? -194 : 472, end);
     root.add(env.ground(bx0, bx1, -76, seaEdge, 0, env.sand, 6, 1, 40, (_x, z) => env.sandFloor(z - (west ? 0 : 2.5))));

@@ -5,7 +5,7 @@
   roundabout, and runs down beside Rambla del Gorg. In town the roundabout is on Avinguda del Marquès
   de Mont-roig, a street nearer the sea; the walk folds the two avenues into one.
 
-  Free of three.js so tests and the traffic (rondaLogic.ts) can use it. Everything but AVENUE_Z and
+  Free of three.js so tests and the traffic (townRoadsGeom.ts) can use it. Everything but AVENUE_Z and
   AVENUE_X0/X1 is in Ronda's local frame, like rondaGeom.ts (`streetWorld` gives the world's).
 */
 import { RONDA_DX, RONDA_DZ } from './marinaOffset.ts';
@@ -91,48 +91,15 @@ export const onStreet = (x: number, z: number, pad = 0) => (z > ROAD.z0 - pad &&
 /** A local line in the world's frame. */
 export const streetWorld = (line: readonly Pt[]): Pt[] => line.map(([x, z]) => [x + RONDA_DX, z + RONDA_DZ] as Pt);
 
-export interface Route {
-  from: ArmId;
-  to: ArmId;
-  /** A point every half meter or so, and how far along each is. */
-  pts: Pt[];
-  at: number[];
-  length: number;
-  /** Where a car waits for a gap in the roundabout, and where it is out of it again (both 0 if it never gets there). */
-  enter: number;
-  leave: number;
-  /** Where a car up from the sea waits to turn onto the avenue. */
-  join: number;
-  /** The zebras on the way: which, and where they start and end. */
-  crossings: { i: number; s0: number; s1: number }[];
-  bus: boolean;
-}
-
 const angle = (p: Pt) => Math.atan2(p[1] - ROUNDABOUT.z, p[0] - ROUNDABOUT.x);
 const TAU = Math.PI * 2;
 /** How far round from `a` a car has to go to reach `b` (its angle falls as it drives). */
-export const roundTo = (a: number, b: number) => (((a - b) % TAU) + TAU) % TAU;
+const roundTo = (a: number, b: number) => (((a - b) % TAU) + TAU) % TAU;
 
 const lane = (id: ArmId, i: number, out: boolean) => { const l = offsetLine(ARM_LINES[id], LANE_OFFS[id][i] * (out ? 1 : -1)); return out ? l : l.reverse(); };
 
-function finish(from: ArmId, to: ArmId, pts: Pt[], bus = false): Route {
-  const at = [0];
-  for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + dist(pts[i - 1], pts[i]));
-  const inRing = pts.map((p) => toC(p) < ROUNDABOUT.r + 0.9), first = inRing.indexOf(true);
-  // On the avenue cars wait a little farther back, out of the way of a bus turning in from the next lane.
-  const wait = from === 'magica' ? first : pts.findIndex((p) => toC(p) < ROUNDABOUT.r + 2.7);
-  const crossings = CROSSINGS.flatMap((r, i) => {
-    const on = pts.flatMap(([x, z], k) => (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 ? [k] : []));
-    return on.length ? [{ i, s0: at[on[0]], s1: at[on[on.length - 1]] }] : [];
-  });
-  return {
-    from, to, pts, at, length: at[at.length - 1], crossings, bus,
-    enter: first < 0 ? 0 : at[wait], leave: first < 0 ? 0 : at[inRing.lastIndexOf(true)],
-    join: from === 'sea' ? at[pts.findIndex((p) => p[1] > ROAD.z0 - 0.6)] : 0,
-  };
-}
 /** In by one arm, round the island and out by another. Cars up from the sea come in by Barcelona's. */
-function round(from: ArmId, inLane: number, to: ArmId, outLane: number, bus = false): Route {
+function round(from: ArmId, inLane: number, to: ArmId, outLane: number): Pt[] {
   const arm = from === 'sea' ? 'barcelona' : from;
   const inbound = from === 'sea' ? [...lane('sea', 0, false).filter((p) => p[1] < 129.5), [-157.4, 133.4] as Pt] : lane(from, inLane, false).filter((p) => toC(p) > 15.5);
   const outbound = lane(to, outLane, true).filter((p) => toC(p) > 15.5);
@@ -140,30 +107,14 @@ function round(from: ArmId, inLane: number, to: ArmId, outLane: number, bus = fa
   const ring: Pt[] = [];
   for (let t = ease; t <= sweep - ease + 1e-6; t += 0.05) ring.push([C[0] + Math.cos(a0 - t) * ROUNDABOUT.drive, C[1] + Math.sin(a0 - t) * ROUNDABOUT.drive]);
   // Only the join with the roundabout is rounded, so far-off lanes stay exactly where they are drawn.
-  const near = smoothLine([inbound[inbound.length - 1], ...ring, outbound[0]], 2.5);
-  return finish(from, to, [...inbound.slice(0, -1), ...near, ...outbound.slice(1)], bus);
+  const k = from === 'sea' ? 2 : 1, near = smoothLine([...inbound.slice(-k), ...ring, outbound[0]], 2.5);
+  return [...inbound.slice(0, -k), ...near, ...outbound.slice(1)];
 }
 /** Off the avenue toward the sea, before the roundabout. */
-function turnOff(): Route {
+function turnOff(): Pt[] {
   const a = lane('barcelona', 1, false).filter((p) => p[0] > -148), b = lane('sea', 0, true).filter((p) => p[1] < 127);
-  return finish('barcelona', 'sea', [...a.slice(0, -1), ...smoothLine([a[a.length - 1], [b[0][0], ROAD.z - LANE_OFFS.barcelona[1]], b[0]], 2.5), ...b.slice(1)]);
+  return [...a.slice(0, -1), ...smoothLine([a[a.length - 1], [b[0][0], ROAD.z - LANE_OFFS.barcelona[1]], b[0]], 2.5), ...b.slice(1)];
 }
 
-/** Every way through, keeping right: the outer lane turns right, the inner one left, and both go straight on. */
-export const ROUTES: readonly Route[] = [
-  round('montgat', 1, 'barcelona', 1, true), round('barcelona', 1, 'montgat', 1, true),
-  round('montgat', 0, 'barcelona', 0), round('barcelona', 0, 'montgat', 0),
-  round('montgat', 1, 'magica', 0), round('barcelona', 0, 'magica', 0),
-  round('magica', 0, 'barcelona', 1), round('magica', 0, 'montgat', 0),
-  turnOff(), round('sea', 0, 'montgat', 1), round('sea', 0, 'magica', 0), round('sea', 0, 'barcelona', 0),
-];
-
-/** Where a car is `s` meters along its route, and which way it faces. */
-export function routeAt(r: Route, s: number): { x: number; z: number; dx: number; dz: number } {
-  let lo = 0, hi = r.at.length - 1;
-  const q = Math.max(0, Math.min(r.length, s));
-  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (r.at[m] <= q) lo = m; else hi = m; }
-  const [a, b] = [r.pts[lo], r.pts[hi]], l = r.at[hi] - r.at[lo] || 1, t = (q - r.at[lo]) / l;
-  const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, over = s - q;
-  return { x: a[0] + (b[0] - a[0]) * t + dx * over, z: a[1] + (b[1] - a[1]) * t + dz * over, dx, dz };
-}
+/** A way through the roundabout for `townRoadsGeom.ts`: from an arm, by its lane `i`, to another by lane `o`. */
+export const roundWay = (from: ArmId, i: number, to: ArmId, o: number): Pt[] => (from === 'barcelona' && to === 'sea' ? turnOff() : round(from, i, to, o));

@@ -434,9 +434,9 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   buildGorgCanalAndTramExtras(root, { groundY: Y, addCircle });
 
   // Outer borders: the west edge opens onto the Rambla (z 14..38.8), the north fence
-  // (100.5) has a gap toward Ronda, and the far east edge is closed for now. The west and east edges
-  // run on to Ronda's fences at z 108, so the seam strip behind the north fence is closed at both ends.
-  addBox({ x0: -220.2, x1: -219.8, z0: 38.8, z1: 108, top: 9, kind: 'fence' });
+  // (100.5) has a gap toward Ronda, and the far east edge is closed for now. Behind it a strip runs along to
+  // Carrer del Progrés, which comes in at the west edge past the end of that fence.
+  addBox({ x0: -220.2, x1: -219.8, z0: 38.8, z1: 100.7, top: 9, kind: 'fence' });
   // Leave an open approach corridor around x = -165 for Phase 8 Ronda.
   addBox({ x0: -220, x1: -178, z0: 100.3, z1: 100.7, top: 9, kind: 'fence' });
   addBox({ x0: -152, x1: -104, z0: 100.3, z1: 100.7, top: 9, kind: 'fence' });

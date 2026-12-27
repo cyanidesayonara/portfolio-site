@@ -7,6 +7,7 @@
   marked `landmark`, `w` wide and `d` deep. Built facing +z with the front's foot at z 0; its
   neighbors cover both sides.
 */
+import { makeFlagpole } from './flags';
 import * as THREE from 'three';
 import { M, box, cyl, rod, shadowed, sphere } from './models';
 import { type Pane } from './canalParts';
@@ -162,8 +163,15 @@ export function* makeTownHall(w: number, d: number, wall: THREE.Material, lamp: 
   const plate = put(new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.5), new THREE.MeshStandardMaterial({ map: signTexture('CASA DE LA VILA', '', '#efe7d6', { bg: '#efe7d6', fg: '#6b5f4c', aspect: 4.4 }), roughness: 0.9 })), 0, 12.95, 0.115);
   plate.userData.noShadow = true;
   const red = M(0xb23a34, 0.6), gold = M(0xd9b24a, 0.5), blue = M(0x2f5f9a, 0.6), white = M(0xf4f1ea, 0.6), leaf = M(0x5b7a52, 0.8), arms = 14.55;
-  for (let i = 0; i < 6; i++) { put(box(0.13, 0.8 - Math.abs(i - 2.5) * 0.06, 0.05, i % 2 ? gold : red), -0.33 + i * 0.132, arms + 0.02, 0.05); }
-  for (const [qx, qy] of [[-0.2, -0.2], [0.2, 0.22]]) for (let j = 0; j < 3; j++) put(box(0.38, 0.11, 0.03, j % 2 ? white : blue), qx, arms + qy + (j - 1) * 0.115, 0.075);
+  // The city's quarters: red bars on gold, and blue waves on white.
+  put(box(0.84, 0.86, 0.05, white), 0, arms, 0.05);
+  for (const [qx, qy, wavy] of [[-0.2, 0.2, 0], [0.2, -0.2, 0], [0.2, 0.2, 1], [-0.2, -0.2, 1]] as const) {
+    if (!wavy) put(box(0.4, 0.4, 0.02, gold), qx, arms + qy, 0.08);
+    for (const dy of [-0.09, 0.09]) {
+      if (!wavy) put(box(0.4, 0.08, 0.02, red), qx, arms + qy + dy, 0.094);
+      else for (let k = 0; k < 6; k++) put(box(0.085, 0.075, 0.02, blue), qx - 0.167 + k * 0.067, arms + qy + dy, 0.085).rotation.z = k % 2 ? 0.7 : -0.7;
+    }
+  }
   for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; if (Math.abs(a - Math.PI / 2) < 0.4) continue; put(sphere(0.09, leaf, 6, 4), Math.cos(a) * 0.68, arms + Math.sin(a) * 0.68, 0.04).scale.set(1, 0.7, 0.5); }
   for (let i = 0; i < 5; i++) put(box(0.07, 0.2, 0.05, gold), -0.24 + i * 0.12, arms + 0.6, 0.06);
   put(box(0.6, 0.07, 0.06, gold), 0, arms + 0.49, 0.06);
@@ -173,14 +181,8 @@ export function* makeTownHall(w: number, d: number, wall: THREE.Material, lamp: 
   for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; put(box(0.03, i % 3 ? 0.07 : 0.12, 0.012, dark), Math.sin(a) * 0.37, cy + Math.cos(a) * 0.37, 0.1).rotation.z = -a; }
   g.add(rod(V(0, cy, 0.11), V(-0.2, cy + 0.12, 0.11), 0.022, dark, 4), rod(V(0, cy, 0.115), V(0.29, cy + 0.17, 0.115), 0.016, dark, 4));
 
-  // ---- Four flags on the parapet, hanging a little to one side ----
-  const flags: THREE.Material[][] = [[blue, white, blue, white], [red, gold, gold, red], [gold, red, gold, red, gold, red, gold, red, gold], [blue]];
-  for (const [i, bands] of flags.entries()) {
-    const x = [-2.4, -1.2, 1.2, 2.4][i], z = -T - 0.2;
-    g.add(rod(V(x, 18.1, z), V(x, 21.1, z), 0.035, white, 6)); put(sphere(0.07, gold, 7, 5), x, 21.14, z);
-    const bh = 0.78 / bands.length;
-    for (const [j, m] of bands.entries()) for (let k = 0; k < 4; k++) put(box(0.3, bh, 0.02, m), x + 0.19 + k * 0.28, 20.9 - (j + 0.5) * bh - k * k * 0.035, z + Math.sin(k * 1.6 + i) * 0.05).rotation.set(0, Math.cos(k * 1.6 + i) * 0.3, -0.08 - k * 0.07);
-  }
+  // ---- Four flags on the parapet: the town's, Spain's, Catalonia's and Europe's ----
+  (['badalona', 'espanya', 'catalunya', 'europa'] as const).forEach((kind, i) => { put(makeFlagpole(kind, 3.4, 1.5), -2.7 + i * 1.8, 18.1, -T - 0.2).rotation.y = -0.12; });
 
   yield;
   // ---- The rest of the house: plain cream walls and a flat roof behind the parapet ----

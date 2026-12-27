@@ -6,6 +6,7 @@
 */
 import { layAvenue } from './avenue';
 import { AVENUE_HALF } from './avenueGeom';
+import { AVENUE_MOUTHS, AVENUE_ZEBRAS } from './townRoadsGeom';
 import { freeTree } from './world';
 import * as THREE from 'three';
 import { DirectBuilder } from './meshbuilder';
@@ -86,7 +87,7 @@ export function makeBlocksDistrict(env: BlocksEnv): District {
       const pieces = holes.length ? groundAroundMetro(x0, x1, z0, z1, holes[0]) : [[x0, x1, z0, z1] as [number, number, number, number]];
       for (const [gx0, gx1, gz0, gz1] of pieces) d.root.add(env.ground(gx0, gx1, gz0, gz1, Y + 0.002, mats.panot, mats.panotTile));
     }
-    for (const s of L.streets) if (s.road) layAvenue(d.root, env.ground, Y, Math.min(s.points[0][0], s.points[1][0]), Math.max(s.points[0][0], s.points[1][0]), s.points[0][1]);
+    for (const s of L.streets) if (s.road) layAvenue(d.root, env.ground, Y, Math.min(s.points[0][0], s.points[1][0]), Math.max(s.points[0][0], s.points[1][0]), s.points[0][1], AVENUE_ZEBRAS.map((c) => [c.x0, c.x1] as const), AVENUE_MOUTHS);
     yield;
     const builder = new DirectBuilder((L.bounds.z0 + L.bounds.z1) / 2);
     const inst = env.newInstancer();

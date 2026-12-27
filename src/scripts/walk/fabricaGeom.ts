@@ -50,6 +50,9 @@ export function fabricaSurface(x: number, z: number): 'paving' | 'sand' {
   return inFabricaPipica(x, z) ? 'sand' : 'paving';
 }
 
+/** The way on from the avenue's far end into El Raval (townRoadsGeom.ts), narrower than the avenue. */
+export const FABRICA_MOUTH = { x0: 113, x1: 123 } as const;
+
 /**
   Keep a point inside the walkable avenue + square. Returns the clamped point;
   a point in neither is pulled to the nearest one of them.
@@ -59,7 +62,7 @@ export function clampFabrica(x: number, z: number): { x: number; z: number } {
   const inset = 0.4;
   const a = {
     x: Math.max(A.x0 + inset, Math.min(A.x1 - inset, x)),
-    z: Math.max(A.z0, Math.min(A.z1 - inset, z)),
+    z: Math.max(A.z0, Math.min(x > FABRICA_MOUTH.x0 + inset && x < FABRICA_MOUTH.x1 - inset ? A.z1 : A.z1 - 0.9, z)),
   };
   // The square opens off the avenue's +x side, so it shares the avenue's +x edge.
   const s = {

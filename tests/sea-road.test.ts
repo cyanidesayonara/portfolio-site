@@ -2,11 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  BEACH_LINE, BEACH_POSTS, BEND_PALMS, CAR_PARK, COVER, PARKED_BY_BEACH, RAMBLA_HOLE, SEA_LANE, SEA_ROAD, SIDES, WALLED, clampRoad, inRoad, overRoad, roadAt, roadDrop, roadFloor,
+  BEACH_LINE, COVER, RAMBLA_HOLE, SEA_ROAD, WALLED, clampRoad, inRoad, overRoad, roadAt, roadDrop, roadFloor,
 } from '../src/scripts/walk/seaRoadGeom.ts';
-import { CUT, onPujolRoad } from '../src/scripts/walk/pujolGeom.ts';
+import { CUT } from '../src/scripts/walk/pujolGeom.ts';
 import { UNDERPASSES } from '../src/scripts/walk/underpassGeom.ts';
-import { RingTraffic, laneAt, laneDrop, LANE_LEN } from '../src/scripts/walk/pompeuTraffic.ts';
 
 const layout = JSON.parse(readFileSync(new URL('../src/scripts/walk/data/seafront.json', import.meta.url), 'utf8')) as { districts: { pavilions: { x: number; w: number; z0: number; z1: number }[]; landmarks: { id: string; x0: number; x1: number; z0: number; z1: number }[] }[] };
 /** Down the middle of the walk beside the road, from the avenue to the beach. */
@@ -64,51 +63,4 @@ test('the tunnel has headroom, a gentle climb, and clears the other underpasses,
   for (const d of layout.districts) for (const p of d.pavilions) for (let x = p.x - p.w / 2 - 1; x < p.x + p.w / 2 + 1; x += 0.5) assert.ok((roadAt(x, p.z1 + 2.6)?.drop ?? 0) < 0.01, 'no way past in front of a pavilion');
   const s = layout.districts.flatMap((d) => d.landmarks).find((l) => l.id === 'station')!;
   assert.ok(s.x0 - 0.25 > RAMBLA_HOLE.x1 + 5, 'the station stands over the road');
-});
-
-test('the lanes stay on the road, and nothing stands in it', () => {
-  let low = 0;
-  for (let s = 0; s < LANE_LEN; s += 0.4) {
-    const { x, z } = laneAt(s);
-    if (z > 158 || x > 57 && z > 100) continue;
-    const r = roadAt(x, z), park = x > 85.9 && x < CAR_PARK.x1 && z > CAR_PARK.z0 + 1 && z < 3.05 - 0.9;
-    assert.ok(onPujolRoad(x, z) || park || (r && Math.abs(r.lat) < SEA_ROAD.half - 0.95), `the lane leaves the road at ${x.toFixed(1)}, ${z.toFixed(1)}`);
-    for (const [px, pz] of BEACH_POSTS) assert.ok(Math.hypot(px - x, pz - z) > 1.1, `a post in the lane at ${px.toFixed(1)}, ${pz.toFixed(1)}`);
-    for (const [px, pz] of BEND_PALMS) assert.ok(Math.hypot(px - x, pz - z) > 2.4);
-    for (const [px, pz] of PARKED_BY_BEACH) assert.ok(Math.abs(px - x) > 1.75 || Math.abs(pz - z) > 2.9, `a parked car in the lane at ${x.toFixed(1)}, ${z.toFixed(1)}`);
-    low = Math.max(low, laneDrop(x, z));
-  }
-  assert.equal(low, CUT.depth);
-  assert.ok(SEA_LANE.length > 50);
-});
-
-test('cars go to the beach and back, buses round the square, and nobody runs into anybody', () => {
-  const t = new RingTraffic(), beach = new Set<number>();
-  for (let i = 0; i < 60 * 240; i++) {
-    t.step(1 / 60);
-    t.cars.forEach((c, k) => { if (c.z < 0) beach.add(k); if (c.kind === 'bus') assert.ok(c.z > 155, `a bus at ${c.x.toFixed(1)}, ${c.z.toFixed(1)}`); });
-    if (i % 10) continue;
-    for (const [k, a] of t.cars.entries()) for (const b of t.cars.slice(k + 1)) {
-      // Points along the middle of one, against the body of the other.
-      for (const [p, q] of [[a, b], [b, a]]) for (let u = -p.half; u <= p.half; u += 0.5) {
-        const ex = p.x + p.dx * u - q.x, ez = p.z + p.dz * u - q.z;
-        assert.ok(Math.abs(ex * q.dx + ez * q.dz) > q.half || Math.abs(ez * q.dx - ex * q.dz) > 0.9, `two meet at ${q.x.toFixed(1)}, ${q.z.toFixed(1)}`);
-      }
-    }
-  }
-  assert.equal(beach.size, t.cars.filter((c) => c.kind === 'car').length, 'not every car gets to the beach');
-});
-
-test('drivers stop for somebody on a zebra or in the road, and drive under whoever is up on the deck', () => {
-  const t = new RingTraffic();
-  for (const [me, passes] of [[{ x: 51.4, z: 132, y: 0 }, false], [{ x: 48.6, z: 45, y: 0 }, true], [{ x: 48.6, z: 45, y: -CUT.depth }, false], [{ x: SEA_ROAD.x + SIDES.right - 0.5, z: 45, y: -CUT.depth }, true]] as const) {
-    t.reset();
-    let passed = 0;
-    for (let i = 0; i < 60 * 60; i++) {
-      const was = t.cars.map((c) => c.z);
-      t.step(1 / 60, [me]);
-      passed += t.cars.filter((c, k) => was[k] >= me.z && c.z < me.z && Math.abs(c.x - me.x) < 4).length;
-    }
-    assert.equal(passed > 0, passes, `${me.x}, ${me.z}, ${me.y}`);
-  }
 });

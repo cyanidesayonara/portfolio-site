@@ -459,7 +459,7 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   }
   yield;
 
-  // ---- Moll de Llevant: the open quay (the kids' kickabout), crane, mooring bollards, safety rails ----
+  // ---- Moll de Llevant: the open quay (the kids' kickabout), mooring bollards, safety rails ----
   for (const [bx, bz] of MARINA_LOCAL.arenaBollards) {
     const b = makeBollard();
     b.scale.setScalar(1.25);
@@ -470,38 +470,6 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   for (const px of [-139.2, -125]) {
     builder.addBox(px + 0.14, Y + 1.25, -5.85, px + 0.22, Y + 1.75, -5.35, 0xf26c22);
   }
-  // Marine Travelift boat-lift gantry crane (Grua) matching the stand-in landmark at x -212..-208, z -25..-21.
-  const craneYel = 0xe0aa28, craneBlue = 0x2a5aa8, steelDark = 0x383e4a;
-  // Ground wheeled bogie beams + four chunky rubber tires.
-  for (const bx of [-211.8, -208.2]) {
-    builder.addBox(bx - 0.26, Y + 0.32, -25.0, bx + 0.26, Y + 0.92, -21.0, craneYel);
-    for (const wz of [-24.5, -21.5]) {
-      builder.addBox(bx - 0.34, Y, wz - 0.42, bx + 0.34, Y + 0.78, wz + 0.42, 0x24282e);
-    }
-  }
-  // Slender steel uprights + side cross-beams.
-  for (const [lx, lz] of [[-211.8, -24.7], [-208.2, -24.7], [-211.8, -21.3], [-208.2, -21.3]]) {
-    builder.addBox(lx - 0.18, Y + 0.85, lz - 0.18, lx + 0.18, Y + 7.5, lz + 0.18, craneYel);
-  }
-  for (const bx of [-211.8, -208.2]) {
-    builder.addBox(bx - 0.14, Y + 4.0, -24.7, bx + 0.14, Y + 4.35, -21.3, craneYel);
-    builder.addBox(bx - 0.22, Y + 7.45, -25.1, bx + 0.22, Y + 8.15, -20.9, craneYel);
-  }
-  // Twin overhead cross-girders, winch housing, operator cab, and hanging blue lifting slings.
-  for (const gz of [-24.6, -21.4]) {
-    builder.addBox(-212.1, Y + 7.55, gz - 0.26, -207.9, Y + 8.25, gz + 0.26, craneYel);
-  }
-  builder.addBox(-211.4, Y + 8.25, -24.1, -208.6, Y + 9.0, -21.9, craneBlue);
-  // Operator cab tucked on the +x gantry side.
-  builder.addBox(-208.1, Y + 1.5, -22.2, -207.2, Y + 3.1, -20.95, 0xf2eee4);
-  builder.addBox(-208.0, Y + 2.1, -22.25, -207.3, Y + 2.9, -20.9, 0x1f3550, { cast: false });
-  for (const sz of [-24.1, -21.9]) {
-    for (const sx of [-210.9, -209.1]) {
-      builder.addBox(sx - 0.05, Y + 2.2, sz - 0.08, sx + 0.05, Y + 7.55, sz + 0.08, craneBlue, { cast: false });
-    }
-    builder.addBox(-210.9, Y + 2.1, sz - 0.1, -209.1, Y + 2.26, sz + 0.1, craneBlue, { cast: false });
-  }
-  addBox({ x0: -212.15, x1: -207.15, z0: -25.1, z1: -20.9, top: Y + 9.2, kind: 'crane' });
   // Two dry-docked boat hulls resting on timber cradles along the seaward boat yard wall
   // (clear of KICK_AREA z0 = -23 and all bollards).
   for (const { x: hx, z: hz, halfW, halfD, stripe } of BOAT_YARD_HULLS) {
@@ -541,7 +509,7 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
       const t = i / steps;
       const px = minX + (maxX - minX) * t, pz = minZ + (maxZ - minZ) * t;
       const footY = postFloor ? Math.min(yBase, postFloor(px, pz)) : yBase;
-      builder.addBox(px - 0.04, footY, pz - 0.04, px + 0.04, yBase + 0.9, pz + 0.04, steelDark);
+      builder.addBox(px - 0.04, footY, pz - 0.04, px + 0.04, yBase + 0.9, pz + 0.04, 0x383e4a);
     }
     addBox({ x0: minX - 0.12, x1: maxX + 0.12, z0: minZ - 0.12, z1: maxZ + 0.12, top: yBase + 1.8, kind: 'rail' });
   };
@@ -631,7 +599,8 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     const x = -215.7 - (Math.abs(z * 5) % 3) * 0.4;
     inst.add('mrock', rockGeo, rockMat, mtx(x, MARINA_WATER_Y + s * 0.45, z, z * 0.4, s * 1.25, s * 0.95, s));
     // Millie swims no farther out than z -64 here (level.ts, clampBounds).
-    if (z > -67) addCircle(x, z, s, MARINA_WATER_Y + s * 1.4, 'rock', true, false);
+    // The first ones lie under the rise (portRise.ts).
+    if (z > -67 && z < -47) addCircle(x, z, s, MARINA_WATER_Y + s * 1.4, 'rock', true, false);
   }
   for (let x = -214; x <= -158; x += 2.3) {
     const s = 1.05 + (Math.abs(x * 11) % 7) * 0.14;

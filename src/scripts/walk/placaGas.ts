@@ -5,7 +5,7 @@
   and courts, the old tinplate works, and the new stretch of the Rambla. Shapes: placaGasGeom.ts.
 */
 import * as THREE from 'three';
-import { avenueAsphalt, joinRoads, roadLines } from './avenue';
+import { roadLines } from './avenue';
 import { bakeSteps } from './bake';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import { addPanes, makeHoop } from './canalParts';
@@ -15,10 +15,10 @@ import { makeLlauna } from './llauna';
 import { M, box, makeBench, makeBin, makeFountain, makePlaneTree } from './models';
 import { makeCoastalTree, makeLanternPost } from './props';
 import { concreteTexture } from './textures';
-import { makeCar } from './vehicles';
+import { layRoads } from './streetRoads';
 import type { District } from './world';
 import {
-  GAS_CARS, GAS_COURTS, GAS_HUT, GAS_LAMPS, GAS_ROADS, GAS_SAND, GAS_STREET_TREES, GAS_TREES, LLUCH_SAND, LLUCH_TREES, STRIP_LAMPS, STRIP_TREES,
+  GAS_COURTS, GAS_HUT, GAS_LAMPS, GAS_SAND, GAS_STREET_TREES, GAS_TREES, LLUCH_SAND, LLUCH_TREES, STRIP_LAMPS, STRIP_TREES,
 } from './placaGasGeom';
 
 const ID = 'gas';
@@ -34,63 +34,6 @@ function court() {
     courtMat.userData.noFade = true;
   }
   return courtMat;
-}
-
-/** The stretches of `a`..`b` outside every hole. */
-function between(a: number, b: number, holes: readonly (readonly [number, number])[]) {
-  const out: [number, number][] = [];
-  let at = a;
-  for (const [p, q] of [...holes].sort((m, n) => m[0] - n[0])) { if (p > at) out.push([at, Math.min(p, b)]); at = Math.max(at, q); }
-  if (at < b) out.push([at, b]);
-  return out;
-}
-
-/** The roadways, their curbs and markings, and the cars parked along them, from `z0` to `z1`. */
-function* roads(root: THREE.Group, env: BlocksEnv, z0: number, z1: number, addBox: (b: Omit<BoxCollider, 'district'>) => void) {
-  const Y = env.groundY, g = new THREE.Group(), lines = roadLines(0.024), curb = M(0xbdb7aa, 0.9);
-  const flat = (w: number, d: number, x: number, z: number) => { const c = put(g, box(w, 0.09, d, curb), x, 0.045, z); c.castShadow = false; c.receiveShadow = true; };
-  const cross = GAS_ROADS.filter((r) => r.along === 'x'), down = GAS_ROADS.filter((r) => r.along === 'z');
-  const asphalt = (x0: number, x1: number, a: number, b: number) => { const m = env.ground(x0, x1, a, b, Y + 0.012, avenueAsphalt(), 6); root.add(m); };
-  for (const r of down) {
-    const a = Math.max(r.z0, z0), b = Math.min(r.z1, z1);
-    if (b <= a) continue;
-    asphalt(r.x0, r.x1, a, b);
-    const mid = (r.x0 + r.x1) / 2, mouths = cross.map((c) => [c.z0, c.z1] as const);
-    for (const s of [-1, 1]) {
-      // The outer streets have no road on their far side.
-      const open = cross.some((c) => (s < 0 ? c.x0 < r.x0 - 1 : c.x1 > r.x1 + 1));
-      for (const [p, q] of between(a, b, open ? mouths : [])) flat(0.16, q - p, mid + s * ((r.x1 - r.x0) / 2 + 0.08), (p + q) / 2);
-    }
-    // Where the row of parked cars ends, and a zebra by each corner.
-    const row = mid < 210 ? mid + 0.45 : mid - 0.45;
-    for (const [p, q] of between(a, b, cross.map((c) => [c.z0 - 3.4, c.z1 + 3.4] as const))) lines.line(0.1, q - p, row, (p + q) / 2);
-    for (const c of cross) for (const at of [c.z0 - 1.7, c.z1 + 1.7]) {
-      if (at < a + 1 || at > b - 1 || at > 192 || at < 30) continue;
-      for (let k = -2; k <= 2; k++) lines.line(0.42, 1.9, mid + k * 0.86, at);
-    }
-  }
-  for (const r of cross) {
-    if (r.z0 < z0 || r.z1 > z1) continue;
-    // Only between the streets that run inland, whose own asphalt fills the corners.
-    const holes = down.map((d) => [d.x0, d.x1] as const);
-    for (const [p, q] of between(r.x0, r.x1, holes)) {
-      asphalt(p, q, r.z0, r.z1);
-      for (const s of [r.z0 - 0.08, r.z1 + 0.08]) flat(q - p, 0.16, (p + q) / 2, s);
-      for (const x of [p + 0.7, q - 0.7]) for (let k = -1; k <= 1; k++) lines.line(0.5, 0.42, x, (r.z0 + r.z1) / 2 + k * 0.9);
-    }
-  }
-  lines.lay(g);
-  yield;
-  for (const c of GAS_CARS) {
-    if (c.z < z0 || c.z > z1) continue;
-    put(g, makeCar('car', c.paint, false), c.x, 0.012, c.z, c.x < 210 ? Math.PI / 2 : -Math.PI / 2);
-    addBox({ x0: c.x - 0.86, x1: c.x + 0.86, z0: c.z - 2.05, z1: c.z + 2.05, top: Y + 1.4, kind: 'car' });
-  }
-  yield;
-  yield* bakeSteps(g, 0, false);
-  g.position.y = Y;
-  root.add(g);
-  joinRoads(root);
 }
 
 export function makeGasDistricts(env: BlocksEnv, inland: BlocksEnv['layout'], lampGlass: THREE.MeshStandardMaterial): District[] {
@@ -126,7 +69,7 @@ export function makeGasDistricts(env: BlocksEnv, inland: BlocksEnv['layout'], la
     surface: (x, z) => ([LLUCH_SAND, GAS_SAND].some((s) => x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) ? 'sand' : 'paving'),
     *extra(root, _builder, inst) {
       const k = kit(ID), g = new THREE.Group();
-      yield* roads(root, env, 28, SEAM, k.addBox);
+      yield* layRoads(root, { ...env, addBox: k.addBox }, { x0: 176, x1: 276, z0: 28, z1: SEAM });
 
       // ---- La Llauna, on the block marked `landmark`: its gables look inland over Plaça del Gas ----
       const L = env.layout.blocks.find((b) => b.landmark)!, lx = (L.x0 + L.x1) / 2;
@@ -222,7 +165,7 @@ export function makeGasDistricts(env: BlocksEnv, inland: BlocksEnv['layout'], la
     layout: inland,
     *extra(root) {
       const k = kit(inland.id), g = new THREE.Group();
-      yield* roads(root, env, SEAM, 200, k.addBox);
+      yield* layRoads(root, { ...env, addBox: k.addBox }, { x0: 176, x1: 276, z0: SEAM, z1: 256 });
       let seed = 1300;
       for (const [x, z] of GAS_STREET_TREES) {
         if (z < SEAM) continue;

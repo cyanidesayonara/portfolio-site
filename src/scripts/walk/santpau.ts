@@ -17,6 +17,7 @@ import { evenShadows } from './civicKit';
 import { buildCasagemes } from './casagemes';
 import { buildSantPauExtras } from './santpauLandmarks';
 import { SANTPAU_GROUND_Y, SANTPAU_PIPICA, SANTPAU_PLACETA, santpauSurface } from './santpauGeom';
+import { layRoads } from './streetRoads';
 
 export { inSantPauPipica } from './santpauGeom';
 
@@ -33,7 +34,7 @@ export const SANTPAU = {
   /** The neighbor waiting for her bedsheet, at her door on Carrer de Sant Pau. */
   neighbor: { x: -119.2, z: 98 },
   /** Where the bedsheet came down: the top of Carrer de Prim. */
-  sheetPos: { x: -166, z: 117 },
+  sheetPos: { x: -168.6, z: 117 },
   /** The accordion player in the Placeta. */
   musician: { x: -133, z: 74.6 },
   /** The knife sharpener with his grinding cart on Carrer de Prim. */
@@ -42,9 +43,9 @@ export const SANTPAU = {
     [-125.4, 52], [-118.6, 112], [-169.4, 104], [-162.6, 44], [-129, 76.4], [-160.6, 76.4],
   ] as [number, number][],
   pedPaths: [
-    [[-123, 36], [-123, 120], [-123, 36]],
-    [[-167, 36], [-167, 120], [-167, 36]],
-    [[-168, 80], [-120, 80], [-168, 80]],
+    [[-124.6, 36], [-124.6, 170], [-124.6, 36]],
+    [[-168.6, 36], [-168.6, 170], [-168.6, 36]],
+    [[-168.6, 82.2], [-124.6, 82.2], [-168.6, 82.2]],
   ] as [number, number][][],
 };
 
@@ -78,6 +79,8 @@ export function makeSantPauDistrict(env: SantPauEnv): District {
       root.add(env.ground(S.x0, S.x1, S.z0, S.z1, Y + 0.002, env.mats.panot, env.mats.panotTile));
       root.add(env.ground(PIP.x0, PIP.x1, PIP.z0, PIP.z1, Y + 0.008, env.sand, 4));
       yield;
+
+      yield* layRoads(root, { groundY: Y, ground: env.ground, addBox }, { x0: -204, x1: -104, z0: 34, z1: 172 });
 
       // Pipicà fence (gate on the square's side, +x), sign, bench and water bowl.
       const fence = 0x2f6b4f;
