@@ -24,7 +24,7 @@ import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import {
   BREAKWATER, BREAKWATER_Y, CANAL, MARINA_GROUND_Y, MARINA_PIPICA,
-  HARBOR, HARBOR_STEPS, MARINA_WATER_Y, PONTOON_A, PONTOON_B, PONTOON_Y, YARD,
+  HARBOR, HARBOR_ROAD, HARBOR_STEPS, MARINA_WATER_Y, PONTOON_A, PONTOON_B, PONTOON_Y, TUNNEL, YARD,
   marinaFloor as marinaFloorLocal, marinaSurface as marinaSurfaceLocal, inMarinaPipica as inMarinaPipicaLocal,
 } from './marinaGeom';
 import { MARINA_DX, shiftX } from './marinaOffset';
@@ -37,7 +37,7 @@ import { makeClubhouse } from './landmarkHouses';
 export { PONTOON_Y, BREAKWATER_Y };
 
 /** Ground height in the port, in world coordinates (marinaGeom.ts works in the marina's local frame). */
-export const marinaFloor = (x: number, z: number) => marinaFloorLocal(x - MARINA_DX, z);
+export const marinaFloor = (x: number, z: number, y?: number) => marinaFloorLocal(x - MARINA_DX, z, y);
 export const marinaSurface = (x: number, z: number) => marinaSurfaceLocal(x - MARINA_DX, z);
 export const inMarinaPipica = (x: number, z: number) => inMarinaPipicaLocal(x - MARINA_DX, z);
 
@@ -52,6 +52,9 @@ export const MARINA_LOCAL = {
   id: 'marina',
   x1: -104,
   minX: -214,
+  /** The pier's arm runs out past the port's far end. */
+  armX1: BREAKWATER.armX1,
+  armZ1: BREAKWATER.armZ1,
   maxZ: 3.6,
   minZ: -104,
   center: { x: -162, z: -40 },
@@ -64,16 +67,16 @@ export const MARINA_LOCAL = {
   fisherman: { x: -204, z: -12 },
   cratePos: { x: -209, z: -14 },
   terraceLocal: { x: -114.6, z: -7.2 },
-  lighthouse: { x: -162, z: -100 },
+  lighthouse: { x: -60, z: -100 },
   pontoonA: PONTOON_A,
   pontoonB: PONTOON_B,
   arenaBollards: [
     [-204, -18], [-190, -18], [-204, -6], [-190, -6],
   ] as [number, number][],
   lamps: [
-    [-110, -2.5], [-136, -2.5], [-156, -2.5], [-184, -2.5], [-204, -2.5],
-    [-204, -20], [-192.8, -46], [-192.8, -72], [-192.8, -96.8], [-178, -96.5],
-    [-185.6, -42], [-185.6, -62], [-185.6, -82.5],
+    [-110, -2.5], [-136, -2.5], [-156, -2.5], [-187.6, -2.7], [-204, -2.7],
+    [-204, -20], [-192.8, -46], [-192.8, -72], [-192.8, -96.8], [-174, -96.7], [-152, -96.7], [-130, -96.7], [-108, -96.7], [-86, -96.7],
+    [-186.2, -41], [-186.2, -63.4], [-186.2, -82.6],
   ] as [number, number][],
   boats: [
     [-118.6, -30, Math.PI / 2, 0x2a5aa8, 'sail'],
@@ -87,8 +90,8 @@ export const MARINA_LOCAL = {
   ] as readonly [number, number, number, number, 'sail' | 'fisher'][],
   pedPaths: [
     [[-106, -9.5], [-140, -11], [-169, -6], [-196, -10], [-186, -15], [-169, -6], [-114, -9.5]],
-    [[-197.6, -34], [-197.4, -64], [-196, -100], [-166, -100], [-196, -100], [-197.4, -64], [-197.6, -34]],
-    [[-183.6, -30], [-183.4, -62], [-183.6, -93], [-187.4, -92], [-187.4, -76], [-187.3, -52], [-187.3, -31]],
+    [[-197.6, -34], [-197.4, -64], [-196, -100], [-64.4, -100], [-196, -100], [-197.4, -64], [-197.6, -34]],
+    [[-188.4, -23.4], [-188.4, -30], [-187.3, -36], [-187.3, -60], [-187.3, -83], [-190.7, -87], [-190.7, -94], [-190.7, -87], [-187.3, -83], [-187.3, -36], [-188.4, -30]],
     [[-124, -24], [-124, -52], [-124, -24]],
   ] as [number, number][][],
 };
@@ -103,7 +106,7 @@ export interface MarinaEnv {
   groundY: number;
   grid: ColliderGrid;
   layout: DistrictData;
-  ground: (x0: number, x1: number, z0: number, z1: number, y: number, mat: THREE.Material, tile: number) => THREE.Mesh;
+  ground: (x0: number, x1: number, z0: number, z1: number, y: number, mat: THREE.Material, tile: number, segX?: number, segZ?: number, height?: (x: number, z: number) => number) => THREE.Mesh;
   newInstancer: () => InstanceSink & { build(assign: (x: number, z: number) => THREE.Object3D): void };
   mats: {
     conc: THREE.Material; concTile: number;
@@ -134,7 +137,7 @@ export function makeMarinaDistrict(env: MarinaEnv): District {
     label: env.layout.label,
     bounds: env.layout.bounds,
     root: new THREE.Group(),
-    floor: (x, z) => marinaFloor(x, z),
+    floor: (x, z, y) => marinaFloor(x, z, y),
     surface: (x, z) => marinaSurface(x, z),
     built: false,
     baked: false,
@@ -391,11 +394,6 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
       stripe.position.set(-207.7, Y + 0.013, z);
       root.add(stripe);
     }
-    // Bollards keeping vehicles off the port promenade past the roundabout.
-    for (const bz of [-1.7, -0.2, 1.3, 2.8]) {
-      builder.addBox(-206.38, Y, bz - 0.08, -206.22, Y + 0.78, bz + 0.08, 0x2f3644);
-      addCircle(-206.3, bz, 0.14, Y + 0.8, 'bollard', true, true);
-    }
   }
   yield;
   {
@@ -428,34 +426,6 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     addCircle(px, pz, palm.radius, Y + 2.8, 'tree', true, false);
     if (i % 3 === 2) yield;
   }
-  // La Barca Torta seafood pavilion behind the port square: white coastal walls, dark glazed front,
-  // slatted timber pergola overhang, and blue trim.
-  {
-    const TX0 = -203, TX1 = -195.5, TZ0 = -0.3, TZ1 = 3.5;
-    builder.addBox(TX0, Y, TZ0, TX1, Y + 3.2, TZ1, 0xf2eee4);
-    builder.addBox(TX0 - 0.16, Y + 3.2, TZ0 - 0.16, TX1 + 0.16, Y + 3.45, TZ1 + 0.16, 0x2a5aa8);
-    builder.addBox(TX0 + 0.55, Y + 0.35, TZ0 - 0.05, TX1 - 0.55, Y + 2.45, TZ0 + 0.02, 0x223248);
-    for (const mx of [-201.0, -199.25, -197.5]) {
-      builder.addBox(mx - 0.04, Y + 0.35, TZ0 - 0.07, mx + 0.04, Y + 2.45, TZ0 + 0.02, 0x383e4a, { cast: false });
-    }
-    // Slatted timber pergola shade canopy over the terrace front.
-    builder.addBox(TX0, Y + 2.55, TZ0 - 1.35, TX1, Y + 2.7, TZ0 - 1.2, 0x2a5aa8);
-    for (let sx = TX0 + 0.3; sx <= TX1 - 0.25; sx += 0.48) {
-      builder.addBox(sx - 0.05, Y + 2.58, TZ0 - 1.28, sx + 0.05, Y + 2.68, TZ0, 0xb28558);
-    }
-    for (const px of [TX0 + 0.14, TX1 - 0.14]) {
-      builder.addBox(px - 0.07, Y, TZ0 - 1.32, px + 0.07, Y + 2.6, TZ0 - 1.18, 0x383e4a);
-      addCircle(px, TZ0 - 1.25, 0.12, Y + 2.6, 'pole', true, false);
-    }
-    addBox({ x0: TX0, x1: TX1, z0: TZ0, z1: TZ1, top: Y + 3.6, kind: 'building' });
-    const tSign = new THREE.Mesh(
-      new THREE.BoxGeometry(4.6, 0.55, 0.08),
-      new THREE.MeshStandardMaterial({ map: signTexture('La Barca Torta', 'Peix · Tapes', '#2a5aa8', { aspect: 4.6 / 0.55 }), roughness: 0.6 }),
-    );
-    place(tSign, (TX0 + TX1) / 2, Y + 2.95, TZ0 - 1.36);
-  }
-  yield;
-
   // ---- Moll de Llevant: the open quay (the kids' kickabout), mooring bollards, safety rails ----
   for (const [bx, bz] of MARINA_LOCAL.arenaBollards) {
     const b = makeBollard();
@@ -490,7 +460,7 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
       const px = minX + (maxX - minX) * t, pz = minZ + (maxZ - minZ) * t;
       builder.addBox(px - 0.04, yBase, pz - 0.04, px + 0.04, yBase + 0.9, pz + 0.04, 0x383e4a);
     }
-    addBox({ x0: minX - 0.12, x1: maxX + 0.12, z0: minZ - 0.12, z1: maxZ + 0.12, top: yBase + 1.8, kind: 'rail' });
+    addBox({ x0: minX - 0.12, x1: maxX + 0.12, z0: minZ - 0.12, z1: maxZ + 0.12, top: yBase + 1.8, kind: 'rail', ...(yBase === BREAKWATER_Y ? { minY: yBase - 0.6 } : {}) }); // a rail on the walk does not stop anybody below it
   };
   // East of canal: quay edge minus Pontoon A (-126..-122) & Pontoon B (-152..-148).
   quayRail(-162, -17.95, -152.2, -17.95);
@@ -545,9 +515,15 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   // The walk itself, up on the roof of the harbor's row (harborQuay.ts, which also has the stairs).
   root.add(env.ground(BREAKWATER.x0, BREAKWATER.x1, BREAKWATER.z0, BREAKWATER.z1, BREAKWATER_Y + 0.004, getPortSquareMat(), 2.4));
   root.add(env.ground(BREAKWATER.x1, BREAKWATER.armX1, BREAKWATER.armZ0, BREAKWATER.armZ1, BREAKWATER_Y + 0.004, getPortSquareMat(), 2.4));
-  const quayFloor = env.ground(HARBOR.x0, HARBOR.x1, HARBOR.z0, HARBOR_STEPS.z1, HARBOR.y + 0.004, mats.panot, mats.panotTile);
-  root.add(quayFloor);
-  builder.addBox(BREAKWATER.x0, botY, BREAKWATER.z0, BREAKWATER.x1, BREAKWATER_Y - 0.01, BREAKWATER.z1, quayCol, { skipBottom: true });
+  const quayFloor = env.ground(HARBOR.x0, HARBOR.x1, HARBOR.z0, HARBOR_ROAD.ramp, HARBOR.y + 0.004, mats.panot, mats.panotTile);
+  root.add(quayFloor, env.ground(HARBOR.x0, HARBOR_ROAD.x0, HARBOR_ROAD.ramp, HARBOR_STEPS.z1, HARBOR.y + 0.004, mats.panot, mats.panotTile));
+  // What it stands on, with the tunnel through it: solid for whoever is below.
+  for (const [z0, z1] of [[BREAKWATER.z0, TUNNEL.z0], [TUNNEL.z1, BREAKWATER.z1]]) {
+    builder.addBox(BREAKWATER.x0, botY, z0, BREAKWATER.x1, BREAKWATER_Y - 0.01, z1, quayCol, { skipBottom: true });
+    addBox({ x0: BREAKWATER.x0, x1: BREAKWATER.x1, z0, z1, top: BREAKWATER_Y - 0.1, kind: 'building' });
+  }
+  builder.addBox(BREAKWATER.x0, TUNNEL.top, TUNNEL.z0, BREAKWATER.x1, BREAKWATER_Y - 0.01, TUNNEL.z1, 0xc4beb1);
+  builder.addBox(BREAKWATER.x0, botY, TUNNEL.z0, BREAKWATER.x1, YARD.y - 0.02, TUNNEL.z1, quayCol, { skipBottom: true });
   builder.addBox(BREAKWATER.x1, botY, BREAKWATER.armZ0, BREAKWATER.armX1, BREAKWATER_Y - 0.01, BREAKWATER.armZ1, quayCol, { skipBottom: true });
   // Stone parapet along outer seaward wall + inner rail along basin side.
   builder.addBox(BREAKWATER.x0, BREAKWATER_Y, BREAKWATER.z0, BREAKWATER.x0 + 0.65, BREAKWATER_Y + 1.05, YARD.z0, copingCol);
@@ -556,13 +532,13 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   addBox({ x0: BREAKWATER.x0 - 0.1, x1: BREAKWATER.x0 + 0.7, z0: BREAKWATER.z0 - 0.1, z1: YARD.z0, top: BREAKWATER_Y + 2.0, kind: 'wall' });
   addBox({ x0: BREAKWATER.x0 - 0.1, x1: BREAKWATER.armX1 + 0.1, z0: BREAKWATER.armZ0 - 0.1, z1: BREAKWATER.armZ0 + 0.7, top: BREAKWATER_Y + 2.0, kind: 'wall' });
   quayRail(BREAKWATER.x1 - 0.05, BREAKWATER.armZ1, BREAKWATER.x1 - 0.05, BREAKWATER.z1, BREAKWATER_Y);
-  quayRail(HARBOR.x1 - 0.05, HARBOR.z0, HARBOR.x1 - 0.05, HARBOR_STEPS.z1, HARBOR.y);
+  quayRail(HARBOR.x1 - 0.05, HARBOR.z0, HARBOR.x1 - 0.05, HARBOR_ROAD.ramp, HARBOR.y);
   quayRail(BREAKWATER.x1, BREAKWATER.armZ1 - 0.05, BREAKWATER.armX1, BREAKWATER.armZ1 - 0.05, BREAKWATER_Y);
   quayRail(BREAKWATER.armX1 - 0.05, BREAKWATER.armZ0, BREAKWATER.armX1 - 0.05, BREAKWATER.armZ1, BREAKWATER_Y);
 
   buildBoatYard(root, { builder, botY, quay: quayCol, coping: copingCol, addBox, floor: env.ground(YARD.x0 - 0.3, YARD.x1, YARD.z0, YARD.z1, YARD.y, getBoatYardMat(), 3.2) });
 
-  yield* buildHarborQuay(root, { builder, botY, quay: quayCol, coping: copingCol, addBox, addCircle, inst, lit: mats.litWindow, dark: mats.darkWindow });
+  yield* buildHarborQuay(root, { builder, botY, quay: quayCol, coping: copingCol, addBox, addCircle, ground: env.ground, inst, lit: mats.litWindow, dark: mats.darkWindow });
 
   // Armor rocks lining the seaward outside flanks of the breakwater.
   yield;
@@ -579,8 +555,8 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   for (let z = -47.5; z > YARD.z0; z -= 2.1) armor(YARD.x0 - 1.7, z, 'z');
   for (let x = YARD.x0 - 1.8; x < YARD.x1 - 1.5; x += 2.1) { armor(x, YARD.z0 - 1.8, 'x'); armor(x + 1, YARD.z0 - 3.6, 'x'); }
   for (let z = YARD.z0 - 2; z >= -104; z -= 2.3) armor(BREAKWATER.x0 - 1.7, z, 'z');
-  for (let x: number = BREAKWATER.x0; x <= -158; x += 2.3) armor(x, -105.7, 'x');
-  // Breakwater benches, mooring bollards, and orange life-ring posts along the 64 m walk to the lighthouse.
+  for (let x: number = BREAKWATER.x0; x <= BREAKWATER.armX1; x += 2.3) armor(x, -105.7, 'x');
+  // Breakwater benches, mooring bollards, and orange life-ring posts along the walk to the lighthouse.
   for (const bz of [-42, -62, -82]) {
     const bx = BREAKWATER.x0 + 1.05;
     builder.addBox(bx - 0.25, BREAKWATER_Y + 0.42, bz - 0.9, bx + 0.25, BREAKWATER_Y + 0.50, bz + 0.9, 0x8a5e3c);
@@ -588,13 +564,14 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     builder.addBox(bx - 0.22, BREAKWATER_Y, bz + 0.64, bx + 0.22, BREAKWATER_Y + 0.42, bz + 0.78, 0x383e4a);
     addBox({ x0: bx - 0.3, x1: bx + 0.3, z0: bz - 0.95, z1: bz + 0.95, top: BREAKWATER_Y + 0.5, kind: 'bench' });
   }
-  for (const lz of [-36, -54, -74, -92]) {
-    const lx = BREAKWATER.x1 - 0.35;
+  const posts: [number, number][] = [-36, -56, -74, -92].map((z) => [BREAKWATER.x1 - 0.35, z]);
+  for (let x = -163; x < BREAKWATER.armX1 - 10; x += 22) posts.push([x, BREAKWATER.armZ1 - 0.35]);
+  for (const [lx, lz] of posts) {
     builder.addBox(lx - 0.05, BREAKWATER_Y, lz - 0.05, lx + 0.05, BREAKWATER_Y + 1.45, lz + 0.05, 0x383e4a);
     builder.addBox(lx - 0.16, BREAKWATER_Y + 0.95, lz - 0.16, lx + 0.16, BREAKWATER_Y + 1.38, lz + 0.16, 0xf26c22);
     addCircle(lx, lz, 0.22, BREAKWATER_Y + 1.45, 'post', false, false);
   }
-  for (const ax of [-198, -182]) {
+  for (let ax = -182; ax < BREAKWATER.armX1 - 12; ax += 22) {
     const az = BREAKWATER.armZ0 + 1.05;
     builder.addBox(ax - 0.9, BREAKWATER_Y + 0.42, az - 0.25, ax + 0.9, BREAKWATER_Y + 0.50, az + 0.25, 0x8a5e3c);
     builder.addBox(ax - 0.78, BREAKWATER_Y, az - 0.22, ax - 0.64, BREAKWATER_Y + 0.42, az + 0.22, 0x383e4a);

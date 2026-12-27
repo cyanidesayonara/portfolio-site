@@ -66,7 +66,7 @@ test('the boat yard: a sudden drop between the rise and the pier, with room for 
   assert.ok(!onMarinaQuay(-207, -40) && !onBreakwater(-207, -40) && onBreakwater(-196, -40));
   const spots = [
     ...YARD_BOATS.map(([x, z]) => ({ x0: x - 2.9, x1: x + 3.8, z0: z - 1.1, z1: z + 1.1 })),
-    ...YARD_CARS.map(([x, z]) => ({ x0: x - 2.05, x1: x + 2.05, z0: z - 0.86, z1: z + 0.86 })),
+    ...YARD_CARS.map(([x, z]) => ({ x0: x - 0.86, x1: x + 0.86, z0: z - 2.05, z1: z + 2.05 })),
   ];
   spots.forEach((a, i) => {
     assert.ok(inYard(a.x0, a.z0) && inYard(a.x1, a.z1), JSON.stringify(a));

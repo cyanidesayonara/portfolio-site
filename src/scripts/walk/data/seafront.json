@@ -1,7 +1,7 @@
 {
   "version": 1,
   "units": "meters",
-  "mapBounds": { "x0": -228, "x1": 480, "z0": -134, "z1": 330 },
+  "mapBounds": { "x0": -228, "x1": 526, "z0": -134, "z1": 330 },
   "swim": { "x0": -40, "x1": 44, "z": -90, "shoreZ": -60 },
   "pipica": { "x0": 17.5, "x1": 37.5, "z0": -34, "z1": -22.5, "gateZ0": -29.2, "gateZ1": -26.8 },
   "pier": { "x0": 224.2, "x1": 227.8, "apron": -20, "root": -27, "rise": -42, "end": -118.5, "high": 1.2, "ring": { "cz": -124.5, "rOut": 6.5, "rIn": 2.4 } },
@@ -13,7 +13,7 @@
     { "id": "gorg", "label": "Gorg", "x0": 396.4, "x1": 402, "z0": 182.2, "z1": 184.6, "depth": 3, "line": "L2", "lineColor": "#9b2d8f" }
   ],
   "zones": [
-    { "id": "sea", "x0": -228, "x1": 480, "z0": -134, "z1": -58, "mapColor": "#2d6a92" },
+    { "id": "sea", "x0": -228, "x1": 526, "z0": -134, "z1": -58, "mapColor": "#2d6a92" },
     { "id": "shallow", "x0": -204, "x1": 334, "z0": -58, "z1": -51, "mapColor": "#3f86ad" },
     { "id": "sand", "x0": -194, "x1": 332, "z0": -51, "z1": -20, "mapColor": "#dcc58f" },
     { "id": "spit", "x0": 325, "x1": 332, "z0": -75, "z1": -37, "mapColor": "#a8a397" },
@@ -78,7 +78,9 @@
     { "id": "hillStairsTop", "x0": -66.5, "x1": -57.5, "z0": 204, "z1": 218, "mapColor": "#d6cab4" },
     { "id": "hillRampTop", "x0": -74, "x1": -68.5, "z0": 204, "z1": 218, "mapColor": "#c8b99e" },
     { "id": "hillSquare", "x0": -86, "x1": -38, "z0": 218, "z1": 244, "mapColor": "#d8cdb6" },
-    { "id": "marinaBasin", "x0": 392, "x1": 478, "z0": -120, "z1": -18, "mapColor": "#245c82" },
+    { "id": "marinaBasin", "x0": 392, "x1": 478, "z0": -96, "z1": -18, "mapColor": "#245c82" },
+    { "id": "farBeach", "x0": 472, "x1": 526, "z0": -58, "z1": -18, "mapColor": "#dcc58f" },
+    { "id": "farShore", "x0": 480, "x1": 526, "z0": -18, "z1": 330, "mapColor": "#62584c" },
     { "id": "marinaQuay", "x0": 358, "x1": 468, "z0": -18, "z1": 4, "mapColor": "#cfc9bb" },
     { "id": "marinaCanal", "x0": 394, "x1": 410, "z0": -18, "z1": 4, "mapColor": "#2d6a92" },
     { "id": "marinaCanalBridge", "x0": 394, "x1": 410, "z0": -10, "z1": -2, "mapColor": "#a5794e" },
@@ -88,7 +90,7 @@
     { "id": "marinaBoatYard", "x0": 358, "x1": 372, "z0": -60, "z1": -26, "mapColor": "#9c9f9f" },
     { "id": "marinaBreakwater", "x0": 372, "x1": 380, "z0": -104, "z1": -26, "mapColor": "#b8b1a2" },
     { "id": "marinaHarborQuay", "x0": 380, "x1": 392, "z0": -96, "z1": -26, "mapColor": "#d6cab4" },
-    { "id": "marinaBreakwaterArm", "x0": 372, "x1": 414, "z0": -104, "z1": -96, "mapColor": "#b8b1a2" },
+    { "id": "marinaBreakwaterArm", "x0": 372, "x1": 516, "z0": -104, "z1": -96, "mapColor": "#b8b1a2" },
     { "id": "pipica4", "x0": 414, "x1": 428, "z0": -14, "z1": -4, "mapColor": "#9bc46a" },
     { "id": "gorgGround", "x0": 350, "x1": 468, "z0": 14, "z1": 108, "mapColor": "#d6cec0" },
     { "id": "gorgCanal", "x0": 394, "x1": 410, "z0": 14, "z1": 96, "mapColor": "#2d6a92" },
@@ -463,22 +465,22 @@
     {
       "id": "marina",
       "label": "El Port",
-      "bounds": { "x0": 358, "x1": 468, "z0": -120, "z1": 4 },
+      "bounds": { "x0": 358, "x1": 520, "z0": -120, "z1": 4 },
       "streets": [
         { "id": "north-quay", "name": "Moll Nord", "width": 22, "surface": "paving", "points": [[358, -7], [468, -7]] },
         { "id": "west-quay", "name": "Moll de Llevant", "width": 34, "surface": "paving", "points": [[375, -26], [375, 4]] },
-        { "id": "breakwater", "name": "Espigó", "width": 8, "surface": "paving", "points": [[376, -26], [376, -100], [412, -100]] }
+        { "id": "breakwater", "name": "Espigó", "width": 8, "surface": "paving", "points": [[376, -26], [376, -100], [514, -100]] }
       ],
       "blocks": [],
       "pavilions": [],
       "landmarks": [
         { "id": "capitania", "label": "Capitania", "x0": 432, "x1": 454, "z0": -6, "z1": 3.5, "height": 6.5, "color": "#f0ece2", "roofColor": "#284c75" },
-        { "id": "lighthouse", "label": "Far del Port", "x0": 407.5, "x1": 412.5, "z0": -102.5, "z1": -97.5, "height": 11, "color": "#e5e1d8", "roofColor": "#c93b32" }
+        { "id": "lighthouse", "label": "Far del Port", "x0": 509.5, "x1": 514.5, "z0": -102.5, "z1": -97.5, "height": 11, "color": "#e5e1d8", "roofColor": "#c93b32" }
       ],
       "pois": [
         { "id": "port", "kind": "place", "label": "Port", "x": 443, "z": -10, "color": "#3d73c7" },
         { "id": "pipica4", "kind": "pipica", "label": "Pipicà", "x": 421, "z": -9, "color": "#8bcb3c" },
-        { "id": "lighthouse", "kind": "landmark", "label": "Far del Port", "x": 410, "z": -100, "color": "#5eea8c" },
+        { "id": "lighthouse", "kind": "landmark", "label": "Far del Port", "x": 512, "z": -100, "color": "#5eea8c" },
         { "id": "west-quay", "kind": "place", "label": "Moll de Llevant", "x": 375, "z": -12, "color": "#ffb020" }
       ]
     },

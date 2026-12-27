@@ -3479,7 +3479,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     // The port, from the end of the beach out to its closed far end (marina.ts).
     if (p.z < 4 && p.x > EDGE.promE) {
-      p.x = Math.min(MARINA.x1 - 0.4, p.x);
+      p.x = Math.min((p.z < MARINA.armZ1 + 2 ? MARINA.armX1 : MARINA.x1) - 0.4, p.x); // only the pier's arm goes on past there
       p.z = Math.max(MARINA_CLAMP.z0, Math.min(MARINA_CLAMP.z1, p.z));
       return;
     }

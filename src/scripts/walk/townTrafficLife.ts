@@ -1,8 +1,7 @@
 /* The town's cars and buses (townTraffic.ts), drawn while Millie is near enough to see them. */
 import type * as THREE from 'three';
 import { makeCar } from './vehicles';
-import { roadDrop } from './seaRoadGeom';
-import { SANT_PAU } from './townRoadsGeom';
+import { SANT_PAU, trafficDrop } from './townRoadsGeom';
 import { TownTraffic, outOfVehicle } from './townTraffic';
 
 interface P { x: number; z: number; y?: number }
@@ -47,8 +46,8 @@ export function createTownTrafficLife(ctx: TownTrafficLifeCtx) {
         const m = meshes[i];
         m.visible = Math.hypot(v.x - dog.x, v.z - dog.z) < FAR;
         if (!m.visible) return;
-        // On the way down to the beach a car tips with the road: read under its front and its back wheels.
-        const w = v.half * 0.62, f = roadDrop(v.x + v.dx * w, v.z + v.dz * w), b = roadDrop(v.x - v.dx * w, v.z - v.dz * w);
+        // On the way down to the beach or the harbor a car tips with the road: read under its front and its back wheels.
+        const w = v.half * 0.62, f = trafficDrop(v.x + v.dx * w, v.z + v.dz * w), b = trafficDrop(v.x - v.dx * w, v.z - v.dz * w);
         m.position.set(v.x, ctx.groundY - (f + b) / 2, v.z);
         m.rotation.set(0, Math.atan2(-v.dz, v.dx), Math.atan2(b - f, w * 2), 'YXZ');
         for (const [who, r] of [[dog, 0.3], [human, 0.28]] as const) {

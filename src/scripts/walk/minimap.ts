@@ -5,7 +5,7 @@
 */
 import { t } from '../../i18n/game';
 import { standing } from './sideWalls';
-import { TOWN_ROADS } from './townRoadsGeom';
+import { HARBOR_END, HARBOR_ROADS, TOWN_ROADS } from './townRoadsGeom';
 import type { Level } from './level';
 
 export interface MapMarker {
@@ -78,7 +78,8 @@ export class Minimap {
       if (z.id === 'rail') for (const tz of level.layout.tracks) R(X0, tz - 0.4, X1, tz + 0.4, C.track);
     }
     // The streets' roadways (townRoadsGeom.ts).
-    for (const r of TOWN_ROADS) R(r.x0, r.z0, r.x1, r.z1, '#6d6a66');
+    for (const r of [...TOWN_ROADS, ...HARBOR_ROADS]) R(r.x0, r.z0, r.x1, r.z1, '#6d6a66');
+    R(HARBOR_END.x - HARBOR_END.out, HARBOR_END.z - HARBOR_END.out, HARBOR_END.x + HARBOR_END.out, HARBOR_END.z + HARBOR_END.out, '#6d6a66');
     // The swim zone's buoy line.
     const S = level.layout.swim;
     g.fillStyle = '#ff7a2a';

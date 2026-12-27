@@ -55,7 +55,7 @@ export const V1_MARINA_LAYOUT: MarinaLayout = {
   pontoonY: PONTOON_Y,
   breakwaterY: BREAKWATER_Y,
   beaconY: BREAKWATER_Y + 10.35,
-  viewRadius: 115,
+  viewRadius: 130, // out to the lighthouse at the end of the pier
   center: MARINA.center,
   pipica: MARINA.pipica,
   sailor: MARINA.sailor,

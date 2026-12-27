@@ -160,12 +160,12 @@ export const GARDEN_BENCHES: readonly (readonly [number, number, number])[] = [[
 /** Palms on the triangle inside the bend. */
 export const BEND_PALMS: readonly Pt[] = [[57.4, -0.2], [63.6, 0.9]];
 
-/** What the traffic drives, from the avenue's ramp down to the car park and back up to the ramp. */
-export const SEA_LANE: readonly Pt[] = (() => {
-  const mid: Pt[] = [[SEA_ROAD.x, CUT.z1 - 1], [SEA_ROAD.x, COVER.sea + 0.4], ...BEACH_LINE], off = 1.35;
-  return [
-    ...offsetLine(mid, off),
-    [92.4, BEND.z + off], [97.2, -0.8], [97.4, -6.8], [95, -8.8], [89.6, -9.1], [87.6, -7.4], [87.6, -2.6], [86.6, BEND.z - off],
-    ...offsetLine([...mid].reverse(), off),
-  ];
-})();
+/** What the traffic drives, from the avenue's ramp down to where Carrer d'Eduard Maristany starts, and back up. */
+const LANES: Pt[] = [[SEA_ROAD.x, CUT.z1 - 1], [SEA_ROAD.x, COVER.sea + 0.4], ...BEACH_LINE], LANE_OFF = 1.35;
+export const SEA_DOWN: readonly Pt[] = offsetLine(LANES, LANE_OFF), SEA_UP: readonly Pt[] = offsetLine([...LANES].reverse(), LANE_OFF);
+/** The same with a turn round the car park between. */
+export const SEA_LANE: readonly Pt[] = [
+  ...SEA_DOWN,
+  [92.4, BEND.z + LANE_OFF], [97.2, -0.8], [97.4, -6.8], [95, -8.8], [89.6, -9.1], [87.6, -7.4], [87.6, -2.6], [86.6, BEND.z - LANE_OFF],
+  ...SEA_UP,
+];

@@ -5,10 +5,16 @@ import {
   BREAKWATER,
   BREAKWATER_Y,
   HARBOR,
+  HARBOR_ROAD,
   HARBOR_SHOPS,
   HARBOR_STEPS,
   HARBOR_TABLES,
   HARBOR_TREES,
+  TUNNEL,
+  TURNAROUND,
+  YARD,
+  YARD_CARS,
+  harborStepY,
   onHarborQuay,
   MARINA_GROUND_Y,
   MARINA_WATER_Y,
@@ -52,10 +58,35 @@ describe('Marina & Breakwater geometry and streaming bounds', () => {
   });
 
   it('fits the restaurants and shops under the walk, with their tables and trees on the quay', () => {
-    HARBOR_SHOPS.forEach((s, i) => assert.ok(s.z0 < BREAKWATER.z1 && s.z1 > HARBOR.z0 && (!i || s.z0 === HARBOR_SHOPS[i - 1].z1), s.name));
+    HARBOR_SHOPS.forEach((s, i) => assert.ok(s.z0 < BREAKWATER.z1 && s.z1 > HARBOR.z0 && (!i || s.z0 === HARBOR_SHOPS[i - 1].z1 || (HARBOR_SHOPS[i - 1].z1 === TUNNEL.z1 && s.z0 === TUNNEL.z0)), s.name));
     assert.equal(new Set(HARBOR_SHOPS.map((s) => s.name)).size, HARBOR_SHOPS.length);
     for (const [x, z] of [...HARBOR_TABLES, ...HARBOR_TREES]) assert.ok(onHarborQuay(x, z) && z < HARBOR_STEPS.z1 - 1, `${x}, ${z}`);
     for (const [x, z] of HARBOR_TREES) for (const [tx, tz] of HARBOR_TABLES) assert.ok(Math.hypot(x - tx, z - tz) > 1.8);
+  });
+
+  it('has a street along the harbor, clear of what stands there, down to a turnaround round a tree', () => {
+    const R = HARBOR_ROAD, T = TURNAROUND;
+    assert.ok(R.x0 >= HARBOR.x0 && R.x1 < HARBOR.x1 && T.x - T.out > HARBOR.x0 && T.x + T.out < HARBOR.x1 && T.z - T.out > HARBOR.z0);
+    for (const [x, z] of [...HARBOR_TABLES, ...HARBOR_TREES]) {
+      const d = Math.hypot(x - T.x, z - T.z);
+      assert.ok(d === 0 || (d > T.out + 0.2 && !(x > R.x0 - 0.6 && x < R.x1 + 0.6 && z > R.z0)), `${x}, ${z}`);
+      assert.ok(z > BREAKWATER.z1 || z < TUNNEL.z0 || z > TUNNEL.z1 || x < HARBOR.x0, `${x}, ${z} stands before the tunnel`);
+    }
+    // The ramp starts level with the quay above and ends level with the one below.
+    assert.equal(harborStepY(R.x1, -26), 0.12);
+    assert.ok(Math.abs(harborStepY(R.x1, R.ramp) - HARBOR.y) < 1e-9 && harborStepY(R.x1, -30) > HARBOR.y + 0.4 && Math.abs(harborStepY(HARBOR.x0 + 1, -30) - HARBOR.y) < 1e-9);
+  });
+
+  it('has a tunnel under the walk, from the boat yard to that street', () => {
+    const z = (TUNNEL.z0 + TUNNEL.z1) / 2;
+    for (let x = BREAKWATER.x0; x <= BREAKWATER.x1; x += 0.5) {
+      assert.equal(marinaFloor(x, z), BREAKWATER_Y);
+      assert.equal(marinaFloor(x, z, BREAKWATER_Y), BREAKWATER_Y);
+      assert.ok(marinaFloor(x, z, YARD.y) >= YARD.y && marinaFloor(x, z, YARD.y) <= HARBOR.y + 1e-9);
+      assert.equal(marinaFloor(x, TUNNEL.z1 + 1, YARD.y), BREAKWATER_Y);
+    }
+    assert.ok(TUNNEL.top - HARBOR.y > 2.7 && TUNNEL.top < BREAKWATER_Y);
+    for (const [x, cz] of YARD_CARS) assert.ok(x < -204 || cz - 2.1 > TUNNEL.z1 || cz + 2.1 < TUNNEL.z0, 'a parked car before the tunnel');
   });
 
   it('reports expected surface types and fourth pipicà bounds', () => {

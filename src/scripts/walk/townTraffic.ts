@@ -4,10 +4,9 @@
   anybody in the road or stepping onto a zebra. Nobody is ever hit. Free of three.js so node --test can
   drive it.
 */
-import { CIRCUITS, JUNCTIONS, ZEBRAS, type Rect } from './townRoadsGeom.ts';
+import { CIRCUITS, JUNCTIONS, ZEBRAS, trafficDrop, type Rect } from './townRoadsGeom.ts';
 import { AVENUE_HALF, AVENUE_Z, ROUNDABOUT, type Pt } from './avenueGeom.ts';
 import { RONDA_DX, RONDA_DZ } from './marinaOffset.ts';
-import { roadDrop } from './seaRoadGeom.ts';
 
 /** Somebody about, and how high their feet are, if they are not simply in the street. */
 type P = { x: number; z: number; y?: number };
@@ -142,7 +141,7 @@ export function outOfVehicle(v: Pick<TownCar, 'x' | 'z' | 'dx' | 'dz' | 'half' |
 }
 
 /** Out of reach of somebody up in the street, or up there while they are down here. */
-const apart = (p: P, x: number, z: number) => Math.abs((p.y ?? 0) + roadDrop(x, z)) > 1.4;
+const apart = (p: P, x: number, z: number) => Math.abs((p.y ?? 0) + trafficDrop(x, z)) > 1.4;
 
 const BRAKE = 9, PULL_AWAY = 2.8;
 

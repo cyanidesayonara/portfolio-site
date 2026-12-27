@@ -2,23 +2,26 @@
   The harbor side of the pier, after Santtu's marks on the ICGC aerial. The pier is a walk on the roof of a
   row of restaurants and boat shops: two flights of stairs lead up to it from the square with the small
   palms, and beside them other stairs lead down to the quay the row opens onto, a level below the square,
-  with white awnings, tables and trees along the water. In the marina's local frame, built and unloaded with it.
+  with white awnings, tables, trees, and a street along the water. In the marina's local frame, built and unloaded with it.
 */
 import * as THREE from 'three';
 import { put, signSheet } from './civicKit';
 import { M, box, cyl, rod, makeCafeSet, cafeChairs } from './models';
 import { makeSmallSquarePalm, makeTamarisk } from './props';
 import { signTexture } from './textures';
+import { avenueAsphalt, roadLines } from './avenue';
 import type { DirectBuilder } from './meshbuilder';
 import type { BoxCollider } from './level';
 import { addPanes, type Pane } from './canalParts';
 import {
-  BREAKWATER as P, BREAKWATER_Y as TOP, HARBOR, HARBOR_SHOPS, HARBOR_STEPS, HARBOR_TABLES, HARBOR_TREES, MARINA_GROUND_Y as Y, PIER_STEP, harborStepY, pierStairY,
+  BREAKWATER as P, BREAKWATER_Y as TOP, HARBOR, HARBOR_ROAD, HARBOR_SHOPS, HARBOR_STEPS, HARBOR_TABLES, HARBOR_TREES, HARBOR_ZEBRA, MARINA_GROUND_Y as Y, PIER_STEP, PORT_STREET, TUNNEL, TURNAROUND, YARD,
+  harborStepY, pierStairY, tunnelY,
 } from './marinaGeom';
 
 type Env = {
   builder: DirectBuilder; botY: number; quay: number; coping: number;
   addBox: (b: Omit<BoxCollider, 'district'>) => void;
+  ground: (x0: number, x1: number, z0: number, z1: number, y: number, mat: THREE.Material, tile: number, segX?: number, segZ?: number, height?: (x: number, z: number) => number) => THREE.Mesh;
   addCircle: (x: number, z: number, r: number, top: number, kind: string, canPee: boolean, canWhirl: boolean, minY?: number) => void;
   inst: Parameters<typeof addPanes>[0]; lit: THREE.Material; dark: THREE.Material;
 };
@@ -47,8 +50,52 @@ export function* buildHarborQuay(root: THREE.Object3D, env: Env) {
   const stepped = (line: (z: number) => number, base: number, high: number) => (z: number) => base + Math.round((line(z) - base) / high) * high;
   flight(P.x0, P.x1, P.rampZ1, P.z1, (z) => Math.min(TOP, stepped(pierStairY, Y, PIER_STEP.high)(z)));
   for (const x of [P.x0 + 0.08, (P.x0 + P.x1) / 2, P.x1 - 0.08]) handrail(x, P.rampZ1 - 0.1, P.z1, pierStairY);
-  flight(HARBOR.x0, HARBOR.x1, HARBOR_STEPS.z0, HARBOR_STEPS.z1, stepped(harborStepY, L, HARBOR_STEPS.high));
-  for (const x of [HARBOR.x0 + 0.24, HARBOR.x1 - 0.06]) handrail(x, HARBOR_STEPS.z0 - 0.1, HARBOR_STEPS.z1, harborStepY);
+  const R = HARBOR_ROAD, stair = (z: number) => harborStepY(R.x0 - 1, z), ramp = (z: number) => harborStepY(R.x1, z);
+  flight(HARBOR.x0, R.x0 - 0.2, HARBOR_STEPS.z0, HARBOR_STEPS.z1, stepped(stair, L, HARBOR_STEPS.high));
+  handrail(HARBOR.x0 + 0.24, HARBOR_STEPS.z0 - 0.1, HARBOR_STEPS.z1, stair);
+  for (const x of [R.x0 - 0.1, HARBOR.x1 - 0.06]) handrail(x, HARBOR_STEPS.z0 - 0.1, R.ramp, ramp);
+  yield;
+
+  // ---- The street: over Moll de Llevant, down a ramp beside the stairs, and along the water to a turnaround round a tree ----
+  const T = TURNAROUND, S = PORT_STREET, up = 0.012, asphalt = avenueAsphalt(), curb = 0xbdb7aa;
+  for (let z = HARBOR_STEPS.z0; z > R.ramp + 0.01; z -= 0.5) {
+    builder.addBox(R.x0 - 0.2, botY, z - 0.5, HARBOR.x1, ramp(z - 0.5) - 0.02, z, quay, { skipBottom: true });
+    for (const [a, b] of [[R.x0 - 0.2, R.x0], [HARBOR.x1 - 0.5, HARBOR.x1 + 0.06]]) builder.addBox(a, ramp(z - 0.5) - 0.3, z - 0.5, b, ramp(z - 0.25) + 0.1, z, coping);
+  }
+  root.add(env.ground(S.x0, S.x1, S.z0, S.z1, Y + up, asphalt, 6));
+  root.add(env.ground(R.x0, R.x1, HARBOR_STEPS.z0, S.z0, Y + up, asphalt, 6));
+  root.add(env.ground(R.x0, R.x1, R.ramp, HARBOR_STEPS.z0, 0, asphalt, 6, 1, 8, (_x, z) => ramp(z) + up));
+  root.add(env.ground(R.x0, R.x1, R.z0, R.ramp, L + up, asphalt, 6));
+  // Out of the tunnel, over the pavement to the street.
+  root.add(env.ground(P.x0, P.x1, TUNNEL.z0, TUNNEL.z1, 0, asphalt, 6, 4, 1, (x) => tunnelY(x) + up));
+  root.add(env.ground(P.x1, R.x0, TUNNEL.z0 + 0.5, TUNNEL.z1 - 0.5, L + up, asphalt, 6));
+  const round = new THREE.Mesh(new THREE.CircleGeometry(T.out, 40).rotateX(-Math.PI / 2), asphalt), uv = round.geometry.attributes.uv, at = round.geometry.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (T.x + at.getX(i)) / 6, (T.z + at.getZ(i)) / 6);
+  round.receiveShadow = true;
+  put(root, round, T.x, L + up + 0.003, T.z);
+  const island = put(root, cyl(T.island, T.island + 0.06, 0.18, M(0xcfc8ba, 0.9), 24), T.x, L + 0.08, T.z);
+  island.receiveShadow = true;
+  put(root, cyl(T.island - 0.18, T.island - 0.18, 0.2, M(0x6b553c, 0.96), 20), T.x, L + 0.085, T.z);
+  // Curbs, open where cars or stairs come in.
+  const edge = (ax: number, az: number, bx: number, bz: number, y: number) => builder.addBox(ax, y, az, bx, y + 0.09, bz, curb, { cast: false });
+  edge(S.x0 + 0.6, S.z0 - 0.16, R.x0 - 0.16, S.z0, Y); edge(S.x0 + 0.6, S.z1, S.x1 + 0.16, S.z1 + 0.16, Y);
+  edge(R.x0 - 0.16, HARBOR_STEPS.z0, R.x0, S.z0, Y); edge(R.x1, HARBOR_STEPS.z0, R.x1 + 0.16, S.z1, Y);
+  for (const [z0, z1] of [[TUNNEL.z1 - 0.5, R.ramp], [T.z + T.out, TUNNEL.z0 + 0.5]]) edge(R.x0 - 0.16, z0, R.x0, z1, L);
+  for (const z of [TUNNEL.z0 + 0.34, TUNNEL.z1 - 0.5]) edge(P.x1 + 0.2, z, R.x0, z + 0.16, L);
+  // A zebra from the quay to the footbridge.
+  const lines = roadLines(0.004);
+  for (let k = 0; k < 5; k++) lines.line(0.42, 2.2, R.x0 + 0.4 + k * 0.8, HARBOR_ZEBRA.z);
+  const paint = new THREE.Group();
+  lines.lay(paint);
+  paint.position.y = Y + up;
+  root.add(paint);
+  // The tunnel: a pale frame at both mouths, a strip of light under its roof.
+  for (const [a, b] of [[P.x0 - 0.12, P.x0 + 0.2], [P.x1 - 0.2, P.x1 + 0.22]]) {
+    for (const z of [TUNNEL.z0, TUNNEL.z1]) builder.addBox(a, YARD.y, z - 0.25, b, TUNNEL.top, z + 0.25, 0xe0d8c8);
+    builder.addBox(a, TUNNEL.top - 0.32, TUNNEL.z0, b, TUNNEL.top + 0.06, TUNNEL.z1, 0xe0d8c8);
+  }
+  for (const z of [TUNNEL.z0, TUNNEL.z1]) addBox({ x0: P.x0 - 0.12, x1: P.x1 + 0.22, z0: z - 0.25, z1: z + 0.25, top: TUNNEL.top, kind: 'wall' });
+  put(root, box(P.x1 - P.x0 - 1.6, 0.05, 0.16, new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffe9b8, emissiveIntensity: 1.1 })), (P.x0 + P.x1) / 2, TUNNEL.top - 0.03, (TUNNEL.z0 + TUNNEL.z1) / 2);
   yield;
 
   // ---- The gate at the top of the stairs, its two leaves standing open against the rails ----
@@ -67,18 +114,19 @@ export function* buildHarborQuay(root: THREE.Object3D, env: Env) {
   yield;
 
   // ---- The quay: its fill, the edge along the water, bollards ----
-  builder.addBox(HARBOR.x0, botY, HARBOR.z0, HARBOR.x1, L - 0.01, HARBOR.z1, quay, { skipBottom: true });
-  builder.addBox(HARBOR.x1 - 0.5, L - 0.12, HARBOR.z0, HARBOR.x1 + 0.06, L + 0.02, HARBOR_STEPS.z1, coping);
-  for (let z = HARBOR_STEPS.z1 - 5; z > HARBOR.z0 + 3; z -= 11) {
+  builder.addBox(HARBOR.x0, botY, HARBOR.z0, HARBOR.x1, L - 0.01, R.ramp, quay, { skipBottom: true });
+  builder.addBox(HARBOR.x0, botY, R.ramp, R.x0 - 0.2, L - 0.01, HARBOR.z1, quay, { skipBottom: true });
+  builder.addBox(HARBOR.x1 - 0.7, L - 0.12, HARBOR.z0, HARBOR.x1 + 0.06, L + 0.05, R.ramp, coping);
+  for (let z = R.ramp - 5; z > HARBOR.z0 + 3; z -= 11) {
     const b = cyl(0.13, 0.17, 0.42, M(0x2f3644, 0.6, 0.3), 10);
-    put(root, b, HARBOR.x1 - 0.75, L + 0.21, z);
-    addCircle(HARBOR.x1 - 0.75, z, 0.2, L + 0.45, 'bollard', true, false);
+    put(root, b, HARBOR.x1 - 0.4, L + 0.25, z);
+    addCircle(HARBOR.x1 - 0.4, z, 0.2, L + 0.45, 'bollard', true, false);
   }
 
   // ---- The row under the walk: white piers and a sign band, glass between, roller shutters on the workshops ----
   const signs = signSheet(HARBOR_SHOPS.map((s) => signTexture(s.name, s.sub, s.color, { bg: '#f6f2e8', aspect: 7 })), 0.6), panes: Pane[] = [];
   const white = 0xf1ece0, under = TOP - 0.42;
-  builder.addBox(face - 0.2, L, HARBOR.z0, face + 0.02, TOP - 0.02, P.z1, white);
+  for (const [z0, z1] of [[HARBOR.z0, TUNNEL.z0], [TUNNEL.z1, P.z1]]) builder.addBox(face - 0.2, L, z0, face + 0.02, TOP - 0.02, z1, white);
   // The walk's edge stands out over the row.
   builder.addBox(face - 0.2, TOP - 0.3, HARBOR.z0, face + 0.42, TOP, P.z1, coping);
   for (const s of HARBOR_SHOPS) {
@@ -136,7 +184,7 @@ export function* buildHarborQuay(root: THREE.Object3D, env: Env) {
   for (const [i, [x, z, kind]] of HARBOR_TREES.entries()) {
     const t = kind === 'palm' ? makeSmallSquarePalm(520 + i * 7) : makeTamarisk(540 + i * 7);
     put(root, t.group, x, L, z, i * 1.3);
-    put(root, box(1.3, 0.03, 1.3, M(0x6b553c, 0.96)), x, L + 0.012, z);
+    if (z !== T.z) put(root, box(1.3, 0.03, 1.3, M(0x6b553c, 0.96)), x, L + 0.012, z);
     addCircle(x, z, t.radius, L + 3, 'tree', true, true);
     if (i % 2) yield;
   }
