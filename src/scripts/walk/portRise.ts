@@ -91,7 +91,7 @@ export function buildPortRise(root: THREE.Object3D, boxes: Omit<BoxCollider, 'di
   }
   for (let z: number = SPIT.a[1]; z > SPIT.b[1]; z -= 2) {
     const { x, w } = spitAt(z - 1);
-    boxes.push({ x0: x - w, x1: z > -44 ? Math.min(x + w, riseEdge(z) - 0.1) : x + w, z0: z - 2, z1: z + 0.01, top: Y + 2.6, kind: 'rocks' });
+    boxes.push({ x0: x - w, x1: z > -44 ? Math.min(x + w, riseEdge(z) - 0.1) : x + w, z0: Math.max(z - 2, SPIT.b[1] - 0.3), z1: z + 0.01, top: Y + 2.6, kind: 'rocks' });
   }
 
   // ---- The boardwalk's branch along the beach side, and the bushes in the sand next to it ----
