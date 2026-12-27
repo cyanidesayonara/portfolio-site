@@ -16,7 +16,7 @@ import { makeMarSigns } from './carrerMar';
 import { roadRibbon, setts } from './pompeuFabra';
 import { makeOrangeTree } from './santpauLandmarks';
 import { buildLayret, layretBoards } from './layret';
-import { LAYRET_PATHS } from './layretGeom';
+import { LAYRET_PATHS, LAYRET_WIDE } from './layretGeom';
 import { buildVila, vilaBills, vilaBoards } from './vila';
 import { VILA_ORANGES, VILA_ROAD, VILA_ROAD_HALF } from './vilaGeom';
 import { M, box, cyl, shadowed, makeBench, makeFountain, makeKiosk, makeCafeSet, cafeChairs, makeFruitCrate } from './models';
@@ -431,7 +431,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   }
   // From house to house across the road.
   for (const [ax, bx, by] of [[-40, -13, 5.4], [20.6, 34, 5.4]]) {
-    place(makeBunting(new THREE.Vector3(ax, Y + 5.4, 155.2), new THREE.Vector3(bx, Y + by, bx > 0 ? 162.9 : 160.8)), 0, 0, 0);
+    place(makeBunting(new THREE.Vector3(ax, Y + 5.4, 155.2), new THREE.Vector3(bx, Y + by, bx > 0 ? LAYRET_WIDE.front - 0.1 : 160.8)), 0, 0, 0);
   }
   // Diagonal festival bunting over the main market square + stacked wooden produce crates by the portal.
   place(makeBunting(new THREE.Vector3(-18, Y + 6.4, 108), new THREE.Vector3(-5, Y + 6.2, 134)), 0, 0, 0);

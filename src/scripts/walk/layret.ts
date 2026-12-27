@@ -15,8 +15,8 @@ import { M, box, cyl, rod, shadowed } from './models';
 import { roadRibbon } from './pompeuFabra';
 import { makeCar } from './vehicles';
 import {
-  BUS_POST, FLORIST_POTS, GREEN_POSTS, LAYRET, LAYRET_ASPHALT, LAYRET_HALF, LAYRET_KIOSK, LAYRET_LAMPS, LAYRET_LAMP_ARM, LAYRET_LAMP_H, LAYRET_LANES,
-  LAYRET_SIGNALS, LAYRET_SIGNS, LAYRET_VAN, LAYRET_Z, LAYRET_ZEBRA, RAINBOW, WOOD_CORNER,
+  BUS_POST, FLORIST_POTS, GREEN_POSTS, LAYRET, LAYRET_ASPHALT, LAYRET_KIOSK, LAYRET_LAMPS, LAYRET_LAMP_ARM, LAYRET_LAMP_H, LAYRET_LANES,
+  LAYRET_SIGNALS, LAYRET_SIGNS, LAYRET_VAN, LAYRET_Z, LAYRET_ZEBRA, RAINBOW, WOOD_CORNER, LAYRET_WIDE,
 } from './layretGeom';
 
 export type LayretKind = 'glass' | 'office' | 'wood' | 'arches' | 'florist' | 'tiles';
@@ -146,7 +146,7 @@ const SIGN_ROWS = [['Platja', '#f1efe8', '#2b2d31'], ['Estació', '#f1efe8', '#2
 export function layretBoards(): LooseBoard[] {
   const z = LAYRET.z1, S = Math.PI, out: LooseBoard[] = [], K = WOOD_CORNER;
   const wood = { board: '#3d2a1e', ink: '#efe2c4', font: 'caps' as const, text: 'Potset' };
-  out.push({ ...wood, geo: new THREE.PlaneGeometry(3.6, 0.92), x: 21.95, y: 3.38, z: z - 0.31, ry: S });
+  out.push({ ...wood, geo: new THREE.PlaneGeometry(3.6, 0.92), x: 21.95, y: 3.38, z: LAYRET_WIDE.front - 0.31, ry: S });
   out.push({ ...wood, geo: new THREE.CylinderGeometry(K.r + 0.36, K.r + 0.36, 0.92, 18, 1, true, -1.15, 2.3), x: K.x, y: 3.38, z: K.z, ry: Math.PI + Math.PI / 4 });
   out.push({ text: 'Assegurances Bon Vent', board: '#24436f', ink: '#f2f4f7', geo: new THREE.PlaneGeometry(5, 0.86), x: 4.2, y: 3.46, z: z - 0.31, ry: S });
   out.push({ text: 'Flors Quatre Fulles', board: '#b9b3a4', ink: '#2f5a3a', font: 'script', geo: new THREE.PlaneGeometry(2.3, 0.44), x: 28.45, y: 3.36, z: LAYRET.z0 + 0.17 });
@@ -204,34 +204,38 @@ export function* buildLayret(root: THREE.Object3D, ctx: LayretCtx): Generator<vo
   all.add(g);
   // ---- Paving from the road to the houses, up the two side streets and round the kiosk ----
   const pave = (x0: number, x1: number, z0: number, z1: number) => root.add(ctx.ground(x0, x1, z0, z1, Y, ctx.paving, ctx.pavingTile));
-  pave(LAYRET.x0, LAYRET.x1, 161, LAYRET.z1);
-  for (const l of LAYRET_LANES) pave(l.x0, l.x1, LAYRET.z1, 173);
-  pave(35.5, LAYRET.x1, LAYRET.z1, 167.5);
+  const R = LAYRET_WIDE, E = R.half + 0.1;
+  pave(LAYRET.x0, LAYRET_LANES[1].x0, 161, LAYRET.z1);
+  pave(LAYRET_LANES[1].x0, LAYRET.x1, 161, R.front);
+  for (const [i, l] of LAYRET_LANES.entries()) pave(l.x0, l.x1, i ? R.front : LAYRET.z1, 173);
+  pave(35.5, LAYRET.x1, R.front, 169);
   // ---- Asphalt, its curbs and what is painted on it ----
-  const tar = new THREE.Mesh(roadRibbon(LAYRET_ASPHALT, LAYRET_HALF, 0.013), avenueAsphalt());
+  const tar = new THREE.Mesh(roadRibbon(LAYRET_ASPHALT, R.half, 0.013), avenueAsphalt());
   // The setts are drawn 1.9 m to the tile; the asphalt's grain is coarser.
   const uv = tar.geometry.attributes.uv as THREE.BufferAttribute;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.32, uv.getY(i) * 0.32);
   tar.receiveShadow = true;
   tar.userData.baked = true;
   all.add(tar);
-  const curb = M(0xbdb7aa, 0.9), x0 = 16.4, x1 = 38.4;
-  for (const s of [-1, 1]) { const c = put(g, box(x1 - x0, 0.1, 0.2, curb), (x0 + x1) / 2, 0.03, LAYRET_Z + s * (LAYRET_HALF + 0.1)); c.castShadow = false; }
+  const curb = M(0xbdb7aa, 0.9), x0 = LAYRET_ASPHALT[LAYRET_ASPHALT.length - 1][0], x1 = 38.4;
+  for (const s of [-1, 1]) { const c = put(g, box(x1 - x0, 0.1, 0.2, curb), (x0 + x1) / 2, 0.03, R.z + s * E); c.castShadow = false; }
+  // Where the setts end the road widens toward the houses: a curb across the step.
+  put(g, box(0.2, 0.1, R.z + E - LAYRET_Z - 1.9, curb), x0 - 0.1, 0.03, (R.z + E + LAYRET_Z + 1.9) / 2).castShadow = false;
   const L = roadLines(0.03);
-  for (let q = -1.45; q <= 1.5; q += 0.97) L.line(LAYRET_ZEBRA.w, 0.48, LAYRET_ZEBRA.x, LAYRET_Z + q);
-  L.line(0.3, 3.4, LAYRET_ZEBRA.x + 2.1, LAYRET_Z);
+  for (let q = -2.45; q <= 2.5; q += 0.98) L.line(LAYRET_ZEBRA.w, 0.48, LAYRET_ZEBRA.x, R.z + q);
+  L.line(0.3, 5.6, LAYRET_ZEBRA.x + 2.1, R.z);
   // BUS, long in the way the buses go, toward the square; and the lane's line.
-  const bus = (u: number, v: number, w: number, d: number) => L.line(w, d, 27.4 + v, LAYRET_Z - 0.55 - u);
+  const bus = (u: number, v: number, w: number, d: number) => L.line(w, d, 27.4 + v, R.z - R.half / 2 - u);
   const H = 2.2, t = 0.14;
   for (const [i, bars] of [
     [[-0.22, 0, 1, 0], [0, -0.5, 0, 1], [0, 0, 0, 1], [0, 0.5, 0, 1], [0.22, 0, 0.9, 0]], [[-0.22, 0, 1, 0], [0.22, 0, 1, 0], [0, 0.5, 0, 1]],
     [[0, -0.5, 0, 1], [0, 0, 0, 1], [0, 0.5, 0, 1], [-0.22, -0.25, 0.5, 0], [0.22, 0.25, 0.5, 0]],
   ].entries()) for (const [u, v, w, across] of bars) bus((i - 1) * 0.72 + u, v * H, across ? t * 1.6 : w * H, across ? 0.5 : t);
-  for (let x = 23.4; x < 34.6; x += 2.4) L.line(1.3, 0.1, x, LAYRET_Z + 0.55);
+  for (let x = 24; x < 34.6; x += 2.4) L.line(1.3, 0.12, x, R.z);
   L.lay(all);
   // The rainbow zebra at the avenue, white between the colors.
   const hues = [0x3f74b8, 0xe9e6dc, 0xd9b23a, 0xe9e6dc, 0xc8483a, 0xe9e6dc, 0x4f9a5c];
-  for (const [i, c] of hues.entries()) { const s = put(g, box(RAINBOW.w, 0.012, 0.5, M(c, 0.85)), RAINBOW.x, 0.024, LAYRET_Z - 1.62 + i * 0.54); s.castShadow = false; }
+  for (const [i, c] of hues.entries()) { const s = put(g, box(RAINBOW.w, 0.012, 0.8, M(c, 0.85)), RAINBOW.x, 0.024, R.z - 2.55 + i * 0.85); s.castShadow = false; }
   yield;
 
   // ---- The lettered shop's round corner ----

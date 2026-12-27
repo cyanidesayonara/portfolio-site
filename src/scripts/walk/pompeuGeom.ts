@@ -28,7 +28,7 @@ export const SPURS: readonly { line: readonly Pt[]; half: number }[] = [
   { line: smoothLine([[41.9, 226], [41.9, 163.6], [51, 163.6]], 2.4), half: 1.5 },
   { line: smoothLine([[51.1, 194], [51.1, 226]], 0), half: 2.5 },
   // The way in from Carrer de Francesc Layret (layretGeom.ts).
-  { line: smoothLine([[38.3, 159], [42.4, 159], [46.4, 163.6], [51, 163.6]], 2.4), half: 1.9 },
+  { line: smoothLine([[38.3, 160.1], [42.4, 160.1], [46.4, 163.6], [51, 163.6]], 2.4), half: 2.5 },
   { line: smoothLine([[169, 221], [169, 208], [161.4, 191.4]], 4), half: 2.9 },
 ];
 const near = (l: readonly Pt[], x: number, z: number, d: number) => l.some(([a, b]) => Math.abs(a - x) < d && Math.abs(b - z) < d && Math.hypot(a - x, b - z) < d);

@@ -44,6 +44,8 @@ Positions come from OpenStreetMap data (November 2026), projected onto the game'
 
 ### Scale
 
+Replaced on 2026-12-27: see `2026-12-27-walk-one-third-scale.md`.
+
 The current center already fits roughly: **game x = 47 + along / 4** within 700 m of the station, then **one eighth** beyond that (so the port is not a three-minute walk); **game z = inland / 3**. Every target position in this document comes from that rule, then nudged so districts tile cleanly.
 
 What this means:
