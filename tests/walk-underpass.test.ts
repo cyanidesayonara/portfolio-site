@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { UNDERPASSES, UNDERPASS_FLOOR, inUnderpass, pavedSpans, underpassAt, underpassFloor } from '../src/scripts/walk/underpassGeom.ts';
+import { BEACH_BAY, RAMBLA_HOLE } from '../src/scripts/walk/seaRoadGeom.ts';
 
 const G = 0.12;
 /** Walk along the middle from one end to the other, as a pair of feet would. */
@@ -46,7 +47,7 @@ describe('the underpasses', () => {
     for (const [z0, z1] of [[14, 22], [-4, 4], [-10, -4]]) {
       const spans = pavedSpans(-204, 258, z0, z1);
       for (let x = -203.9; x < 258; x += 0.37) {
-        const z = (z0 + z1) / 2, open = !!underpassAt(x, z) && underpassFloor(x, z, G, G) !== undefined;
+        const z = (z0 + z1) / 2, open = (!!underpassAt(x, z) && underpassFloor(x, z, G, G) !== undefined) || [BEACH_BAY, RAMBLA_HOLE].some((h) => x > h.x0 && x < h.x1 && z1 > h.z0 && z0 < h.z1);
         assert.equal(spans.some(([a, b]) => x > a && x < b), !open, `x ${x}, z ${z}`);
       }
     }

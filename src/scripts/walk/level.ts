@@ -45,6 +45,8 @@ import { PATI, PATI_STATUE, PATI_CROSSING, PATI_GROUND_Y, RAILWAY_WIRE, DOG_PARK
 import { buildPontVermell } from './pontVermell';
 import { buildUnderpass } from './underpass';
 import { UNDERPASSES, UNDER_Y, pavedSpans, underpassAt, underpassFloor } from './underpassGeom';
+import { BEND, CAR_PARK, RAMBLA_HOLE, clampRoad, overRoad, roadFloor } from './seaRoadGeom';
+import { buildSeaRoad } from './seaRoad';
 import { buildHotelMarinada } from './hotelMarinada';
 import { HOTEL_BOUNDS, ESPLANADE_X0, COASTAL_TREES, HOTEL_PALM_XS, HOTEL_PALM_ZS } from './hotelGeom';
 import { FURGONETA_BOUNDS, FURGONETA_WHEELS, FURGONETA_WHEEL_R } from './furgonetaGeom';
@@ -848,10 +850,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // The strip stands 4 m seaward of the old promenade line to make the room, and the gaps
   // between its blocks lead through. The street ends at the Port Badalona square, past the hotel.
   {
-    const SX0 = 96, SX1 = EDGE.promE, FOOT0 = -4, FOOT1 = -1.8, ROAD1 = 3.95;
+    // It begins where the road from under the tracks comes up (seaRoadGeom.ts).
+    const SX0 = BEND.toX, SX1 = EDGE.promE, FOOT0 = -4, FOOT1 = -1.8, ROAD1 = 3.95;
     root.add(ground(SX0, SX1, FOOT1, ROAD1, GROUND_Y + 0.006, asphaltMat, 4));
     // Gentle sweep behind Hotel Marinada into the small roundabout just past the hotel (marina.ts).
-    paveCurb([[SX0, FOOT1], [249.4, FOOT1], [254.0, FOOT1 + 0.15], [SX1 - 0.8, FOOT1 + 0.35]]);
+    paveCurb([[SX0, FOOT1], [CAR_PARK.x0, FOOT1]]);
+    paveCurb([[CAR_PARK.x1, FOOT1], [249.4, FOOT1], [254.0, FOOT1 + 0.15], [SX1 - 0.8, FOOT1 + 0.35]]);
     // A narrow footpath along the railway fence too. It widens under Pont Vermell's stairs, which
     // stand on it (Santtu's note), and the road is a single lane there.
     const RAIL_FOOT = 3.05, WIDE = 0.95, bx0 = 213.6, bx1 = 240.8;
@@ -867,7 +871,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       dash.position.set(x + 1.3, GROUND_Y + 0.012, mid);
       root.add(dash);
     }
-    for (const [ex0, ex1, ez] of [[SX0 + 0.5, 253.5, FOOT1 + 0.3], [SX0 + 0.5, bx0 - 2, RAIL_FOOT - 0.3], [bx0, bx1, WIDE - 0.3], [bx1 + 2, 253.5, RAIL_FOOT - 0.3]]) {
+    for (const [ex0, ex1, ez] of [[CAR_PARK.x1 + 0.5, 253.5, FOOT1 + 0.3], [SX0 + 0.5, bx0 - 2, RAIL_FOOT - 0.3], [bx0, bx1, WIDE - 0.3], [bx1 + 2, 253.5, RAIL_FOOT - 0.3]]) {
       const edgeLine = box(ex1 - ex0, 0.01, 0.1, lineM);
       edgeLine.position.set((ex0 + ex1) / 2, GROUND_Y + 0.012, ez);
       root.add(edgeLine);
@@ -900,8 +904,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       sb.addBox(bx - 0.08, GROUND_Y, bz - 0.08, bx + 0.08, GROUND_Y + 0.78, bz + 0.08, postCol);
       circles.push({ x: bx, z: bz, r: 0.14, top: GROUND_Y + 0.8, kind: 'bollard', canPee: true, canWhirl: true, marked: false });
     }
-    // Stone transition curb and pedestrian-zone bollards where Eduard Maristany meets Passeig Marítim.
-    paveCurb([[SX0, FOOT1], [SX0, RAIL_FOOT]]);
+    // Bollards past the car park: from here on the street is for people on foot.
     for (const bp of MARISTANY_WEST_BOLLARDS) {
       sb.addBox(bp.x - 0.08, GROUND_Y, bp.z - 0.08, bp.x + 0.08, GROUND_Y + 0.8, bp.z + 0.08, postCol);
       sb.addBox(bp.x - 0.085, GROUND_Y + 0.62, bp.z - 0.085, bp.x + 0.085, GROUND_Y + 0.7, bp.z + 0.085, 0xf2efe6);
@@ -1368,6 +1371,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     Math.abs(x) < 6 || (x > -17.5 && x < -6) || (x > 36 && x < 58) || (x > 213 && x < 233);
   /** Where an underpass's steps leave no room for what is `w` meters to either side. */
   const inSteps = (x: number, w: number) => UNDERPASSES.some((u) => Math.abs(x - u.x) < u.half + 0.3 + w);
+  /** The station, its forecourt, and the hole over the road to the beach. */
+  const inFrontOfStation = (x: number) => x > 58 && x < 82;
   const ramblaPits = new THREE.Group();
   ramblaPits.name = 'ramblaPalmPits';
   ramblaPits.userData.owner = 'rambla';
@@ -1377,7 +1382,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     for (let x = -196 + off; x <= 246; x += 8) {
       if (rowZ > 25 ? ramblaNorthOpen(x) : ramblaSouthOpen(x)) continue;
       const palm = makeDatePalm(Math.floor(x * 13 + rowZ * 7 + 500), 10 + r() * 4);
-      if (rowZ < 25 && inSteps(x, 1)) continue;
+      if (rowZ < 25 && (inSteps(x, 1) || inFrontOfStation(x))) continue;
       place(palm.group, x, GROUND_Y, rowZ);
       addCircle(x, rowZ, palm.radius, 14, 'palm', true, false);
       const earth = box(1.48, 0.02, 1.48, pitEarthM);
@@ -1422,13 +1427,13 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   root.add(ramblaPits);
   for (let x = -188; x <= 244; x += 16) {
     if (ramblaSouthOpen(x)) continue;
-    addLamp(makeLanternPost(), x, GROUND_Y, 15.4);
+    if (!inFrontOfStation(x)) addLamp(makeLanternPost(), x, GROUND_Y, 15.4);
     // Two together in the middle of every second gap between palms, clear of the tree pits.
     for (const dx of [-6.3, 6.3]) {
       const bx = x + dx;
       if (ramblaSouthOpen(bx) || bx < -196 || bx > 246) continue;
       if (Math.abs(bx - 239) < 2.5) continue; // the foot of Pont Vermell's stairs
-      if (inSteps(bx, 0.9)) continue;
+      if (inSteps(bx, 0.9) || inFrontOfStation(bx)) continue;
       place(makeBench(), bx, GROUND_Y, 15.8, Math.PI);
       boxes.push({ x0: bx - 0.9, x1: bx + 0.9, z0: 15.4, z1: 16.1, top: GROUND_Y + 0.5, kind: 'bench', face: [0, -1] });
     }
@@ -1460,7 +1465,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     place(makeFountain(), f.x, GROUND_Y, f.z, Math.PI / 2);
     addCircle(f.x, f.z, 0.25, GROUND_Y + 1.1, 'fountain', true, false);
   }
-  for (const [kx, col] of [[70, 0x1fc9b7], [186, 0xe5487a], [-126, 0xffb020]] as const) {
+  for (const [kx, col] of [[86, 0x1fc9b7], [186, 0xe5487a], [-126, 0xffb020]] as const) {
     place(makeKiosk(col), kx, GROUND_Y, 24, -Math.PI / 2);
     boxes.push({ x0: kx - 1, x1: kx + 1, z0: 22.6, z1: 25.4, top: GROUND_Y + 2.8, kind: 'kiosk' });
   }
@@ -1549,14 +1554,15 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
   }
   // The other underpasses run below the fences and the tracks.
-  for (const u of UNDERPASSES.slice(1)) for (let i = boxes.length - 1; i >= 0; i--) {
+  for (const u of [...UNDERPASSES.slice(1), { x: (RAMBLA_HOLE.x0 + RAMBLA_HOLE.x1) / 2, half: (RAMBLA_HOLE.x1 - RAMBLA_HOLE.x0) / 2 }]) for (let i = boxes.length - 1; i >= 0; i--) {
     const b = boxes[i], x0 = u.x - u.half, x1 = u.x + u.half;
     if ((b.kind === 'fence' || b.kind === 'tracks') && b.z0 >= 3.7 && b.z1 <= 14.3 && b.x0 < x0 && b.x1 > x1) boxes.splice(i, 1, { ...b, x1: x0 }, { ...b, x0: x1 }, { ...b, x0, x1, minY: UNDER_Y });
   }
 
   yield 'The station: platforms under steel canopies, an oxblood building on the Rambla';
   // ---- The station: platforms under steel canopies, an oxblood building on the Rambla ----
-  const STATION_X = 47;
+  // On the Barcelona side of where the avenue's road goes under (seaRoadGeom.ts), as in the real town.
+  const STATION_X = 66;
   for (const [pz0, pz1] of [[11.3, 13.6], [4.4, 6.7]] as const) {
     const plat = box(48, 0.7, pz1 - pz0, M(0xbcb8ae, 0.9));
     plat.position.set(STATION_X, GROUND_Y + 0.35, (pz0 + pz1) / 2);
@@ -1615,9 +1621,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   boxes.push({ x0: STATION_X - stW / 2 - 0.25, x1: STATION_X + stW / 2 + 0.25, z0: 14.2, z1: 14.2 + stD + 0.25, top: GROUND_Y + stH, kind: 'building' });
   // Shared bikes beside the station, along the railing.
   const ambigos = makeBikeStation([true, true, false, true, true]);
-  place(ambigos.group, 58.4, GROUND_Y, 15.5);
-  boxes.push({ x0: 58.4 - ambigos.half, x1: 58.4 + ambigos.half, z0: 14.7, z1: 16.5, top: GROUND_Y + 1, kind: 'bike' });
-  addCircle(58.4 + ambigos.totem.x, 15.5 + ambigos.totem.z, ambigos.totem.r, GROUND_Y + ambigos.totem.top, 'pole', true, false);
+  const bikesX = STATION_X + 12;
+  place(ambigos.group, bikesX, GROUND_Y, 15.5);
+  boxes.push({ x0: bikesX - ambigos.half, x1: bikesX + ambigos.half, z0: 14.7, z1: 16.5, top: GROUND_Y + 1, kind: 'bike' });
+  addCircle(bikesX + ambigos.totem.x, 15.5 + ambigos.totem.z, ambigos.totem.r, GROUND_Y + ambigos.totem.top, 'pole', true, false);
   buildEstacioExtras(root, boxes, addCircle, GROUND_Y);
   stops0.push({ id: 'station', label: 'Estació', kind: 'Train to 2D street', href: '/?via=train', color: '#e5302a', x: STATION_X, z: 14.2 + stD + 2.2, r: 5.5 });
 
@@ -1818,13 +1825,15 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       root.add(outside, inside);
       tunnels.push({ x: u.x, inside });
     }
+    tunnels.push(buildSeaRoad(root, { groundY: GROUND_Y, boxes, addCircle, inst, promenade: { mat: promMat, tile: smooth.tileMeters }, rambla: { mat: ramblaMat, tile: smooth.tileMeters } }));
   }
 
   yield 'The seafront promenade';
   // ---- The seafront promenade ----------------------------------------------------------
   for (let x = -180; x <= 84; x += 24) {
     if (Math.abs(x) < 8) continue;
-    addLamp(makeSpotMast(), x, GROUND_Y, -1.5);
+    // Clear of the road that comes up from the tunnel.
+    addLamp(makeSpotMast(), x, GROUND_Y, x === 60 ? 0.3 : x === 84 ? -3.4 : -1.5);
   }
   // Past the end of the boardwalk: masts on the open stretch on either side of the old distillery
   // (its frontage is a narrow lane, kept clear).
@@ -1900,6 +1909,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     for (const tx of [-90, -78, -66, -54, -42, 18, 30, 42, 54, 66, 78]) {
       // By the rail fence, clear of the dog walkers' and joggers' lines (life.ts).
       const palm = makeDatePalm(Math.floor(tx * 17 + 313), 9 + r() * 3.5);
+      if (tx === 78) continue; // where Carrer d'Eduard Maristany now begins
       place(palm.group, tx, GROUND_Y, 3.0);
       addCircle(tx, 3.0, palm.radius, 13, 'palm', true, false);
     }
@@ -2059,7 +2069,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   {
     const LANE_Z0 = -6.9, LANE_Z1 = -4.5;
     const lineM = M(0xeeeae0, 0.75);
-    const LANE_X0 = -96, LANE_X1 = 96;
+    // As far as the road that comes up from under the tracks.
+    const LANE_X0 = -96, LANE_X1 = 40;
     const dl = SEAFRONT_DISTILLERY;
     const spans = ([[LANE_X0, Math.min(LANE_X1, dl.x0 - 2)], [Math.max(LANE_X0, dl.x1 + 2), LANE_X1]] as [number, number][])
       .filter(([a, b]) => b - a > 2);
@@ -2080,7 +2091,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   }
   for (let x = -84; x <= EDGE.promE - 8; x += 28) {
     if (x > SEAFRONT_DISTILLERY.x0 - 2 && x < SEAFRONT_DISTILLERY.x1 + 2) continue;
-    if (x > 96 || seafrontLayout.blocks.some((b) => x > b.x0 - 1 && x < b.x1 + 1)) continue;
+    if (x > 40 || seafrontLayout.blocks.some((b) => x > b.x0 - 1 && x < b.x1 + 1)) continue;
     const gm = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), glyphMat);
     gm.rotation.x = -Math.PI / 2;
     gm.position.set(x, GROUND_Y + 0.012, -5.7);
@@ -2992,7 +3003,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     const gap = (d: District) => Math.hypot(Math.max(d.bounds.x0 - x, 0, x - d.bounds.x1), Math.max(d.bounds.z0 - z, 0, z - d.bounds.z1));
     return districts.reduce((a, d) => (gap(d) < gap(a) ? d : a));
   };
-  const floor = (x: number, z: number, y: number) => districtAt(x, z).floor(x, z, y);
+  const floor = (x: number, z: number, y: number) => {
+    const under = roadFloor(x, z, y - GROUND_Y);
+    return under === undefined ? districtAt(x, z).floor(x, z, y) : GROUND_Y + under;
+  };
   const surface = (x: number, z: number, y: number) => districtAt(x, z).surface(x, z, y);
 
   // Hand every built object to the district it sits in (by its bounding-box center);
@@ -3033,6 +3047,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
 
   yield 'Colliders';
   // Colliders into the grid, tagged with their district.
+  // What stands over the road to the beach stops nobody down in its tunnel.
+  const upStairs = <T extends { minY?: number }>(c: T, x0: number, x1: number, z0: number, z1: number) => { if (c.minY === undefined && overRoad(x0, x1, z0, z1)) c.minY = UNDER_Y; };
+  for (const b of boxes) if (b.kind !== 'tracks' && b.x1 - b.x0 < 60) upStairs(b, b.x0, b.x1, b.z0, b.z1);
+  for (const c of circles) upStairs(c, c.x - c.r, c.x + c.r, c.z - c.r, c.z + c.r);
   const grid = new ColliderGrid(8);
   for (const b of boxes) { b.district = b.district ?? districtAt((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2).id; grid.addBox(b); }
   for (const c of circles) { c.district = districtAt(c.x, c.z).id; grid.addCircle(c); }
@@ -3265,6 +3283,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     // Up on the Pati de Vela footbridge (or its stairs) over the railway: the deck's own rails
     // keep walkers on it, and the track band below must not push them off.
     if (onPatiSteel(p.x, p.z, p.y)) return;
+    // Down in the road to the beach, or by its walls.
+    const road = clampRoad(p.x, p.z, p.y - GROUND_Y);
+    if (road) {
+      p.x = road.x; p.z = road.z;
+      if (road.down) return;
+    }
     // Avinguda d'en Martí Pujol, from La Rambla up to the square.
     if (inPujol(p.x, p.z)) {
       const c = clampPujol(p.x, p.z);
@@ -3376,10 +3400,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     [[-30, 88.8], [0, 89.2], [30, 88.8]],
     [[-24, 71.4], [-38, 71.6], [-54, 72.4], [-80, 77.6], [-100, 79.2], [-112, 79.6]],
     [[-55.8, 78], [-57, 100], [-55, 131]],
-    [[-86, 24], [-40, 23.5], [0, 24.5], [40, 23.5], [62, 23.5], [66, 21.4], [76, 21.4], [86, 24]],
-    [[86, 19], [30, 19.5], [6, 23.4], [-6, 23.4], [-30, 18.6], [-86, 19]],
+    [[-86, 24], [-40, 23.5], [0, 24.5], [40, 23.5], [66, 23.2], [82, 22], [90, 24]],
+    [[90, 19], [80, 21], [42, 21.8], [30, 19.5], [6, 23.4], [-6, 23.4], [-30, 18.6], [-86, 19]],
     [[-86, 29], [-20, 28.4], [20, 29], [86, 28.5]],
-    [[-86, -7.6], [-30, -7.4], [10, -7.7], [86, -7.5], [94, -13.6], [140, -13.8], [196, -13.6]],
+    [[-86, -7.6], [-30, -7.4], [10, -7.7], [38, -7.6], [43, -10.8], [62, -11], [84, -11.4], [94, -13.6], [140, -13.8], [196, -13.6]],
     // Along the pavilion fronts (not through them), clear of the blog kiosk and the pier.
     [[-8, -10.9], [14, -11], [36, -10.9]],
     [[-44, -10.9], [-32, -11], [-20.5, -10.9]],

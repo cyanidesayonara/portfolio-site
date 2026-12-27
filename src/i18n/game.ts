@@ -191,6 +191,7 @@ export const GAME_TEXT: Record<string, Entry> = {
   'Off the leash. Run!': ['Sin correa: ¡corre!', 'Sense corretja: corre!'],
   'La Rambla ↔ the beach': ['La Rambla ↔ la playa', 'La Rambla ↔ la platja'],
   'Carrer del Mar ↔ the beach': ['Carrer del Mar ↔ la playa', 'Carrer del Mar ↔ la platja'],
+  'The avenue ↔ the beach': ['La avenida ↔ la playa', 'L’avinguda ↔ la platja'],
   'Back where we started': ['De vuelta al principio', 'De tornada al començament'],
   'La Neteja is coming. Get clear!': ['Viene La Neteja: ¡apártate!', 'Ve La Neteja: aparta’t!'],
   'Gavines! Dodge the dive rings or bark [E] as they swoop!': [

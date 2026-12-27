@@ -4,6 +4,8 @@
   Rambla's palms: Carrer del Mar's (x 0), the one with the sea-life mural (x 191.5, which comes up
   between the seafront's houses), and three on the way to Montgat.
 */
+import { BEACH_BAY, RAMBLA_HOLE } from './seaRoadGeom.ts';
+
 export interface Underpass {
   id: string; x: number;
   /** Half the width of the tunnel and of the Rambla's steps, and of the seaward steps. */
@@ -41,12 +43,13 @@ export function underpassFloor(x: number, z: number, y: number, ground: number):
   return u.id !== 'mar' && y > UNDER_Y ? undefined : UNDERPASS_FLOOR;
 }
 
-/** The stretches of x0..x1 that stay paved between z0 and z1: everything but the open steps. */
+/** The stretches of x0..x1 that stay paved between z0 and z1: everything but the open steps, and the road down to the beach (seaRoad.ts paves round that). */
 export function pavedSpans(x0: number, x1: number, z0: number, z1: number): [number, number][] {
   const out: [number, number][] = [];
   let at = x0;
+  const road = [BEACH_BAY, RAMBLA_HOLE].filter((h) => z1 > h.z0 && z0 < h.z1).map((h) => [h.x0, h.x1]);
   const holes = UNDERPASSES.filter((u) => (z1 > u.rambla1 && z0 < u.rambla0) || (z1 > u.sea1 && z0 < u.sea0))
-    .map((u) => { const h = z1 > u.rambla1 ? u.half : u.seaHalf; return [u.x - h, u.x + h]; }).sort((a, b) => a[0] - b[0]);
+    .map((u) => { const h = z1 > u.rambla1 ? u.half : u.seaHalf; return [u.x - h, u.x + h]; }).concat(road).sort((a, b) => a[0] - b[0]);
   for (const [a, b] of holes) { if (a > at && a < x1) out.push([at, a]); at = Math.max(at, b); }
   if (at < x1) out.push([at, x1]);
   return out;

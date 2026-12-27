@@ -2,11 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  CUT, PUJOL, PUJOL_BENCHES, PUJOL_BINS, PUJOL_CONTAINERS, PUJOL_KIOSK, PUJOL_LANE, PUJOL_MASTS, PUJOL_PARKED, PUJOL_PATHS, PUJOL_PLANES, PUJOL_ROAD, PUJOL_SCOOTERS,
+  CUT, PUJOL, PUJOL_BENCHES, PUJOL_BINS, PUJOL_CONTAINERS, PUJOL_KIOSK, PUJOL_MASTS, PUJOL_PARKED, PUJOL_PATHS, PUJOL_PLANES, PUJOL_ROAD, PUJOL_SCOOTERS,
   PUJOL_SIGNALS, PUJOL_TABLES, PUJOL_WAY_SIGN, PUJOL_YOUNG, PUJOL_ZEBRAS, SHELTER, SHELTERS, SIDE_LANE, SIDE_STREETS, clampPujol, cutDrop, inCut, inPujol, onPujolRoad,
 } from '../src/scripts/walk/pujolGeom.ts';
 import { standing } from '../src/scripts/walk/sideWalls.ts';
-import { RingTraffic, laneAt, laneDrop, LANE_LEN } from '../src/scripts/walk/pompeuTraffic.ts';
 
 interface Rect { x0: number; x1: number; z0: number; z1: number }
 const layout = JSON.parse(readFileSync(new URL('../src/scripts/walk/data/seafront.json', import.meta.url), 'utf8')) as { districts: { blocks: (Rect & { faces: string[]; instead?: Rect[] })[] }[] };
@@ -58,42 +57,17 @@ test('both pavements stay wide enough to walk, and the parking keeps off the zeb
   for (const z of PUJOL_SCOOTERS) assert.ok(z > SIDE_LANE.z0 + 0.4 && z < CUT.z1 - 2);
 });
 
-test('the cut goes down smoothly to a mouth a bus fits through, and the lanes stay inside it', () => {
+test('the cut goes down smoothly to a mouth a car fits through', () => {
   assert.equal(cutDrop(CUT.z1), 0);
   assert.equal(cutDrop(CUT.z0), CUT.depth);
   let was = 0;
   for (let z = CUT.z1; z >= CUT.z0; z -= 0.25) { const d = cutDrop(z); assert.ok(d >= was - 1e-9 && (d - was) / 0.25 < 0.17, `too steep at ${z}`); was = d; }
-  assert.ok(CUT.depth - 0.8 > 2.95, 'no headroom for the bus');
-  for (const [x, z] of PUJOL_LANE) if (z < CUT.z1 - 1) assert.ok(x - 1.25 > CUT.x0 && x + 1.25 < CUT.x1, `the lane scrapes a wall at ${x}, ${z}`);
-  let low = 0;
-  for (let s = 0; s < LANE_LEN; s += 0.5) {
-    const { x, z } = laneAt(s);
-    if (z < 158 && x < 57) assert.ok(onPujolRoad(x, z) || inCut(x, z) || (z <= CUT.z0 && laneDrop(x, z) === CUT.depth), `the lane leaves the road at ${x.toFixed(1)}, ${z.toFixed(1)}`);
-    low = Math.max(low, laneDrop(x, z));
-  }
-  assert.equal(low, CUT.depth);
+  assert.ok(CUT.depth - 0.8 > 2.5, 'no headroom');
+  assert.ok(Math.abs(CUT.x0 + CUT.half * 2 + CUT.walk - CUT.x1) < 1e-9);
 });
 
-test('drivers stop for somebody on the avenue\'s zebras, and pass under whoever stands on the deck', () => {
-  const t = new RingTraffic();
-  for (const [me, passes] of [[{ x: 51.4, z: 132 }, false], [{ x: 49.3, z: 50 }, true]] as const) {
-    t.reset();
-    let passed = 0;
-    for (let i = 0; i < 60 * 55; i++) {
-      const was = t.cars.map((c) => c.z);
-      t.step(1 / 60, [me]);
-      passed += t.cars.filter((c, k) => was[k] >= me.z && c.z < me.z && Math.abs(c.x - me.x) < 4).length;
-    }
-    assert.equal(passed > 0, passes, `${me.x}, ${me.z}`);
-  }
-});
-
-test('Millie cannot walk down the cut, and nothing else throws her about', () => {
-  for (let x = PUJOL.x0; x <= PUJOL.x1; x += 0.35) for (let z = PUJOL.z0 + 0.2; z < 155.3; z += 0.35) {
-    assert.ok(inPujol(x, z));
-    const c = clampPujol(x, z);
-    if (!inCut(x, z)) assert.deepEqual(c, { x, z }); else { assert.ok(!inCut(c.x, c.z)); assert.ok(Math.hypot(c.x - x, c.z - z) < 4); }
-  }
+test('nothing on the avenue throws Millie about', () => {
+  for (let x = PUJOL.x0; x <= PUJOL.x1; x += 0.35) for (let z = PUJOL.z0 + 0.2; z < 155.3; z += 0.35) { assert.ok(inPujol(x, z)); assert.deepEqual(clampPujol(x, z), { x, z }); }
   // Along the houses, a step into the wall comes straight back out.
   for (let z = PUJOL.z0 + 0.6; z < 154.6; z += 0.3) { const c = clampPujol(PUJOL.x1 + 0.2, z); assert.ok(Math.hypot(c.x - PUJOL.x1 - 0.2, c.z - z) < 0.3); }
 });

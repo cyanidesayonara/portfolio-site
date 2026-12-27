@@ -20,8 +20,9 @@ import type { InstanceSink } from './layout';
 import type { BoxCollider, CircleCollider } from './level';
 import {
   CUT, MAST, PUJOL, PUJOL_ASPHALT, PUJOL_BENCHES, PUJOL_BINS, PUJOL_CONTAINERS, PUJOL_KIOSK, PUJOL_MASTS, PUJOL_PARKED, PUJOL_PLANES, PUJOL_ROAD, PUJOL_SCOOTERS,
-  PUJOL_SIGNALS, PUJOL_TABLES, PUJOL_WAY_SIGN, PUJOL_YOUNG, PUJOL_ZEBRAS, SHELTER, SHELTERS, SIDE_LANE, SIDE_STREETS, cutDrop, inCut, type Pt,
+  PUJOL_SIGNALS, PUJOL_TABLES, PUJOL_WAY_SIGN, PUJOL_YOUNG, PUJOL_ZEBRAS, SHELTER, SHELTERS, SIDE_LANE, SIDE_STREETS, cutDrop, type Pt,
 } from './pujolGeom';
+import { brickWall, tunnelConcrete } from './seaRoad';
 
 export interface PujolEnv {
   groundY: number;
@@ -35,7 +36,7 @@ export function makePujolDistrict(env: PujolEnv): District {
   const Y = env.groundY;
   const d: District = {
     id: 'pujol', label: "Avinguda d'en Martí Pujol", bounds: { x0: PUJOL.x0, x1: 70, z0: PUJOL.z0, z1: PUJOL.z1 }, root: new THREE.Group(),
-    floor: (x, z) => (inCut(x, z) ? Y - cutDrop(z) : Y),
+    floor: () => Y,
     surface: () => 'paving',
     built: false, baked: false, state: 'standin',
     build: () => build(env, d),
@@ -69,11 +70,16 @@ function rampStrips(strips: readonly (readonly [number, number, number, number])
   return mergeGeometries(parts);
 }
 
-/** The roadway and its paint, and the cut with its walls, its mouth and the dark beyond it. */
+/** The roadway and its paint, and the cut with its walls and its mouth; the way on under the street is seaRoad.ts. */
+/** The colliders round the cut stop only who is up on the street. */
+const Y0 = -0.2;
 function* roadway(g: THREE.Object3D, addBox: (b: Omit<BoxCollider, 'district'>) => void) {
   const still = (m: THREE.Mesh) => { m.receiveShadow = true; m.userData.baked = true; g.add(m); return m; };
   still(patch(PUJOL_ASPHALT, 0.008, avenueAsphalt(), 6));
-  still(new THREE.Mesh(rampStrips([[CUT.x0, CUT.x1, CUT.end, CUT.z1]], 0.008, 6), avenueAsphalt()));
+  const walk = CUT.x0 + CUT.half * 2;
+  still(new THREE.Mesh(rampStrips([[CUT.x0, walk, CUT.z0, CUT.z1]], 0.008, 6), avenueAsphalt()));
+  // The raised walk on the Barcelona side.
+  g.add(wallAlong(Array.from({ length: 18 }, (_, i) => [(walk + CUT.x1) / 2, CUT.z0 + i * 2] as Pt), CUT.walk, (_, z) => -cutDrop(z) - 0.02, (_, z) => 0.134 * Math.min(1, cutDrop(z) / 0.3) - cutDrop(z) + 0.004, tunnelConcrete()));
   const curb = M(0xbdb7aa, 0.9), W = PUJOL_ROAD.x - PUJOL_ROAD.half, E = SIDE_LANE.x1;
   g.add(wallAlong([[W - 0.1, 158.4], [W - 0.1, 98], [CUT.x0 - 0.1, CUT.z1]], 0.2, () => -0.05, () => 0.08, curb));
   g.add(wallAlong([[E + 0.1, SIDE_LANE.z0 - 0.1], [E + 0.1, 158.4]], 0.2, () => -0.05, () => 0.08, curb));
@@ -87,7 +93,7 @@ function* roadway(g: THREE.Object3D, addBox: (b: Omit<BoxCollider, 'district'>) 
   // A double line down the middle, and the lines the parked cars stand behind.
   for (let z = 101.6; z < 158; z += 1) if (clearOf(z, 2.6)) { for (const s of [-1, 1]) paint.line(0.1, 1.02, P.x + s * 0.11, z); }
   for (let z = 104; z < 154; z += 1.3) if (clearOf(z, 3.4)) { paint.line(0.1, 0.8, laneW, z); paint.line(0.1, 0.8, laneE, z); }
-  for (let z = 41; z < 88; z += 2.4) paint.line(0.1, 1.2, SIDE_LANE.x0 + 3.35, z);
+  for (let z = 41; z < 88; z += 2.4) paint.line(0.1, 1.2, SIDE_LANE.x1 - 2.2, z);
   for (const z of PUJOL_ZEBRAS) { if (z > 150) continue; paint.line(3, 0.3, P.x + 1.6, z + 2.4); paint.line(3, 0.3, P.x - 1.6, z - 2.4); }
   // The wedge where the lanes part: a hatched nose in front of the wall.
   for (let i = 0; i < 6; i++) { const z = 90.6 + i * 1.05, w = 1.5 * (1 - i / 7); paint.line(w, 0.22, CUT.x1 + 0.25 + i * 0.12, z, 0.6); }
@@ -98,8 +104,8 @@ function* roadway(g: THREE.Object3D, addBox: (b: Omit<BoxCollider, 'district'>) 
   }
   paint.lay(g);
   const dashes: [number, number, number, number][] = [];
-  for (let z = CUT.end + 1; z < CUT.z1 - 1; z += 3) dashes.push([47.72, 47.84, z, z + 1.8]);
-  for (const x of [CUT.x0 + 0.2, CUT.x1 - 0.32]) dashes.push([x, x + 0.12, CUT.end, CUT.z1]);
+  for (let z = CUT.z0 + 1; z < CUT.z1 - 1; z += 3) dashes.push([CUT.x0 + CUT.half - 0.06, CUT.x0 + CUT.half + 0.06, z, z + 1.8]);
+  for (const x of [CUT.x0 + 0.14, walk - 0.26]) dashes.push([x, x + 0.12, CUT.z0, CUT.z1]);
   const cutPaint = new THREE.Mesh(rampStrips(dashes, 0.03, 1), M(0xe4e1d6, 0.8, 0, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   still(cutPaint);
   yield;
@@ -107,40 +113,41 @@ function* roadway(g: THREE.Object3D, addBox: (b: Omit<BoxCollider, 'district'>) 
   // ---- The cut's walls ----
   const line = (x: number, z0: number, z1: number): Pt[] => { const n = Math.ceil((z1 - z0) / 2); return Array.from({ length: n + 1 }, (_, i) => [x, z0 + ((z1 - z0) * i) / n] as Pt); };
   const down = (_: number, z: number) => -cutDrop(z) - 0.06, h = CUT.wall / 2, dark = M(0x4a4d50, 0.85), pale = M(0xe6e2d6, 0.85);
-  g.add(wallAlong(line(CUT.x0 - h, CUT.z0, CUT.z1), CUT.wall, down, () => 0.16, concrete()));
-  g.add(wallAlong(line(CUT.x1 + h, CUT.z0, CUT.z1), CUT.wall, down, () => 0.02, concrete()));
-  for (const x of [CUT.x0 - h, CUT.x1 + h]) g.add(wallAlong(line(x, CUT.end, CUT.z0), CUT.wall, down, () => -0.03, concrete()));
+  g.add(brickWall(line(CUT.x0, CUT.z0, CUT.z1), 1, CUT.wall, down, () => 0.16), brickWall(line(CUT.x1, CUT.z0, CUT.z1), -1, CUT.wall, down, () => 0.02));
   // A pale band along the foot of the walls, where headlights would find it.
-  for (const s of [0, 1]) g.add(wallAlong(line(s ? CUT.x1 - 0.02 : CUT.x0 + 0.02, CUT.end, CUT.z1 - 8), 0.04, (_, z) => 0.5 - cutDrop(z), (_, z) => 0.95 - cutDrop(z), pale));
+  for (const s of [0, 1]) g.add(wallAlong(line(s ? CUT.x1 - 0.02 : CUT.x0 + 0.02, CUT.z0, CUT.z1 - 8), 0.04, (_, z) => 0.5 - cutDrop(z), (_, z) => 0.95 - cutDrop(z), pale));
   // The parapet beside the lane: dark panels between posts, under a rail.
   g.add(wallAlong([[CUT.x1 + h, CUT.z0 - 0.12], [CUT.x1 + h, CUT.z1]], 0.16, () => 0.02, () => 0.86, dark), wallAlong([[CUT.x1 + h, CUT.z0 - 0.12], [CUT.x1 + h, CUT.z1]], 0.3, () => 0.86, () => 0.96, M(0xb9b5aa, 0.85)));
-  addBox({ x0: CUT.x1 - 0.03, x1: CUT.x1 + CUT.wall + 0.03, z0: CUT.z0 - 0.25, z1: CUT.z1, top: 0.96, kind: 'wall' });
+  addBox({ x0: CUT.x1 - 0.03, x1: CUT.x1 + CUT.wall + 0.03, z0: CUT.z0 - 0.25, z1: CUT.z1 - 2, top: 0.96, minY: Y0, kind: 'wall' });
+  addBox({ x0: CUT.x1 - 0.03, x1: CUT.x1 + CUT.wall + 0.03, z0: CUT.z1 - 2, z1: CUT.z1, top: 0.96, kind: 'wall' });
   // The fence on the Montgat side: gray slats on a low curb.
   const slat = M(0x9aa1a5, 0.5, 0.4), X = CUT.x0 - h;
   for (let z = CUT.z0 + 0.1; z < CUT.z1; z += 0.24) put(g, box(0.035, 0.92, 0.07, slat), X, 0.62, z).castShadow = false;
   for (const y of [0.24, 1.08]) put(g, box(0.05, 0.05, CUT.z1 - CUT.z0, slat), X, y, (CUT.z0 + CUT.z1) / 2);
   for (let z = CUT.z0; z <= CUT.z1 + 0.01; z += (CUT.z1 - CUT.z0) / 14) put(g, box(0.09, 1.12, 0.09, STEEL()), X, 0.6, z);
-  addBox({ x0: X - 0.1, x1: X + 0.1, z0: CUT.z0 - 0.25, z1: CUT.z1, top: 1.14, kind: 'fence' });
+  addBox({ x0: X - 0.1, x1: X + 0.1, z0: CUT.z0 - 0.25, z1: CUT.z1 - 2, top: 1.14, minY: Y0, kind: 'fence' });
+  addBox({ x0: X - 0.1, x1: X + 0.1, z0: CUT.z1 - 2, z1: CUT.z1, top: 1.14, kind: 'fence' });
   // The mouth: the edge of the deck, its parapet, the height mark, and the dark.
   const cx = (CUT.x0 + CUT.x1) / 2, w = CUT.x1 - CUT.x0 + CUT.wall * 2;
-  put(g, box(w, 0.75, 0.3, concrete()), cx, -0.375, CUT.z0 - 0.15);
+  put(g, box(w, 0.72, 0.3, concrete()), cx, -0.375, CUT.z0 - 0.15);
   put(g, box(w, 0.86, 0.16, dark), cx, 0.43, CUT.z0 - 0.12);
   put(g, box(w, 0.1, 0.3, M(0xb9b5aa, 0.85)), cx, 0.91, CUT.z0 - 0.12);
-  addBox({ x0: CUT.x0 - CUT.wall, x1: CUT.x1 + CUT.wall, z0: CUT.z0 - 0.27, z1: CUT.z0 + 0.03, top: 0.96, kind: 'wall' });
-  for (let i = 0; i < 10; i++) put(g, box(0.62, 0.16, 0.02, M(i % 2 ? 0xf0eee6 : 0xc23b32, 0.7)), CUT.x0 + 0.31 + i * 0.62, -0.62, CUT.z0 + 0.012);
-  const roof = put(g, box(w, 0.1, CUT.z0 - CUT.end, M(0x6d6a64, 0.95)), cx, -0.72, (CUT.z0 + CUT.end) / 2);
-  roof.castShadow = false;
-  const night = put(g, box(w, 4, 0.05, M(0x070809, 1)), cx, -2.7, 47);
-  night.castShadow = false;
-  for (const z of [54, 51, 48.4]) for (const x of [46.25, 49.35]) put(g, box(0.16, 0.05, 1.3, M(0xffe9c0, 0.4, 0, { emissive: 0xffd694, emissiveIntensity: 1.1 })), x, -0.8, z);
-  // Nobody on foot down here: a sign on each side of the ramp.
-  for (const x of [CUT.x0 - 0.45, CUT.x1 + 0.12]) {
-    const s = new THREE.Group();
+  addBox({ x0: CUT.x0 - CUT.wall, x1: CUT.x1 + CUT.wall, z0: CUT.z0 - 0.27, z1: CUT.z0 + 0.03, top: 0.96, minY: Y0, kind: 'wall' });
+  for (let i = 0; i < 11; i++) put(g, box((CUT.x1 - CUT.x0) / 11, 0.16, 0.02, M(i % 2 ? 0xf0eee6 : 0xc23b32, 0.7)), CUT.x0 + ((CUT.x1 - CUT.x0) / 11) * (i + 0.5), -0.62, CUT.z0 + 0.012);
+  // A sign on each side of the ramp: how high the tunnel is, and the walk down to the beach.
+  for (const walk of [false, true]) {
+    const s = new THREE.Group(), x = walk ? CUT.x1 + 0.12 : CUT.x0 - 0.45, ink = M(walk ? 0xf4f1ea : 0x1c1d1f, 0.8);
     put(s, cyl(0.03, 0.03, 2.4, STEEL(), 8), 0, 1.2, 0);
-    for (const [r, t, c] of [[0.3, 0.03, 0xc22f2a], [0.235, 0.045, 0xf4f1ea]] as const) put(s, cyl(r, r, t, M(c, 0.6), 22), 0, 2.15, 0.03).rotation.x = Math.PI / 2;
-    // Somebody walking, in five strokes.
-    put(s, cyl(0.03, 0.03, 0.02, M(0x1c1d1f, 0.8), 8), 0.01, 2.27, 0.056).rotation.x = Math.PI / 2;
-    for (const [px, py, l, a] of [[0, 2.17, 0.13, 0], [0.035, 2.06, 0.13, 0.4], [-0.035, 2.06, 0.13, -0.4], [0.05, 2.17, 0.1, 0.7], [-0.05, 2.17, 0.1, -0.7]]) put(s, box(0.028, l, 0.012, M(0x1c1d1f, 0.8)), px, py, 0.058).rotation.z = a;
+    for (const [r, t, c] of walk ? [[0.3, 0.03, 0xf4f1ea], [0.275, 0.045, 0x1f5f9e]] : [[0.3, 0.03, 0xc22f2a], [0.235, 0.045, 0xf4f1ea]]) put(s, cyl(r, r, t, M(c, 0.6), 22), 0, 2.15, 0.03).rotation.x = Math.PI / 2;
+    if (walk) {
+      // Somebody walking, in five strokes.
+      put(s, cyl(0.03, 0.03, 0.02, ink, 8), 0.01, 2.27, 0.056).rotation.x = Math.PI / 2;
+      for (const [px, py, l, a] of [[0, 2.17, 0.13, 0], [0.035, 2.06, 0.13, 0.4], [-0.035, 2.06, 0.13, -0.4], [0.05, 2.17, 0.1, 0.7], [-0.05, 2.17, 0.1, -0.7]]) put(s, box(0.028, l, 0.012, ink), px, py, 0.058).rotation.z = a;
+    } else {
+      // Two marks with a bar between: the height limit.
+      put(s, box(0.2, 0.035, 0.012, ink), 0, 2.15, 0.058);
+      for (const e of [-1, 1]) put(s, new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.07, 3), ink), 0, 2.15 + e * 0.12, 0.058).rotation.z = e > 0 ? Math.PI : 0;
+    }
     put(g, s, x, 0, CUT.z1 + 0.25);
   }
   yield;
@@ -217,7 +224,7 @@ function* build(env: PujolEnv, d: District): Generator<void, void, void> {
   const Y = env.groundY, g = new THREE.Group();
   g.position.y = Y;
   d.root.add(g);
-  const addBox = (b: Omit<BoxCollider, 'district'>) => env.grid.addBox({ ...b, top: b.top + Y, district: d.id });
+  const addBox = (b: Omit<BoxCollider, 'district'>) => env.grid.addBox({ ...b, top: b.top + Y, ...(b.minY === undefined ? {} : { minY: b.minY + Y }), district: d.id });
   const addCircle = (x: number, z: number, r: number, top: number, kind: string, canPee = false, canWhirl = false) => {
     const c: CircleCollider = { x, z, r, top: top + Y, kind, canPee, canWhirl, marked: false, district: d.id };
     if (canWhirl || kind === 'tree') c.obstacle = { x, z, r, kind: 'pole' };
