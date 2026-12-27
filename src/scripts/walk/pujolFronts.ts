@@ -16,12 +16,6 @@ export const SIGN_OUT: Partial<Record<PujolKind, number>> = { marble: 0.355, gra
 
 const shade = (c: number, k: number) => [16, 8, 0].reduce((o, b) => o | (Math.min(255, Math.round(((c >> b) & 255) * k)) << b), 0);
 
-/** A round top over an opening, in rows of boxes from `y` up. */
-function arch(T: FrontTools, s: number, y: number, R: number, o0: number, o1: number, c: number) {
-  const n = 14, dy = R / n;
-  for (let i = 0; i < n; i++) { const w = R * Math.sqrt(1 - ((i + 0.5) / n) ** 2); T.put(s - w, s + w, y + i * dy, y + (i + 1) * dy, o0, o1, c); }
-}
-
 export function emitPujol(kind: PujolKind, T: FrontTools, base: number) {
   const { put: b, glass, bay, a0, a1, h, floors, color, trim } = T, W = a1 - a0, mid = (a0 + a1) / 2, dark = 0x20242a;
   /** Side by side bays between a0 + pad and a1 - pad: the middle of each and its width. */
@@ -112,7 +106,7 @@ export function emitPujol(kind: PujolKind, T: FrontTools, base: number) {
     // A low house behind a high ocher wall: small windows far up, a plain orange foot. The bougainvillea is in pujol.ts.
     const foot = 0xc4682c, top = h;
     b(a0, a1, 0, top - 0.2, 0, 0.06, color); b(a0, a1, 0, 3.0, 0, 0.1, foot); b(a0, a1, 3.0, 3.08, 0, 0.14, shade(foot, 0.85));
-    bays(3, 0.4, (s, p, i) => {
+    bays(3, 0.4, (s, _, i) => {
       if (i === 0) { b(s - 0.7, s + 0.7, 0, 2.7, 0.1, 0.16, 0x9a5a24); b(s - 0.58, s + 0.58, 0.05, 2.55, 0.16, 0.2, 0xb7772f); for (let k = -1; k <= 1; k++) b(s + k * 0.38 - 0.012, s + k * 0.38 + 0.012, 0.05, 2.55, 0.2, 0.21, 0x6f431b); return; }
       b(s - 0.55, s + 0.55, 0.5, 0.95, 0.1, 0.13, 0x33302c); grille(s, 0.5, 0.95, 0.5, 0.14);
       b(s - 0.62, s + 0.62, 3.7, 5.5, 0.06, 0.12, trim); glass(s, 4.6, 0.95, 0.8, 0.13);

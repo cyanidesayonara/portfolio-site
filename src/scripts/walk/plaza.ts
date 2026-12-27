@@ -20,7 +20,7 @@ import { PUJOL_PATHS } from './pujolGeom';
 import { LAYRET_PATHS, LAYRET_WIDE } from './layretGeom';
 import { buildVila, vilaBills, vilaBoards } from './vila';
 import { VILA_ORANGES, VILA_ROAD, VILA_ROAD_HALF } from './vilaGeom';
-import { M, box, cyl, shadowed, makeBench, makeFountain, makeKiosk, makeCafeSet, cafeChairs } from './models';
+import { M, cyl, shadowed, makeBench, makeFountain, makeKiosk, makeCafeSet, cafeChairs } from './models';
 import { POMPEU_PATHS } from './pompeuGeom';
 import { makeLanternPost, makeBunting, makeDatePalm, makeFingerpost } from './props';
 import { makeShrub } from './foliage';
