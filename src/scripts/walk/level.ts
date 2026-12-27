@@ -75,6 +75,8 @@ import { makeDimoni } from './dimoni';
 import { makeTownEdge } from './townEdges';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, buildDistrictStandin, winGeo } from './layout';
 import { makeBlocksDistrict } from './blocksDistrict';
+import { standing } from './sideWalls';
+import { makeMarSigns, makeStreetArch } from './carrerMar';
 import { makeMetroEntrance } from './metro';
 import { MUSEUM } from './museumGeom';
 import { CG_FOUNTAIN, CG_LAMPS, cgWorld } from './casagemesGeom';
@@ -100,12 +102,12 @@ import pedRoutes from './data/ped-routes.json';
 import { EXCAVATOR_ROUNDS, makeExcavator, makeSkip } from './yardProps';
 import {
   makeLanternPost, makeSpotMast, makeTerrace, terraceChairs, makeTamarisk, makeDatePalm, makeChimney, makeXemeneies,
-  makeArch, makeBunting, makeLaundryLine, makeBeaconMast, makeBeachBar, makeSmallSquarePalm, makeCoastalTree, railFenceGeometry, makeFingerpost, makeParkedBike, makeBikeStation,
+  makeBunting, makeBeaconMast, makeBeachBar, makeSmallSquarePalm, makeCoastalTree, railFenceGeometry, makeFingerpost, makeParkedBike, makeBikeStation,
 } from './props';
 import type { ToppleSpec } from './toppleLogic';
 import {
   sidewalkTextures, sandTextures, deckTextures, plasterTextures, asphaltTextures, ballastTextures, grassTextures, lampHaloTexture, signTexture, rng,
-  slabTexture, smoothConcreteTexture, flagstoneTexture, concreteTexture, wallPanelTextures, tileFloorTextures, underpassMural, paintTexture,
+  slabTexture, smoothConcreteTexture, flagstoneTexture, slateTexture, concreteTexture, wallPanelTextures, tileFloorTextures, underpassMural, paintTexture,
 } from './textures';
 
 export interface BoxCollider { x0: number; x1: number; z0: number; z1: number; top: number; minY?: number; kind: string; face?: [number, number]; district?: string }
@@ -332,6 +334,13 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     roughnessMap: flag.roughnessMap, roughness: 0.90,
   });
   yield 'Textures';
+  // Carrer del Mar and the square it leads to: long dark slabs laid across the street.
+  const slate = slateTexture();
+  const slateMat = new THREE.MeshStandardMaterial({
+    map: slate.map, normalMap: slate.normalMap, normalScale: new THREE.Vector2(0.7, 0.7),
+    roughnessMap: slate.roughnessMap, roughness: 0.82,
+  });
+  yield 'Textures';
   const panot = sidewalkTextures();
   const panotMat = new THREE.MeshStandardMaterial({
     map: panot.map, normalMap: panot.normalMap, normalScale: new THREE.Vector2(0.9, 0.9),
@@ -360,16 +369,17 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const smooth = smoothConcreteTexture();
   const ramblaMat = new THREE.MeshStandardMaterial({ map: smooth.map, roughness: 0.52, color: 0xe2dcd0 });
   const promMat = new THREE.MeshStandardMaterial({ map: smooth.map, roughness: 0.48, color: 0xd6d5d0 });
-  wetMats.push(slabMat, flagMat, panotMat, concMat, ramblaMat, promMat);
+  wetMats.push(slabMat, flagMat, slateMat, panotMat, concMat, ramblaMat, promMat);
   // Break up the tiled paving with world-space wear, stains and rain puddles (facadeShaders.ts).
   patchPavement(slabMat, 'slab');
   patchPavement(flagMat, 'flag');
+  patchPavement(slateMat, 'slate');
   patchPavement(panotMat, 'panot');
   patchPavement(concMat, 'conc');
   patchPavement(ramblaMat, 'rambla', { size: [3, 2.5], corner: [0, 14] });
   patchPavement(promMat, 'promenade', { size: [6, 2.8], corner: [CUT.x, -10] });
   // Walkable ground never dissolves near the camera (fade.ts): there is nothing below it but the sky.
-  for (const gm of [slabMat, flagMat, panotMat, concMat, ramblaMat, promMat, sandMat, deckMat]) gm.userData.noFade = true;
+  for (const gm of [slabMat, flagMat, slateMat, panotMat, concMat, ramblaMat, promMat, sandMat, deckMat]) gm.userData.noFade = true;
   const plaster = plasterTextures();
   const asphalt = asphaltTextures();
   const asphaltMat = new THREE.MeshStandardMaterial({
@@ -387,7 +397,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   yield 'Ground';
 
   // Town: flagstones down Carrer del Mar, four-pad sidewalk tiles in the side streets.
-  root.add(ground(-3.5, 3.5, 34, 101, GROUND_Y + 0.002, flagMat, flag.tileMeters));
+  root.add(ground(-3.5, 3.5, 34, 101, GROUND_Y + 0.002, slateMat, slate.tileMeters));
   root.add(ground(-41, 41, 34, 101, GROUND_Y, panotMat, panot.tileMeters));
   // Behind the town's houses: the back square (-x), and a yard only in view past the street ends (+x).
   root.add(ground(-104, -41, 60, 101, GROUND_Y, panotMat, panot.tileMeters));
@@ -1125,29 +1135,21 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     boxes.push({ x0: bx - 2.1, x1: bx + 2.1, z0: bz - 1.4, z1: bz + 1.6, top: y + 3, kind: 'building' });
   }
 
-  // Steel arches and bunting over Carrer del Mar.
-  const archSign = signTexture('Carrer del Mar', 'Eix comercial', '#f4f1ea', { bg: '#2a5aa8', fg: '#f4f1ea', aspect: 1 });
-  for (const z of [37, 62, 80, 97]) place(makeArch(7, archSign), 0, GROUND_Y, z);
-  for (let z = 40; z < 98; z += 7) {
+  // Pale steel arches from wall to wall over Carrer del Mar, the round boat signs near its ends, and
+  // bunting along the middle stretch and over the side streets (from walking videos).
+  root.add(makeMarSigns(standing(townLayout.blocks), GROUND_Y, [36.8, 97.6]));
+  for (const z of [36.8, 47, 58.5, 66, 76.5, 84.5, 97.6]) place(makeStreetArch(7), 0, GROUND_Y, z);
+  for (let z = 57; z < 82; z += 6) {
     root.add(makeBunting(new THREE.Vector3(-3.5, GROUND_Y + 6.2, z), new THREE.Vector3(3.5, GROUND_Y + 6.4, z + 2.5)));
   }
   for (const z of [53, 71, 89]) {
     root.add(makeBunting(new THREE.Vector3(8, GROUND_Y + 5.8, z - 3), new THREE.Vector3(8, GROUND_Y + 5.8, z + 3)));
     root.add(makeBunting(new THREE.Vector3(-8, GROUND_Y + 5.8, z - 3), new THREE.Vector3(-8, GROUND_Y + 5.8, z + 3)));
   }
-  for (const [lz, seed] of [[44, 1], [60, 2], [77, 3], [93, 4]] as const) {
-    root.add(makeLaundryLine(new THREE.Vector3(-3.3, GROUND_Y + 7.8, lz), new THREE.Vector3(3.3, GROUND_Y + 7.9, lz + 0.6), seed));
-  }
-  for (const fz of [42, 47, 61, 66, 79, 84, 96]) {
-    for (const fx of [-3.35, 3.35]) {
-      townBuilder.addBox(fx - 0.14, GROUND_Y + 4.21, fz - 0.55, fx + 0.14, GROUND_Y + 4.49, fz + 0.55, 0xb2563a);
-      townBuilder.addBox(fx - 0.11, GROUND_Y + 4.45, fz - 0.48, fx + 0.11, GROUND_Y + 4.59, fz + 0.48, 0x5a9e48);
-    }
-  }
 
   yield 'Town furniture and quest props';
   // ---- Town furniture and quest props ----------------------------------------------
-  for (const z of [36, 58, 76, 94]) {
+  for (const z of [36, 94]) {
     for (const sx of [-2.6, 2.6]) {
       place(makeBollard(), sx, GROUND_Y, z);
       addCircle(sx, z, 0.12, GROUND_Y + 0.85, 'bollard', true, false);
@@ -1175,7 +1177,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   }
   place(makeContainers(), 30, GROUND_Y, 73.2, Math.PI);
   boxes.push({ x0: 22.6, x1: 30.8, z0: 72.4, z1: 74, top: GROUND_Y + 1.6, kind: 'containers' });
-  for (const [x, z] of [[-30, 50.6], [28, 86.6]]) {
+  for (const [x, z] of [[-30, 50.6], [28, 86.6], [-3, 55.2], [3, 73.4], [-3, 91.4]]) {
     place(makeBin(), x, GROUND_Y, z);
     addCircle(x, z, 0.25, GROUND_Y + 0.9, 'bin', true, false);
   }
@@ -1799,8 +1801,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     const tileM = new THREE.MeshStandardMaterial({ map: tileTile.map, normalMap: tileTile.normalMap, roughnessMap: tileTile.roughnessMap, roughness: 0.75 });
     tileM.userData.noFade = true;
     const signs = new Map<string, THREE.Material>();
+    const rustMat = concMat.clone();
+    rustMat.color.set(0xd4713a);
     const mats = {
-      step: slabMat, wall: concMat, floor: tileM, edge: M(0x4b4844, 0.95), tube: tubeMat,
+      step: slabMat, wall: concMat, floor: tileM, edge: M(0x4b4844, 0.95), tube: tubeMat, rust: rustMat,
       sign: (text: string) => {
         if (!signs.has(text)) signs.set(text, new THREE.MeshStandardMaterial({ map: signTexture(text, '', text === 'Platja' ? '#1fc9b7' : '#ffb020', { aspect: 1 / 0.13 }) }));
         return signs.get(text)!;
@@ -2239,6 +2243,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     [-26.5, 32.8, Math.PI + 0.16, 0x2f6b4f],
     [20.5, 32.8, Math.PI - 0.12, 0x2a5aa8],
     [140.5, 32.8, Math.PI + 0.1, 0xb5700a],
+    // Down Carrer del Mar, against the shops.
+    [2.75, 37.3, -Math.PI / 2 - 0.12, 0x3d3129],
+    [-2.75, 45.4, Math.PI / 2 + 0.14, 0x8a2f2c],
+    [2.75, 66.9, -Math.PI / 2 + 0.1, 0x2f6b4f],
+    [-2.75, 79.1, Math.PI / 2 - 0.12, 0x2a5aa8],
   ] as const) {
     toppleSpecs.push({ id: `board-${toppleSpecs.length}`, kind: 'board', x: bx, y: GROUND_Y, z: bz, ry, color: col });
   }
@@ -3034,7 +3043,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const plaza = makePlazaDistrict({
     groundY: GROUND_Y, grid, layout: layoutById.get('plaza')!, ground, newInstancer: () => new Instancer(), r,
     mats: {
-      flag: flagMat, flagTile: flag.tileMeters, panot: panotMat, panotTile: panot.tileMeters,
+      flag: slateMat, flagTile: slate.tileMeters, panot: panotMat, panotTile: panot.tileMeters,
       wall: wallPlasterMat, litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM, lampGlass: plazaGlass,
     },
   });

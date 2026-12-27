@@ -4,6 +4,7 @@
   bounds, zones, streets, building blocks, pavilions, landmarks and POIs,
   shared by the 3D builders, colliders, stand-ins and minimap.
 */
+import { emitStreetFront, frontParapet, type StreetFront } from './carrerMar';
 import * as THREE from 'three';
 import seafrontRaw from './data/seafront.json';
 import { M } from './models';
@@ -91,6 +92,8 @@ export interface BlockDef {
   instead?: BlockDef[];
   /** Hand-placed signs: the bays behind one sell that trade and get no board of their own. */
   shops?: { face: Face; at: number; trade: Trade }[];
+  /** One face drawn as a Carrer del Mar house instead of by the general rules (carrerMar.ts). */
+  front?: StreetFront;
 }
 
 export interface PavilionDef {
@@ -372,6 +375,10 @@ function emitFacade(b: BlockDef, h: number, ctx: BlockBuildCtx) {
   const bayWidth = industrial ? 4.0 : 3.2;
 
   for (const f of b.faces) {
+    if (b.front?.face === f) {
+      emitStreetFront(b, b.front, h, ctx, { reveal: revealGeo, win: winGeo, slab: slabGeo, rail: railGeo, shutter: shutterGeo, shutterMat: shutter, mtx });
+      continue;
+    }
     const along = f === '+z' || f === '-z';
     const a0 = along ? b.x0 : b.z0, a1 = along ? b.x1 : b.z1;
     const fixed = f === '+z' ? b.z1 : f === '-z' ? b.z0 : f === '+x' ? b.x1 : b.x0;
@@ -497,7 +504,7 @@ function emitBlock(b: BlockDef, ctx: BlockBuildCtx) {
   const h = 4.2 + b.floors * 3.05 + 0.6;
   builder.addBuilding(b.x0, y0, b.z0, b.x1, y0 + h, b.z1, parseHex(b.color), parseHex(b.roofColor), ctx.wallMat, {
     roofMat: terratMaterial(),
-    parapet: b.facadeStyle === 'industrial' ? 0.5 : 0.95,
+    parapet: b.front ? frontParapet(b.front) : b.facadeStyle === 'industrial' ? 0.5 : 0.95,
   });
   emitFacade(b, h, ctx);
   const bw = b.x1 - b.x0, bd = b.z1 - b.z0;

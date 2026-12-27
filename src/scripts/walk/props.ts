@@ -238,32 +238,6 @@ export function makeXemeneies() {
   return g;
 }
 
-/** Steel arch over Carrer del Mar with a round blue street sign. */
-export function makeArch(width: number, signTex: THREE.Texture) {
-  const g = new THREE.Group();
-  const steel = M(0x5a6070, 0.4, 0.7);
-  for (const s of [-1, 1]) g.add(rod(V((s * width) / 2, 0, 0), V((s * width) / 2, 5.6, 0), 0.06, steel, 8));
-  const curve = new THREE.QuadraticBezierCurve3(V(-width / 2, 5.6, 0), V(0, 7.2, 0), V(width / 2, 5.6, 0));
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.06, 6), steel));
-  const face = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.5 });
-  // The bottom cap (seaward after the rotation below) lays its UVs out rotated 180 degrees
-  // relative to the top cap, so give it a half-turned copy of the texture to read upright.
-  const back = signTex.clone();
-  back.center.set(0.5, 0.5);
-  back.rotation = Math.PI;
-  back.needsUpdate = true;
-  // The clone shares the canvas; redraws (fonts loading) need to reach it too.
-  document.fonts?.ready.then(() => { back.needsUpdate = true; }).catch(() => {});
-  const faceBack = new THREE.MeshStandardMaterial({ map: back, roughness: 0.5 });
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.08, 24), [M(0x2a5aa8, 0.5), face, faceBack]);
-  // Spin the cap's texture upright, then stand the disc up to face the street.
-  disc.rotation.set(Math.PI / 2, Math.PI / 2, 0);
-  disc.position.set(0, 6.0, 0);
-  g.add(disc);
-  shadowed(g);
-  return g;
-}
-
 /** A line of triangular bunting between two points. */
 export function makeBunting(a: THREE.Vector3, b: THREE.Vector3, colors = [0xe5487a, 0xffb020, 0x1fc9b7, 0x8bcb3c, 0xf4f1ea]) {
   const g = new THREE.Group();
@@ -575,30 +549,6 @@ export function makeBikeStation(docks: readonly boolean[]) {
   g.add(panel);
   shadowed(g);
   return { group: g, half: len / 2, totem: { x: tx, z: -0.5, r: 0.34, top: 2.4 } };
-}
-
-/** Mediterranean laundry line with colorful garments hanging across an upper street gap. */
-export function makeLaundryLine(a: THREE.Vector3, b: THREE.Vector3, seed = 1) {
-  const g = new THREE.Group();
-  const r = rng(seed);
-  const len = a.distanceTo(b);
-  const n = Math.max(4, Math.floor(len / 0.85));
-  const ang = Math.atan2(b.z - a.z, b.x - a.x);
-  const cols = [0xf4f1ea, 0x3d73c7, 0xe5487a, 0xffb020, 0x1fc9b7, 0x8bcb3c, 0xd9705a];
-  g.add(rod(a, b, 0.01, M(0x4a4a52, 0.7), 4));
-  for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n;
-    const p = a.clone().lerp(b, t);
-    p.y -= Math.sin(t * Math.PI) * 0.42;
-    const gw = 0.34 + r() * 0.22;
-    const gh = 0.46 + r() * 0.26;
-    const cloth = box(gw, gh, 0.03, M(cols[(i + seed) % cols.length], 0.88));
-    cloth.position.set(p.x, p.y - gh / 2, p.z);
-    cloth.rotation.y = -ang + (r() - 0.5) * 0.14;
-    cloth.rotation.x = (r() - 0.5) * 0.1;
-    g.add(cloth);
-  }
-  return g;
 }
 
 /**

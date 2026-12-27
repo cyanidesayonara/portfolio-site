@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { standing } from '../src/scripts/walk/sideWalls.ts';
 import {
-  AVENUE_PLANES, CAGE, EAST_H, GALLERY, EAST_SAND, PARKED, POMPEU_BAR, POMPEU_BENCHES, POMPEU_BOUNDS, POMPEU_CANOPY, POMPEU_COURT, POMPEU_LAMPS,
+  AVENUE_PLANES, CAGE, EAST_H, GALLERY, EAST_SAND, PARKED, POMPEU_ARMCHAIR, POMPEU_BAR, POMPEU_BENCHES, POMPEU_BOUNDS, POMPEU_CANOPY, POMPEU_COURT, POMPEU_LAMPS,
   POMPEU_PALMS, POMPEU_PATHS, POMPEU_PIT, POMPEU_PLANES, POMPEU_ROUNDABOUT, POMPEU_SWINGS, POMPEU_TABLES, POMPEU_ZEBRAS, RING, SHIP, SHIP_BRIDGE,
   SHIP_RAIL, SHIP_SLIDE, WEST_H, WEST_SAND, WEST_WALL, WHITE_WALL_W, alongWall, clampPompeu, eastSlope, fromPit, inPoly, inPompeu, inPompeuSand, onPompeuRoad,
   onShip, pompeuRise, terrace, westSlope, type Pt,
@@ -38,6 +38,7 @@ test('nothing that stands in the square is in a road, on the metro stairs or thr
   const spots: readonly (readonly [string, number, number, number])[] = [
     ...trees.map(([x, z]) => ['tree', x, z, 0.3] as const), ...POMPEU_LAMPS.map(([x, z]) => ['lamp', x, z, 0.2] as const),
     ...POMPEU_BENCHES.map(([x, z]) => ['bench', x, z, 0.5] as const), ...POMPEU_TABLES.map(([x, z]) => ['table', x, z, 0.9] as const),
+    ['armchair', POMPEU_ARMCHAIR.x, POMPEU_ARMCHAIR.z, 0.8], ['sign', POMPEU_ARMCHAIR.sign.x, POMPEU_ARMCHAIR.sign.z, 0.35],
     ['bar', POMPEU_BAR.x, POMPEU_BAR.z, 1.6], ['swings', POMPEU_SWINGS.x, POMPEU_SWINGS.z, 1.2], ['roundabout', POMPEU_ROUNDABOUT.x, POMPEU_ROUNDABOUT.z, POMPEU_ROUNDABOUT.r],
   ];
   const white: Pt[] = [alongWall(0, WHITE_WALL_W / 2), alongWall(1, WHITE_WALL_W / 2)], C = POMPEU_COURT, h = C.hedge;
@@ -53,7 +54,7 @@ test('nothing that stands in the square is in a road, on the metro stairs or thr
 test('the walkers keep clear of the trees, the lamps, the benches and the walls', () => {
   const white: Pt[] = [alongWall(0, WHITE_WALL_W / 2), alongWall(1, WHITE_WALL_W / 2)];
   for (const p of POMPEU_PATHS) {
-    for (const [x, z] of [...trees, ...POMPEU_LAMPS.map(([a, b]) => [a, b] as Pt), ...POMPEU_BENCHES.map(([a, b]) => [a, b] as Pt)]) assert.ok(lineDist(x, z, p) > 0.6, `${x}, ${z} is in the walkers' way`);
+    for (const [x, z] of [...trees, ...POMPEU_LAMPS.map(([a, b]) => [a, b] as Pt), ...POMPEU_BENCHES.map(([a, b]) => [a, b] as Pt), [POMPEU_ARMCHAIR.x, POMPEU_ARMCHAIR.z] as Pt]) assert.ok(lineDist(x, z, p) > 0.6, `${x}, ${z} is in the walkers' way`);
     for (let i = 1; i < p.length; i++) for (let t = 0; t <= 1; t += 0.02) {
       const x = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t, z = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t;
       assert.ok(!inMetro(x, z, 0.3), `a walker crosses the metro stairs at ${x}, ${z}`);

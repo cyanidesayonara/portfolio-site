@@ -774,6 +774,38 @@ export function flagstoneTexture() {
   });
 }
 
+/** Dark blue-gray slabs, 0.4 m deep and up to a meter long, in even courses (Carrer del Mar, Plaça de la Vila). Covers 2.4 m. */
+export function slateTexture() {
+  return memo('slate', () => {
+  const S = 512, c = canvas(S), h = heightCanvas(S);
+  const g = c.getContext('2d')!, hg = h.getContext('2d')!, r = rng(83);
+  g.fillStyle = '#4b4e52'; g.fillRect(0, 0, S, S);
+  hg.fillStyle = '#3a3a3a'; hg.fillRect(0, 0, S, S);
+  const rows = 6, rh = S / rows;
+  for (let y = 0; y < rows; y++) {
+    // Three or four slabs that fill the width, so a course meets itself at the tile's edge.
+    const cuts = Array.from({ length: 3 + (y % 2) }, () => 0.7 + r() * 0.6), sum = cuts.reduce((a, b) => a + b, 0), from = r() * S;
+    let x = from;
+    for (const cut of cuts) {
+      const w = (cut / sum) * S, v = 104 + Math.floor((r() - 0.5) * 26), hv = 200 + Math.floor((r() - 0.5) * 22);
+      for (const o of [0, -S]) {
+        g.fillStyle = `rgb(${v - 2},${v + 1},${v + 6})`; g.fillRect(x + o + 1, y * rh + 1, w - 2, rh - 2);
+        hg.fillStyle = `rgb(${hv},${hv},${hv})`; hg.fillRect(x + o + 2, y * rh + 2, w - 4, rh - 4);
+      }
+      x += w; if (x >= S) x -= S;
+    }
+  }
+  speckle(g, S, S, 4200, ['rgba(28,30,34,0.16)', 'rgba(214,220,228,0.09)'], 1.5, r);
+  speckle(hg, S, S, 3000, ['rgba(120,120,120,0.16)', 'rgba(235,235,235,0.14)'], 1.4, r);
+  return {
+    map: tex(c, 1),
+    normalMap: heightToNormalTexture(h, 1.6),
+    roughnessMap: roughnessFromHeight(h, 0.46, 0.9),
+    tileMeters: 2.4,
+  };
+  });
+}
+
 /** Rubble wall: rounded tan and pinkish stones of all sizes in wide pale mortar. Covers 2.2 x 2.2 m. */
 export function rubbleTextures() {
   return memo('rubble', () => {
