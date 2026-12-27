@@ -15,6 +15,8 @@ import * as THREE from 'three';
 import { makeMarSigns } from './carrerMar';
 import { roadRibbon, setts } from './pompeuFabra';
 import { makeOrangeTree } from './santpauLandmarks';
+import { buildLayret, layretBoards } from './layret';
+import { LAYRET_PATHS } from './layretGeom';
 import { buildVila, vilaBills, vilaBoards } from './vila';
 import { VILA_ORANGES, VILA_ROAD, VILA_ROAD_HALF } from './vilaGeom';
 import { M, box, cyl, shadowed, makeBench, makeFountain, makeKiosk, makeCafeSet, cafeChairs, makeFruitCrate } from './models';
@@ -116,16 +118,17 @@ export const PLAZA = {
   /** The open ground past the flower stall where the frisbee regular plays. */
   fetch: { x0: 5, x1: 17.5, z0: 125.5, z1: 137 },
   regular: { x: 12.5, z: 133.5 },
-  lamps: [[-6, 104.2], [6, 104.2], [-50, 161.2], [-25, 155.45], [0, 160.4], [25, 155.6], [50, 160.4]] as [number, number][],
+  lamps: [[-6, 104.2], [6, 104.2], [-50, 161.2], [-25, 155.45], [2.7, 161.25], [25.2, 156.75], [50, 160.4]] as [number, number][],
   /** The first two are the town hall's clipped cypresses, the third the palm beside it; the rest are oranges. */
   trees: [[-18.65, 142.95], [-18.65, 149.05], [-17.2, 136], ...VILA_ORANGES] as [number, number][],
   /** Pedestrian paths for the town's walkers. */
   pedPaths: [
     [[-1.4, 99], [-8, 108], [-9, 120], [-2.5, 136], [-13, 142], [-13, 157], [-50, 157.4]],
-    [[50, 158.4], [16.6, 158.2], [16.6, 137.2], [9.5, 135.6], [8, 124], [7.6, 108], [1.4, 99]],
-    [[-55, 157.2], [-20, 157.4], [20, 157.2], [58, 157.4]],
+    [[50, 156.2], [17.6, 156], [16.6, 137.2], [9.5, 135.6], [8, 124], [7.6, 108], [1.4, 99]],
+    [[-55, 157.2], [-12, 157.2], [6, 156.05], [58, 156.2]],
     [[-8, 133], [0, 135], [5.5, 134], [5.5, 124], [-7, 124]],
     ...POMPEU_PATHS,
+    ...LAYRET_PATHS,
   ] as [number, number][][],
 };
 
@@ -382,7 +385,9 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   // ---- Plaça de la Vila: posts, black benches, the sausage bar's corner, the road's bollards (vila.ts) ----
   buildVila(root, { groundY: Y, lampGlass: mats.lampGlass, addBox, addCircle });
   yield;
-  root.add(makeMarSigns(standing(env.layout.blocks), Y, { loose: vilaBoards(PLAZA.square.x0), bills: vilaBills }));
+  // ---- Carrer de Francesc Layret, on toward Pompeu Fabra (layret.ts) ----
+  yield* buildLayret(root, { groundY: Y, ground: env.ground, paving: mats.panot, pavingTile: mats.panotTile, lampGlass: mats.lampGlass, addBox, addCircle });
+  root.add(makeMarSigns(standing(env.layout.blocks), Y, { loose: [...vilaBoards(PLAZA.square.x0), ...layretBoards()], bills: vilaBills }));
   yield;
 
   // ---- The newsstand and the café terrace ----
@@ -404,7 +409,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   };
   const shops: [string, string, string, number, number, 1 | -1][] = [
     ['Ferreteria', 'Hardware', '#b5700a', -42.75, 160.9, -1],
-    ['Fruiteria', 'Fruit and veg', '#5f9e4a', 31, 155.1, 1],
+    ['Fruiteria', 'Fruit and veg', '#5f9e4a', 58.5, 155.1, 1],
     ['Farmàcia', 'Pharmacy', '#2f9e4f', 44.5, 155.1, 1],
     ['Bar', 'Tapes i vermut', '#c23b32', -52, 155.1, 1],
     ['Merceria', 'Haberdashery', '#e5487a', 52, 155.1, 1],
@@ -419,14 +424,14 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   cross.add(box(0.08, 0.9, 0.3, crossM), box(0.08, 0.3, 0.9, crossM));
   place(cross, 46.9, Y + 4.4, 155.8);
   cross.userData.dynamic = true;
-  for (const x of [29.6, 32.4]) {
+  for (const x of [57.1, 59.9]) {
     const crate = makeFruitCrate();
     place(crate.group, x, Y, 155.7);
     addBox({ x0: x - 0.6, x1: x + 0.6, z0: 155.1, z1: 156.2, top: Y + 0.8, kind: 'crate' });
   }
-  // From house to house, and from the corner house to the street lamp across the way.
-  for (const [ax, bx, by] of [[-40, -13, 5.4], [20.6, 50, 4.2]]) {
-    place(makeBunting(new THREE.Vector3(ax, Y + 5.4, 155.2), new THREE.Vector3(bx, Y + by, by > 5 ? 160.8 : 160.4)), 0, 0, 0);
+  // From house to house across the road.
+  for (const [ax, bx, by] of [[-40, -13, 5.4], [20.6, 34, 5.4]]) {
+    place(makeBunting(new THREE.Vector3(ax, Y + 5.4, 155.2), new THREE.Vector3(bx, Y + by, bx > 0 ? 162.9 : 160.8)), 0, 0, 0);
   }
   // Diagonal festival bunting over the main market square + stacked wooden produce crates by the portal.
   place(makeBunting(new THREE.Vector3(-18, Y + 6.4, 108), new THREE.Vector3(-5, Y + 6.2, 134)), 0, 0, 0);

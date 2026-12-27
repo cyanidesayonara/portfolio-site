@@ -219,14 +219,14 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
       _builder.addBox(176, Y, 197, 178, Y + 2.3, 197.3, 0xcfc4a8);
       yield;
 
-      // Benches facing the market and the houses, and planters across the ends nobody walks past:
-      // Alfons XII toward Montgat, and Carrer de la República Argentina where the avenue crosses it.
+      // Benches facing the market and the houses, and planters: a gateway where Alfons XII comes
+      // in from Plaça de Pompeu Fabra, and across Carrer de la República Argentina where the avenue crosses it.
       for (const [bx, bz, ry] of [[186, 159.4, 0], [192, 159.4, 0], [193.5, 194.9, 0], [201.6, 194.9, 0]] as const) {
         place(makeBench(), bx, Y, bz, ry);
         addBox({ x0: bx - 0.95, x1: bx + 0.95, z0: bz - 0.35, z1: bz + 0.35, top: Y + 0.5, kind: 'bench' });
       }
       const ends = new THREE.Group(), kit = { groundY: Y, addBox, addCircle };
-      for (const [i, z] of [152.2, 156, 159.8].entries()) addPlanter(ends, 177.6, z, 3.4, 1, kit, true, 11 + i * 5, i % 2 ? 'cypress' : 'leaves');
+      for (const [i, z] of [152.2, 159.8].entries()) addPlanter(ends, 177.6, z, 3.4, 1, kit, true, 11 + i * 10);
       for (const [i, x] of [210.6, 215.4].entries()) addPlanter(ends, x, 195.4, 3.9, 1, kit, false, 41 + i * 5);
       evenShadows(ends);
       place(ends, 0, Y, 0);

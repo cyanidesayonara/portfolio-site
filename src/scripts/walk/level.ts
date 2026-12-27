@@ -76,6 +76,7 @@ import { makeTownEdge } from './townEdges';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, buildDistrictStandin, winGeo } from './layout';
 import { makeBlocksDistrict } from './blocksDistrict';
 import { standing } from './sideWalls';
+import { LAYRET, LAYRET_LAMPS, LAYRET_LAMP_ARM, LAYRET_LAMP_H } from './layretGeom';
 import { makeMarSigns, makeStreetArch } from './carrerMar';
 import { MASTS } from './vilaGeom';
 import { makeMetroEntrance } from './metro';
@@ -3051,6 +3052,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   districts.push(plaza);
   root.add(plaza.root);
   fountains.push({ ...PLAZA.drink });
+  for (const [x, z, s] of LAYRET_LAMPS) lampSpots.push(new THREE.Vector3(x, GROUND_Y + LAYRET_LAMP_H - 0.6, z + s * LAYRET_LAMP_ARM));
   for (const L of POMPEU_LAMPS) { const [x, z] = lampHead(L); lampSpots.push(new THREE.Vector3(x, GROUND_Y + terrace(L[0], L[1]) + POMPEU_LAMP_H, z)); }
   pompeu = makePompeuDistrict({ groundY: GROUND_Y, grid, ground, metro: SEAFRONT_LAYOUT.metros.find((m) => m.id === 'plaza')!, mats: { panot: panotMat, panotTile: panot.tileMeters, lampGlass: plazaGlass } });
   districts.push(pompeu);
@@ -3326,8 +3328,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     if (p.z >= PLAZA.z0 && p.z < BACK_YARD_Z1 && p.x < -41) { p.x = Math.max(p.z > 133 ? -103.6 : -69.6, p.x); return; }
     if (p.z >= PLAZA.z0 && p.z < HILL.z0) {
       p.x = Math.max(PLAZA.street.x0 + 0.4, Math.min(PLAZA.street.x1 - 0.4, p.x));
-      // North of the street: only the way up to the hill and the corner in front of the museum are open.
-      if (p.z > PLAZA.street.z1 - 0.4 && (p.x < HILL_DX - 2.9 || p.x > MUSEUM.x - 0.4)) p.z = PLAZA.street.z1 - 0.4;
+      // North of the street: only the way up to the hill, the corner in front of the museum and,
+      // toward Pompeu Fabra, the pavement and side streets of Carrer de Francesc Layret are open.
+      if (p.z > PLAZA.street.z1 - 0.4 && (p.x < HILL_DX - 2.9 || p.x > MUSEUM.x - 0.4)) p.z = p.x > LAYRET.x0 ? Math.min(HILL.z0 - 0.4, p.z) : PLAZA.street.z1 - 0.4;
       return;
     }
     if (p.z >= HILL.z0) {

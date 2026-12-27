@@ -14,11 +14,12 @@ import type { Trade } from './shopTrades';
 import { noBack } from './shopfronts';
 import { M, box, cyl, rod, shadowed } from './models';
 import { emitVilaGround, emitVilaModern } from './vila';
+import { emitLayret, isLayret, isWhole, type LayretKind } from './layret';
 
 export interface StreetFront {
   face: Face;
-  /** What fills the ground floor when it is not a shop (vila.ts). `modern` draws the whole front. */
-  kind?: 'bank' | 'bar' | 'hall' | 'modern';
+  /** What fills the ground floor when it is not a shop (vila.ts, layret.ts). Some of these draw the whole front. */
+  kind?: 'bank' | 'bar' | 'hall' | 'modern' | LayretKind;
   /** Tall balcony windows, low wide ones, a steel grid, one long band, round arches, or none (a dotted panel). */
   windows: 'french' | 'wide' | 'grid' | 'strip' | 'arch' | 'dots';
   /** How many windows stand side by side. */
@@ -112,9 +113,11 @@ export function emitStreetFront(b: BlockDef, f: StreetFront, h: number, ctx: Blo
     },
   };
   if (f.kind === 'modern') { emitVilaModern(tools); return; }
+  if (isLayret(f.kind) && isWhole(f.kind)) { emitLayret(f.kind, tools); return; }
 
   // ---- The shop ----
-  if (f.kind) emitVilaGround(f.kind, tools);
+  if (isLayret(f.kind)) emitLayret(f.kind, tools);
+  else if (f.kind) emitVilaGround(f.kind, tools);
   else {
     const [o0, o1] = opening(b, f), om = (o0 + o1) / 2;
     put(a0 + 0.06, a1 - 0.06, FASCIA, FASCIA_TOP, 0, 0.16, f.fascia ? hex(f.fascia) : base);

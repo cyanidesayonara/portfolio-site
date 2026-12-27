@@ -532,7 +532,7 @@ export function makePompeuDistrict(env: PompeuEnv): District {
 }
 
 /** The roadways, their curbs, zebras and parked cars. */
-const BOLLARDS: readonly Pt[] = [[30.1, 160.6], [33.9, 160.6], [30.2, 166.6], [34, 166.6], [34.1, 194.2], [37.6, 194.2], [81, 171.7], [80.4, 170.2]];
+const BOLLARDS: readonly Pt[] = [[81.1, 160.6], [84.9, 160.6], [81.2, 166.6], [85, 166.6], [85.1, 194.2], [88.6, 194.2], [132, 171.7], [131.4, 170.2]];
 /** A strip of roadway along a line, `half` to each side, for `setts`. */
 export function roadRibbon(line: readonly Pt[], half: number, y = 0.012) {
   const L = offsetLine(line, half), R = offsetLine(line, -half), pos: number[] = [], uv: number[] = [], run = [0];
@@ -573,7 +573,7 @@ function* streets(g: THREE.Object3D, addBox: (b: Omit<BoxCollider, 'district'>) 
   const park = offsetLine(RING, 0.42);
   for (let i = 0; i + 4 < park.length; i += 8) {
     const [x, z] = park[i + 1], z2 = park[i + 3][1], flat = Math.abs(z2 - z) < 0.05;
-    if (flat && ((z < 165 && x > 5 && x < 56) || (z > 190 && x > 6 && x < 97)) && !POMPEU_ZEBRAS.some((c) => Math.abs(c.x - x) < 3.4)) lines.line(2, 0.1, x, z);
+    if (flat && ((z < 165 && x > 56 && x < 107) || (z > 190 && x > 57 && x < 148)) && !POMPEU_ZEBRAS.some((c) => Math.abs(c.x - x) < 3.4)) lines.line(2, 0.1, x, z);
   }
   lines.lay(g);
   // Long concrete benches that follow the curb, and brown posts where the walks meet the road.
@@ -612,7 +612,7 @@ function* build(env: PompeuEnv, d: District): Generator<void, void, void> {
   };
   // ---- Paving, and the streets ----
   const B = POMPEU_BOUNDS;
-  for (const [x0, x1, z0, z1] of [...groundAroundMetro(B.x0, B.x1, B.z0, B.z1, env.metro), [62, B.x1, 155, B.z0], [B.x0, 3, B.z1, 254]] as const) {
+  for (const [x0, x1, z0, z1] of [...groundAroundMetro(B.x0, B.x1, B.z0, B.z1, env.metro), [62, B.x1, 155, B.z0], [B.x0, 54, B.z1, 254], [162, B.x1, B.z1, 221]] as const) {
     d.root.add(env.ground(x0, x1, z0, z1, Y, env.mats.panot, env.mats.panotTile));
   }
   yield* streets(g, addBox, (x, z) => addCircle(x, z, 0.09, 0.85, 'pole', true));
@@ -625,15 +625,15 @@ function* build(env: PompeuEnv, d: District): Generator<void, void, void> {
   for (const { p, kind } of POMPEU_BEDS) { g.add(patch(p, POMPEU_LAWN_H, kind === 'lawn' ? lawnMat() : mulch(), 3)); around(g, p, 0.16, POMPEU_LAWN_H + 0.05, POMPEU_LAWN_H + 0.03, stone); }
   yield;
   // The terraces: earth and grass over all of each, then what is laid on it.
-  const westBase: Pt[] = [[1.8, 171], [10, 171], [10, 181.9], [29.7, 181.9], [29.7, 194.4], [1.8, 194.4]];
-  const eastBase: Pt[] = [[...WHITE_WALL.a], [...WHITE_WALL.b], [80.4, 173.5], [80.4, 194.5], [40.4, 194.5]];
+  const westBase: Pt[] = [[52.8, 171], [61, 171], [61, 181.9], [80.7, 181.9], [80.7, 194.4], [52.8, 194.4]];
+  const eastBase: Pt[] = [[...WHITE_WALL.a], [...WHITE_WALL.b], [131.4, 173.5], [131.4, 194.5], [91.4, 194.5]];
   g.add(patch(westBase, 0.02, lawnMat(), 3, westSlope)); yield;
   g.add(patch(eastBase, 0.02, lawnMat(), 3, eastSlope)); yield;
   g.add(patch(WEST_SAND, 0.04, goldenSand(), 5, westSlope), patch(EAST_SAND, 0.04, goldenSand(), 5, eastSlope)); yield;
   for (const p of PALE_WEST) g.add(patch(p, 0.05, paleWalk(), 4, westSlope));
   for (const p of PALE_EAST) g.add(patch(p, 0.05, paleWalk(), 4, eastSlope));
   yield;
-  const C = POMPEU_COURT, courtY = eastSlope(68, 186);
+  const C = POMPEU_COURT, courtY = eastSlope(119, 186);
   const court: Pt[] = [[C.x0, C.z0], [C.x1, C.z0], [C.x1, C.z1], [C.x0, C.z1]];
   g.add(patch(court, courtY + 0.045, paleWalk(), 4));
   g.add(patch([[C.x1, C.gate[0]], [C.x1 + C.hedge + 0.4, C.gate[0]], [C.x1 + C.hedge + 0.4, C.gate[1]], [C.x1, C.gate[1]]], 0.045, paleWalk(), 4, eastSlope));
@@ -649,10 +649,10 @@ function* build(env: PompeuEnv, d: District): Generator<void, void, void> {
   yield* drifts(g, [
     ...POMPEU_BEDS.filter((b) => b.kind === 'mulch').map((b) => [b.p, 42] as const),
     ...([
-      [alongWall(0.06, 3.05), alongWall(0.42, 3.05), alongWall(0.42, 3.9), alongWall(0.06, 3.9)], [[60.4, 180.4], [74.5, 177.7], [74.5, 180.8], [60.4, 180.8]],
-      [[14.4, 187.3], [27.6, 187.3], [27.6, 192.2], [14.4, 192.2]], [[41.6, 191.4], [57.2, 191.4], [57.2, 192.5], [41.6, 192.5]], [[2.6, 181.4], [3.7, 181.4], [3.7, 190], [2.6, 190]],
-      [[36.2, 171.2], [40.8, 171.2], [40.6, 174], [36.8, 174]], [[43.2, 168.8], [53, 168.8], [53, 171.4], [43.2, 171.4]], [[84.6, 184.6], [99, 182.8], [100, 184.6], [84.6, 186.4]],
-      [[84.6, 190.8], [103.8, 190.8], [104.8, 192.4], [84.6, 192.4]], [[109, 163.4], [121, 163.4], [121, 165.6], [111, 165.6]],
+      [alongWall(0.06, 3.05), alongWall(0.42, 3.05), alongWall(0.42, 3.9), alongWall(0.06, 3.9)], [[111.4, 180.4], [125.5, 177.7], [125.5, 180.8], [111.4, 180.8]],
+      [[65.4, 187.3], [78.6, 187.3], [78.6, 192.2], [65.4, 192.2]], [[92.6, 191.4], [108.2, 191.4], [108.2, 192.5], [92.6, 192.5]], [[53.6, 181.4], [54.7, 181.4], [54.7, 190], [53.6, 190]],
+      [[87.2, 171.2], [91.8, 171.2], [91.6, 174], [87.8, 174]], [[94.2, 168.8], [104, 168.8], [104, 171.4], [94.2, 171.4]], [[135.6, 184.6], [150, 182.8], [151, 184.6], [135.6, 186.4]],
+      [[135.6, 190.8], [154.8, 190.8], [155.8, 192.4], [135.6, 192.4]], [[160, 163.4], [172, 163.4], [172, 165.6], [162, 165.6]],
     ] as Pt[][]).map((p) => [p, 30] as const),
   ], beds, (x, z) => bare.some((p) => inPoly(p, x, z)));
   g.add(patch(POMPEU_GRAVEL, POMPEU_LAWN_H + 0.015, gravel(), 3));
@@ -744,7 +744,7 @@ function* build(env: PompeuEnv, d: District): Generator<void, void, void> {
     addCircle(x, z, r * 0.7, y + r * 1.2, 'hedge', true);
   }
   // Rows of young plants in the long bed below the skylight.
-  for (let i = 0; i < 24; i++) { const x = 59.5 + (i % 8) * 0.92 + (i >> 3) * 0.2, z = 170.2 + (i >> 3) * 1 + (i % 8) * 0.06; if (inPoly(POMPEU_BEDS[4].p, x, z) && inPoly(POMPEU_BEDS[4].p, x, z + 0.4)) put(g, makeShrub(i, 0.24, 0.16), x, POMPEU_LAWN_H + 0.04, z, i); }
+  for (let i = 0; i < 24; i++) { const x = 110.5 + (i % 8) * 0.92 + (i >> 3) * 0.2, z = 170.2 + (i >> 3) * 1 + (i % 8) * 0.06; if (inPoly(POMPEU_BEDS[4].p, x, z) && inPoly(POMPEU_BEDS[4].p, x, z + 0.4)) put(g, makeShrub(i, 0.24, 0.16), x, POMPEU_LAWN_H + 0.04, z, i); }
   yield;
   for (const [x, z] of POMPEU_VENTS) {
     const y = beds(x, z), drum = M(0x9ba1a2, 0.55, 0.35);
@@ -762,10 +762,10 @@ function* build(env: PompeuEnv, d: District): Generator<void, void, void> {
   const Q = METRO_ROOF, steel = M(0x3a4246, 0.4, 0.5), glass: THREE.BufferGeometry[] = [];
   put(g, box(Q.x1 - Q.x0, 0.16, Q.z1 - Q.z0, M(0x4a5256, 0.5, 0.3)), (Q.x0 + Q.x1) / 2, Q.h, (Q.z0 + Q.z1) / 2);
   for (const z of [Q.z0 + 0.12, Q.z1 - 0.12]) {
-    for (let i = 0; i <= 3; i++) { const x = 34.9 + i * 1.95; put(g, box(0.08, Q.h, 0.08, steel), x, Q.h / 2, z); if (i % 3 === 0) addCircle(x, z, 0.1, Q.h, 'pole', true); }
-    glass.push(new THREE.BoxGeometry(5.8, 1.7, 0.03).translate(37.8, 1.95, z));
+    for (let i = 0; i <= 3; i++) { const x = Q.x0 + 0.4 + i * 1.95; put(g, box(0.08, Q.h, 0.08, steel), x, Q.h / 2, z); if (i % 3 === 0) addCircle(x, z, 0.1, Q.h, 'pole', true); }
+    glass.push(new THREE.BoxGeometry(5.8, 1.7, 0.03).translate((Q.x0 + Q.x1) / 2, 1.95, z));
     // Louvers under the eaves.
-    for (let i = 0; i < 9; i++) put(g, box(2.5, 0.06, 0.1, M(0x2a2f33, 0.5, 0.3)), 39.55, 1.75 + i * 0.13, z);
+    for (let i = 0; i < 9; i++) put(g, box(2.5, 0.06, 0.1, M(0x2a2f33, 0.5, 0.3)), Q.x1 - 1.55, 1.75 + i * 0.13, z);
   }
   const E = POMPEU_LIFT, side = E.half * 2;
   put(g, box(side + 0.1, 0.14, side + 0.1, steel), E.x, E.h, E.z);
@@ -778,7 +778,7 @@ function* build(env: PompeuEnv, d: District): Generator<void, void, void> {
   put(g, box(0.5, 0.5, 0.05, M(0xd52b1e, 0.6)), E.x, 2.8, E.z - E.half - 0.02).rotation.z = Math.PI / 4;
   addBox({ x0: E.x - E.half, x1: E.x + E.half, z0: E.z - E.half, z1: E.z + E.half, top: E.h, kind: 'kiosk' });
   // Round steps to hop along, in the sand by the ship.
-  for (const [i, [x, z]] of ([[11.6, 172.4], [12.7, 173.2], [11.8, 174.2], [13.1, 174.7]] as const).entries()) { put(g, cyl(0.32, 0.32, 0.05, steel, 16), x, 0.26 + (i % 2) * 0.05, z); put(g, cyl(0.05, 0.05, 0.28, steel, 8), x, 0.13, z); addCircle(x, z, 0.32, 0.3, 'play'); }
+  for (const [i, [x, z]] of ([[62.6, 172.4], [63.7, 173.2], [62.8, 174.2], [64.1, 174.7]] as const).entries()) { put(g, cyl(0.32, 0.32, 0.05, steel, 16), x, 0.26 + (i % 2) * 0.05, z); put(g, cyl(0.05, 0.05, 0.28, steel, 8), x, 0.13, z); addCircle(x, z, 0.32, 0.3, 'play'); }
   yield;
 
   // ---- Lamps, benches, the drinking fountain ----

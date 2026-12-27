@@ -30,8 +30,8 @@ const MOUTH = 33.6;
 const OPEN = [
   { x0: PV_STREET.x0 + M, x1: PV_STREET.x1 - M, z0: MOUTH, z1: PV_SQUARE.z0 + 1 },
   { x0: PV_SQUARE.x0 + M, x1: PV_SQUARE.x1 - M, z0: PV_SQUARE.z0 + M, z1: PV_SQUARE.z1 - M },
-  { x0: PV_NOVA.x0 + M, x1: PV_NOVA.x1 + 1, z0: PV_NOVA.z0 + M, z1: PV_NOVA.z1 - M },
-  { x0: PV_PLACA.x0 + M, x1: PV_PLACA.x1 + 1, z0: PV_PLACA.z0 + M, z1: PV_PLACA.z1 - M },
+  { x0: PV_NOVA.x0 - 1, x1: PV_NOVA.x1 + 1, z0: PV_NOVA.z0 + M, z1: PV_NOVA.z1 - M },
+  { x0: PV_PLACA.x0 - 1, x1: PV_PLACA.x1 + 1, z0: PV_PLACA.z0 + M, z1: PV_PLACA.z1 - M },
 ] as const;
 const SHAPES = [{ ...PV_STREET, z0: MOUTH }, PV_SQUARE, PV_NOVA, PV_PLACA] as const;
 
