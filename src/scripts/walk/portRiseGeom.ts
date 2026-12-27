@@ -57,7 +57,15 @@ export const RISE_BENCHES: readonly (readonly [number, number, number])[] = [
 export const RISE_BENCH = { len: 2.6, deep: 0.56 } as const;
 /** The railing round the top, from the white wall over the rocks to the yard's corner. */
 export const RISE_RAIL: readonly Pt[] = [[351.2, -45.1], [357.45, -45.35], [357.45, -26]];
-/** The white wall at the sea end of the steps. */
-export const RISE_WALL: readonly Pt[] = [[342.6, -44.75], [351.2, -45.1]];
+/** The white wall at the sea end, above the drop to the rocks and the water. */
+export const RISE_WALL: readonly Pt[] = [[333.7, -43.25], [343, -44.8], [351.2, -45.1]];
+/** The spit of rocks that ends the beach, from the small square's corner straight out to sea: its middle line from `a` to `b`, half as wide as `w` says at each end. Beyond it, up to the boat yard's rocks, is open water. */
+export const SPIT = { a: [330.6, -36.8], b: [327.8, -75], w: [1.7, 4.3] } as const;
+/** Where the sand stops, under the spit. */
+export const SAND_END = 333.5;
+/** The middle of the spit at `z`, and half its width there. */
+export const spitAt = (z: number): { x: number; w: number } => { const t = (SPIT.a[1] - z) / (SPIT.a[1] - SPIT.b[1]); return { x: SPIT.a[0] + (SPIT.b[0] - SPIT.a[0]) * t, w: SPIT.w[0] + (SPIT.w[1] - SPIT.w[0]) * Math.sqrt(Math.max(0, Math.min(1, t))) }; };
+/** How far toward the beach the small square reaches at `z`. */
+export const riseEdge = (z: number): number => (z > -33.4 ? 330 : z > -43.4 ? 330 + ((-33.4 - z) / 10) * 3.4 : 333.4);
 /** Low bushes in the sand beside the boardwalk's branch. */
 export const RISE_BUSHES: readonly Pt[] = [[328.9, -22.4], [327.6, -23.6], [329.1, -24.6], [327.9, -25.9], [329.2, -26.9], [329, -29.6], [329.2, -32.2], [328.4, -34], [330, -35.6]];

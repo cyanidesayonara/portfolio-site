@@ -5,7 +5,7 @@ import { makeFlagpole } from './flags';
 import type { BoxCollider } from './level';
 import { M, box, rod } from './models';
 import { makeTamarisk } from './props';
-import { RISE, RISE_BENCH, RISE_BENCHES, RISE_BUSHES, RISE_DECK, RISE_FLAG, RISE_H, RISE_RAIL, RISE_TREES, RISE_WALL, SLOPE, STEPS, clip, riseHeight, slopeAt, slopeZ, stepX, type Pt } from './portRiseGeom';
+import { RISE, RISE_BENCH, RISE_BENCHES, RISE_BUSHES, RISE_DECK, RISE_FLAG, RISE_H, RISE_RAIL, RISE_TREES, RISE_WALL, SLOPE, SPIT, STEPS, clip, riseEdge, riseHeight, slopeAt, slopeZ, spitAt, stepX, type Pt } from './portRiseGeom';
 import { makeShrub } from './foliage';
 import { bakeStatic } from './bake';
 import { rng } from './textures';
@@ -53,11 +53,14 @@ export function buildPortRise(root: THREE.Object3D, boxes: Omit<BoxCollider, 'di
 
   // ---- The white wall over the beach, and the steel railing round the terrace ----
   const white = M(0xe6e1d6, 0.88), steel = M(0x8b9096, 0.45, 0.6);
-  const [[ax, az], [bx, bz]] = RISE_WALL, wl = Math.hypot(bx - ax, bz - az), n = 9;
-  for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, h = riseHeight(x, z + 0.4), w = put(g, box(wl / n + 0.01, 0.62, 0.24, white), x, h + 0.22, z);
-    w.castShadow = true; w.receiveShadow = true;
-    boxes.push({ x0: x - wl / n / 2 - 0.02, x1: x + wl / n / 2 + 0.02, z0: z - 0.2, z1: z + 0.2, top: Y + h + 0.55, kind: 'wall' });
+  for (let k = 1; k < RISE_WALL.length; k++) {
+    const [ax, az] = RISE_WALL[k - 1], [bx, bz] = RISE_WALL[k], wl = Math.hypot(bx - ax, bz - az), n = 9, ry = -Math.atan2(bz - az, bx - ax);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, h = riseHeight(x, z + 0.4), w = put(g, box(wl / n + 0.02, 0.62, 0.24, white), x, h + 0.22, z, ry);
+      w.castShadow = true; w.receiveShadow = true;
+      // Too high to jump: there is only water behind it.
+      boxes.push({ x0: x - wl / n / 2 - 0.02, x1: x + wl / n / 2 + 0.02, z0: z - 0.2, z1: z + 0.2, top: Y + h + 1.7, kind: 'wall' });
+    }
   }
   for (let i = 1; i < RISE_RAIL.length; i++) {
     const [px, pz] = RISE_RAIL[i - 1], [qx, qz] = RISE_RAIL[i], l = Math.hypot(qx - px, qz - pz), m = Math.round(l / 1.6);
@@ -70,14 +73,26 @@ export function buildPortRise(root: THREE.Object3D, boxes: Omit<BoxCollider, 'di
     }
   }
 
-  // ---- Rocks below the terrace, toward the sea and the beach ----
+  // ---- Rocks in the water below the wall, and the spit that ends the beach ----
   const r = rng(5512), rock = new THREE.IcosahedronGeometry(1, 0), stones = [0xb8b4aa, 0x9a968e, 0xc9c4b8].map((c) => M(c, 0.95, 0, { flatShading: true }));
-  const heap = (x: number, z: number) => {
-    const s = 0.8 + r() * 0.75, o = put(g, new THREE.Mesh(rock, stones[Math.floor(r() * 3)]), x + (r() - 0.5) * 0.7, env.sand(z) - Y + s * 0.42, z + (r() - 0.5) * 0.7);
+  const heap = (x: number, z: number, y: number, big = 0.8) => {
+    const s = big + r() * 0.75, o = put(g, new THREE.Mesh(rock, stones[Math.floor(r() * 3)]), x + (r() - 0.5) * 0.7, y - Y + s * 0.42, z + (r() - 0.5) * 0.7);
     o.scale.set(s * 1.2, s, s); o.rotation.set(r() * 3, r() * 3, r() * 3); o.castShadow = o.receiveShadow = true;
   };
-  for (let x = 334; x < 358; x += 1.5) for (let k = 0; k < 3; k++) heap(x + (k % 2) * 0.6, Math.min(-45.2, -43.2 - (x - 333.4) * 0.16) - 1.1 - k * 1.45);
+  for (let x = 335; x < 357.6; x += 1.5) for (let k = 0; k < 3; k++) heap(x + (k % 2) * 0.6, Math.min(-45.2, -43.2 - (x - 333.4) * 0.16) - 1.1 - k * 1.45, [-1.05, -1.45, -1.9][k]);
   boxes.push({ x0: 342, x1: 358, z0: -50.4, z1: -45.8, top: Y + 1.1, kind: 'rocks' }, { x0: 333, x1: 342, z0: -49.6, z1: -45, top: Y + 0.8, kind: 'rocks' });
+  for (let z: number = SPIT.a[1]; z >= SPIT.b[1]; z -= 1.45) {
+    const { x, w } = spitAt(z), n = Math.max(3, Math.round((w * 2) / 1.4)), bed = Math.max(env.sand(z), -1.9);
+    // Highest down the middle, lower at both sides and toward its head.
+    for (let k = 0; k < n; k++) {
+      const u = (k / (n - 1)) * 2 - 1, px = x + u * (w - 0.6);
+      if (px < riseEdge(z) - 0.7 || z < -44.4) heap(px, z, bed + (1 - u * u) * (z < -68 ? 0.45 : 0.95), 0.85);
+    }
+  }
+  for (let z: number = SPIT.a[1]; z > SPIT.b[1]; z -= 2) {
+    const { x, w } = spitAt(z - 1);
+    boxes.push({ x0: x - w, x1: z > -44 ? Math.min(x + w, riseEdge(z) - 0.1) : x + w, z0: z - 2, z1: z + 0.01, top: Y + 2.6, kind: 'rocks' });
+  }
 
   // ---- The boardwalk's branch along the beach side, and the bushes in the sand next to it ----
   const D = RISE_DECK, planks = env.ground(D.x0, D.x1, D.z0, D.z1, UP + 0.006, env.deck, 3);

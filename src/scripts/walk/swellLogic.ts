@@ -147,7 +147,7 @@ export class SwellChaseState {
     this.speed = Math.min(SWELL_SPEED1, this.speed + dt * 0.12);
     this.front -= this.speed * dt;
 
-    // Both of them back down the ramp onto the quay: the set breaks behind them.
+    // Both of them back down the stairs onto the quay: the set breaks behind them.
     if (dog.z >= this.layout.rampZ1 && human.z >= this.layout.rampZ1 - 1) {
       this.finish(18);
       return 'escaped';

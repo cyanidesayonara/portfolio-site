@@ -209,7 +209,7 @@ export const GAME_TEXT: Record<string, Entry> = {
   'Take the treat bag back to the shopper outside Galeria': ['Devuelve la bolsa de golosinas a la compradora de Galeria', 'Torna la bossa de llaminadures a la compradora de Galeria'],
   'Trolley train ({}/{}): sidestep or reach the green zone!': ['Tren de carritos ({}/{}): ¡apártate o llega a la zona verde!', 'Tren de carros ({}/{}): aparta’t o arriba a la zona verda!'],
   'Take the lifebuoy to the sailor on the east pontoon': ['Lleva el salvavidas al marinero del pantalán este', 'Porta el salvavides al mariner del pantalà est'],
-  'Llevant swell! Get down the ramp onto the quay!': ['¡Oleaje de llevant! ¡Baja por la rampa al muelle!', 'Onatge de llevant! Baixa per la rampa al moll!'],
+  'Llevant swell! Get down the stairs onto the quay!': ['¡Oleaje de llevant! ¡Baja por las escaleras al muelle!', 'Onatge de llevant! Baixa per les escales al moll!'],
   'Take the newspaper to the grandpa on the bench': ['Lleva el periódico al abuelo del banco', 'Porta el diari a l’avi del banc'],
   'The butcher wants it back: run down Carrer Major!': ['El carnicero la quiere de vuelta: ¡corre por Carrer Major!', 'El carnisser la vol de tornada: corre per Carrer Major!'],
   'Take the skateboard back to the skater at the ramp': ['Devuelve el monopatín al skater de la rampa', 'Torna el monopatí a l’skater de la rampa'],
@@ -300,9 +300,9 @@ export const GAME_TEXT: Record<string, Entry> = {
   'The kids won {}-{}. Bark [E] in goal for another round.': ['Los niños han ganado {}-{}. Ladra [E] en la portería para otra ronda.', 'Els nens han guanyat {}-{}. Borda [E] a la porteria per a una altra ronda.'],
   'You left the goal. The kids carry on without you.': ['Has dejado la portería. Los niños siguen sin ti.', 'Has deixat la porteria. Els nens continuen sense tu.'],
   'Llevant swell': ['Oleaje de llevant', 'Onatge de llevant'],
-  'Waves are breaking over the breakwater behind you. Get back down the ramp to the quay before a set catches you!': [
-    'Las olas rompen sobre el rompeolas a tu espalda. ¡Baja por la rampa al muelle antes de que te pille una serie!',
-    'Les onades trenquen sobre l’escullera al teu darrere. Baixa per la rampa al moll abans que t’enxampi una sèrie!',
+  'Waves are breaking over the breakwater behind you. Get back down the stairs to the quay before a set catches you!': [
+    'Las olas rompen sobre el rompeolas a tu espalda. ¡Baja por las escaleras al muelle antes de que te pille una serie!',
+    'Les onades trenquen sobre l’escullera al teu darrere. Baixa per les escales al moll abans que t’enxampi una sèrie!',
   ],
   'Runaway scooters': ['Motos sin control', 'Motos descontrolades'],
   'Sidestep off the approach or dash north/south to the green zone!': ['¡Apártate del acceso o corre al norte o al sur hasta la zona verde!', 'Aparta’t de l’accés o corre cap al nord o el sud fins a la zona verda!'],

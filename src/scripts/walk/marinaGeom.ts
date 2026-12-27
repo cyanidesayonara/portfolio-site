@@ -6,7 +6,10 @@
 export const MARINA_GROUND_Y = 0.12;
 export const MARINA_WATER_Y = -1.6;
 export const PONTOON_Y = -0.95;
-export const BREAKWATER_Y = MARINA_GROUND_Y + 0.35;
+/** The stairs up to the pier: two flights of `n` steps with a landing between. */
+export const PIER_STEP = { high: 0.165, deep: 0.36, n: 7, landing: 1.4 } as const;
+/** The pier is a walk on the roof of the restaurants and boat shops along the harbor. */
+export const BREAKWATER_Y = MARINA_GROUND_Y + PIER_STEP.high * PIER_STEP.n * 2;
 
 export const MARINA_PIPICA = {
   x0: -158,
@@ -20,15 +23,59 @@ export const MARINA_PIPICA = {
 export const PONTOON_A = { x0: -126, x1: -122, z0: -58, z1: -22, rampZ1: -18 };
 export const PONTOON_B = { x0: -152, x1: -148, z0: -58, z1: -22, rampZ1: -18 };
 export const BREAKWATER = {
-  x0: -214,
-  x1: -206,
+  x0: -200,
+  x1: -192,
   z0: -104,
-  z1: -30,
+  z1: -26 - PIER_STEP.deep * PIER_STEP.n * 2 - PIER_STEP.landing,
   rampZ1: -26,
   armX1: -158,
   armZ0: -104,
   armZ1: -96,
 };
+/** How high the stairs up to the pier are at `z`. */
+export function pierStairY(z: number): number {
+  const run = PIER_STEP.deep * PIER_STEP.n, rise = PIER_STEP.high * PIER_STEP.n, d = BREAKWATER.rampZ1 - z;
+  return MARINA_GROUND_Y + rise * (Math.max(0, Math.min(1, d / run)) + Math.max(0, Math.min(1, (d - run - PIER_STEP.landing) / run)));
+}
+/** The harbor's quay below the pier's walk, and the stairs down to it from Moll de Llevant. */
+export const HARBOR_STEPS = { z0: -26, n: 6, deep: 0.36, high: 0.17, z1: -26 - 6 * 0.36 } as const;
+export const HARBOR = { x0: BREAKWATER.x1, x1: -180, z0: BREAKWATER.armZ1, z1: HARBOR_STEPS.z0, y: MARINA_GROUND_Y - HARBOR_STEPS.n * HARBOR_STEPS.high } as const;
+export const harborStepY = (z: number): number => MARINA_GROUND_Y - (MARINA_GROUND_Y - HARBOR.y) * Math.max(0, Math.min(1, (HARBOR_STEPS.z0 - z) / (HARBOR_STEPS.z0 - HARBOR_STEPS.z1)));
+export const onHarborQuay = (x: number, z: number) => x > HARBOR.x0 && x <= HARBOR.x1 && z >= HARBOR.z0 && z < HARBOR.z1;
+/** The row under the walk, from the stairs out: restaurants and boat shops (made-up names). `door` is the bay with the door. */
+export interface HarborShop { name: string; sub: string; color: string; kind: 'food' | 'shop'; z0: number; z1: number; door: number }
+const ROW: Omit<HarborShop, 'z0' | 'z1'>[] = [
+  { name: 'El Pop Ballarí', sub: 'Arrossos · Peix', color: '#2a6f8f', kind: 'food', door: 1 },
+  { name: 'La Gamba Despistada', sub: 'Marisc · Tapes', color: '#c8503a', kind: 'food', door: 2 },
+  { name: 'Nàutica Mal de Mar', sub: 'Cordes · Veles · Pintura', color: '#2f5a3a', kind: 'shop', door: 0 },
+  { name: 'La Sípia Tímida', sub: 'Fideuà · Vermut', color: '#3a4f8a', kind: 'food', door: 1 },
+  { name: 'Busseig Peix Gros', sub: 'Escola · Ampolles', color: '#1f7f7a', kind: 'shop', door: 3 },
+  { name: 'Motors Glu-Glu', sub: 'Reparació de barques', color: '#8a5a2a', kind: 'shop', door: 0 },
+];
+const SHOP_LEN = 9.6;
+export const HARBOR_SHOPS: readonly HarborShop[] = ROW.map((s, i) => ({ ...s, z0: -33.6 - i * SHOP_LEN, z1: -33.6 - (i + 1) * SHOP_LEN }));
+/** Tables under the restaurants' awnings (x, z, turn, chair color). */
+export const HARBOR_TABLES: readonly (readonly [number, number, number, number])[] = HARBOR_SHOPS.filter((s) => s.kind === 'food').flatMap((s) =>
+  [1.7, 4.0, 7.9].map((d, i) => [BREAKWATER.x1 + 2.3, s.z0 - d, Math.PI / 2 + (i % 2) * 0.3, 0x2f6f9f] as const));
+/** Trees between the terraces and the water, small palms and round ones in turn. */
+export const HARBOR_TREES: readonly (readonly [number, number, 'palm' | 'round'])[] = [
+  [-185.6, -37, 'palm'], [-185.6, -47, 'round'], [-185.6, -57, 'palm'], [-185.6, -67, 'round'], [-185.6, -77, 'palm'], [-185.6, -88, 'round'],
+];
+/** The sunken boat yard between the rise at the end of the promenade and the pier (boatYard.ts). Nobody gets down there. */
+export const YARD = { x0: -214, x1: BREAKWATER.x0, z0: -60, z1: -26, y: -1.15 } as const;
+export const inYard = (x: number, z: number) => x > YARD.x0 && x < YARD.x1 && z > YARD.z0 && z < YARD.z1;
+/** The boats laid up in it (x, z, turn, color, kind) and the cars (x, z, paint, turn). */
+export const YARD_BOATS: readonly (readonly [number, number, number, number, 'sail' | 'fisher'])[] = [
+  [-210.2, -28.2, -Math.PI / 2, 0x2a5aa8, 'fisher'],
+  [-210.2, -31.4, -Math.PI / 2, 0xc83e32, 'sail'],
+  [-210, -34.6, -Math.PI / 2, 0x1fc9b7, 'fisher'],
+  [-210.2, -37.8, -Math.PI / 2, 0x3d73c7, 'sail'],
+  [-210.1, -43.6, -Math.PI / 2, 0xe8b42c, 'fisher'],
+  [-210.2, -46.8, -Math.PI / 2, 0x5f7a5a, 'sail'],
+];
+export const YARD_CARS: readonly (readonly [number, number, number, number])[] = [
+  [-202.7, -29.9, 0, 0], [-202.7, -35.1, 4, Math.PI], [-202.7, -37.7, 2, 0], [-202.7, -48.1, 1, 0], [-202.7, -53.3, 5, Math.PI],
+];
 /** Where the safety clamp keeps Millie in the marina (beyond the promenade's seam). */
 export const MARINA_CLAMP = { x0: -222, z0: -108, z1: 3.6 } as const;
 
@@ -73,19 +120,18 @@ export function marinaFloor(x: number, z: number): number {
     return PONTOON_Y;
   }
   if (onBreakwater(x, z)) {
-    if (x >= BREAKWATER.x0 && x <= BREAKWATER.x1 && z > BREAKWATER.z1 && z <= BREAKWATER.rampZ1) {
-      const t = (BREAKWATER.rampZ1 - z) / (BREAKWATER.rampZ1 - BREAKWATER.z1);
-      return MARINA_GROUND_Y + t * (BREAKWATER_Y - MARINA_GROUND_Y);
-    }
+    if (x <= BREAKWATER.x1 && z > BREAKWATER.z1) return pierStairY(z);
     return BREAKWATER_Y;
   }
   if (onMarinaQuay(x, z)) return MARINA_GROUND_Y;
+  if (onHarborQuay(x, z)) return harborStepY(z);
+  if (inYard(x, z)) return YARD.y;
   return MARINA_WATER_Y - 1.2;
 }
 
 export function marinaSurface(x: number, z: number): 'paving' | 'sand' | 'deck' | 'water' {
   if (inMarinaPipica(x, z)) return 'sand';
   if (onPontoon(x, z) || onCanalBridge(x, z)) return 'deck';
-  if (onBreakwater(x, z) || onMarinaQuay(x, z)) return 'paving';
+  if (onBreakwater(x, z) || onMarinaQuay(x, z) || onHarborQuay(x, z) || inYard(x, z)) return 'paving';
   return 'water';
 }

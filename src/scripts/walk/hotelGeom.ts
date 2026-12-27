@@ -1,6 +1,6 @@
 /*
   Pure geometry constants for Hotel Marinada, the pale coastal esplanade, the yellow small-palm
-  square, the roundabout behind the hotel, and the dry-docked hulls in the gray boat yard.
+  square, and the roundabout behind the hotel.
   Kept free of Three.js imports so node --test can verify clearances directly.
 */
 
@@ -41,9 +41,3 @@ export const PORT_ROUNDABOUT = {
   z0: -2.4,
   z1: 3.55,
 } as const;
-
-/** Dry-docked boat hulls on timber cradles along the seaward boat yard edge (marina-local coordinates). */
-export const BOAT_YARD_HULLS: readonly { x: number; z: number; halfW: number; halfD: number; stripe: number }[] = [
-  { x: -196.0, z: -24.2, halfW: 2.15, halfD: 0.88, stripe: 0x2a5aa8 },
-  { x: -187.5, z: -24.2, halfW: 2.15, halfD: 0.88, stripe: 0xc83e32 },
-];

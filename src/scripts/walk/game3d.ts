@@ -65,6 +65,7 @@ import { PLAZA } from './plaza';
 import { boneSpots, mapPlaceMarks, poiPos } from './placements';
 import { createMarinaLife, type MarinaItem } from './marinaLife';
 import { MARINA } from './marina';
+import { inRise } from './portRiseGeom';
 import { MARINA_DX, GORG_DX, RONDA_DX, RONDA_DZ } from './marinaOffset';
 import { localFrame } from './localFrame';
 import { createGorgLife, type GorgItem } from './gorgLife';
@@ -1831,8 +1832,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const humanLevelBlocked = () => {
     // Human on the sand while the dog is up on the Rambla (or the reverse): head for a ramp.
     const onPier = (p: { x: number; z: number }) => level.onPier(p.x, p.z);
-    // The sand runs from the western groin to the port's breakwater (whose pontoons and quays are not beach).
-    const onBeach = (p: { x: number; z: number }) => p.x > level.beachX0 && p.x < MARINA.minX && p.z < -20.3 && !onPier(p);
+    // The sand runs from the western groin to the spit of rocks before the port; the rise beside it is not beach.
+    const onBeach = (p: { x: number; z: number }) => p.x > level.beachX0 && p.x < level.beachX1 && p.z < -20.3 && !inRise(p.x, p.z) && !onPier(p);
     return onBeach(human) !== onBeach(dog);
   };
 

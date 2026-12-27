@@ -278,7 +278,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
       swell.start(dog.x, dog.z);
       hud.shout('LLEVANT SWELL!', 'loud');
       ctx.humanSay('Those waves are coming over the wall!', 2.0, 'loud');
-      hud.toast('Llevant swell', 'Waves are breaking over the breakwater behind you. Get back down the ramp to the quay before a set catches you!', '#38c9ff', 4.5);
+      hud.toast('Llevant swell', 'Waves are breaking over the breakwater behind you. Get back down the stairs to the quay before a set catches you!', '#38c9ff', 4.5);
       audio.rumble(2.5);
       const p = swellPoint(swell.front, L.swell);
       audio.splash({ x: p.x, z: p.z });
@@ -496,7 +496,7 @@ export function createMarinaLife(ctx: MarinaCtx) {
   };
 
   const banner = (): string | null => (
-    swell.active ? 'Llevant swell! Get down the ramp onto the quay!' : null
+    swell.active ? 'Llevant swell! Get down the stairs onto the quay!' : null
   );
 
   const reset = () => {

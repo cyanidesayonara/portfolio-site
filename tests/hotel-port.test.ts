@@ -8,9 +8,7 @@ import {
   HOTEL_PALM_XS,
   HOTEL_PALM_ZS,
   PORT_ROUNDABOUT,
-  BOAT_YARD_HULLS,
 } from '../src/scripts/walk/hotelGeom.ts';
-import { KICK_AREA, KICK_GOAL, KICK_SPOT } from '../src/scripts/walk/kickaboutLogic.ts';
 import { MARINA_DX } from '../src/scripts/walk/marinaOffset.ts';
 
 const layout = JSON.parse(
@@ -56,16 +54,10 @@ describe('Hotel Marinada and Port Badalona squares', () => {
     }
   });
 
-  it('places the roundabout behind Hotel Marinada inside the port street band and keeps dry-docked hulls clear of the kickabout pitch', () => {
+  it('places the roundabout behind Hotel Marinada inside the port street band', () => {
     const rwX = PORT_ROUNDABOUT.x + MARINA_DX;
     assert.ok(rwX > HOTEL_BOUNDS.x1, 'roundabout sits just harbor-side of Hotel Marinada');
     assert.ok(PORT_ROUNDABOUT.z - PORT_ROUNDABOUT.islandR > -1.0 && PORT_ROUNDABOUT.z + PORT_ROUNDABOUT.islandR < 3.0);
     assert.ok(PORT_ROUNDABOUT.x0 >= marina.bounds.x0 - MARINA_DX);
-
-    for (const h of BOAT_YARD_HULLS) {
-      assert.ok(h.z + h.halfD < KICK_AREA.z0, `hull at (${h.x}, ${h.z}) stays seaward of KICK_AREA`);
-      assert.ok(Math.hypot(h.x - KICK_SPOT.x, h.z - KICK_SPOT.z) > 10);
-      assert.ok(Math.hypot(h.x - KICK_GOAL.x, h.z - (KICK_GOAL.z0 + KICK_GOAL.z1) / 2) > 10);
-    }
   });
 });

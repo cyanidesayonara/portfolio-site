@@ -34,7 +34,7 @@ import { makePompeuDistrict } from './pompeuFabra';
 import { DIMONI_POS } from './dimoniLogic';
 import { buildBeachGarden } from './beachGarden';
 import { buildPortRise } from './portRise';
-import { RISE, RISE_H, RISE_MAST, inRise, riseHeight } from './portRiseGeom';
+import { RISE, RISE_H, RISE_MAST, SAND_END, inRise, riseHeight } from './portRiseGeom';
 import { avenueAsphalt } from './avenue';
 import { AVENUE_HALF, AVENUE_Z } from './avenueGeom';
 import { layRoads } from './streetRoads';
@@ -43,7 +43,7 @@ import { makePujolDistrict } from './pujol';
 import { MAST, PUJOL_MASTS, clampPujol, inPujol } from './pujolGeom';
 import { POMPEU_LAMPS, POMPEU_LAMP_H, clampPompeu, inPompeu, lampHead, terrace } from './pompeuGeom';
 import { HILL, hillFloor, inHillPipica, makeChurchLandmark, makeHillDistrict } from './hill';
-import { MARINA, inMarinaPipica, makeMarinaDistrict, BREAKWATER_Y } from './marina';
+import { MARINA, inMarinaPipica, makeMarinaDistrict, marinaFloor } from './marina';
 import { GORG, inGorgPipica, makeGorgDistrict } from './gorg';
 import { RONDA, inRondaPipica, makeRondaDistrict } from './ronda';
 import { MARINA_CLAMP } from './marinaGeom';
@@ -167,15 +167,15 @@ const EDGE = {
   ramblaE: 352,
   /** The promenade and the beach run on past the old pier to the port, at the breakwater's root. */
   promE: 358,
-  /** The beach sand's far edge (under the breakwater's root). */
-  sandE: 362,
+  /** The beach sand's far edge, under the spit of rocks at the port's end. */
+  sandE: SAND_END,
   /** Where the railway, its fences and catenary run out on the +x side, past the port. */
   trackE: 480,
   /** ... and on the -x side, toward Montgat. */
   trackW: -232,
 } as const;
 /** Harbor basin water inside the port's breakwater (marina.ts), kept apart from the open sea. */
-const HARBOR_WATER = { x0: 366, x1: 472, z0: -40.02, z1: -17.5 } as const;
+const HARBOR_WATER = { x0: 392, x1: 472, z0: -40.02, z1: -17.5 } as const;
 const RAMPS = SEAFRONT_LAYOUT.ramps;
 /** Beach showers at the foot of the main promenade's ramps (life.ts sends rinsers to them). */
 const SHOWERS = RAMPS.filter((x) => x > -96 && x < 80).map((rx) => ({ x: rx - 3.4, z: -22.2 }));
@@ -483,7 +483,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     border.receiveShadow = true;
     root.add(border);
   }
-  // Beach, under the sea too, from the western rock groin to the port's breakwater root.
+  // Beach, under the sea too, from the western rock groin to the spit of rocks before the port.
   root.add(ground(EDGE.groinW, EDGE.sandE, -120, -20, 0, sandMat, 6, 1, 50, (_x, z) => sandFloor(z)));
   // Wet sand and sea-floor caustics on the beach, and the swash that runs up the sand (waterShaders.ts).
   setBeachShape({ x0: EDGE.groinW, x1: EDGE.sandE, shoreZ: SHORE_Z, slope: 0.095 });
@@ -1404,7 +1404,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       }
     }
   };
-  // (The +x end of the beach is the port's breakwater.)
+  // (The +x end of the beach is the spit of rocks by the port's rise, portRise.ts.)
   for (const ex of [EDGE.groinW]) {
     rocksAt(ex, -20.5, -80);
     boxes.push({ x0: ex - 3, x1: ex + 3, z0: -90, z1: -20.3, top: 3, kind: 'rocks' });
@@ -3022,6 +3022,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     if (onPierRing(PIER, x, z) && y > PIER.high - 0.9) return PIER.high;
     if (z >= -20) return underpassFloor(x, z, y, GROUND_Y) ?? GROUND_Y;
     if (inRise(x, z)) return GROUND_Y + riseHeight(x, z);
+    if (x > EDGE.sandE) return Math.min(sandFloor(z), WATER_Y - 1.2); // open water between the spit and the port
     for (const rx of RAMPS) if (Math.abs(x - rx) <= 1.5 && z > -23.2) return GROUND_Y + ((z + 20) / 3.2) * (GROUND_Y - SAND_Y);
     return sandFloor(z);
   };
@@ -3034,7 +3035,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     if (inRise(x, z)) return 'paving';
     if (z >= DUCKBOARD_Z1 && z <= DUCKBOARD_Z0 && DUCKBOARD_RAMPS.some((rx) => Math.abs(x - rx) <= DUCKBOARD_WIDTH / 2)) return 'deck';
     if (onBoatSlipway(x, z)) return 'deck';
-    return sandFloor(z) < WATER_Y ? 'water' : 'sand';
+    return x > EDGE.sandE || sandFloor(z) < WATER_Y ? 'water' : 'sand';
   };
   yield 'Districts';
   // ---- Districts ---------------------------------------------------------------------
@@ -3159,7 +3160,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // The Marina & Breakwater (marina.ts): streams in west beyond the seafront promenade.
   const marinaGlass = makeLanternPost().glass;
   lampGlass.push(marinaGlass);
-  for (const [x, z] of MARINA.lamps) lampSpots.push(new THREE.Vector3(x, (z < -27 ? BREAKWATER_Y : GROUND_Y) + 4.4, z));
+  for (const [x, z] of MARINA.lamps) lampSpots.push(new THREE.Vector3(x, marinaFloor(x, z) + 4.4, z));
   const marina = makeMarinaDistrict({
     groundY: GROUND_Y, grid, layout: layoutById.get('marina')!, ground, newInstancer: () => new Instancer(), r,
     mats: {
@@ -3608,8 +3609,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     },
     correfoc: { x0: 80, x1: -2, z: 24 },
     station: { x: STATION_X },
-    /** The sand runs from here (the -x rock groin) to the port's breakwater. */
+    /** The sand runs from here (the -x rock groin) to the spit of rocks before the port. */
     beachX0: EDGE.groinW,
+    beachX1: EDGE.sandE,
     /** Arriving by metro at each entrance (layout `metros` ids; the first is the 2D street's link). */
     metros: metroArrivals,
     metroOrder: SEAFRONT_LAYOUT.metros.map((m) => m.id),

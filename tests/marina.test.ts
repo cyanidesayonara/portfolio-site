@@ -2,7 +2,14 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
+  BREAKWATER,
   BREAKWATER_Y,
+  HARBOR,
+  HARBOR_SHOPS,
+  HARBOR_STEPS,
+  HARBOR_TABLES,
+  HARBOR_TREES,
+  onHarborQuay,
   MARINA_GROUND_Y,
   MARINA_WATER_Y,
   PONTOON_Y,
@@ -31,12 +38,24 @@ describe('Marina & Breakwater geometry and streaming bounds', () => {
     assert.equal(marinaFloor(-124, -46), PONTOON_Y);
     assert.equal(marinaFloor(-150, -46), PONTOON_Y);
 
-    // Breakwater ramp connects West Quay to BREAKWATER_Y and stays level to lighthouse
+    // Two flights of stairs with a landing lead up to the pier's walk, level from there to the lighthouse
     assert.equal(onBreakwater(-162, -100), true);
-    const midBwY = marinaFloor(-210, -28);
-    assert.ok(Math.abs(midBwY - (MARINA_GROUND_Y + BREAKWATER_Y) / 2) < 1e-6);
-    assert.equal(marinaFloor(-210, -70), BREAKWATER_Y);
+    assert.equal(marinaFloor(-196, BREAKWATER.rampZ1), MARINA_GROUND_Y);
+    assert.ok(Math.abs(marinaFloor(-196, (BREAKWATER.rampZ1 + BREAKWATER.z1) / 2) - (MARINA_GROUND_Y + BREAKWATER_Y) / 2) < 1e-6);
+    assert.ok(Math.abs(marinaFloor(-196, BREAKWATER.z1 + 1e-9) - BREAKWATER_Y) < 1e-6);
+    assert.equal(marinaFloor(-196, -70), BREAKWATER_Y);
+    // The other stairs lead down to the harbor's quay, a story below the walk
+    assert.ok(Math.abs(marinaFloor(-186, HARBOR_STEPS.z0 - 1e-9) - MARINA_GROUND_Y) < 1e-6);
+    assert.equal(marinaFloor(-186, -60), HARBOR.y);
+    assert.ok(BREAKWATER_Y - HARBOR.y > 3.2 && HARBOR.y > MARINA_WATER_Y + 0.5);
     assert.equal(marinaFloor(-162, -100), BREAKWATER_Y);
+  });
+
+  it('fits the restaurants and shops under the walk, with their tables and trees on the quay', () => {
+    HARBOR_SHOPS.forEach((s, i) => assert.ok(s.z0 < BREAKWATER.z1 && s.z1 > HARBOR.z0 && (!i || s.z0 === HARBOR_SHOPS[i - 1].z1), s.name));
+    assert.equal(new Set(HARBOR_SHOPS.map((s) => s.name)).size, HARBOR_SHOPS.length);
+    for (const [x, z] of [...HARBOR_TABLES, ...HARBOR_TREES]) assert.ok(onHarborQuay(x, z) && z < HARBOR_STEPS.z1 - 1, `${x}, ${z}`);
+    for (const [x, z] of HARBOR_TREES) for (const [tx, tz] of HARBOR_TABLES) assert.ok(Math.hypot(x - tx, z - tz) > 1.8);
   });
 
   it('reports expected surface types and fourth pipicà bounds', () => {

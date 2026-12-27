@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  RISE, RISE_BENCHES, RISE_DECK, RISE_FLAG, RISE_H, RISE_MAST, RISE_TREES, SLOPE, STEPS, clip, inRise, riseHeight, slopeAt, slopeZ, stepX, type Pt,
+  RISE, RISE_BENCHES, RISE_DECK, RISE_FLAG, RISE_H, RISE_MAST, RISE_TREES, SLOPE, SPIT, STEPS, SAND_END, clip, inRise, riseEdge, riseHeight, slopeAt, slopeZ, spitAt, stepX, type Pt,
 } from '../src/scripts/walk/portRiseGeom.ts';
+import { BREAKWATER, YARD, YARD_BOATS, YARD_CARS, inYard, marinaFloor, onBreakwater, onMarinaQuay } from '../src/scripts/walk/marinaGeom.ts';
+import { MARINA_DX } from '../src/scripts/walk/marinaOffset.ts';
 
 const layout = JSON.parse(readFileSync(new URL('../src/scripts/walk/data/seafront.json', import.meta.url), 'utf8')) as { districts: { landmarks: { id: string; x0: number; x1: number; z0: number; z1: number }[] }[] };
 const marks = layout.districts.flatMap((d) => d.landmarks);
@@ -34,4 +36,29 @@ test('nothing on the rise stands in anything else', () => {
   assert.ok(!marks.some((l) => l.id === 'crane'));
   const area = (p: readonly Pt[]) => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
   assert.ok(Math.abs(area(clip(RISE, (x) => x - 342)) + area(clip(RISE, (x) => 342 - x)) - area(RISE)) < 1e-6);
+});
+
+test('a spit of rocks ends the beach, and the sand stops under it', () => {
+  for (let z = SPIT.a[1]; z > SPIT.b[1]; z -= 0.5) {
+    const { x, w } = spitAt(z);
+    assert.ok(w >= SPIT.w[0] && w <= SPIT.w[1] && x - w > 322);
+    // Rocks from the beach's side to the square's edge, or past the end of the sand.
+    if (z < -44) assert.ok(z < -60 || x + w > SAND_END - 1.6, `${z}`); else assert.ok(x + w > riseEdge(z) - 0.8 || z > -38, `${z}`);
+  }
+});
+
+test('the boat yard: a sudden drop between the rise and the pier, with room for what stands in it', () => {
+  assert.equal(YARD.x0 + MARINA_DX, 358);
+  assert.equal(BREAKWATER.x0, YARD.x1);
+  assert.ok(RISE_H + 0.12 - YARD.y > 3, 'a story down from the top of the rise');
+  assert.equal(marinaFloor(-207, -40), YARD.y);
+  assert.ok(!onMarinaQuay(-207, -40) && !onBreakwater(-207, -40) && onBreakwater(-196, -40));
+  const spots = [
+    ...YARD_BOATS.map(([x, z]) => ({ x0: x - 2.9, x1: x + 3.8, z0: z - 1.1, z1: z + 1.1 })),
+    ...YARD_CARS.map(([x, z]) => ({ x0: x - 2.05, x1: x + 2.05, z0: z - 0.86, z1: z + 0.86 })),
+  ];
+  spots.forEach((a, i) => {
+    assert.ok(inYard(a.x0, a.z0) && inYard(a.x1, a.z1), JSON.stringify(a));
+    for (const b of spots.slice(i + 1)) assert.ok(a.x1 <= b.x0 || b.x1 <= a.x0 || a.z1 <= b.z0 || b.z1 <= a.z0, `${JSON.stringify(a)} and ${JSON.stringify(b)}`);
+  });
 });

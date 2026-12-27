@@ -2,7 +2,7 @@
   Phase 6: The Marina & Breakwater (west beyond the promenade breakwater rocks).
   Connects seamlessly along x = -104 via stone quays, leads across a timber
   canal footbridge to the quay by the breakwater's root (Moll de Llevant), drops down floating timber
-  pontoons beside moored boats, hosts a fourth pipicà, and runs out along an
+  pontoons beside moored boats, hosts a fourth pipicà, and runs out past the sunken boat yard along an
   armored breakwater to a green-beacon harbor lighthouse (Far del Port).
 
   Streamable district: builds in small slices when Millie approaches the west
@@ -24,11 +24,13 @@ import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import {
   BREAKWATER, BREAKWATER_Y, CANAL, MARINA_GROUND_Y, MARINA_PIPICA,
-  MARINA_WATER_Y, PONTOON_A, PONTOON_B, PONTOON_Y,
+  HARBOR, HARBOR_STEPS, MARINA_WATER_Y, PONTOON_A, PONTOON_B, PONTOON_Y, YARD,
   marinaFloor as marinaFloorLocal, marinaSurface as marinaSurfaceLocal, inMarinaPipica as inMarinaPipicaLocal,
 } from './marinaGeom';
 import { MARINA_DX, shiftX } from './marinaOffset';
-import { PORT_ROUNDABOUT, BOAT_YARD_HULLS } from './hotelGeom';
+import { PORT_ROUNDABOUT } from './hotelGeom';
+import { buildBoatYard } from './boatYard';
+import { buildHarborQuay } from './harborQuay';
 import { addPanes } from './canalParts';
 import { makeClubhouse } from './landmarkHouses';
 
@@ -70,7 +72,8 @@ export const MARINA_LOCAL = {
   ] as [number, number][],
   lamps: [
     [-110, -2.5], [-136, -2.5], [-156, -2.5], [-184, -2.5], [-204, -2.5],
-    [-204, -20], [-206.8, -46], [-206.8, -72], [-206.8, -96.5], [-178, -96.5],
+    [-204, -20], [-192.8, -46], [-192.8, -72], [-192.8, -96.8], [-178, -96.5],
+    [-185.6, -42], [-185.6, -62], [-185.6, -82.5],
   ] as [number, number][],
   boats: [
     [-118.6, -30, Math.PI / 2, 0x2a5aa8, 'sail'],
@@ -84,7 +87,8 @@ export const MARINA_LOCAL = {
   ] as readonly [number, number, number, number, 'sail' | 'fisher'][],
   pedPaths: [
     [[-106, -9.5], [-140, -11], [-169, -6], [-196, -10], [-186, -15], [-169, -6], [-114, -9.5]],
-    [[-210, -32], [-210, -64], [-210, -100], [-166, -100], [-210, -100], [-210, -32]],
+    [[-197.6, -34], [-197.4, -64], [-196, -100], [-166, -100], [-196, -100], [-197.4, -64], [-197.6, -34]],
+    [[-183.6, -30], [-183.4, -62], [-183.6, -93], [-187.4, -92], [-187.4, -76], [-187.3, -52], [-187.3, -31]],
     [[-124, -24], [-124, -52], [-124, -24]],
   ] as [number, number][][],
 };
@@ -253,7 +257,7 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   builder.addBox(-162.2, botY, -18.1, -161.6, Y + 0.01, 4.0, quayCol, { skipBottom: true });
   // West quay east & south & west sea walls.
   builder.addBox(-180.4, botY, -26.0, -179.8, Y + 0.01, -18.0, quayCol, { skipBottom: true });
-  builder.addBox(-206.0, botY, -26.2, -180.0, Y + 0.01, -25.6, quayCol, { skipBottom: true });
+  builder.addBox(BREAKWATER.x1, botY, -25.98, -180.0, Y + 0.01, -25.6, quayCol, { skipBottom: true });
   builder.addBox(-214.4, botY, -26.2, -213.8, Y + 0.01, -20.2, quayCol, { skipBottom: true });
   // Bridge steel deck trim + north/south wooden railings.
   for (const rz of [CANAL.bridgeZ0 + 0.08, CANAL.bridgeZ1 - 0.08]) {
@@ -301,7 +305,7 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   for (const [x, z] of MARINA_LOCAL.lamps) {
     const lamp = makeLanternPost();
     lamp.group.traverse((o) => { const m = o as THREE.Mesh; if (m.material === lamp.glass) m.material = mats.lampGlass; });
-    const ly = z < -27 ? BREAKWATER_Y : Y;
+    const ly = marinaFloorLocal(x, z);
     place(lamp.group, x, ly, z);
     addCircle(x, z, lamp.radius, ly + 9, 'lamp', true, true);
     addCircle(x, z, lamp.foot.r, ly + lamp.foot.h, 'lampFoot', false, false);
@@ -356,13 +360,6 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   const boatYard = env.ground(-214, -180, -26, -15.4, Y + 0.004, getBoatYardMat(), 3.2);
   boatYard.userData.baked = true;
   root.add(boatYard);
-  // Subtle yellow-and-white painted haul-out & dry-dock bay markings on the boat yard apron.
-  const yardMarkCol = 0xe6c352;
-  builder.addBox(-205.4, Y + 0.005, -25.4, -181.2, Y + 0.015, -25.28, yardMarkCol, { cast: false });
-  builder.addBox(-205.4, Y + 0.005, -22.2, -181.2, Y + 0.015, -22.08, yardMarkCol, { cast: false });
-  for (const bx of [-200.2, -191.8, -183.4]) {
-    builder.addBox(bx - 0.06, Y + 0.005, -25.3, bx + 0.06, Y + 0.015, -22.1, yardMarkCol, { cast: false });
-  }
   // Small roundabout (rotunda) where Carrer d'Eduard Maristany curves behind Hotel Marinada.
   {
     const RX = PORT_ROUNDABOUT.x, RZ = PORT_ROUNDABOUT.z;
@@ -470,21 +467,6 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   for (const px of [-139.2, -125]) {
     builder.addBox(px + 0.14, Y + 1.25, -5.85, px + 0.22, Y + 1.75, -5.35, 0xf26c22);
   }
-  // Two dry-docked boat hulls resting on timber cradles along the seaward boat yard wall
-  // (clear of KICK_AREA z0 = -23 and all bollards).
-  for (const { x: hx, z: hz, halfW, halfD, stripe } of BOAT_YARD_HULLS) {
-    // Timber cradle stands
-    for (const dx of [-1.2, 1.2]) {
-      builder.addBox(hx + dx - 0.14, Y, hz - 0.65, hx + dx + 0.14, Y + 0.65, hz + 0.65, 0x7c5a3a);
-    }
-    // Lower keel & hull body + blue/red waterline stripe + cabin roof
-    builder.addBox(hx - 1.85, Y + 0.55, hz - 0.62, hx + 1.85, Y + 1.15, hz + 0.62, 0x263448);
-    builder.addBox(hx - 2.05, Y + 1.15, hz - 0.78, hx + 2.05, Y + 1.32, hz + 0.78, stripe);
-    builder.addBox(hx - 2.1, Y + 1.32, hz - 0.82, hx + 2.1, Y + 1.85, hz + 0.82, 0xf3f1ec);
-    builder.addBox(hx - 0.85, Y + 1.85, hz - 0.55, hx + 0.75, Y + 2.38, hz + 0.55, 0xf3f1ec);
-    builder.addBox(hx - 0.7, Y + 1.95, hz - 0.57, hx + 0.6, Y + 2.28, hz + 0.57, 0x22384e, { cast: false });
-    addBox({ x0: hx - halfW, x1: hx + halfW, z0: hz - halfD, z1: hz + halfD, top: Y + 2.4, kind: 'boat' });
-  }
   // Fish & rope crates on West Quay (where the marina gulls perch).
   builder.addBox(-210.4, Y, -15.0, -207.8, Y + 0.95, -13.0, 0x8c6442);
   builder.addBox(-210.2, Y + 0.95, -14.6, -208.6, Y + 1.45, -13.4, 0x284c75);
@@ -495,10 +477,8 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   ]), -199, Y, -19.5);
   addCircle(-199, -19.5, 0.14, Y + 3.2, 'pole', true, true);
 
-  // Quay edge guard rails (steel posts + rail), leaving openings at both pontoons and the breakwater ramp.
-  // postFloor, when given, drops each post's foot to the walkable floor below it (for rails that
-  // run level over a ramp), so posts do not float above the slope.
-  const quayRail = (x0: number, z0: number, x1: number, z1: number, yBase = Y, postFloor?: (x: number, z: number) => number) => {
+  // Quay edge guard rails (steel posts + rail), leaving openings at both pontoons and the stairs up to the pier and down to the harbor.
+  const quayRail = (x0: number, z0: number, x1: number, z1: number, yBase = Y) => {
     const alongX = Math.abs(x1 - x0) >= Math.abs(z1 - z0);
     const minX = Math.min(x0, x1), maxX = Math.max(x0, x1), minZ = Math.min(z0, z1), maxZ = Math.max(z0, z1);
     const len = alongX ? maxX - minX : maxZ - minZ;
@@ -508,8 +488,7 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
       const px = minX + (maxX - minX) * t, pz = minZ + (maxZ - minZ) * t;
-      const footY = postFloor ? Math.min(yBase, postFloor(px, pz)) : yBase;
-      builder.addBox(px - 0.04, footY, pz - 0.04, px + 0.04, yBase + 0.9, pz + 0.04, 0x383e4a);
+      builder.addBox(px - 0.04, yBase, pz - 0.04, px + 0.04, yBase + 0.9, pz + 0.04, 0x383e4a);
     }
     addBox({ x0: minX - 0.12, x1: maxX + 0.12, z0: minZ - 0.12, z1: maxZ + 0.12, top: yBase + 1.8, kind: 'rail' });
   };
@@ -525,7 +504,7 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   // West quay east/south/west borders.
   quayRail(-179.95, -17.95, -178.05, -17.95);
   quayRail(-180.05, -25.95, -180.05, -18.05);
-  quayRail(-205.8, -25.95, -180.05, -25.95);
+  quayRail(-213.95, -25.95, BREAKWATER.x0, -25.95); // over the drop to the boat yard
   quayRail(-213.95, -25.95, -213.95, -20.3);
   // The far end of the port (toward the boatyard) is closed off for now.
   quayRail(-104.05, -17.95, -104.05, 3.6);
@@ -563,49 +542,44 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   yield;
 
   // ---- Stone breakwater (Espigó), armor boulders & Harbor Lighthouse ----
-  // Sloped entry ramp connecting West Quay (GROUND_Y) at rampZ1 up to the elevated breakwater
-  // (BREAKWATER_Y) at z1. The quay end is the +z end, so a positive rotation.x keeps it low.
-  // The slab is 0.5 m thick so its underside always sits below the lowered fill block, leaving
-  // no wedge gap visible from the sides; its top surface follows the marinaFloor slope.
-  {
-    const rLen = Math.hypot(BREAKWATER.rampZ1 - BREAKWATER.z1, BREAKWATER_Y - Y);
-    const ramp = box(8.0, 0.5, rLen, mats.conc);
-    ramp.position.set(-210, (Y + BREAKWATER_Y) / 2 - 0.25 + 0.01, (BREAKWATER.z1 + BREAKWATER.rampZ1) / 2);
-    ramp.rotation.x = Math.atan2(BREAKWATER_Y - Y, BREAKWATER.rampZ1 - BREAKWATER.z1);
-    ramp.receiveShadow = true;
-    root.add(ramp);
-    builder.addBox(BREAKWATER.x0, botY, BREAKWATER.z1, BREAKWATER.x1, Y - 0.01, BREAKWATER.rampZ1, quayCol, { skipBottom: true });
-  }
-  root.add(env.ground(BREAKWATER.x0, BREAKWATER.x1, BREAKWATER.z0, BREAKWATER.z1, BREAKWATER_Y + 0.004, mats.conc, mats.concTile));
-  root.add(env.ground(BREAKWATER.x1, BREAKWATER.armX1, BREAKWATER.armZ0, BREAKWATER.armZ1, BREAKWATER_Y + 0.004, mats.conc, mats.concTile));
+  // The walk itself, up on the roof of the harbor's row (harborQuay.ts, which also has the stairs).
+  root.add(env.ground(BREAKWATER.x0, BREAKWATER.x1, BREAKWATER.z0, BREAKWATER.z1, BREAKWATER_Y + 0.004, getPortSquareMat(), 2.4));
+  root.add(env.ground(BREAKWATER.x1, BREAKWATER.armX1, BREAKWATER.armZ0, BREAKWATER.armZ1, BREAKWATER_Y + 0.004, getPortSquareMat(), 2.4));
+  const quayFloor = env.ground(HARBOR.x0, HARBOR.x1, HARBOR.z0, HARBOR_STEPS.z1, HARBOR.y + 0.004, mats.panot, mats.panotTile);
+  root.add(quayFloor);
   builder.addBox(BREAKWATER.x0, botY, BREAKWATER.z0, BREAKWATER.x1, BREAKWATER_Y - 0.01, BREAKWATER.z1, quayCol, { skipBottom: true });
   builder.addBox(BREAKWATER.x1, botY, BREAKWATER.armZ0, BREAKWATER.armX1, BREAKWATER_Y - 0.01, BREAKWATER.armZ1, quayCol, { skipBottom: true });
   // Stone parapet along outer seaward wall + inner rail along basin side.
-  builder.addBox(BREAKWATER.x0, BREAKWATER_Y, BREAKWATER.z0, BREAKWATER.x0 + 0.65, BREAKWATER_Y + 1.05, BREAKWATER.z1, copingCol);
+  builder.addBox(BREAKWATER.x0, BREAKWATER_Y, BREAKWATER.z0, BREAKWATER.x0 + 0.65, BREAKWATER_Y + 1.05, YARD.z0, copingCol);
+  quayRail(BREAKWATER.x0 + 0.05, YARD.z0, BREAKWATER.x0 + 0.05, BREAKWATER.z1, BREAKWATER_Y); // over the boat yard
   builder.addBox(BREAKWATER.x0, BREAKWATER_Y, BREAKWATER.armZ0, BREAKWATER.armX1, BREAKWATER_Y + 1.05, BREAKWATER.armZ0 + 0.65, copingCol);
-  addBox({ x0: BREAKWATER.x0 - 0.1, x1: BREAKWATER.x0 + 0.7, z0: BREAKWATER.z0 - 0.1, z1: BREAKWATER.rampZ1, top: BREAKWATER_Y + 2.0, kind: 'wall' });
+  addBox({ x0: BREAKWATER.x0 - 0.1, x1: BREAKWATER.x0 + 0.7, z0: BREAKWATER.z0 - 0.1, z1: YARD.z0, top: BREAKWATER_Y + 2.0, kind: 'wall' });
   addBox({ x0: BREAKWATER.x0 - 0.1, x1: BREAKWATER.armX1 + 0.1, z0: BREAKWATER.armZ0 - 0.1, z1: BREAKWATER.armZ0 + 0.7, top: BREAKWATER_Y + 2.0, kind: 'wall' });
-  // The basin-side rail stays level at breakwater height over the entry ramp; its posts reach down to the ramp.
-  quayRail(BREAKWATER.x1 - 0.05, BREAKWATER.armZ1, BREAKWATER.x1 - 0.05, BREAKWATER.rampZ1, BREAKWATER_Y, marinaFloorLocal);
+  quayRail(BREAKWATER.x1 - 0.05, BREAKWATER.armZ1, BREAKWATER.x1 - 0.05, BREAKWATER.z1, BREAKWATER_Y);
+  quayRail(HARBOR.x1 - 0.05, HARBOR.z0, HARBOR.x1 - 0.05, HARBOR_STEPS.z1, HARBOR.y);
   quayRail(BREAKWATER.x1, BREAKWATER.armZ1 - 0.05, BREAKWATER.armX1, BREAKWATER.armZ1 - 0.05, BREAKWATER_Y);
   quayRail(BREAKWATER.armX1 - 0.05, BREAKWATER.armZ0, BREAKWATER.armX1 - 0.05, BREAKWATER.armZ1, BREAKWATER_Y);
+
+  buildBoatYard(root, { builder, botY, quay: quayCol, coping: copingCol, addBox, floor: env.ground(YARD.x0 - 0.3, YARD.x1, YARD.z0, YARD.z1, YARD.y, getBoatYardMat(), 3.2) });
+
+  yield* buildHarborQuay(root, { builder, botY, quay: quayCol, coping: copingCol, addBox, addCircle, inst, lit: mats.litWindow, dark: mats.darkWindow });
 
   // Armor rocks lining the seaward outside flanks of the breakwater.
   yield;
   const rockGeo = new THREE.IcosahedronGeometry(1, 0);
   const rockMat = getArmorRockMat();
-  for (let z = -30; z >= -104; z -= 2.3) {
-    const s = 1.05 + (Math.abs(z * 13) % 7) * 0.14;
-    const x = -215.7 - (Math.abs(z * 5) % 3) * 0.4;
-    inst.add('mrock', rockGeo, rockMat, mtx(x, MARINA_WATER_Y + s * 0.45, z, z * 0.4, s * 1.25, s * 0.95, s));
+  const armor = (x: number, z: number, long: 'x' | 'z') => {
+    const s = 1.05 + (Math.abs((long === 'z' ? z * 13 : x * 11)) % 7) * 0.14, off = (Math.abs(long === 'z' ? z * 5 : x * 3) % 3) * 0.4;
+    const px = long === 'z' ? x - off : x, pz = long === 'z' ? z : z - off;
+    inst.add('mrock', rockGeo, rockMat, mtx(px, MARINA_WATER_Y + s * 0.45, pz, (long === 'z' ? z : x) * 0.4, s * (long === 'z' ? 1.25 : 1), s * 0.95, s * (long === 'z' ? 1 : 1.25)));
     // Millie swims no farther out than z -64 here (level.ts, clampBounds).
-    // The first ones lie under the rise (portRise.ts).
-    if (z > -67 && z < -47) addCircle(x, z, s, MARINA_WATER_Y + s * 1.4, 'rock', true, false);
-  }
-  for (let x = -214; x <= -158; x += 2.3) {
-    const s = 1.05 + (Math.abs(x * 11) % 7) * 0.14;
-    inst.add('mrock', rockGeo, rockMat, mtx(x, MARINA_WATER_Y + s * 0.45, -105.7 - (Math.abs(x * 3) % 3) * 0.4, x * 0.4, s, s * 0.95, s * 1.25));
-  }
+    if (z > -67) addCircle(px, pz, s, MARINA_WATER_Y + s * 1.4, 'rock', true, false);
+  };
+  // Round the boat yard's open sides, down the pier, and along its arm.
+  for (let z = -47.5; z > YARD.z0; z -= 2.1) armor(YARD.x0 - 1.7, z, 'z');
+  for (let x = YARD.x0 - 1.8; x < YARD.x1 - 1.5; x += 2.1) { armor(x, YARD.z0 - 1.8, 'x'); armor(x + 1, YARD.z0 - 3.6, 'x'); }
+  for (let z = YARD.z0 - 2; z >= -104; z -= 2.3) armor(BREAKWATER.x0 - 1.7, z, 'z');
+  for (let x: number = BREAKWATER.x0; x <= -158; x += 2.3) armor(x, -105.7, 'x');
   // Breakwater benches, mooring bollards, and orange life-ring posts along the 64 m walk to the lighthouse.
   for (const bz of [-42, -62, -82]) {
     const bx = BREAKWATER.x0 + 1.05;
