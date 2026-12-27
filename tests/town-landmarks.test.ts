@@ -59,7 +59,7 @@ describe('Gorg canal, TRAM corridor and Rambla del Gorg upgrades', () => {
   });
 
   it('keeps Rambla del Gorg pergolas and civic totem clear of pedestrian loop and lawns', () => {
-    const ped = [[308, 108], [308, 172], [294, 172], [308, 172], [308, 187.6], [308, 172], [322, 172], [308, 172], [308, 108]];
+    const ped = [[408, 108], [408, 172], [394, 172], [408, 172], [408, 187.6], [408, 172], [422, 172], [408, 172], [408, 108]];
     assert.ok(minDistToPath(GORG_NORD_TOTEM.x, GORG_NORD_TOTEM.z, ped) > 1.2);
     for (const p of GORG_NORD_PERGOLAS) {
       for (const px of [p.x0 + 0.14, p.x1 - 0.14]) {
@@ -69,7 +69,7 @@ describe('Gorg canal, TRAM corridor and Rambla del Gorg upgrades', () => {
       }
     }
     assert.equal(GORG_NORD_TREES.length, 21);
-    for (const [x, z] of GORG_NORD_TREES) assert.ok(x < 325, `the tree at (${x}, ${z}) is off Carrer d'Antoni Bori`);
+    for (const [x, z] of GORG_NORD_TREES) assert.ok(x < 425, `the tree at (${x}, ${z}) is off Carrer d'Antoni Bori`);
   });
 });
 

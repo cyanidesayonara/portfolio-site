@@ -1,8 +1,8 @@
 /*
   The underpasses below the railway, from the Rambla to the beach side. Free of Three.js imports so
   tests can use it. All stand where the real town has one, moved to the nearest clear gap between the
-  Rambla's palms: Carrer del Mar's (x 0), the one with the sea-life mural (x 191.5, which comes up
-  between the seafront's houses), and three on the way to Montgat.
+  Rambla's palms: Carrer del Mar's (x 0), the one with the sea-life mural (x 254, which comes up
+  between the seafront's apartment blocks), and three on the way to Montgat.
 */
 import { BEACH_BAY, RAMBLA_HOLE } from './seaRoadGeom.ts';
 
@@ -20,7 +20,7 @@ export interface Underpass {
 export const UNDERPASS_FLOOR = -2.7;
 export const UNDERPASSES: readonly Underpass[] = [
   { id: 'mar', x: 0, half: 3, seaHalf: 3, rambla0: 22, rambla1: 14, sea0: 4, sea1: -4 },
-  { id: 'sealife', x: 191.5, half: 2.6, seaHalf: 1.5, rambla0: 22, rambla1: 14, sea0: -4, sea1: -11.6, road: true },
+  { id: 'sealife', x: 254, half: 2.6, seaHalf: 1.5, rambla0: 22, rambla1: 14, sea0: -4, sea1: -11.6, road: true },
   ...[-92, -116, -148].map((x, i) => ({ id: `montgat${i + 1}`, x, half: 2, seaHalf: 2, rambla0: 22, rambla1: 14, sea0: 4, sea1: -4, rust: i === 0 })),
 ];
 /** Below this, someone at an underpass is down in it and not on the ground above. */

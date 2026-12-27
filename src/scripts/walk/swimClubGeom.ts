@@ -61,9 +61,9 @@ export const BEACH_BOATS: readonly BeachBoatSpec[] = [
 
 /** Pedestrian-zone bollards on Carrer d'Eduard Maristany, past the car park where the traffic turns round. */
 export const MARISTANY_WEST_BOLLARDS: readonly { x: number; z: number }[] = [
-  { x: 99.6, z: -1.1 },
-  { x: 99.6, z: 0.6 },
-  { x: 99.6, z: 2.3 },
+  { x: 118.4, z: -1.1 },
+  { x: 118.4, z: 0.6 },
+  { x: 118.4, z: 2.3 },
 ];
 
 /**

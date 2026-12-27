@@ -54,14 +54,14 @@ function road() {
 export function makeTownEdge(env: EdgeEnv): District {
   const west = env.side === 'west', s = west ? -1 : 1, Y = env.groundY;
   // The paving inside the map ends at `near`; everything here starts there and runs outward.
-  const near = west ? -204 : 380, end = env.railEnd + s * OUT;
+  const near = west ? -204 : 480, end = env.railEnd + s * OUT;
   const span = (a: number, b: number): [number, number] => [Math.min(a, b), Math.max(a, b)];
   const root = new THREE.Group();
   const d: District = {
     id: `edge-${env.side}`,
     label: west ? 'Montgat' : 'Sant Adrià',
     // Starts well inside the map, so it is up before the end of the street comes into view.
-    bounds: west ? { x0: end, x1: -140, z0: -60, z1: 330 } : { x0: 300, x1: end, z0: -60, z1: 330 },
+    bounds: west ? { x0: end, x1: -140, z0: -60, z1: 330 } : { x0: 400, x1: end, z0: -60, z1: 330 },
     root, floor: () => Y, surface: () => 'paving',
     built: false, baked: false, state: 'standin',
     build: () => build(),
@@ -78,27 +78,27 @@ export function makeTownEdge(env: EdgeEnv): District {
   function* build(): Generator<void, void, void> {
     const r = rng(west ? 611 : 612), [x0, x1] = span(near, end), len = x1 - x0, mid = (x0 + x1) / 2;
     // ---- Ground: promenade, the seafront road, and the streets between the blocks ----
-    const seaEdge = west ? -20 : -17.5, seaNear = west ? near : 372;
+    const seaEdge = west ? -20 : -17.5, seaNear = west ? near : 472;
     flat(seaNear, end, seaEdge, 4, Y, env.paving, env.pavingTile);
     flat(near, end, 14, 20, Y, env.paving, env.pavingTile);
     flat(near, end, 20, 31, Y - 0.02, road(), 6);
     flat(near, end, 31, 37, Y, env.paving, env.pavingTile);
     // Beside the inland districts, whose own ground starts further in on the west side.
-    const inland = west ? -228 : 380;
+    const inland = west ? -228 : 480;
     flat(inland, end, 37, 330, Y - 0.02, road(), 6);
     // Under the last meters of the inland districts' paving, whose edges do not quite meet this.
-    if (!west) { flat(366, 380, 14, 330, Y - 0.05, env.paving, env.pavingTile); flat(367, 372, -17.5, 4, Y - 0.01, env.paving, env.pavingTile); }
+    if (!west) { flat(466, 480, 14, 330, Y - 0.05, env.paving, env.pavingTile); flat(467, 472, -17.5, 4, Y - 0.01, env.paving, env.pavingTile); }
     if (west) flat(near, inland, 37, 174, Y - 0.02, road(), 6);
     for (const z of [20, 31]) put(box(len, 0.16, 0.18, M(0xb9b4aa, 0.9)), mid, Y - 0.06, z);
     const paint = M(0xd8d5cc, 0.8);
     for (let x = x0 + 4; x < x1; x += 7) put(box(3, 0.012, 0.14, paint), x, Y - 0.01, 25.5);
     // ---- The beach, over a low sea wall ----
-    const [bx0, bx1] = span(west ? -194 : 372, end);
+    const [bx0, bx1] = span(west ? -194 : 472, end);
     root.add(env.ground(bx0, bx1, -76, seaEdge, 0, env.sand, 6, 1, 40, (_x, z) => env.sandFloor(z - (west ? 0 : 2.5))));
     const [wx0, wx1] = span(seaNear, end);
     put(box(wx1 - wx0, 0.75, 0.45, M(0xc9c3b6, 0.9)), (wx0 + wx1) / 2, Y + 0.05, seaEdge);
     // The harbor's side wall, where the sand meets its water.
-    if (!west) put(box(0.6, 2.4, 24, M(0xa8a398, 0.92)), 372, Y - 1.0, -29);
+    if (!west) put(box(0.6, 2.4, 24, M(0xa8a398, 0.92)), 472, Y - 1.0, -29);
     yield;
 
     // ---- The railway: bed, rails, wires, masts and a plain fence each side ----
@@ -126,7 +126,7 @@ export function makeTownEdge(env: EdgeEnv): District {
 
     // ---- Blocks: a front row over the road, then row behind row, with streets between ----
     const blocks: FarBlock[] = [], faces = ['-z', '+z', west ? '+x' : '-x'];
-    const first = west ? -233 : 396;
+    const first = west ? -233 : 496;
     for (let row = 0, z = 38; z < 318; row++, z += 34) {
       // Out here the streets are plain, so each row is broken at its own places.
       let x = first + s * (row % 2 ? 0 : 3);
@@ -144,7 +144,7 @@ export function makeTownEdge(env: EdgeEnv): District {
     yield;
     if (!west) {
       layAvenue(root, env.ground, Y, near, AVENUE_X1, AVENUE_Z);
-      for (const id of ['magica', 'sea'] as const) layStreet(root, Y, streetWorld(ARM_LINES[id]), (x) => x > 379);
+      for (const id of ['magica', 'sea'] as const) layStreet(root, Y, streetWorld(ARM_LINES[id]), (x) => x > 479);
       joinRoads(root);
     }
     yield;

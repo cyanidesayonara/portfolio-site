@@ -8,8 +8,8 @@
 
 /** Promenade, street and Rambla level (level.ts GROUND_Y). */
 export const PATI_GROUND_Y = 0.12;
-/** The square, between the pizzeria's block (to x 211) and Antiga Fàbrica (from x 237.5). */
-export const PATI = { x0: 211, x1: 237.4, z0: -10, z1: -4 };
+/** The square, between the pizzeria's block (to x 311) and Antiga Fàbrica (from x 337.5). */
+export const PATI = { x0: 311, x1: 337.4, z0: -10, z1: -4 };
 /**
  * A dog park (Santtu's note): a wedge of grass, level with the paving at its front (z0) and rising
  * toward its walls. The 2025 aerial photo (ICGC) shows one on each side of the bridge, triangles
@@ -19,9 +19,9 @@ export const PATI = { x0: 211, x1: 237.4, z0: -10, z1: -4 };
  */
 export type DogPark = { x0: number; z0: number; step: number; depth: number; rise: number; ends: readonly number[] };
 /** On the square, its high back toward the street. */
-export const PATI_LAWN: DogPark = { x0: 211.6, z0: -9.8, step: 2.9, depth: 5.35, rise: 1.1, ends: [-4.45, -4.45, -5.4, -6.3, -7.2, -8] };
+export const PATI_LAWN: DogPark = { x0: 311.6, z0: -9.8, step: 2.9, depth: 5.35, rise: 1.1, ends: [-4.45, -4.45, -5.4, -6.3, -7.2, -8] };
 /** On the Rambla, its high back toward the buildings. */
-export const RAMBLA_LAWN: DogPark = { x0: 215.8, z0: 22.2, step: 3.2, depth: 8, rise: 1.2, ends: [30.2, 28.9, 27.6, 26.4, 25.2, 24.2] };
+export const RAMBLA_LAWN: DogPark = { x0: 315.8, z0: 22.2, step: 3.2, depth: 8, rise: 1.2, ends: [30.2, 28.9, 27.6, 26.4, 25.2, 24.2] };
 export const DOG_PARKS: readonly DogPark[] = [PATI_LAWN, RAMBLA_LAWN];
 /** A lawn's columns, [x0, x1, back edge]. */
 export const lawnColumns = (l: DogPark) => l.ends.map((z1, i) => [l.x0 + i * l.step, l.x0 + (i + 1) * l.step, z1] as const);
@@ -31,9 +31,9 @@ const onLawn = (l: DogPark, x: number, z: number) => {
   return z >= l.z0 && i >= 0 && i < l.ends.length && z <= l.ends[i];
 };
 /** The bronze statue on its tall plinth, in front of the stair. */
-export const PATI_STATUE = { x: 233.4, z: -8.0, plinth: 3.2 };
+export const PATI_STATUE = { x: 333.4, z: -8.0, plinth: 3.2 };
 /** Pont Vermell's walkable deck, low over the trains like the real one (the wire is at RAILWAY_WIRE). */
-export const PATI_BRIDGE = { x0: 226.25, x1: 228.15, z0: 2.02, z1: 15.98, y: PATI_GROUND_Y + 5.2 };
+export const PATI_BRIDGE = { x0: 326.25, x1: 328.15, z0: 2.02, z1: 15.98, y: PATI_GROUND_Y + 5.2 };
 /** Height of the contact wire over the ground: it has to pass under the bridge. */
 export const RAILWAY_WIRE = 4.85;
 const CX = (PATI_BRIDGE.x0 + PATI_BRIDGE.x1) / 2;

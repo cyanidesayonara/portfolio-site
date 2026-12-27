@@ -16,26 +16,33 @@ export interface PromTree {
 }
 
 /** The red-and-white sports court beside Fàbrica del Mono (aerial photo). */
-export const PROM_COURT = { x0: 129, x1: 137, z0: -9.6, z1: -4.4 } as const;
+export const PROM_COURT = { x0: 169, x1: 181, z0: -9.4, z1: -4.2 } as const;
+/** The road loops round it and back: a leg down each side from Carrer d'Eduard Maristany and one along the promenade. */
+export const COURT_LOOP = { x0: 164.4, x1: 185.6, z0: -12.6, z1: -1.8, width: 3 } as const;
+/** The bus waits at the end of its line in the leg toward the station. */
+export const COURT_BUS = { x: 165.9, z: -6.4 } as const;
 
-/** Compacted-sand square between Fàbrica del Mono (x1 = 162) and the pier blocks (x0 = 174). */
-export const ANIS_SQUARE = { x0: 162.6, x1: 173.4, z0: -9.8, z1: -4.2 } as const;
+/** Compacted-sand square between Fàbrica del Mono (x1 = 212) and the apartment blocks past the pier (x0 = 232). */
+export const ANIS_SQUARE = { x0: 212.6, x1: 230.4, z0: -9.8, z1: -4.2 } as const;
 
 /** Scattered trees inside Plaça de l'Anís del Mono, leaving open lanes to Eduard Maristany. */
 export const ANIS_SQUARE_TREES: readonly PromTree[] = [
-  { x: 164.6, z: -7.9, kind: 'tree' },
-  { x: 168.4, z: -5.8, kind: 'palm' },
-  { x: 171.2, z: -8.3, kind: 'tree' },
-  { x: 171.8, z: -5.3, kind: 'tree' },
+  { x: 214.6, z: -7.9, kind: 'tree' },
+  { x: 218.4, z: -5.8, kind: 'palm' },
+  { x: 221.2, z: -8.3, kind: 'tree' },
+  { x: 221.8, z: -5.3, kind: 'tree' },
+  { x: 225.4, z: -6.6, kind: 'palm' },
+  { x: 228.6, z: -8.2, kind: 'tree' },
+  { x: 228.2, z: -5.3, kind: 'palm' },
 ];
 
 /** Bench inside Plaça de l'Anís del Mono facing the sea (-z). */
-export const ANIS_SQUARE_BENCH = { x: 165.4, z: -4.7 } as const;
+export const ANIS_SQUARE_BENCH = { x: 215.4, z: -4.7 } as const;
 
 /**
  * Loose, organically staggered row of coastal trees and small palms along the seaward edge
- * of the port-side boardwalk (x 102..234), clear of ramps, spot masts, benches, the
- * Pont del Petroli apron (x 169..183) and the central strolling lane (z -15.5..-12.2).
+ * of the port-side boardwalk (x 102..334), clear of ramps, spot masts, benches, the
+ * Pont del Petroli apron (x 219..233) and the central strolling lane (z -15.5..-12.2).
  */
 export const PROM_BOARDWALK_TREES: readonly PromTree[] = [
   { x: 103.5, z: -17.6, kind: 'tree' },
@@ -44,24 +51,34 @@ export const PROM_BOARDWALK_TREES: readonly PromTree[] = [
   { x: 124.2, z: -18.2, kind: 'tree' },
   { x: 127.8, z: -17.4, kind: 'palm' },
   { x: 140.4, z: -17.9, kind: 'tree' },
-  { x: 148.6, z: -17.3, kind: 'palm' },
-  { x: 151.8, z: -18.3, kind: 'tree' },
-  { x: 161.2, z: -17.6, kind: 'tree' },
-  { x: 183.4, z: -17.8, kind: 'tree' },
-  { x: 195.4, z: -17.4, kind: 'tree' },
-  { x: 199.4, z: -18.3, kind: 'palm' },
-  { x: 208.6, z: -17.5, kind: 'tree' },
-  { x: 220.4, z: -18.1, kind: 'tree' },
-  { x: 224.0, z: -17.3, kind: 'palm' },
-  { x: 232.2, z: -18.0, kind: 'tree' },
+  { x: 147.6, z: -17.3, kind: 'palm' },
+  { x: 151.4, z: -18.3, kind: 'tree' },
+  { x: 163.8, z: -17.6, kind: 'tree' },
+  { x: 172.4, z: -17.4, kind: 'tree' },
+  { x: 175.8, z: -18.3, kind: 'palm' },
+  { x: 188.2, z: -17.8, kind: 'tree' },
+  { x: 195.2, z: -17.4, kind: 'palm' },
+  { x: 200.8, z: -18.2, kind: 'tree' },
+  { x: 211.8, z: -17.5, kind: 'tree' },
+  { x: 234.8, z: -18.1, kind: 'tree' },
+  { x: 247.6, z: -17.3, kind: 'palm' },
+  { x: 256.8, z: -17.6, kind: 'tree' },
+  { x: 272.2, z: -18.2, kind: 'tree' },
+  { x: 281.6, z: -17.4, kind: 'palm' },
+  { x: 294.4, z: -17.6, kind: 'tree' },
+  { x: 304.2, z: -18.1, kind: 'tree' },
+  { x: 308.6, z: -17.5, kind: 'palm' },
+  { x: 320.4, z: -18.1, kind: 'tree' },
+  { x: 328.4, z: -17.3, kind: 'palm' },
+  { x: 332.2, z: -18.0, kind: 'tree' },
 ];
 
 /**
  * Beach ramps that extend onto the dry sand via slatted timber walkways (passarel·les).
- * Skips the ramp at x -184 (its own walkway), the ramp at x 64 (above the beach pipicà), and x 240.
+ * Skips the ramp at x -184 (its own walkway), the ramp at x 64 (above the beach pipicà), and x 340.
  */
 export const DUCKBOARD_RAMPS: readonly number[] = [
-  -152, -120, -64, -40, -23, 6, 21, 34, 46, 112, 136, 188, 214,
+  -152, -120, -64, -40, -23, 6, 21, 34, 46, 112, 136, 160, 184, 208, 240, 264, 288, 314,
 ];
 
 export const DUCKBOARD_Z0 = -23.4;

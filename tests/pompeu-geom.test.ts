@@ -8,7 +8,7 @@ import {
   SHIP_RAIL, SHIP_SLIDE, WEST_H, WEST_SAND, WEST_WALL, WHITE_WALL_W, alongWall, clampPompeu, eastSlope, fromPit, inPoly, inPompeu, inPompeuSand, onPompeuRoad,
   onShip, pompeuRise, terrace, westSlope, type Pt,
 } from '../src/scripts/walk/pompeuGeom.ts';
-import { clampPepVentura, inPepVentura } from '../src/scripts/walk/pepVenturaGeom.ts';
+import { clampGas, inGas } from '../src/scripts/walk/placaGasGeom.ts';
 import { LANE_LEN, RingTraffic, laneAt } from '../src/scripts/walk/pompeuTraffic.ts';
 
 const segDist = (x: number, z: number, [ax, az]: Pt, [bx, bz]: Pt) => {
@@ -167,12 +167,12 @@ test('Millie can leave along Carrer de Francesc Layret the way she came, on both
   }
 });
 
-test('Plaça de Pompeu Fabra opens into Pep Ventura by both of its squares', () => {
-  for (const z of [155.6, 158, 161, 187, 191, 195]) for (let x = 174; x < 180; x += 0.05) {
+test('Plaça de Pompeu Fabra opens into El Progrés by both of its cross streets', () => {
+  for (const z of [151, 153, 155.5, 187.6, 191, 195]) for (let x = 174; x < 180; x += 0.05) {
     const p = { x, z };
-    const c = inPompeu(x, z) ? clampPompeu(x, z) : clampPepVentura(x, z);
+    const c = inPompeu(x, z) ? clampPompeu(x, z) : clampGas(x, z);
     assert.ok(Math.hypot(c.x - p.x, c.z - p.z) < 1e-6, `an unseen wall at ${x.toFixed(2)}, ${z}`);
-    assert.ok(inPompeu(x, z) || inPepVentura(x, z));
+    assert.ok(inPompeu(x, z) || inGas(x, z));
   }
 });
 

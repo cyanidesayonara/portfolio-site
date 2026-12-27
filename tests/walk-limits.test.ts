@@ -31,7 +31,7 @@ describe('walking limits at the mouth of the street to Pep Ventura', () => {
     }
   });
   it('leave the street open, and keep its walls', () => {
-    assert.deepEqual(clampPepVentura(213, 33.7), { x: 213, z: 33.7 });
-    assert.deepEqual(clampPepVentura(PV_STREET.x0, 60), { x: PV_STREET.x0 + 0.4, z: 60 });
+    assert.deepEqual(clampPepVentura(313, 33.7), { x: 313, z: 33.7 });
+    assert.deepEqual(clampPepVentura(PV_STREET.x0, 80), { x: PV_STREET.x0 + 0.4, z: 80 });
   });
 });

@@ -175,7 +175,7 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
     root.add(env.ground(x0, x1, z0, z1, Y + 0.002, mats.panot, mats.panotTile));
   }
   // Backdrop paving seen over the fences (local frame; world z is RONDA_DZ further inland): west
-  // of it behind Pep Ventura (world x 176..252, up to
+  // of it behind Pep Ventura (world x 276..352, up to
   // the C-31's verge at z 256). North of it is Màgica's forecourt (c31.ts).
   for (const [z0, z1] of [[108, ROAD.z0], [ROAD.z1, 168]]) root.add(env.ground(-296, -220, z0, z1, Y + 0.002, mats.panot, mats.panotTile));
   yield;

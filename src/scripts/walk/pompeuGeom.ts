@@ -58,8 +58,8 @@ export const POMPEU_WALK: readonly { x0: number; x1: number; z0: number; z1: num
   { x0: 39.4, x1: 175.6, z0: 155.4, z1: 201.6 }, { x0: 39.4, x1: 53.6, z0: 200, z1: 225 }, { x0: 162.4, x1: 175.6, z0: 200, z1: 219 },
   // The street on the sea side of the pavement, and the gap between the houses inland.
   { x0: 70.4, x1: 175.6, z0: 149.4, z1: 160 }, { x0: 111.4, x1: 124.6, z0: 200, z1: 219 },
-  // On into Pep Ventura (pepVenturaGeom.ts): Plaça Nova and Plaça de Pep Ventura.
-  { x0: 170, x1: 177.5, z0: 150.4, z1: 161.6 }, { x0: 170, x1: 177.5, z0: 186.4, z1: 195.6 },
+  // On into El Progrés (placaGasGeom.ts): Carrer d'Alfons XII and Carrer de Francesc Macià.
+  { x0: 170, x1: 177.5, z0: 150.4, z1: 155.6 }, { x0: 170, x1: 177.5, z0: 187.4, z1: 195.6 },
 ];
 /** Is (x, z) in, or a step outside, this part of town? (Carrer Major's own stretch below z 155 is not.) */
 export const inPompeu = (x: number, z: number): boolean => x > 39 && x < 177.4 && z > (x > 61.6 ? 149 : 155.4) && z < 227;
