@@ -3,7 +3,7 @@
   Kept free of Three.js imports so node --test can exercise geometry math directly.
 */
 
-import { CROSSING, ROUNDABOUT } from './avenueGeom.ts';
+import { CROSSING, onStreet } from './avenueGeom.ts';
 import { palauStep } from './palauGeom.ts';
 
 export const RONDA_GROUND_Y = 0.12;
@@ -44,7 +44,7 @@ export const onRondaCrossing = (x: number, z: number): boolean =>
 export function inRondaPark(x: number, z: number): boolean {
   if (z < 148 || z > 192) return false;
   if (x < -220 || x > -110) return false;
-  if (inRondaSkate(x, z) || Math.hypot(x - ROUNDABOUT.x, z - ROUNDABOUT.z) < ROUNDABOUT.r) return false;
+  if (inRondaSkate(x, z) || onStreet(x, z)) return false;
   return true;
 }
 

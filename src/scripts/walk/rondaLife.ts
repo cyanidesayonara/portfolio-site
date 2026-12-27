@@ -11,11 +11,11 @@ import { makeSkateboard } from './props';
 // Runs in Ronda's local frame (game3d.ts passes localFrame views): local anchors and predicates.
 import { RONDA_LOCAL as RONDA } from './ronda';
 import { RONDA_GROUND_Y } from './rondaGeom';
-import { CROSSING, laneZ } from './avenueGeom';
+import { CROSSING, CROSSINGS } from './avenueGeom';
 import { RONDA_DX, RONDA_DZ } from './marinaOffset';
 import {
-  TrafficState, ScooterRushState, V1_TRAFFIC_LAYOUT, V1_SCOOTER_RUSH_LAYOUT,
-  type TrafficLayout, type ScooterRushLayout,
+  TrafficState, outOfVehicle, ScooterRushState, V1_SCOOTER_RUSH_LAYOUT,
+  type ScooterRushLayout,
 } from './rondaLogic';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
@@ -39,7 +39,6 @@ export interface RondaLayout {
   timid: P;
   fetcher: P;
   ballPos: P;
-  traffic: TrafficLayout;
   scooters: ScooterRushLayout;
   floorY?: (x: number, z: number) => number;
 }
@@ -56,7 +55,6 @@ export const V1_RONDA_LAYOUT: RondaLayout = {
   timid: RONDA.timid,
   fetcher: RONDA.fetcher,
   ballPos: RONDA.ballPos,
-  traffic: V1_TRAFFIC_LAYOUT,
   scooters: V1_SCOOTER_RUSH_LAYOUT,
 };
 
@@ -140,7 +138,7 @@ export function createRondaLife(ctx: RondaCtx) {
   const VIEW = L.viewRadius;
   const surfY = L.floorY ?? (() => Y);
   const inRect = (r: Rect, x: number, z: number) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
-  const onCrossing = (x: number, z: number) => inRect(L.crossing, x, z);
+  const onCrossing = (x: number, z: number) => inRect(L.crossing, x, z) || inRect(CROSSINGS[1], x, z);
   const inPipica = (x: number, z: number) =>
     x > L.pipica.x0 && x < L.pipica.x1 && z > L.pipica.z0 && z < L.pipica.z1;
   const { scene, hud, audio, dog } = ctx;
@@ -207,10 +205,10 @@ export function createRondaLife(ctx: RondaCtx) {
   };
 
   // ---- Props ----
-  const traffic = new TrafficState(L.traffic);
+  const traffic = new TrafficState();
   const trafficMeshes = traffic.vehicles.map((v, i) => {
     const m = makeCar(v.kind, i);
-    add(m);
+    scene.add(m);
     m.position.set(v.x, Y, v.z);
     return m;
   });
@@ -251,10 +249,37 @@ export function createRondaLife(ctx: RondaCtx) {
     audio.jump();
   };
 
+  const drive = (dt: number) => {
+    // The avenue's traffic, stopping for Millie, her human, the timid walker, riders and passers-by.
+    road.length = 0;
+    road.push(dog);
+    if (ctx.human) road.push(ctx.human);
+    if (timidState.phase === 'crossing') road.push({ x: L.timid.x, z: timidState.z });
+    if (scooterRush.active) road.push({ x: L.scooters.lanes[1], z: L.crossing.z0 });
+    for (const p of ctx.walkers?.() ?? []) {
+      const x = p.x - RONDA_DX, z = p.z - RONDA_DZ;
+      if (x > -215 && x < -100 && z > 18 && z < 200) road.push({ x, z });
+    }
+    const honk = traffic.step(dt, road).honk;
+    if (honk) audio.honk({ x: honk.x, z: honk.z });
+    traffic.vehicles.forEach((v, i) => {
+      trafficMeshes[i].position.set(v.x, Y, v.z);
+      trafficMeshes[i].rotation.y = Math.atan2(-v.dz, v.dx);
+      for (const [who, r] of [[dog, 0.3], [ctx.human, 0.28]] as const) {
+        const to = who && outOfVehicle(v, who, r);
+        if (to) { who.x = to.x; who.z = to.z; }
+      }
+    });
+  };
+
   const update = (dt: number, time: number) => {
     for (const k in saidT) saidT[k] -= dt;
     const near = dist(dog, L.center) < VIEW;
     for (const o of all) o.visible = near;
+    // The traffic also runs down beside Rambla del Gorg, so it is seen from farther off.
+    const seen = dog.x > L.center.x - VIEW && dog.z > -10;
+    for (const m of trafficMeshes) m.visible = seen;
+    if (seen) drive(dt);
     if (!near) {
       if (scooterRush.active) scooterRush.reset();
       for (const sm of scooterMeshes) sm.visible = false;
@@ -267,24 +292,6 @@ export function createRondaLife(ctx: RondaCtx) {
       pose: timidState.phase === 'waiting' ? 'phone' : 'walk',
     });
     fetcher.animate(time + 2, { speed: 0, pose: 'stand' });
-
-    // The avenue's traffic, stopping for Millie, her human, the timid walker, riders and passers-by.
-    road.length = 0;
-    road.push(dog);
-    if (ctx.human) road.push(ctx.human);
-    if (timidState.phase === 'crossing') road.push({ x: L.timid.x, z: timidState.z });
-    if (scooterRush.active) road.push({ x: L.scooters.lanes[1], z: L.crossing.z0 });
-    for (const p of ctx.walkers?.() ?? []) {
-      const x = p.x - RONDA_DX, z = p.z - RONDA_DZ;
-      if (x > L.traffic.x0 && x < L.traffic.x1 && z > 125 && z < 155) road.push({ x, z });
-    }
-    const honk = traffic.step(dt, road).honk;
-    if (honk) audio.honk({ x: honk.x, z: honk.z });
-    for (let i = 0; i < traffic.vehicles.length; i++) {
-      const v = traffic.vehicles[i], lane = L.traffic.lanes[v.lane];
-      trafficMeshes[i].position.set(v.x, Y, v.z);
-      trafficMeshes[i].rotation.y = Math.atan2(-(laneZ(lane, v.x + v.dir) - laneZ(lane, v.x - v.dir)), v.dir * 2);
-    }
 
     // Crossing the avenue.
     if (!crossedBridge && onCrossing(dog.x, dog.z)) {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { RONDA_PIPICA, RONDA_SKATE, inRondaPark } from '../src/scripts/walk/rondaGeom.ts';
-import { CROSSING, ROAD, ROUNDABOUT, onRoad } from '../src/scripts/walk/avenueGeom.ts';
+import { CROSSING, ROAD, ROUNDABOUT, onStreet } from '../src/scripts/walk/avenueGeom.ts';
 import { PALAU, PALAU_DOORS, PALAU_STEPS, palauStep, palauWalls } from '../src/scripts/walk/palauGeom.ts';
 import { SCOOTER_HIT_R, SCOOTER_LANES } from '../src/scripts/walk/rondaLogic.ts';
 import { RONDA_APPROACH_PLANTERS, RONDA_BLEACHER, RONDA_PATHS, RONDA_PAVED_TREES } from '../src/scripts/walk/rondaLandmarksGeom.ts';
@@ -56,12 +56,12 @@ describe('Palau i Parc details', () => {
 
   it('keeps the approach planters off the scooters\' run-up, and everything off the road', () => {
     for (const [x, z] of [...RONDA_APPROACH_PLANTERS, ...RONDA_PAVED_TREES]) {
-      assert.ok(!onRoad(x, z) && Math.hypot(x - ROUNDABOUT.x, z - ROUNDABOUT.z) > ROUNDABOUT.walk + 0.8, `(${x}, ${z}) is off the road`);
+      assert.ok(!onStreet(x, z, 1.4), `(${x}, ${z}) is off the road`);
       assert.ok(x > CROSSING.x1 || x < CROSSING.x0 || z < 120, `(${x}, ${z}) leaves the way to the crossing open`);
     }
     for (const [x] of RONDA_APPROACH_PLANTERS) for (const lane of SCOOTER_LANES) assert.ok(Math.abs(x - lane) > 2.1 + SCOOTER_HIT_R);
     for (const lane of SCOOTER_LANES) assert.ok(lane > CROSSING.x0 - 3 && lane < CROSSING.x1 + 3);
-    assert.ok(CROSSING.x1 + 3 < ROUNDABOUT.x - ROUNDABOUT.r, 'the crossing is clear of the roundabout');
+    assert.ok(CROSSING.x1 + 2 < ROUNDABOUT.x - ROUNDABOUT.r, 'the crossing is clear of the roundabout');
     assert.ok(RONDA_BLEACHER.x0 > RONDA_SKATE.x1, 'seating stands beside the skate pad, not on it');
   });
 });

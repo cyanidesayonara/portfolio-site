@@ -12,8 +12,8 @@ import { makeCar } from './vehicles';
 import { asphaltTextures, rng } from './textures';
 import { bakeSteps } from './bake';
 import { makeFarBlocks, type FarBlock } from './farBlocks';
-import { layAvenue } from './avenue';
-import { AVENUE_WIDTH, AVENUE_X1, AVENUE_Z } from './avenueGeom';
+import { joinRoads, layAvenue, layStreet } from './avenue';
+import { ARM_LINES, AVENUE_WIDTH, AVENUE_X1, AVENUE_Z, streetWorld } from './avenueGeom';
 import type { District } from './world';
 
 type Ground = (x0: number, x1: number, z0: number, z1: number, y: number, mat: THREE.Material, tile: number, segX?: number, segZ?: number, heightFn?: (x: number, z: number) => number) => THREE.Mesh;
@@ -37,6 +37,9 @@ export interface EdgeEnv {
 /** How far each end runs on: past the fog's far distance from the last spot a player can stand. */
 const OUT = 290;
 const COLORS = [0xe3d6bd, 0xd9c7a6, 0xe8e2d4, 0xcdbf9f, 0xd8b48a, 0xdcd8cc];
+
+/** World z of the streets that run on past Sant Adrià, pavements and all. */
+const STREETS = [[107.7, 117.7], [AVENUE_Z - AVENUE_WIDTH / 2, AVENUE_Z + AVENUE_WIDTH / 2], [280.5, 292]] as const;
 
 let asphalt: THREE.MeshStandardMaterial | undefined;
 function road() {
@@ -129,16 +132,21 @@ export function makeTownEdge(env: EdgeEnv): District {
       let x = first + s * (row % 2 ? 0 : 3);
       while (Math.abs(x - near) < OUT - 40) {
         const w = 15 + r() * 13, floors = 3 + Math.floor(r() * (row === 0 ? 4 : 6)), deep = 15 + r() * 5;
-        // The avenue runs on between two rows.
-        const depth = !west && z < AVENUE_Z ? Math.min(deep, Math.max(8, AVENUE_Z - AVENUE_WIDTH / 2 - z)) : deep;
+        // The avenue and the two smaller streets run on between rows, which stand back to their pavements.
+        let z0 = z, z1 = z + deep;
+        if (!west) for (const [a, b] of STREETS) { if (z0 < a && z1 > a) z1 = a; else if (z0 >= a && z0 < b) { z0 = b; z1 = Math.max(z1, b + 9); } }
         const [bx, ex] = span(x, x + s * w);
-        blocks.push({ x0: bx, x1: ex, z0: z, z1: z + depth, y0: Y, h: 4.8 + floors * 3.05, color: COLORS[Math.floor(r() * COLORS.length)], faces: [...faces, west ? '-x' : '+x'] });
+        blocks.push({ x0: bx, x1: ex, z0, z1, y0: Y, h: 4.8 + floors * 3.05, color: COLORS[Math.floor(r() * COLORS.length)], faces: [...faces, west ? '-x' : '+x'] });
         x += s * (w + (r() < 0.3 ? 9 : 0.3));
       }
     }
     root.add(makeFarBlocks(blocks));
     yield;
-    if (!west) layAvenue(root, env.ground, Y, near, AVENUE_X1, AVENUE_Z);
+    if (!west) {
+      layAvenue(root, env.ground, Y, near, AVENUE_X1, AVENUE_Z);
+      for (const id of ['magica', 'sea'] as const) layStreet(root, Y, streetWorld(ARM_LINES[id]), (x) => x > 379);
+      joinRoads(root);
+    }
     yield;
 
     const heads: [number, number, number][] = [];

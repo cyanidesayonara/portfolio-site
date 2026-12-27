@@ -7,8 +7,8 @@ import * as THREE from 'three';
 import { M, box, cyl, shadowed, sphere } from './models';
 import { makeShrub } from './foliage';
 import { makeClippedCypress } from './townHall';
-import { avenueAsphalt, roadLines } from './avenue';
-import { CROSSING, ROAD, ROUNDABOUT } from './avenueGeom';
+import { avenueAsphalt, layCrossing, roadLines } from './avenue';
+import { CROSSING, CROSSINGS, FLARES, ROAD, ROUNDABOUT, STREET_HALF } from './avenueGeom';
 import { addBikeHoops, addCurbFrame, addPaths, addPergola, addPlanter, addTreeCurb, addWaySign, evenShadows, put, type GroundFn, type LandmarkCtx } from './civicKit';
 import {
   RONDA_APPROACH_PLANTERS, RONDA_BLEACHER, RONDA_BOULES, RONDA_HOOPS, RONDA_PATHS, RONDA_PAVED_TREES, RONDA_PERGOLA, RONDA_PLAYGROUND, RONDA_SIGN,
@@ -70,11 +70,22 @@ export function buildRondaRoad(root: THREE.Group, ctx: RondaLandmarkCtx): void {
   const top = flat(new THREE.Mesh(disc, avenueAsphalt()));
   top.userData.baked = true;
   put(lines, top, R.x, 0.024, R.z);
-  // The pavement and curb leave the street's two mouths open: `mouth` is half of one, as an angle.
-  const mouth = Math.asin((ROAD.z1 - ROAD.z) / R.r), arc = Math.PI - mouth * 2;
-  for (const from of [mouth, Math.PI + mouth]) {
-    put(lines, flat(new THREE.Mesh(new THREE.RingGeometry(R.r, R.walk, 48, 1, from, arc).rotateX(-Math.PI / 2), pave)), R.x, 0.05, R.z);
-    put(lines, flat(new THREE.Mesh(new THREE.TorusGeometry(R.r + 0.08, 0.1, 6, 48, arc).rotateZ(from).rotateX(-Math.PI / 2), curb)), R.x, 0.02, R.z);
+  // The pavement and curb leave the three arms' mouths open: `wide` and `narrow` are half of one, as an angle.
+  const wide = Math.asin((ROAD.z1 - ROAD.z) / R.r), narrow = Math.asin((FLARES[0].half + 0.1) / R.r), side = Math.PI / 2 - wide - narrow;
+  for (const [from, arc] of [[wide, Math.PI - wide * 2], [Math.PI + wide, side], [Math.PI * 1.5 + narrow, side]] as const) {
+    put(lines, flat(new THREE.Mesh(new THREE.RingGeometry(R.r, R.walk, 24, 1, from, arc).rotateX(-Math.PI / 2), pave)), R.x, 0.05, R.z);
+    put(lines, flat(new THREE.Mesh(new THREE.TorusGeometry(R.r + 0.08, 0.1, 6, 24, arc).rotateZ(from).rotateX(-Math.PI / 2), curb)), R.x, 0.02, R.z);
+  }
+  // The two smaller streets open out at their mouths, between slanting curbs.
+  for (const f of FLARES) {
+    const s = Math.sign(f.z1 - f.z0), under = f.z0 - s * 1.6;
+    const pts = [[-f.half, under], [f.half, under], [f.half, f.z0], [STREET_HALF, f.z1], [-STREET_HALF, f.z1], [-f.half, f.z0]].map(([a, b]) => new THREE.Vector2(f.x + a, -b));
+    const mouth = flat(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts)).rotateX(-Math.PI / 2), avenueAsphalt())), fu = mouth.geometry.attributes.uv;
+    for (let i = 0; i < fu.count; i++) fu.setXY(i, fu.getX(i) / 6, fu.getY(i) / 6);
+    mouth.userData.baked = true;
+    put(lines, mouth, 0, 0.018, 0);
+    const slant = Math.hypot(f.half - STREET_HALF, f.z1 - f.z0), turn = Math.atan2(f.half - STREET_HALF, f.z1 - f.z0);
+    for (const k of [-1, 1]) put(lines, flat(box(0.2, 0.09, slant, curb)), f.x + k * ((f.half + STREET_HALF) / 2 + 0.1), 0.045, (f.z0 + f.z1) / 2, -k * turn);
   }
   // Dashes between the two lanes, and give-way lines where the street comes in.
   for (let i = 0; i < 22; i++) {
@@ -82,6 +93,8 @@ export function buildRondaRoad(root: THREE.Group, ctx: RondaLandmarkCtx): void {
     paint.line(1.2, 0.12, R.x + Math.cos(a) * r, R.z + Math.sin(a) * r, -a + Math.PI / 2);
   }
   for (const s of [-1, 1]) for (let i = 0; i < 7; i++) paint.line(0.3, 0.6, R.x - s * (R.r + 0.4), R.z + s * (0.7 + i));
+  for (let i = 0; i < 3; i++) paint.line(0.6, 0.3, R.x + 0.5 + i * 0.95, R.z + R.r + 0.4);
+  paint.lay(lines);
   // The island: a stone rim, a low mound of grass, shrubs and three clipped cypresses.
   put(g, cyl(R.island, R.island + 0.06, 0.2, curb, 40), R.x, 0.1, R.z);
   put(g, cyl(R.island - 1.4, R.island - 0.3, 0.3, M(0x6a8f52, 0.95), 40), R.x, 0.33, R.z);
@@ -107,14 +120,9 @@ export function buildRondaRoad(root: THREE.Group, ctx: RondaLandmarkCtx): void {
     }
   }
 
-  // ---- The crossing: bars along the street, stop lines, ribbed paving at the curbs, and signs. ----
+  // ---- The zebras round it, and signs and bollards at the one before the Palau. ----
+  for (const c of CROSSINGS) layCrossing(lines, 0, c);
   const w = C.x1 - C.x0, mx = (C.x0 + C.x1) / 2;
-  for (let z = ROAD.z0 + 0.55; z < ROAD.z1 - 0.3; z += 1) paint.line(w - 1.6, 0.5, mx, z);
-  for (const s of [-1, 1]) paint.line(0.4, 7, mx + s * (w / 2 + 0.6), ROAD.z - s * 3.6);
-  paint.lay(lines);
-  for (const z of [ROAD.z0 - 0.7, ROAD.z1 + 0.42]) {
-    put(lines, flat(box(w - 1.6, 0.02, 0.7, M(0xb06a54, 0.9))), mx, 0.012, z);
-  }
   for (const s of [-1, 1]) {
     const x = mx + s * (w / 2 + 0.2), z = ROAD.z - s * (ROAD.z1 - ROAD.z + 0.7);
     put(g, cyl(0.04, 0.04, 2.9, steel, 8), x, 1.45, z);

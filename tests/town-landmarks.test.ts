@@ -68,7 +68,8 @@ describe('Gorg canal, TRAM corridor and Rambla del Gorg upgrades', () => {
         }
       }
     }
-    assert.equal(GORG_NORD_TREES.length, 24);
+    assert.equal(GORG_NORD_TREES.length, 21);
+    for (const [x, z] of GORG_NORD_TREES) assert.ok(x < 325, `the tree at (${x}, ${z}) is off Carrer d'Antoni Bori`);
   });
 });
 

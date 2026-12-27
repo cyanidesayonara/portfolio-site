@@ -15,6 +15,8 @@ import { M, box, cyl } from './models';
 import { makeLetterSign, makePottedPalm } from './props';
 import { makeCar } from './vehicles';
 import { asphaltTextures, grassTextures } from './textures';
+import { layStreet } from './avenue';
+import { ARM_LINES, streetWorld } from './avenueGeom';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import { addPanes } from './canalParts';
 import { makeMagicaFront } from './landmarkHouses';
@@ -49,7 +51,7 @@ function getC31GrassMat() {
 /** The motorway's trench (open between the portals) and its lanes. */
 export const C31 = { x0: -228, x1: 252, z0: 264, z1: 278, floorY: -4, lanes: [266.6, 269.6, 272.4, 275.4] as const };
 /** The shopping center building. */
-export const MAGICA = { x0: 262, x1: 340, z0: 292, z1: 318, height: 15 };
+export const MAGICA = { x0: 262, x1: 340, z0: 296, z1: 322, height: 15 };
 
 type Car = { mesh: THREE.Object3D; x: number; z: number; dir: number; speed: number };
 /** The motorway's traffic while the district is built (rebuilt with it). */
@@ -163,7 +165,9 @@ export function makeMagicaDistrict(env: Omit<BlocksEnv, 'extra'>): District {
       const B = MAGICA;
       const white = M(0xeceae4, 0.7), red = M(0xd8342c, 0.6), conc = M(0xb9b4aa, 0.9);
       // The forecourt toward Palau i Parc, and the ground around the building.
-      root.add(env.ground(252, 368, 284, 324, Y + 0.002, env.mats.panot, env.mats.panotTile));
+      root.add(env.ground(252, 380, 284, 328, Y + 0.002, env.mats.panot, env.mats.panotTile));
+      // The street up from the roundabout turns before its doors.
+      layStreet(root, Y, streetWorld(ARM_LINES.magica), (x, z) => z >= 283.5 && x <= 380);
       // The building: a long white box with a glazed front, a red entrance volume and a cinema block.
       const body = box(B.x1 - B.x0, B.height, B.z1 - B.z0, white);
       body.position.set((B.x0 + B.x1) / 2, Y + B.height / 2, (B.z0 + B.z1) / 2);
@@ -189,7 +193,7 @@ export function makeMagicaDistrict(env: Omit<BlocksEnv, 'extra'>): District {
       // Palms in planters along the forecourt.
       for (let i = 0; i < 6; i++) {
         const palm = makePottedPalm(900 + i);
-        palm.position.set(272 + i * 11, Y, 287.5);
+        palm.position.set(272 + i * 11, Y, 291);
         root.add(palm);
       }
     },

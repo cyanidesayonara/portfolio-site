@@ -2,17 +2,17 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { RONDA_GROUND_Y, inRondaPark, inRondaPipica, inRondaSkate, onRondaCrossing, rondaFloor, rondaSurface } from '../src/scripts/walk/rondaGeom.ts';
-import { CROSSING, LANES, ROAD, ROUNDABOUT, laneZ, onRoad } from '../src/scripts/walk/avenueGeom.ts';
-import { TrafficState, ScooterRushState, SCOOTER_LANES } from '../src/scripts/walk/rondaLogic.ts';
+import { CROSSING, CROSSINGS, ROUNDABOUT, ROUTES, onStreet, routeAt } from '../src/scripts/walk/avenueGeom.ts';
+import { TrafficState, outOfVehicle, ScooterRushState, SCOOTER_LANES } from '../src/scripts/walk/rondaLogic.ts';
 
 const distToBounds = (b: { x0: number; x1: number; z0: number; z1: number }, x: number, z: number) =>
   Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1));
 
 describe('Ronda / Parc geometry and streaming bounds', () => {
   it('is level across the avenue and its crossing, and knows its surfaces', () => {
-    for (const [x, z] of [[-183, 140], [-200, 140], [-120, 146], [-165, 126]]) assert.equal(rondaFloor(x, z), RONDA_GROUND_Y);
-    assert.equal(onRondaCrossing(-183, 140), true);
-    assert.equal(onRondaCrossing(-165, 140), false);
+    for (const [x, z] of [[-195, 140], [-200, 140], [-120, 146], [-165, 126], [-176, 170]]) assert.equal(rondaFloor(x, z), RONDA_GROUND_Y);
+    assert.equal(onRondaCrossing(-195, 140), true);
+    assert.equal(onRondaCrossing(-176, 140), false);
 
     // Sixth pipicà seaward of the avenue, skate pad inland of it
     assert.equal(inRondaPipica(-210, 120), true);
@@ -25,7 +25,7 @@ describe('Ronda / Parc geometry and streaming bounds', () => {
     assert.equal(inRondaPark(-180, 170), true);
     assert.equal(rondaSurface(-180, 170), 'paving');
 
-    assert.equal(inRondaPark(ROUNDABOUT.x, 151), false, 'the roundabout is not lawn');
+    assert.equal(inRondaPark(ROUNDABOUT.x, 170), false, 'the street to Màgica is not lawn');
   });
 
   it('keeps ronda beyond warm distance at spawn and unloads the hill from the far side of ronda', () => {
@@ -43,52 +43,77 @@ describe('Ronda / Parc geometry and streaming bounds', () => {
 });
 
 describe('Ronda TrafficState & ScooterRushState', () => {
-  it('keeps every lane on the roadway, keeping right, and clear of the island', () => {
-    for (const l of LANES) for (let x = -330; x <= 10; x += 0.5) {
-      const z = laneZ(l, x), d = Math.hypot(x - ROUNDABOUT.x, z - ROUNDABOUT.z);
-      assert.ok(onRoad(x, z), `lane ${l.off} at ${x}`);
-      assert.ok(d > ROUNDABOUT.island + 1.2, `lane ${l.off} at ${x} clips the island`);
-      // Driving toward +x, right is toward +z.
-      assert.ok((z - ROAD.z) * l.dir > 0);
+  it('joins the three arms and the street to the sea, all of it on the road and clear of the island', () => {
+    const arms = ['montgat', 'barcelona', 'magica'] as const;
+    for (const a of [...arms, 'sea'] as const) for (const b of arms) if (a !== b) assert.ok(ROUTES.some((r) => r.from === a && r.to === b), `${a} to ${b}`);
+    for (const r of ROUTES) {
+      for (const [x, z] of r.pts) {
+        assert.ok(onStreet(x, z, -0.8), `${r.from} to ${r.to} at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+        assert.ok(Math.hypot(x - ROUNDABOUT.x, z - ROUNDABOUT.z) > ROUNDABOUT.island + 1.5, `${r.from} to ${r.to} clips the island`);
+      }
+      assert.ok(r.crossings.length > 0);
+      if (r.to === 'sea') { assert.equal(r.enter, 0, 'off the avenue before the roundabout'); continue; }
+      // Round the island counterclockwise, seen from above: driving toward +x, it is on the left (-z).
+      const q = routeAt(r, (r.enter + r.leave) / 2), rx = q.x - ROUNDABOUT.x, rz = q.z - ROUNDABOUT.z;
+      assert.ok(rx * q.dz - rz * q.dx < 0, `${r.from} to ${r.to} goes round the right way`);
+      assert.ok(r.enter < r.leave && (r.from === 'sea') === (r.join > 0));
     }
   });
 
-  it('runs the avenue end to end without a car driving into another', () => {
-    const t = new TrafficState();
+  it('runs for five minutes through every street without a jam or a bump', () => {
+    const t = new TrafficState(), ways = new Set<string>(), still = t.vehicles.map(() => 0);
+    const parts = (v: (typeof t.vehicles)[number]) => [-1, 0, 1].map((k) => [v.x + v.dx * (v.half - 0.9) * k, v.z + v.dz * (v.half - 0.9) * k]);
     let passed = 0;
-    for (let i = 0; i < 6000; i++) {
-      passed += t.step(1 / 60).passed;
-      for (const v of t.vehicles) for (const o of t.vehicles) if (o !== v && o.lane === v.lane) assert.ok(Math.abs(o.x - v.x) > o.half + v.half + 0.5, 'bumper to bumper');
+    for (let i = 0; i < 30 * 300; i++) {
+      passed += t.step(1 / 30).passed;
+      if (i % 3) continue;
+      const at = t.vehicles.map(parts);
+      t.vehicles.forEach((v, j) => {
+        ways.add(ROUTES[v.route].to);
+        still[j] = v.now < 0.05 ? still[j] + 0.1 : 0;
+        assert.ok(still[j] < 12, `a ${v.kind} is stuck at ${v.x.toFixed(0)}, ${v.z.toFixed(0)}`);
+        for (let k = 0; k < j; k++) for (const a of at[j]) for (const b of at[k]) assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 1.7, `${i / 30} s: two of them touch at ${v.x.toFixed(0)}, ${v.z.toFixed(0)}`);
+      });
     }
-    assert.ok(passed > 10, `${passed} went through`);
+    assert.ok(passed > 30, `${passed} went through`);
+    assert.equal(ways.size, 4);
   });
 
   it('stops before the crossing while somebody is on it, and goes again after', () => {
     const t = new TrafficState();
-    for (let i = 0; i < 3000; i++) {
-      // Nobody steps out in front of a car already on the crossing: it drives on off it first.
-      t.step(1 / 60, [{ x: -183, z: 131 }]);
-      if (i > 300) for (const v of t.vehicles) assert.ok(v.x + v.half < CROSSING.x0 || v.x - v.half > CROSSING.x1, `a ${v.kind} is on the crossing`);
+    for (let i = 0; i < 2400; i++) {
+      t.step(1 / 60, [{ x: -195, z: 131 }]);
+      if (i > 300) for (const v of t.vehicles) if (Math.abs(v.z - ROUNDABOUT.z) < 7) assert.ok(v.x + Math.abs(v.dx) * v.half < CROSSING.x0 || v.x - Math.abs(v.dx) * v.half > CROSSING.x1, `a ${v.kind} is on the crossing`);
     }
-    assert.ok(t.vehicles.some((v) => v.now === 0), 'somebody waits');
-    const at = t.vehicles.map((v) => v.x);
-    for (let i = 0; i < 300; i++) t.step(1 / 60);
-    assert.ok(t.vehicles.every((v, i) => v.x !== at[i]), 'and drives on');
+    const waits = t.vehicles.filter((v) => v.now === 0);
+    assert.ok(waits.length > 0, 'somebody waits');
+    const at = waits.map((v) => v.s);
+    for (let i = 0; i < 1500; i++) t.step(1 / 60);
+    assert.ok(waits.every((v, i) => v.s !== at[i]), 'and drives on');
   });
 
   it('stops for a dog standing in the road, and honks after a while', () => {
-    const t = new TrafficState(), dog = { x: -120, z: laneZ(LANES[2], -120) };
+    const r = ROUTES[0], q = routeAt(r, r.leave + 36), t = new TrafficState(), dog = { x: q.x, z: q.z };
     let honks = 0;
-    for (let i = 0; i < 2400; i++) {
+    for (let i = 0; i < 60 * 90; i++) {
       if (t.step(1 / 60, [dog]).honk) honks++;
-      for (const v of t.vehicles) if (i > 200 && Math.abs(laneZ(LANES[v.lane], dog.x) - dog.z) < 1.5) assert.ok(Math.abs(v.x - dog.x) > v.half, 'nobody drives over her');
+      if (i > 200) for (const v of t.vehicles) for (const k of [-1, 0, 1]) assert.ok(Math.hypot(v.x + v.dx * v.half * k - dog.x, v.z + v.dz * v.half * k - dog.z) > 0.9, 'nobody drives over her');
     }
-    assert.ok(honks > 0 && honks < 8, `${honks} honks`);
+    assert.ok(honks > 0 && honks < 60, `${honks} honks`);
+    assert.equal(CROSSINGS.length, 4);
+  });
+
+  it('puts whoever walks into a car out at its nearest side', () => {
+    const v = { ...new TrafficState().vehicles[2], x: 0, z: 0, dx: 0, dz: 1 };
+    assert.equal(outOfVehicle(v, { x: 3, z: 0 }, 0.3), null);
+    const side = outOfVehicle(v, { x: 0.8, z: 0.5 }, 0.3)!, nose = outOfVehicle(v, { x: 0.1, z: v.half + 0.1 }, 0.3)!;
+    assert.ok(Math.abs(side.x - 1.22) < 1e-9 && side.z === 0.5);
+    assert.ok(Math.abs(nose.z - v.half - 0.3) < 1e-9 && Math.abs(nose.x - 0.1) < 1e-9);
   });
 
   it('scooter rush triggers on the south approach, hits stationary targets, and escapes when sidestepped', () => {
     const c = new ScooterRushState();
-    const dog = { x: -183.0, z: 128.0 };
+    const dog = { x: -195.0, z: 128.0 };
     assert.equal(c.canTrigger(dog, false), true);
     c.start(dog.x);
     assert.equal(c.active, true);
@@ -103,8 +128,8 @@ describe('Ronda TrafficState & ScooterRushState', () => {
     assert.equal(c.active, false);
 
     while (c.cooldown > 0) c.step(1.0, { x: 0, z: 0 });
-    assert.equal(c.tryBarkStart({ x: -183, z: 128 }, false), true);
-    const escaped = c.step(0.05, { x: -201.0, z: 128.0 });
+    assert.equal(c.tryBarkStart({ x: -195, z: 128 }, false), true);
+    const escaped = c.step(0.05, { x: -212.0, z: 128.0 });
     assert.equal(escaped.escaped, true);
     assert.equal(c.survivedOnce, true);
   });
