@@ -146,7 +146,9 @@ export function outOfVehicle(v: Pick<TownCar, 'x' | 'z' | 'dx' | 'dz' | 'half' |
 }
 
 /** Out of reach of somebody up in the street, or up there while they are down here. */
-const apart = (p: P, x: number, z: number) => Math.abs((p.y ?? 0) + trafficDrop(x, z)) > 1.4;
+const apart = (p: P, x: number, z: number, dz: number) => Math.abs((p.y ?? 0) + trafficDrop(x, z, dz)) > 1.4;
+/** One on the bridge past the port, the other in the street under it. */
+const overOrUnder = (a: TownCar, b: TownCar) => a.x > 540 && b.x > 540 && Math.abs(trafficDrop(a.x, a.z, a.dz) - trafficDrop(b.x, b.z, b.dz)) > 3;
 
 const BRAKE = 9, PULL_AWAY = 2.8;
 
@@ -223,12 +225,12 @@ export class TownTraffic {
         if (!this.queue[pass.j].some((e) => e.v === v && e.pass === pass)) this.queue[pass.j].push({ v, pass });
         free = Math.min(free, Math.max(0, gap));
       }
-      const near = this.cars.filter((o) => o !== v && Math.abs(o.x - v.x) < look + 8 && Math.abs(o.z - v.z) < look + 8), folk = people.filter((p) => Math.abs(p.x - v.x) < look + 3 && Math.abs(p.z - v.z) < look + 3);
+      const near = this.cars.filter((o) => o !== v && Math.abs(o.x - v.x) < look + 8 && Math.abs(o.z - v.z) < look + 8 && !overOrUnder(v, o)), folk = people.filter((p) => Math.abs(p.x - v.x) < look + 3 && Math.abs(p.z - v.z) < look + 3);
       // From just behind the front bumper: nobody beside or behind a car holds it up.
       if (near.length || folk.length || v.s + look > w.length) for (let t = -0.8; t <= look; t += 0.8) {
         const q = wayAt(v.way, v.s + v.half + t);
         if (t >= 0) for (const o of near) if (fromBody(o, q.x, q.z) < 1.05) free = Math.min(free, Math.max(0, t - 1.7));
-        for (const p of folk) if (Math.hypot(p.x - q.x, p.z - q.z) < 1.55 && !apart(p, q.x, q.z)) {
+        for (const p of folk) if (Math.hypot(p.x - q.x, p.z - q.z) < 1.55 && !apart(p, q.x, q.z, q.dz)) {
           free = Math.min(free, Math.max(0, t - 1.2));
           if (t < 2.4) blocked = true;
         }

@@ -7,6 +7,8 @@ import { t } from '../../i18n/game';
 import { standing } from './sideWalls';
 import { COAST_HALF, COAST_WORLD } from './coastGeom';
 import { HARBOR_END, HARBOR_ROADS, TOWN_ROADS } from './townRoadsGeom';
+import { BRIDGE_LINE, COAST_ROUND, JETTY_ROWS, LOOP_LINE, TOWER_HOUSE, YARD2_HALL } from './farCoastGeom';
+import { XEM_BODY, XEM_HALL, XEM_TOWERS } from './xemeneiesGeom';
 import type { Level } from './level';
 
 export interface MapMarker {
@@ -85,8 +87,15 @@ export class Minimap {
     g.strokeStyle = '#6d6a66';
     g.lineWidth = COAST_HALF * 2 * PPM;
     g.beginPath();
-    COAST_WORLD.forEach(([x, z], i) => { if (i) g.lineTo((x - X0) * PPM, (z - Z0) * PPM); else g.moveTo((x - X0) * PPM, (z - Z0) * PPM); });
+    for (const l of [COAST_WORLD, LOOP_LINE, BRIDGE_LINE]) l.forEach(([x, z], i) => { if (i) g.lineTo((x - X0) * PPM, (z - Z0) * PPM); else g.moveTo((x - X0) * PPM, (z - Z0) * PPM); });
     g.stroke();
+    const disc = (x: number, z: number, r: number, col: string) => { g.fillStyle = col; g.beginPath(); g.arc((x - X0) * PPM, (z - Z0) * PPM, r * PPM, 0, Math.PI * 2); g.fill(); };
+    disc(COAST_ROUND.x, COAST_ROUND.z, COAST_ROUND.out, '#6d6a66');
+    disc(COAST_ROUND.x, COAST_ROUND.z, COAST_ROUND.island, '#7a9a5e');
+    // Out there, what is not in the layout data: the jetty's houses, the yard's hall, the tower house and the power station.
+    for (const b of [...JETTY_ROWS, YARD2_HALL, XEM_HALL]) R(b.x0, b.z0, b.x1, b.z1, C.building);
+    { const T = TOWER_HOUSE; R(T.x0, T.z1 - T.wing, T.x1, T.z1, C.building); R(T.x0, T.z0, T.x0 + T.wing, T.z1, C.building); R(T.x1 - T.wing, T.z0 + 9, T.x1, T.z1, C.building); }
+    for (const x of XEM_TOWERS) { R(x - XEM_BODY.w, XEM_BODY.z - XEM_BODY.d + 2, x + XEM_BODY.w, XEM_BODY.z + XEM_BODY.d - 2, C.building); disc(x, XEM_BODY.z, 3.4, '#5b4a3c'); }
     // The swim zone's buoy line.
     const S = level.layout.swim;
     g.fillStyle = '#ff7a2a';

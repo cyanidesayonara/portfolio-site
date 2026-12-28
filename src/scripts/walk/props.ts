@@ -219,25 +219,6 @@ export function makeChimney(h = 36) {
   return g;
 }
 
-/** The three white chimneys of the Sant Adrià power station, for the horizon. */
-export function makeXemeneies() {
-  const g = new THREE.Group();
-  const white = M(0xeceae4, 0.8);
-  const band = M(0xd8473a, 0.8);
-  [-28, 0, 28].forEach((x) => {
-    const c = cyl(3.4, 6, 200, white, 14);
-    c.position.set(x, 100, 0);
-    g.add(c);
-    const b = cyl(3.45, 3.45, 6, band, 14);
-    b.position.set(x, 196, 0);
-    g.add(b);
-  });
-  const hall = box(110, 34, 40, white);
-  hall.position.set(0, 17, 30);
-  g.add(hall);
-  return g;
-}
-
 /** A line of triangular bunting between two points. */
 export function makeBunting(a: THREE.Vector3, b: THREE.Vector3, colors = [0xe5487a, 0xffb020, 0x1fc9b7, 0x8bcb3c, 0xf4f1ea]) {
   const g = new THREE.Group();

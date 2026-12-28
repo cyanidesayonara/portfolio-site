@@ -34,7 +34,7 @@ import { buildBoatYard } from './boatYard';
 import { buildHarborQuay } from './harborQuay';
 import { addPanes } from './canalParts';
 import { makeMooredBoat } from './boats';
-import { CAPITANIA, COAST_BUMP, COAST_HALF, COAST_LINE, COAST_ZEBRA, ROW_Z, SHOP_STAIRS } from './coastGeom';
+import { CAPITANIA, COAST_BUMP, COAST_LINE, COAST_ZEBRA, ROW_Z, SHOP_STAIRS } from './coastGeom';
 import { buildCoastShops, layCoastRoad, makeAnchor } from './coastStreet';
 import { makeClubhouse } from './landmarkHouses';
 
@@ -201,7 +201,7 @@ function getRoundaboutAsphaltMat() {
 }
 
 let cachedArmorRockMat: THREE.MeshStandardMaterial | undefined;
-function getArmorRockMat() {
+export function getArmorRockMat() {
   if (!cachedArmorRockMat) {
     const p = plasterTextures();
     cachedArmorRockMat = new THREE.MeshStandardMaterial({
@@ -247,7 +247,6 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   const copingCol = 0xd8d0c0;
   builder.addBox(-180, botY, QUAY_Z - 0.05, CANAL.x0, Y + 0.01, QUAY_Z + 0.5, quayCol, { skipBottom: true });
   builder.addBox(CANAL.x1, botY, QUAY_Z - 0.05, -104, Y + 0.01, QUAY_Z + 0.5, quayCol, { skipBottom: true });
-  builder.addBox(-104.3, botY, -18, -99.8, Y - 0.02, QUAY_Z + 0.4, quayCol, { skipBottom: true });
   // The canal's mouth in it: three openings between piers, dark behind.
   builder.addBox(CANAL.x0, Y - 0.62, QUAY_Z, CANAL.x1, Y - 0.01, QUAY_Z + 0.7, copingCol);
   builder.addBox(CANAL.x0, botY, QUAY_Z + 0.7, CANAL.x1, Y - 0.05, QUAY_Z + 0.9, 0x20262a);
@@ -439,8 +438,7 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   quayRail(-180.05, -25.95, -180.05, q);
   quayRail(-213.95, -25.95, BREAKWATER.x0, -25.95); // over the drop to the boat yard
   quayRail(-213.95, -25.95, -213.95, -20.3);
-  // The far end of the quay. The street goes on past it into the haze (townEdges.ts).
-  quayRail(-104.05, q, -104.05, COAST_LINE[COAST_LINE.length - 1][1] - COAST_HALF - 0.5);
+  // The quay and its street go on past here (farPort.ts).
   yield;
 
   // ---- Floating wooden pontoons & sloped gangways ----

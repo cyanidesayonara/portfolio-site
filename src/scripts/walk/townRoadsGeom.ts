@@ -11,6 +11,7 @@
 import { AVENUE_HALF, AVENUE_Z, CROSSINGS, STREET_HALF, offsetLine, roundWay, smoothLine, type ArmId, type Pt } from './avenueGeom.ts';
 import { HARBOR_ROAD, HARBOR_ZEBRA, MARINA_GROUND_Y, PORT_STREET, TURNAROUND, harborStepY } from './marinaGeom.ts';
 import { COAST_BACK, COAST_HALF, COAST_OUT, COAST_WORLD, COAST_ZEBRA } from './coastGeom.ts';
+import { COAST_ROUND, FAR_HAZE, LINK_DOWN, LINK_UP, LOOP, FAR_ZEBRA, MARISTANY_Z, ROUND_BACK, farLane, linkLift } from './farCoastGeom.ts';
 import { MARINA_DX, RONDA_DX, RONDA_DZ } from './marinaOffset.ts';
 import { POMPEU_ZEBRAS, RING, RING_HALF, SPURS } from './pompeuGeom.ts';
 import { LANE_UP, PUJOL_DOWN, PUJOL_ROAD, PUJOL_UP, PUJOL_ZEBRAS, SIDE_LANE } from './pujolGeom.ts';
@@ -33,8 +34,8 @@ export const FRONT_ZEBRAS: readonly number[] = [59.4, 118, 186];
 export const PONENT = { x: 347.6, half: STREET_HALF } as const;
 /** The lane on the inland side of Pont Vermell's stairs (Santtu's note), from Carrer de la República Argentina to Carrer de Ponent. */
 export const TRACK_LANE = { z: 18.85, half: 1.55 } as const;
-/** Carrer de la Indústria from Carrer de Ponent over the canal and on toward Barcelona, into the haze. */
-export const CANAL_STREET = { z: 44.4, half: STREET_HALF, end: 582 } as const;
+/** Carrer de la Indústria from Carrer de Ponent over the canal to the bridge over the tracks (farCoastGeom.ts). */
+export const CANAL_STREET = { z: 44.4, half: STREET_HALF, end: 572 } as const;
 /** More zebras: over the lane by the stairs, over Carrer de Ponent where La Rambla crosses it, and on Carrer de la Indústria by the canal. */
 export const STREET_ZEBRAS: readonly { x: number; z: number; half: number; along: 'x' | 'z' }[] = [
   { x: 320.2, z: TRACK_LANE.z, half: TRACK_LANE.half, along: 'x' }, { x: 338.6, z: TRACK_LANE.z, half: TRACK_LANE.half, along: 'x' },
@@ -84,8 +85,8 @@ export const HARBOR_ROADS: readonly Rect[] = [
   { x0: MARINA_DX + HARBOR_ROAD.x0, x1: MARINA_DX + HARBOR_ROAD.x1, z0: HARBOR_ROAD.z0, z1: PORT_STREET.z0 },
 ];
 export const HARBOR_END = { x: MARINA_DX + TURNAROUND.x, z: TURNAROUND.z, r: TURNAROUND.r, out: TURNAROUND.out } as const;
-/** How far below the ground a roadway is at (x, z): under the tracks, or down at the harbor. */
-export const trafficDrop = (x: number, z: number): number => (x > 380 && x < 393 && z < -26 ? MARINA_GROUND_Y - harborStepY(x - MARINA_DX, z) : roadDrop(x, z));
+/** How far below the ground a roadway is at (x, z): under the tracks, down at the harbor, or, less than nothing, up on the bridge past the port. `dz` is the way whoever asks drives. */
+export const trafficDrop = (x: number, z: number, dz = 1): number => (x > 545 ? -linkLift(x, z, dz) : x > 380 && x < 393 && z < -26 ? MARINA_GROUND_Y - harborStepY(x - MARINA_DX, z) : roadDrop(x, z));
 
 /** Is (x, z) on one of these roadways, `pad` meters round it included? */
 export const onTownRoad = (x: number, z: number, pad = 0): boolean => TOWN_ROADS.some((r) => x > r.x0 - pad && x < r.x1 + pad && z > r.z0 - pad && z < r.z1 + pad);
@@ -159,13 +160,19 @@ const [coastOut, coastBack] = ((): Pt[][] => {
   const E = 1.95, W = -0.725, H = HARBOR_END, down = 390.05, back = 387.95, turn: Pt[] = [];
   for (let a = 0; a <= 250; a += 25) turn.push([H.x + Math.cos((a * Math.PI) / 180) * H.r, H.z - Math.sin((a * Math.PI) / 180) * H.r]);
   const there = way([[90, E], [306, E], [312, -0.35], [342, -0.35], [348, E], [357, E], [361, 2.6], [365, E], [down, E], [down, H.z + 5], ...turn], 1.8);
-  const on = way([turn[turn.length - 1], [back, H.z + 6.4], [back, 1], ...COAST_OUT.filter(([x]) => x > 393)], 1.8);
-  const home = way([...COAST_BACK.filter(([x]) => x > 391), [386, W], [365, W], [361, -1.35], [357, W], [348, W], [342, -0.35], [312, -0.35], [306, W], [88, W]], 1.8);
+  const on = way([turn[turn.length - 1], [back, H.z + 6.4], [back, 1], ...COAST_OUT.filter(([x]) => x > 393 && x < 420)], 1.8);
+  const home = way([[430, MARISTANY_Z - 1.2], ...COAST_BACK.filter(([x]) => x > 391 && x < 420), [386, W], [365, W], [361, -1.35], [357, W], [348, W], [342, -0.35], [312, -0.35], [306, W], [88, W]], 1.8);
   return [
-    [...way([[60, 164.4], [53.05, 164.4], [53.05, 140]], 2.6), ...way([[53.05, 139], [53.05, 100], ...SEA_DOWN], 1.5), ...there, ...on],
-    [...home, ...way([...SEA_UP, ...PUJOL_UP], 1.5)],
+    [...way([[60, 164.4], [53.05, 164.4], [53.05, 140]], 2.6), ...way([[53.05, 139], [53.05, 100], ...SEA_DOWN], 1.5), ...there, ...on, ...farLane(true, 430, FAR_HAZE)],
+    [...farLane(false, FAR_HAZE, 430), ...home, ...way([...SEA_UP, ...PUJOL_UP], 1.5)],
   ];
 })();
+/** Between Carrer de Ponent and the coast by the bridge: out toward Barcelona or to the port's roundabout, and in from either. The corners at Carrer d'Eduard Maristany are rounded. */
+const OUT_LANE = MARISTANY_Z + 1.2, IN_LANE = MARISTANY_Z - 1.2, COVE_UP = LOOP.x1 - STREET_HALF / 2, COVE_DOWN = LOOP.x1 + STREET_HALF / 2;
+const downLink: readonly Pt[] = LINK_DOWN.filter(([x, z]) => !(x > LOOP.x1 - 3 && z > -16 && z < 0)), upLink: readonly Pt[] = LINK_UP.filter(([x, z]) => !(x > LOOP.x1 - 3 && z > -16 && z < 0));
+const linkOut: readonly Pt[] = [...downLink, ...way([[COVE_UP, -16], [COVE_UP, OUT_LANE], [612, OUT_LANE], [FAR_HAZE, OUT_LANE]], 2.2)];
+const linkIn: readonly Pt[] = [...way([[FAR_HAZE, IN_LANE], [612, IN_LANE], [COVE_DOWN, IN_LANE], [COVE_DOWN, -16]], 2.2), ...upLink];
+const linkRound: readonly Pt[] = [...downLink, ...way([[COVE_UP, -16], [COVE_UP, IN_LANE], [520, IN_LANE], ...ROUND_BACK, [520, OUT_LANE], [COVE_DOWN, OUT_LANE], [COVE_DOWN, -16]], 1.6), ...upLink];
 const spurDown: readonly Pt[] = offsetLine(SPURS[4].line, STREET_HALF / 2), spurUp: readonly Pt[] = [...offsetLine(SPURS[4].line, -STREET_HALF / 2)].reverse();
 /** The avenue toward Montgat, down to the ring and on along its inland side. */
 const toClave: readonly Pt[] = [[51.1, 214], [51.1, 196.6], [60, 196.4]];
@@ -209,9 +216,10 @@ export const CIRCUITS: readonly Circuit[] = [
   { id: 'alfons', cars: 2, legs: [loop(way([...toGuifre, [CONQ, 126], [CONQ, 63], [PON_UP, 63], [PON_UP, 153], [148, 153], [148, 170.3], onRing([140, 169])]), ring([139.4, 169], CORNER))] },
   // Down past Pont Vermell to the lane by the tracks, and up Carrer de Ponent.
   { id: 'vermell', cars: 2, legs: [loop(way([[250, 63], [313, 63], [313, TRACK_LANE.z], [PON_UP, TRACK_LANE.z], [PON_UP, 107], [CONQ, 107], [CONQ, 63], [250, 63]]))] },
-  // In from Barcelona along the avenue, down Carrer de Ponent, and out again over the canal; and the other way round.
-  { id: 'ponent', cars: 3, legs: [join(round('barcelona', 1, 'montgat', 1).filter(([x]) => x > 356), way([[356, W1], [PON_DOWN, W1], [PON_DOWN, CAN_OUT], [CANAL_STREET.end, CAN_OUT]]))] },
-  { id: 'canal', cars: 3, legs: [way([[CANAL_STREET.end, CAN_IN], [PON_UP, CAN_IN], [PON_UP, W1], [CONQ, W1], [CONQ, 63], [PON_DOWN, 63], [PON_DOWN, CAN_OUT], [CANAL_STREET.end, CAN_OUT]])] },
+  // In from Barcelona along the avenue, down Carrer de Ponent, over the canal and the bridge, and out along the coast; the other way round; and to the port's roundabout and back.
+  { id: 'ponent', cars: 3, legs: [join(round('barcelona', 1, 'montgat', 1).filter(([x]) => x > 356), way([[356, W1], [PON_DOWN, W1], [PON_DOWN, CAN_OUT], [560, CAN_OUT]]), linkOut)] },
+  { id: 'canal', cars: 3, legs: [join(linkIn, way([[560, CAN_IN], [PON_UP, CAN_IN], [PON_UP, W1], [CONQ, W1], [CONQ, 63], [PON_DOWN, 63], [PON_DOWN, CAN_OUT], [560, CAN_OUT]]), linkOut)] },
+  { id: 'pont', cars: 3, legs: [loop(way([[470, CAN_OUT], [560, CAN_OUT]]), linkRound, way([[560, CAN_IN], [PON_UP, CAN_IN], [PON_UP, W1], [CONQ, W1], [CONQ, 63], [PON_DOWN, 63], [PON_DOWN, CAN_OUT], [470, CAN_OUT]]))] },
   { id: 'macia', cars: 2, legs: [loop(way([...toGuifre, [THIRD, 126], [THIRD, 191.3], [163.4, 191.3], onRing([158, 186])], 2.4), ring([157.6, 185], CORNER))] },
   { id: 'montgat', cars: 2, legs: [way([[HAZE, 27], [EDGE_ROAD.x + 1.5, 27], [EDGE_ROAD.x + 1.5, 175.5], [-166, 175.5], [-166, 80], [-122, 80], [-122, 178.5], [EDGE_ROAD.x - 1.5, 178.5], [EDGE_ROAD.x - 1.5, 24], [HAZE, 24]], 2.6)] },
   { id: 'prim', cars: 1, legs: [loop(way([[-140, 80], [-122, 80], [-122, 178.5], [-166, 178.5], [-166, 80], [-140, 80]], 2.6))] },
@@ -232,6 +240,8 @@ export const ZEBRAS: readonly (Rect & { along: 'x' | 'z'; pad: number })[] = [
   { x0: BEACH_ZEBRA.x - 1.6, x1: BEACH_ZEBRA.x + 1.6, z0: BEACH_ZEBRA.z - SEA_ROAD.half, z1: BEACH_ZEBRA.z + SEA_ROAD.half, along: 'x', pad: 0.9 },
   { x0: 354.6, x1: 356.6, z0: PORT_STREET.z0, z1: PORT_STREET.z1, along: 'x', pad: 0.9 },
   { x0: MARINA_DX + COAST_ZEBRA.x - COAST_ZEBRA.half, x1: MARINA_DX + COAST_ZEBRA.x + COAST_ZEBRA.half, z0: COAST_WORLD[COAST_WORLD.length - 1][1] - COAST_HALF, z1: COAST_WORLD[COAST_WORLD.length - 1][1] + COAST_HALF, along: 'x', pad: 0.9 },
+  // Along the pavement over the street that comes up from the cove.
+  { x0: LOOP.x1 - STREET_HALF, x1: LOOP.x1 + STREET_HALF, z0: FAR_ZEBRA - 1.2, z1: FAR_ZEBRA + 1.2, along: 'z', pad: 0.9 },
   { x0: MARINA_DX + HARBOR_ROAD.x0, x1: MARINA_DX + HARBOR_ROAD.x1, z0: HARBOR_ZEBRA.z - 1.2, z1: HARBOR_ZEBRA.z + 1.2, along: 'z', pad: 0.9 },
   ...CROSSINGS.map((c) => ({ x0: c.x0 + RONDA_DX, x1: c.x1 + RONDA_DX, z0: c.z0 + RONDA_DZ, z1: c.z1 + RONDA_DZ, along: c.along, pad: 1.1 })),
   ...AVENUE_ZEBRAS.map((c) => ({ ...c, pad: 0.9 })),
@@ -254,6 +264,8 @@ export const JUNCTIONS: readonly Rect[] = [
   // Carrer de la República Argentina at Carrer de la Indústria, and Carrer de Ponent's corners.
   { x0: 309.8, x1: 316.2, z0: 59.4, z1: 66 },
   ...[63, 107, 153].map((z) => ({ x0: 343.4, x1: 351.6, z0: z - 4.4, z1: z + 4.4 })), { x0: 343.4, x1: 353, z0: 39, z1: 50 }, { x0: 343.4, x1: 352.4, z0: 216.4, z1: 226 },
+  // The port's roundabout, and where the street from the bridge comes out.
+  { x0: COAST_ROUND.x - 8.4, x1: COAST_ROUND.x + 8.4, z0: COAST_ROUND.z - 7, z1: COAST_ROUND.z + 7 }, { x0: LOOP.x1 - 6.5, x1: LOOP.x1 + 6.5, z0: MARISTANY_Z - 5, z1: MARISTANY_Z + 3 },
   // Montgat side.
   { x0: -222, x1: -210.5, z0: 21, z1: 32.5 }, { x0: -221, x1: -209, z0: 171, z1: 181 }, { x0: -171, x1: -160.4, z0: 171.5, z1: 181 }, { x0: -124.6, x1: -116.6, z0: 153.4, z1: 163.4 },
   // Where the lane beside the cut comes back to the avenue.

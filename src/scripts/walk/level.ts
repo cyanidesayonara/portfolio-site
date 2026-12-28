@@ -28,7 +28,7 @@ import type { Obstacle } from './leash';
 import solids from './data/solids.json';
 import { bakeStatic, bakeSteps, collapseRig, drain } from './bake';
 import { DirectBuilder } from './meshbuilder';
-import { beaconPoints, makeCitySkyline, makeInlandHills, makeSantRocHorizon } from './horizon';
+import { makeCitySkyline, makeInlandHills, makeSantRocHorizon } from './horizon';
 import { PLAZA, makePlazaDistrict } from './plaza';
 import { makePompeuDistrict } from './pompeuFabra';
 import { DIMONI_POS } from './dimoniLogic';
@@ -37,6 +37,7 @@ import { buildPortRise } from './portRise';
 import { RISE, RISE_H, RISE_MAST, SAND_END, inRise, riseHeight } from './portRiseGeom';
 import { avenueAsphalt } from './avenue';
 import { AVENUE_HALF, AVENUE_Z } from './avenueGeom';
+import { makeXemeneiesShell, xemBeacons } from './xemeneies';
 import { layRoads } from './streetRoads';
 import { EDGE_END, FRONT_STREET, LAYRET_WEST, PONENT, TRACK_LANE, clampEdgeStreet, clampTownStreets, inEdgeStreet, inLayretWest, inTownStreets } from './townRoadsGeom';
 import { makePujolDistrict } from './pujol';
@@ -89,6 +90,10 @@ import { makeDimoni } from './dimoni';
 import { makeTownEdge } from './townEdges';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, buildDistrictStandin, winGeo } from './layout';
 import { makeBlocksDistrict } from './blocksDistrict';
+import { makeFarPortDistrict } from './farPort';
+import { makeFarBeachDistrict } from './farBeach';
+import { makeChimneysDistrict } from './chimneysDistrict';
+import { FAR, FAR_BOWL, FAR_DRINK, FAR_LAMPS, FAR_PATHS, FAR_QUAY, FAR_INDUSTRIA, JETTY_LANE, YARD2, clampFarCoast, inFarCoast } from './farCoastGeom';
 import { standing } from './sideWalls';
 import { LAYRET, LAYRET_LAMPS, LAYRET_LAMP_ARM, LAYRET_LAMP_H } from './layretGeom';
 import { makeMarSigns, makeStreetArch } from './carrerMar';
@@ -121,7 +126,7 @@ import { buildKiteHouse } from './murals';
 import pedRoutes from './data/ped-routes.json';
 import { EXCAVATOR_ROUNDS, makeExcavator } from './yardProps';
 import {
-  makeLanternPost, makeSpotMast, makeTerrace, terraceChairs, makeTamarisk, makeDatePalm, makeChimney, makeXemeneies,
+  makeLanternPost, makeSpotMast, makeTerrace, terraceChairs, makeTamarisk, makeDatePalm, makeChimney, 
   makeBunting, makeBeaconMast, makeBeachBar, makeSmallSquarePalm, makeCoastalTree, railFenceGeometry, makeFingerpost, makeParkedBike, makeBikeStation,
 } from './props';
 import type { ToppleSpec } from './toppleLogic';
@@ -176,7 +181,7 @@ const EDGE = {
   trackW: -232,
 } as const;
 /** Harbor basin water inside the port's breakwater (marina.ts), kept apart from the open sea. */
-const HARBOR_WATER = { x0: 392, x1: 472, z0: -40.02, z1: -12 } as const;
+const HARBOR_WATER = { x0: 392, x1: YARD2.x1 - 3, z0: -40.02, z1: -12 } as const;
 const RAMPS = SEAFRONT_LAYOUT.ramps;
 /** Beach showers at the foot of the main promenade's ramps (life.ts sends rinsers to them). */
 const SHOWERS = RAMPS.filter((x) => x > -96 && x < 80).map((rx) => ({ x: rx - 3.4, z: -22.2 }));
@@ -551,9 +556,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     return m;
   };
   const harborMat = calmWater(0.35), canalMat = calmWater(0.12), pondMat = calmWater(0);
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1000), waterMat);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(2200, 1000), waterMat);
   sea.rotation.x = -Math.PI / 2;
-  sea.position.set(0, WATER_Y, -540);
+  sea.position.set(300, WATER_Y, -540); // on past the chimneys
   sea.userData.always = true;
   root.add(sea);
   // Harbor basin water north of z -40 (kept separate from `sea` so there is no coplanar z-fighting).
@@ -2957,14 +2962,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
 
   yield 'Horizon: the Tres Xemeneies to the southwest, the Serralada inland';
   // ---- Horizon: the Tres Xemeneies to the southwest (+X), the Serralada inland ------
-  const xem = makeXemeneies();
-  xem.position.set(760, WATER_Y, -120);
-  xem.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) m.fog = false; });
-  xem.scale.setScalar(0.9);
-  xem.userData.always = true;
-  root.add(xem);
-  // Red aviation lights at the top and two-thirds up each chimney.
-  root.add(beaconPoints([-28, 0, 28].flatMap((x) => [760 + x * 0.9, WATER_Y + 201 * 0.9, -120 - 3.4, 760 + x * 0.9, WATER_Y + 134 * 0.9, -120 - 5])));
+  root.add(makeXemeneiesShell(GROUND_Y, WATER_Y));
+  root.add(xemBeacons(GROUND_Y)); // red lights, for the planes
   // Hills inland (+Z) running down to a headland toward Montgat (-X), and the city's skyline
   // far down the coast behind the chimneys (+X, southwest).
   root.add(makeInlandHills(WATER_Y - 12));
@@ -3042,7 +3041,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Plaça de Pompeu Fabra (pompeuFabra.ts) lies across the edges of four districts, and answers first for its own ground.
   // So does Avinguda d'en Martí Pujol (pujol.ts), between the town, the plaza and the streets past them.
   let pompeu: District | undefined, pujol: District | undefined;
-  const districtAt = (x: number, z: number) => (pompeu && inBounds(pompeu.bounds, x, z) ? pompeu : pujol && inBounds(pujol.bounds, x, z) ? pujol : districts.find((d) => inBounds(d.bounds, x, z)) ?? districts[0]);
+  // Past the port (farCoastGeom.ts), over the port's and the railway's own bounds.
+  let far: District[] = [];
+  const farAt = (x: number, z: number) => (far.length && x > FAR.x0 - 0.4 && x < FAR.x1 && z > -106 && inFarCoast(x, z) ? far.find((d) => inBounds(d.bounds, Math.max(FAR.x0, x), z)) : undefined);
+  const districtAt = (x: number, z: number): District => farAt(x, z) ?? (pompeu && inBounds(pompeu.bounds, x, z) ? pompeu : pujol && inBounds(pujol.bounds, x, z) ? pujol : districts.find((d) => inBounds(d.bounds, x, z)) ?? districts[0]);
   /**
     The district that owns a thing drawn at a spot. Signs and balconies stand a little outside
     their building, so past the last resident district's edge the nearest one owns them.
@@ -3159,6 +3161,22 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   root.add(marina.root);
   bowls.push({ ...MARINA.bowl });
   fountains.push({ ...MARINA.drink });
+  // On along the coast from the port to Les Tres Xemeneies: three districts (farPort.ts, farBeach.ts, chimneysDistrict.ts).
+  {
+    const env = {
+      groundY: GROUND_Y, waterY: WATER_Y, grid, ground, newInstancer: () => new Instancer(), lampGlass: lampGlass[0],
+      mats: { panot: panotMat, panotTile: panot.tileMeters, conc: concMat, concTile: conc.tileMeters, sand: sandMat, deck: deckMat, wall: wallPlasterMat, litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM },
+    };
+    far = [
+      makeFarPortDistrict({ ...env, layout: layoutById.get('farport')! }),
+      makeFarBeachDistrict({ ...env, layout: layoutById.get('farbeach')! }),
+      makeChimneysDistrict(env),
+    ];
+    for (const d of far) { districts.push(d); root.add(d.root); }
+    for (const [x, z] of FAR_LAMPS) lampSpots.push(x === JETTY_LANE ? new THREE.Vector3(x + 1, GROUND_Y + 6.5, z) : new THREE.Vector3(x, GROUND_Y + 6.5, z + 1));
+    bowls.push({ ...FAR_BOWL });
+    fountains.push({ ...FAR_DRINK });
+  }
   // Canal i Galeria / Gorg (gorg.ts): streams in west beyond the Rambla.
   const gorgGlass = makeLanternPost().glass;
   lampGlass.push(gorgGlass);
@@ -3275,7 +3293,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Past both ends of the map (townEdges.ts): the town, the beach and the railway run on into the haze.
   for (const side of ['west', 'east'] as const) {
     const d = makeTownEdge({
-      side, groundY: GROUND_Y, railEnd: side === 'west' ? EDGE.trackW : EDGE.trackE, ground,
+      side, groundY: GROUND_Y, waterY: WATER_Y, railEnd: side === 'west' ? EDGE.trackW : EDGE.trackE, ground,
       paving: panotMat, pavingTile: panot.tileMeters, sand: sandMat, sandFloor, ballast: ballastMat, lampGlass: lampGlass[0], grid,
     });
     districts.push(d);
@@ -3356,6 +3374,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       p.x = road.x; p.z = road.z;
       if (road.down) return;
     }
+    // Past the port, or past Gorg's end of Carrer de la Indústria, and over the bridge between the two.
+    if (inFarCoast(p.x, p.z, p.y - GROUND_Y)) {
+      const c = clampFarCoast(p.x, p.z, p.y - GROUND_Y);
+      p.x = c.x; p.z = c.z;
+      return;
+    }
     // El Raval, Avinguda d'Alfons XIII, the street at the edge of town, and Carrer de Francesc Layret on past the Museu.
     if (inTownStreets(p.x, p.z)) {
       const c = clampTownStreets(p.x, p.z);
@@ -3394,7 +3418,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     // Canal i Galeria and Palau i Parc, inland of the port (they share its frame).
     if (p.x > GORG.minX - 0.4 && p.z >= GORG_CLAMP.enterZ0 && p.z <= GORG_CLAMP.enterZ1) {
-      p.x = Math.min(GORG_CLAMP.x1 + GORG_DX, p.x);
+      p.x = Math.min(p.z > FAR_INDUSTRIA.z0 + 0.4 && p.z < FAR_INDUSTRIA.z1 - 0.4 ? FAR.x0 : GORG_CLAMP.x1 + GORG_DX, p.x); // open where Carrer de la Indústria goes on
       p.z = Math.max(GORG_CLAMP.z0, Math.min(GORG_CLAMP.z1, p.z));
       return;
     }
@@ -3471,7 +3495,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     // The port, from the end of the beach out to its closed far end (marina.ts).
     if (p.z < 4 && p.x > EDGE.promE) {
-      p.x = Math.min((p.z < MARINA.armZ1 + 2 ? MARINA.armX1 : MARINA.x1) - 0.4, p.x); // only the pier's arm goes on past there
+      p.x = Math.min(p.z < MARINA.armZ1 + 2 ? MARINA.armX1 - 0.4 : MARINA.x1 - (p.z < FAR_QUAY ? 0.5 : 0), p.x); // the pier's arm goes on past there, and the street
       p.z = Math.max(MARINA_CLAMP.z0, Math.min(MARINA_CLAMP.z1, p.z));
       return;
     }
@@ -3518,6 +3542,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     ...GAS_PATHS,
     ...GORG_NORD.pedPaths,
     ...CAN_SOLEI.pedPaths,
+    ...FAR_PATHS,
   ];
   // Where a path would run through scenery, walkers take the way around that tools/ped-routes.mjs found.
   const routes = pedRoutes as unknown as { from: [number, number][]; line: PedPoint[] }[];

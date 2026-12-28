@@ -2945,7 +2945,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       if (tr.wait <= 0) {
         tr.dir = Math.random() < 0.5 ? 1 : -1;
         tr.z = tr.dir > 0 ? TRAIN_Z + 1.6 : TRAIN_Z - 1.6;
-        tr.x = tr.dir > 0 ? -280 : 380;
+        tr.x = tr.dir > 0 ? -280 : Math.max(380, dog.x + 250);
         tr.speed = 16;
         tr.stop = Math.random() < 0.55;
         tr.stopped = false;
@@ -2977,7 +2977,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         tr.horned = true;
       }
       if (!tr.rumbled && Math.abs(tr.x - dog.x) < 50 && tr.speed > 4) { audio.rumble(4); tr.rumbled = true; }
-      if (tr.x < -290 || tr.x > 390) tr.wait = rand(22, 38);
+      if (tr.x < -290 || tr.x > Math.max(390, dog.x + 260)) tr.wait = rand(22, 38);
     }
     train.group.rotation.y = tr.dir > 0 ? 0 : Math.PI;
     train.group.position.set(tr.x + (tr.dir > 0 ? -1 : 1) * (train.length / 2 - 8.5), TRAIN_Y + 0.35, tr.z);
