@@ -180,7 +180,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   root.add(env.ground(-178, -162, 96, 102, Y + 0.002, mats.panot, mats.panotTile));
   root.add(env.ground(-220, -104, 102, 108, Y + 0.002, mats.panot, mats.panotTile));
   // Backdrop paving east of the district (world x 368..380), up to the railway's far end.
-  root.add(env.ground(-104, -92, 14, 108, Y + 0.002, mats.panot, mats.panotTile));
+  root.add(env.ground(-104, -92, 66, 108, Y + 0.002, mats.panot, mats.panotTile));
   // Lighter concrete canal promenades flanking the basin.
   root.add(env.ground(-162, -158, 14, 96, Y + 0.004, mats.conc, mats.concTile));
   root.add(env.ground(-182, -178, 14, 96, Y + 0.004, mats.conc, mats.concTile));
@@ -242,8 +242,6 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     street.position.x = -GORG_DX;
     root.add(street);
     yield* layRoads(street, { groundY: Y, ground: env.ground, addBox: (b) => grid.addBox({ ...b, district: GORG_LOCAL.id }) }, { x0: 352, x1: 480, z0: 39, z1: 50 });
-    // Its pavements stop at the edge of the map; only cars go on into the haze.
-    for (const z of [40.2, 48.8]) place(makeHeras(2.4), -104, Y, z, Math.PI / 2);
   }
   yield;
 
@@ -413,7 +411,8 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   addBox({ x0: -217.6, x1: -178, z0: 100.3, z1: 100.7, top: 9, kind: 'fence' });
   addBox({ x0: -152, x1: -104, z0: 100.3, z1: 100.7, top: 9, kind: 'fence' });
   place(makeHeras(4.0), -104, Y, 37, Math.PI / 2); // across the strip kept for the T4
-  addBox({ x0: -104.2, x1: -103.8, z0: 14, z1: 108, top: 9, kind: 'fence' });
+  // Carrer de la Indústria goes on through it, to the bridge over the railway (farPort.ts).
+  for (const [z0, z1] of [[14, 39.2], [49.6, 108]]) addBox({ x0: -104.2, x1: -103.8, z0, z1, top: 9, kind: 'fence' });
 
   const flush = builder.flushSteps(root);
   while (!flush.next().done) yield;

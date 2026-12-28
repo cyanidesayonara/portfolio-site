@@ -8,7 +8,7 @@ import { PORT_STREET } from './marinaGeom.ts';
 import { MARINA_DX } from './marinaOffset.ts';
 
 /** The middle of the roadway: from the port's street it swings out from the tracks, to leave room for the shops. */
-const FROM = { x: -183, z: (PORT_STREET.z0 + PORT_STREET.z1) / 2 }, TO = { x: -161, z: -6.3 }, FAR_X = 200;
+const FROM = { x: -183, z: (PORT_STREET.z0 + PORT_STREET.z1) / 2 }, TO = { x: -161, z: -6.3 }, FAR_X = 578;
 export const COAST_HALF = 2.3;
 export const COAST_LINE: readonly Pt[] = [
   ...Array.from({ length: 23 }, (_, i): Pt => { const t = i / 22, s = t * t * (3 - 2 * t); return [FROM.x + (TO.x - FROM.x) * t, FROM.z + (TO.z - FROM.z) * s]; }),

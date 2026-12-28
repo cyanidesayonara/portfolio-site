@@ -47,7 +47,7 @@ export function createTownTrafficLife(ctx: TownTrafficLifeCtx) {
         m.visible = Math.hypot(v.x - dog.x, v.z - dog.z) < FAR;
         if (!m.visible) return;
         // On the way down to the beach or the harbor a car tips with the road: read under its front and its back wheels.
-        const w = v.half * 0.62, f = trafficDrop(v.x + v.dx * w, v.z + v.dz * w), b = trafficDrop(v.x - v.dx * w, v.z - v.dz * w);
+        const w = v.half * 0.62, f = trafficDrop(v.x + v.dx * w, v.z + v.dz * w, v.dz), b = trafficDrop(v.x - v.dx * w, v.z - v.dz * w, v.dz);
         m.position.set(v.x, ctx.groundY - (f + b) / 2, v.z);
         m.rotation.set(0, Math.atan2(-v.dz, v.dx), Math.atan2(b - f, w * 2), 'YXZ');
         for (const [who, r] of [[dog, 0.3], [human, 0.28]] as const) {

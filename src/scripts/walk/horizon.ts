@@ -2,8 +2,8 @@
   Distant scenery: flat silhouettes far beyond the playable town, faded into the
   current fog color every frame so they sit in the haze by day, go gray in the
   rain and dark at night. Two layers of hills inland (+Z), and the big city's
-  skyline down the coast to the southwest (+X), behind the three chimneys. From dusk
-  their windows light up, and red aviation lights blink on the tall towers and masts.
+  low outline down the coast to the southwest (+X), behind the three chimneys. From dusk
+  their windows light up, and red aviation lights blink on the chimneys and masts.
   The hills run down to a headland on the coast to the northeast (-X).
   Nothing here is named on screen.
 */
@@ -256,63 +256,36 @@ export function makeInlandHills(baseY: number): THREE.Object3D {
   return g;
 }
 
-/** The city down the coast: low hill with a castle, the sail hotel, twin towers, the bullet tower, basilica spires, and the ridge with its TV mast. */
+/**
+  The city down the coast, as little of it as there is to see from here: a long low hill by the sea with the
+  sail-shaped hotel before it, a low uneven band of houses, and the ridge inland. A photo from the beach is to
+  settle what else belongs in it (Santtu's note).
+*/
 export function makeCitySkyline(baseY: number): THREE.Object3D {
   const sil = new Silhouettes();
   // Placed down the coast to the southwest (+X); profiles are drawn as if seen from town, so
   // flip their across axis to keep the sea on the left and the ridge on the right.
-  const s = {
-    card: (cx: number, cz: number, y: number, profile: Pt2[], shade: number, scale = 1, lit = 0) => sil.card(cx, cz, y, profile.map(([u, v]) => [-u, v] as Pt2), shade, scale, lit),
-    beacon: (cx: number, cz: number, y: number, u: number, v: number, scale = 1) => sil.beacon(cx, cz, y, -u, v, scale),
-  };
-  const K = 1.6; // landmark scale: big enough to read at 1.2-1.4 km
-  // Seaward end: a long hill with a squat castle on top.
-  s.card(1400, -230, baseY, [[-140, 0], [140, 0], [110, 18], [60, 42], [20, 55], [8, 55], [8, 62], [-8, 62], [-8, 55], [-30, 52], [-80, 34], [-120, 14]], 1.04, 1, 0.4);
+  const card = (cx: number, cz: number, profile: Pt2[], shade: number, scale = 1, lit = 0) => sil.card(cx, cz, baseY, profile.map(([u, v]) => [-u, v] as Pt2), shade, scale, lit);
+  card(1500, -250, [[-170, 0], [170, 0], [140, 10], [80, 22], [20, 29], [-30, 27], [-90, 18], [-140, 8]], 1.04, 1, 0.3);
   // The sail-shaped hotel at the harbor mouth.
-  s.card(1340, -330, baseY, [[-11, 0], [12, 0], [10, 20], [6, 36], [-2, 48], [-8, 52], [-9, 30]], 0.95, K, 4);
-  // A low, ragged band of city blocks along the shore, so the towers rise out of something.
-  const band: Pt2[] = [[-300, 0], [300, 0]];
-  for (let u = 300, i = 0; u > -300; u -= 14, i++) {
-    const h = 9 + ((i * 37) % 11) + ((i * 13) % 5);
-    band.push([u, h], [u - 14, h]);
-  }
-  s.card(1260, -70, baseY, band, 1.0, 1, 2.5);
-  // Twin towers by the beach.
-  s.card(1150, -165, baseY, [[-30, 0], [-14, 0], [-14, 72], [-30, 72]], 0.88, K, 4);
-  s.card(1150, -165, baseY, [[14, 0], [30, 0], [30, 70], [14, 70]], 0.88, K, 4);
-  s.beacon(1150, -165, baseY, -22, 72.5, K);
-  s.beacon(1150, -165, baseY, 22, 70.5, K);
-  // The bullet-shaped tower.
-  const bullet: Pt2[] = [[-9, 0], [9, 0], [9, 44]];
-  for (let i = 1; i < 10; i++) { const a = (i / 10) * Math.PI; bullet.push([Math.cos(a) * 9, 44 + Math.sin(a) * 18]); }
-  bullet.push([-9, 44]);
-  s.card(1230, -45, baseY, bullet, 0.92, K, 5);
-  s.beacon(1230, -45, baseY, 0, 62.5, K);
-  // The basilica: a long body and a cluster of tapering spires.
-  s.card(1270, 45, baseY, [[-30, 0], [30, 0], [30, 26], [-30, 26]], 0.94, K, 0.8);
-  for (const [u, h, w] of [[-20, 58, 4], [-11, 66, 4.5], [-2, 84, 5.5], [8, 70, 4.5], [17, 62, 4], [25, 52, 3.5]] as [number, number, number][]) {
-    s.card(1270, 45, baseY, [[u - w, 20], [u + w, 20], [u + w * 0.55, h * 0.8], [u, h], [u - w * 0.55, h * 0.8]], 0.94, K);
-  }
-  // Inland: the long ridge behind the city, with a needle-thin TV mast and a temple bump.
-  const R = 0.62;
-  s.card(1440, 320, baseY, [[-360, 0], [360, 0], [300, 40], [220, 70], [150, 96], [90, 112], [40, 124], [10, 128], [-30, 122], [-90, 104], [-170, 84], [-260, 56], [-320, 28]], 1.08, R, 0.12);
-  s.card(1440, 320, baseY, [[-3, 120], [3, 120], [1.5, 185], [-1.5, 185]], 1.02, R);
-  s.beacon(1440, 320, baseY, 0, 185, R);
-  s.beacon(1440, 320, baseY, 0, 158, R);
-  s.card(1440, 320, baseY, [[-62, 100], [-44, 100], [-46, 116], [-53, 126], [-60, 116]], 1.08, R);
-  return sil.mesh(0x4c5768, 0.42);
+  card(1440, -335, [[-11, 0], [12, 0], [10, 20], [6, 36], [-2, 48], [-8, 52], [-9, 30]], 0.97, 0.5, 6);
+  const band: Pt2[] = [[-330, 0], [330, 0]];
+  for (let u = 330, i = 0; u > -330; u -= 11, i++) { const h = 5 + ((i * 37) % 11) * 0.45 + ((i * 13) % 5) * 0.5 + (i % 9 === 4 ? 3.5 : 0); band.push([u, h], [u - 11, h]); }
+  card(1390, -80, band, 1.0, 1, 2.5);
+  card(1560, 330, [[-400, 0], [400, 0], [320, 26], [220, 48], [150, 62], [60, 76], [-30, 74], [-100, 64], [-200, 46], [-300, 22]], 1.08, 0.8, 0.1);
+  return sil.mesh(0x4c5768, 0.5);
 }
 
 /** Mid-distance urban fabric past Gorg and Palau i Parc (+X/+Z): Sant Roc's slab blocks and towers on the horizon. */
 export function makeSantRocHorizon(baseY: number): THREE.Object3D {
-  const sil = new Silhouettes();
+  const sil = new Silhouettes(), OFF = 430; // well past Carrer de la Indústria and the coast
   const band = (cx: number, cz: number, halfW: number, baseH: number, seed: number) => {
     const pts: Pt2[] = [[-halfW, 0], [halfW, 0]];
     for (let u = halfW, i = 0; u > -halfW; u -= 18, i++) {
       const h = baseH + (((i + seed) * 17) % 9);
       pts.push([u, h], [u - 18, h]);
     }
-    sil.card(cx, cz, baseY, pts, 1.04, 1, 3);
+    sil.card(cx + OFF, cz, baseY, pts, 1.04, 1, 3);
   };
   // Continuous low-rise base so the neighborhood sits on a grounded urban band.
   band(540, 120, 180, 10, 1);
@@ -329,7 +302,7 @@ export function makeSantRocHorizon(baseY: number): THREE.Object3D {
     [565, 215, 15, 40, 0.89],
     [605, 275, 14, 45, 0.86],
   ] as [number, number, number, number, number][]) {
-    sil.card(cx, cz, baseY, [[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]], shade, 1, 5);
+    sil.card(cx + OFF, cz, baseY, [[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]], shade, 1, 5);
   }
-  return sil.mesh(0x7a746c, 0.26);
+  return sil.mesh(0x8a8e94, 0.13); // hardly more than a shade of the haze, for from out on the pier one sees them without the ground under them
 }
