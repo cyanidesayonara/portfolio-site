@@ -1,5 +1,5 @@
 /*
-  What stands around the canal in Gorg: the footbridges, the quay walls and what hangs on them,
+  What stands around the canal in Gorg: the road bridge, the quay walls and what hangs on them,
   the Galeria's glazed front, and the court's hoops. Built from the shared M()
   materials, so the scenery bake merges it. Window glass is the town's instanced windows: a
   building returns where its panes go, and the district adds them.
@@ -24,25 +24,29 @@ export function addPanes(inst: Sink, panes: readonly Pane[], x: number, y: numbe
   }
 }
 
-/** A footbridge along x, its deck top at y 0: steel girders with an arched soffit, open railings, oak handrails. */
+/**
+  The road bridge along x, its pavements at y 0: a white concrete slab, its edge curving up a little
+  over the water, with solid white parapets. The roadway on it is Carrer de la Indústria's (streetRoads.ts).
+*/
 export function makeCanalBridge(len: number, width: number) {
   const g = new THREE.Group(), put = adder(g);
-  const steel = M(0x39424e, 0.45, 0.55), wood = M(0x9a6b40, 0.7), stone = M(0xc9c1b0, 0.9);
-  const under: [number, number][] = [[-len / 2, 0.02], [-len / 2, -1.1]];
-  for (let i = 0; i <= 14; i++) { const t = i / 14; under.push([-len / 2 + 0.7 + t * (len - 1.4), -1.05 + 0.75 * Math.sin(Math.PI * t)]); }
-  under.push([len / 2, -1.1], [len / 2, 0.02]);
+  const white = M(0xf3f1ea, 0.72), pale = M(0xe2dfd5, 0.8), shade = M(0xc9c5ba, 0.9);
+  const under: [number, number][] = [[-len / 2, 0.02], [-len / 2, -1.25]];
+  for (let i = 0; i <= 14; i++) { const t = i / 14; under.push([-len / 2 + 0.5 + t * (len - 1), -1.2 + 0.62 * Math.sin(Math.PI * t)]); }
+  under.push([len / 2, -1.25], [len / 2, 0.02]);
+  // The slab, set in a little under its edge beams.
+  put(new THREE.Mesh(slab(under, width - 0.5, 0), shade), 0, -0.03, 0);
+  const run = len + 1.6;
   for (const s of [-1, 1]) {
-    const z = s * (width / 2 - 0.08);
-    put(new THREE.Mesh(slab(under, 0.14, 0.01), steel), 0, 0, z);
-    put(box(len, 0.06, 0.26, steel), 0, 0.03, z);
-    // Posts lean out a little; four thin bars run between them under the handrail.
+    const z = s * (width / 2 - 0.15);
+    put(box(len, 0.42, 0.34, white), 0, -0.17, z + s * 0.03);
+    // The parapet: a wall with shallow panels both sides under a wider cope, and a pier at each end.
+    put(box(run, 0.86, 0.18, white), 0, 0.45, z);
+    put(box(run + 0.1, 0.1, 0.32, white), 0, 0.93, z);
     const n = 8;
-    for (let i = 0; i <= n; i++) g.add(rod(V(-len / 2 + 0.1 + (i / n) * (len - 0.2), 0, z), V(-len / 2 + 0.1 + (i / n) * (len - 0.2), 1.0, z + s * 0.1), 0.03, steel, 6));
-    for (const y of [0.2, 0.4, 0.6, 0.8]) put(box(len - 0.2, 0.018, 0.018, steel), 0, y, z + s * y * 0.1);
-    put(box(len, 0.06, 0.14, wood), 0, 1.02, z + s * 0.1);
-    for (const e of [-1, 1]) { put(box(0.34, 1.16, 0.34, stone), e * (len / 2 + 0.06), 0.58, z); put(box(0.42, 0.08, 0.42, stone), e * (len / 2 + 0.06), 1.19, z); }
+    for (let i = 0; i < n; i++) for (const k of [-1, 1]) put(box(run / n - 0.42, 0.5, 0.012, pale), -run / 2 + (i + 0.5) * (run / n), 0.48, z + k * 0.094);
+    for (const e of [-1, 1]) { put(box(0.44, 1.08, 0.44, white), e * (run / 2), 0.54, z); put(box(0.54, 0.09, 0.54, white), e * (run / 2), 1.12, z); }
   }
-  for (let i = 1; i < 6; i++) put(box(0.12, 0.2, width - 0.3, steel), -len / 2 + (i / 6) * len, -0.2, 0);
   shadowed(g, true, true);
   return g;
 }
@@ -90,7 +94,7 @@ export function makeGaleria(G: { x0: number; x1: number; z0: number; z1: number 
   put(box(W, H, D, cream), 0, H / 2, 0);
   for (const [w, h, y] of [[0.6, 0.35, H + 0.17], [0.3, 0.5, H + 0.55]] as const) put(box(W + w, h, D + w, teal), 0, y, 0);
   // Each open side: [center x, center z, turn, length, bays].
-  for (const [cx, cz, ry, len, bays] of [[W / 2, 0, Math.PI / 2, D, 6], [0, -D / 2, Math.PI, W, 4], [0, D / 2, 0, W, 4]] as const) {
+  for (const [cx, cz, ry, len, bays] of [[W / 2, 0, Math.PI / 2, D, 6], [-W / 2, 0, -Math.PI / 2, D, 6], [0, -D / 2, Math.PI, W, 4], [0, D / 2, 0, W, 4]] as const) {
     const c = Math.cos(ry), s = Math.sin(ry), pitch = len / bays;
     const at = (o: THREE.Mesh, u: number, y: number, out: number) => { o.position.set(cx + u * c + out * s, y, cz - u * s + out * c); o.rotation.y = ry; g.add(o); };
     at(box(len, 0.4, 0.12, stone), 0, 0.2, 0.06);

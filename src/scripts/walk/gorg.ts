@@ -1,7 +1,7 @@
 /*
   Phase 7: Canal i Galeria / Gorg (west of the Rambla and north of El Port's railway).
-  Features a navigable turquoise canal with twin pedestrian bridges, a grass-verge
-  Mediterranean tramway and Parada Canal stop, the sunlit Galeria del Canal arcade,
+  Features a navigable turquoise canal under Carrer de la Indústria's white road bridge, a grass-verge
+  strip kept for the T4, the sunlit Galeria del Canal arcade,
   the Pista streetball court with flats behind it, and a fifth off-leash pipicà.
 
   Streamable district: builds in small slices when Millie heads west along the
@@ -20,20 +20,22 @@ import { addPanes, makeCanalBridge, makeGaleria, makeHoop, makeQuayWall, type Pa
 import { makeRowboat } from './boats';
 import { buildGorgPark, lawnMat } from './gorgPark';
 import { makeShrub } from './foliage';
+import { layRoads } from './streetRoads';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
 import { signTexture, plasterTextures, rng } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import {
   GORG_CANAL, GORG_COURT, GORG_GALLERY,
-  GORG_PIPICA, GORG_TRAM, GORG_WATER_Y, gorgFloor as gorgFloorLocal, gorgSurface as gorgSurfaceLocal, inGorgPipica as inGorgPipicaLocal, onGorgBridge as onGorgBridgeLocal,
+  GORG_PIPICA, GORG_WATER_Y, gorgFloor as gorgFloorLocal, gorgSurface as gorgSurfaceLocal, inGorgPipica as inGorgPipicaLocal, onGorgBridge as onGorgBridgeLocal,
 } from './gorgGeom';
-import { GORG_DX, shiftX } from './marinaOffset';
-import { buildGorgCanalAndTramExtras } from './gorgLandmarks';
+import { GORG_DX, RONDA_DZ, shiftX } from './marinaOffset';
+import { TRAM_SHELTER } from './tramGeom';
+import { buildGorgCanalExtras } from './gorgLandmarks';
 
-/** The metro entrance by the tram stop, in Gorg's local frame (layout data `metros`, id gorg). */
+/** The metro entrance, in Gorg's local frame (layout data `metros`, id gorg). */
 
-export { GORG_CANAL, GORG_COURT, GORG_PIPICA, GORG_TRAM };
+export { GORG_CANAL, GORG_COURT, GORG_PIPICA };
 
 /** Canal i Galeria's predicates in world coordinates (gorgGeom.ts works in the local frame). */
 export const gorgFloor = (x: number, z: number) => gorgFloorLocal(x - GORG_DX, z);
@@ -56,27 +58,29 @@ export const GORG_LOCAL = {
   pipica: PIP,
   pipicaBench: { x: -139.6, z: (PIP.gateZ0 + PIP.gateZ1) / 2 },
   bowl: { x: -154.5, z: 22.5 },
-  drink: { x: -160.2, z: 42.5 },
-  shopper: { x: -185.5, z: 58.0 },
-  bagPos: { x: -169.0, z: 24.0 },
+  drink: { x: -160.2, z: 51.6 },
+  shopper: { x: -185.5, z: 60.0 },
+  // On the bridge, on its pavement toward the hills.
+  bagPos: { x: -169.0, z: 48.6 },
   baller: { x: -135.0, z: 52.8 },
   ballPos: { x: -135.0, z: 64.0 },
   hoopPos: { x: GORG_COURT.hoopX, z: GORG_COURT.hoopZ },
-  commuter: { x: -146.5, z: 33.8 },
+  // Under the shelter of the tram stop up on the avenue, which counts as Gorg's (tramGeom.ts).
+  commuter: { x: -147.4, z: TRAM_SHELTER.z0 + 0.7 + RONDA_DZ },
   lamps: [
     [-112, 16.0], [-134, 16.0], [-158, 16.0], [-182, 16.0], [-206, 16.0],
-    [-160, 42.0], [-178.8, 42.0], [-187.0, 42.0],
+    [-160, 41.1], [-179.4, 41.1], [-206, 41.1], [-130, 47.7], [-187.0, 47.7],
     [-160, 74.0], [-178.8, 74.0], [-187.0, 86.0], [-135, 76.0],
   ] as [number, number][],
   trees: [
     [-118, 22], [-130, 22], [-192, 22], [-208, 22],
-    [-156, 48], [-156, 76], [-206, 94], [-184, 94],
+    [-156, 52.4], [-156, 76], [-206, 94], [-184, 94],
   ] as [number, number][],
   pedPaths: [
-    [[-108, 24], [-142, 24], [-176, 24], [-194, 24], [-176, 24], [-108, 24]],
-    // Crosses the tram track just east of the tram parked at Parada Canal (-156.9..-139.1).
-    [[-138, 32], [-138, 44], [-160, 66], [-183, 66], [-183, 46], [-148, 44]],
-    [[-156, 48], [-135, 50], [-122, 58], [-122, 74], [-156, 74]],
+    // Over the bridge on its sea side, and round by the pipicà across the T4's strip.
+    [[-108, 25], [-138, 25], [-138, 40.1], [-160, 40.1], [-180, 40.1], [-186, 25], [-216, 25], [-186, 25], [-180, 40.1], [-160, 40.1], [-138, 40.1], [-138, 25], [-108, 25]],
+    [[-106, 48.6], [-138, 48.6], [-160, 48.6], [-180, 48.6], [-180, 88], [-180, 48.6], [-218.6, 48.6], [-180, 48.6], [-160, 48.6], [-138, 48.6], [-106, 48.6]],
+    [[-152, 49], [-122, 53], [-122, 76], [-152, 76], [-152, 49]],
   ] as [number, number][][],
 };
 
@@ -103,14 +107,6 @@ export interface GorgEnv {
   };
   r: () => number;
 }
-
-const tmpM = new THREE.Matrix4();
-const tmpQ = new THREE.Quaternion();
-const tmpE = new THREE.Euler();
-const tmpS = new THREE.Vector3();
-const tmpP = new THREE.Vector3();
-const mtx = (x: number, y: number, z: number, ry = 0, sx = 1, sy = 1, sz = 1) =>
-  tmpM.compose(tmpP.set(x, y, z), tmpQ.setFromEuler(tmpE.set(0, ry, 0)), tmpS.set(sx, sy, sz));
 
 /** Canal i Galeria as a streamable western boulevard district. */
 export function makeGorgDistrict(env: GorgEnv): District {
@@ -174,7 +170,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   const botY = GORG_WATER_Y - 1.1;
   const windows = (panes: Pane[], x: number, z: number) => addPanes(inst, panes, x, Y, z, mats.litWindow, mats.darkWindow);
 
-  // ---- Paving, turquoise canal basin, masonry walls & twin timber bridges ----
+  // ---- Paving, turquoise canal basin, masonry walls & the road bridge ----
   // East bank (-162..-104) & West bank (-220..-178), plus north canal cap (96..102) and the seam
   // strip (102..108) that runs the paving on to Rambla del Gorg behind the flats.
   for (const [gx0, gx1, gz0, gz1] of [[-162, -104, 14, 102]] as const) {
@@ -204,15 +200,15 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   builder.addBox(GORG_CANAL.x0 - 0.5, botY, CULVERT_Z0, GORG_CANAL.x0 + 0.1, Y - 0.05, 96.2, wallCol, { skipBottom: true });
   builder.addBox(GORG_CANAL.x1 - 0.1, botY, CULVERT_Z0, GORG_CANAL.x1 + 0.5, Y - 0.05, 96.2, wallCol, { skipBottom: true });
   builder.addBox(GORG_CANAL.x0, botY, 95.8, GORG_CANAL.x1, Y + 0.01, 96.4, wallCol, { skipBottom: true });
-  const spans = [GORG_CANAL.bridgeS, GORG_CANAL.bridgeN];
+  const spans = [GORG_CANAL.bridge];
   yield;
   place(makeQuayWall(14, 96, 1, GORG_WATER_Y - Y, spans), GORG_CANAL.x0 + 0.1, Y, 0);
   yield;
   place(makeQuayWall(14, 96, -1, GORG_WATER_Y - Y, spans), GORG_CANAL.x1 - 0.1, Y, 0);
   // Rowing boats tied up along the quays.
-  for (const [bx, bz, ry, col] of [[-176.7, 38, 0.05, 0x2f6f9e], [-163.3, 50, Math.PI + 0.04, 0xc8452e], [-176.7, 80, -0.04, 0x3f7a4c]] as const) { yield; place(makeRowboat(col), bx, GORG_WATER_Y + 0.02, bz, ry); }
+  for (const [bx, bz, ry, col] of [[-176.7, 30, 0.05, 0x2f6f9e], [-163.3, 58, Math.PI + 0.04, 0xc8452e], [-176.7, 80, -0.04, 0x3f7a4c]] as const) { yield; place(makeRowboat(col), bx, GORG_WATER_Y + 0.02, bz, ry); }
 
-  // Steel guardrails flanking the canal water, open at the two timber bridges.
+  // Steel guardrails flanking the canal water, open at the bridge.
   const railDark = 0x383e4a;
   const canalRail = (x0: number, z0: number, x1: number, z1: number) => {
     const minX = Math.min(x0, x1), maxX = Math.max(x0, x1), minZ = Math.min(z0, z1), maxZ = Math.max(z0, z1);
@@ -228,53 +224,30 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     addBox({ x0: minX - 0.12, x1: maxX + 0.12, z0: minZ - 0.12, z1: maxZ + 0.12, top: Y + 1.8, kind: 'rail' });
   };
   for (const cx of [GORG_CANAL.x0 + 0.05, GORG_CANAL.x1 - 0.05]) {
-    canalRail(cx, 14.3, cx, GORG_CANAL.bridgeS.z0 - 0.1);
-    canalRail(cx, GORG_CANAL.bridgeS.z1 + 0.1, cx, GORG_CANAL.bridgeN.z0 - 0.1);
-    canalRail(cx, GORG_CANAL.bridgeN.z1 + 0.1, cx, GORG_CANAL.z1);
+    canalRail(cx, 14.3, cx, GORG_CANAL.bridge.z0);
+    canalRail(cx, GORG_CANAL.bridge.z1, cx, GORG_CANAL.z1);
   }
   canalRail(GORG_CANAL.x0, GORG_CANAL.z1 + 0.05, GORG_CANAL.x1, GORG_CANAL.z1 + 0.05);
 
   yield;
 
-  // Twin pedestrian timber bridges spanning the canal.
-  for (const br of [GORG_CANAL.bridgeS, GORG_CANAL.bridgeN]) {
-    root.add(env.ground(GORG_CANAL.x0 - 0.1, GORG_CANAL.x1 + 0.1, br.z0, br.z1, Y + 0.016, mats.deck, 3));
-    place(makeCanalBridge(GORG_CANAL.x1 - GORG_CANAL.x0, br.z1 - br.z0), (GORG_CANAL.x0 + GORG_CANAL.x1) / 2, Y, (br.z0 + br.z1) / 2);
-    for (const rz of [br.z0 + 0.08, br.z1 - 0.08]) {
-      addBox({ x0: GORG_CANAL.x0, x1: GORG_CANAL.x1, z0: rz - 0.12, z1: rz + 0.12, top: Y + 1.5, kind: 'rail' });
-    }
-    yield;
-  }
-
-  // ---- Grass-verge Tramway corridor & Parada Canal stop ----
-  // Parada Canal is the western terminus: the line ends at a buffer stop just east of the canal
-  // promenade and never crosses the canal. The east end runs on under the fence.
-  const tramGrass = env.ground(GORG_TRAM.trackX0, GORG_TRAM.trackX1, 35.4, 38.6, Y + 0.01, lawnMat(), 3.0);
-  tramGrass.userData.baked = true;
-  root.add(tramGrass);
-  builder.addBox(GORG_TRAM.stopX - 2.6, Y, 35.3, GORG_TRAM.stopX + 2.6, Y + 0.02, 38.7, 0xd8d0c0, { skipBottom: true });
-  const railMetal = 0x8f96a0;
-  const railX0 = GORG_TRAM.bufferX - 0.2;
-  for (const rz of [36.3, 37.7]) {
-    builder.addBox(railX0, Y + 0.01, rz - 0.05, -106, Y + 0.05, rz + 0.05, railMetal);
-  }
-  const sleeperGeo = new THREE.BoxGeometry(0.22, 0.04, 2.2);
-  const sleeperMat = M(0x6e675d, 0.9);
-  for (let x = GORG_TRAM.bufferX; x <= -106; x += 0.9) {
-    inst.add('gsleep', sleeperGeo, sleeperMat, mtx(x, Y + 0.012, GORG_TRAM.z), false);
-  }
-  // End-of-line buffer stop: red block with a white stripe between two dark posts.
+  // ---- Carrer de la Indústria, over the canal on its white bridge and on toward Barcelona ----
   {
-    const bx = GORG_TRAM.bufferX;
-    builder.addBox(bx - 0.3, Y, 35.7, bx + 0.3, Y + 0.95, 38.3, 0x8a2f2a);
-    builder.addBox(bx - 0.35, Y + 0.6, 35.9, bx + 0.35, Y + 0.82, 38.1, 0xf4f1ea);
-    for (const pz of [36.0, 38.0]) {
-      builder.addBox(bx - 0.08, Y, pz - 0.08, bx + 0.08, Y + 1.1, pz + 0.08, railDark);
-    }
-    addBox({ x0: bx - 0.4, x1: bx + 0.4, z0: 35.6, z1: 38.4, top: Y + 1.1, kind: 'wall' });
+    const br = GORG_CANAL.bridge, mid = (GORG_CANAL.x0 + GORG_CANAL.x1) / 2;
+    root.add(env.ground(GORG_CANAL.x0 - 0.1, GORG_CANAL.x1 + 0.1, br.z0 + 0.1, br.z1 - 0.1, Y + 0.004, mats.conc, mats.concTile));
+    place(makeCanalBridge(GORG_CANAL.x1 - GORG_CANAL.x0, br.z1 - br.z0), mid, Y, (br.z0 + br.z1) / 2);
+    for (const rz of [br.z0 + 0.15, br.z1 - 0.15]) addBox({ x0: GORG_CANAL.x0 - 1.02, x1: GORG_CANAL.x1 + 1.02, z0: rz - 0.22, z1: rz + 0.22, top: Y + 1.5, kind: 'wall' });
+    // The road is laid in world coordinates (townRoadsGeom.ts).
+    const street = new THREE.Group();
+    street.position.x = -GORG_DX;
+    root.add(street);
+    yield* layRoads(street, { groundY: Y, ground: env.ground, addBox: (b) => grid.addBox({ ...b, district: GORG_LOCAL.id }) }, { x0: 352, x1: 480, z0: 39, z1: 50 });
+    // Its pavements stop at the edge of the map; only cars go on into the haze.
+    for (const z of [40.2, 48.8]) place(makeHeras(2.4), -104, Y, z, Math.PI / 2);
   }
+  yield;
 
-  // The stop itself, the lawns, hedges and the kiosk terrace (gorgPark.ts).
+  // ---- The lawns, hedges and the kiosk terrace (gorgPark.ts) ----
   yield* buildGorgPark({ Y, root, lawn: lawnMat(), lamp: mats.lampGlass, ground: env.ground, place, addBox, addCircle });
   yield;
 
@@ -285,9 +258,9 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     place(gal.group, (G.x0 + G.x1) / 2, Y, (G.z0 + G.z1) / 2);
     windows(gal.panes, (G.x0 + G.x1) / 2, (G.z0 + G.z1) / 2);
     addBox({ x0: G.x0, x1: G.x1 + 0.12, z0: G.z0 - 0.12, z1: G.z1 + 0.12, top: Y + 11.8, kind: 'building' });
-    // The fins between its bays (makeGaleria): six bays on the canal side, four on each end.
+    // The fins between its bays (makeGaleria): six bays on the canal and on Carrer de Ponent, four on each end.
     const fin = (i: number, bays: number) => (i === 0 ? 0.16 : i === bays ? -0.16 : 0);
-    for (let i = 0; i <= 6; i++) { const z = G.z0 + (i / 6) * (G.z1 - G.z0) + fin(i, 6); addBox({ x0: G.x1, x1: G.x1 + 0.52, z0: z - 0.17, z1: z + 0.17, top: Y + 9.3, kind: 'pillar' }); }
+    for (let i = 0; i <= 6; i++) { const z = G.z0 + (i / 6) * (G.z1 - G.z0) + fin(i, 6); addBox({ x0: G.x1, x1: G.x1 + 0.52, z0: z - 0.17, z1: z + 0.17, top: Y + 9.3, kind: 'pillar' }); addBox({ x0: G.x0 - 0.52, x1: G.x0, z0: z - 0.17, z1: z + 0.17, top: Y + 9.3, kind: 'pillar' }); }
     for (let i = 0; i <= 4; i++) {
       const x = G.x0 + (i / 4) * (G.x1 - G.x0) + fin(i, 4);
       addBox({ x0: x - 0.17, x1: x + 0.17, z0: G.z0 - 0.52, z1: G.z0, top: Y + 9.3, kind: 'pillar' });
@@ -299,19 +272,19 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     );
     place(galSign, G.x1 + 2.3, Y + 4.62, (G.z0 + G.z1) / 2);
   }
-  for (const [tx, tz] of [[-184.5, 48.0], [-184.5, 76.0]] as [number, number][]) {
+  for (const [tx, tz] of [[-184.5, 54.0], [-184.5, 79.0]] as [number, number][]) {
     const chairRy = r() * 3;
     place(makeCafeSet(0x1fc9b7), tx, Y, tz, chairRy);
     addCircle(tx, tz, 0.5, Y + 0.8, 'table', false, false);
     for (const [cx, cz] of cafeChairs(tx, tz, chairRy)) addCircle(cx, cz, 0.24, Y + 0.87, 'chair', false, false);
   }
   // Arcade planters and waste bins along the Galeria del Canal esplanade.
-  for (const pz of [43, 55, 68, 82]) {
+  for (const pz of [51.6, 57.4, 70, 84]) {
     const px = GORG_GALLERY.x1 + 2.6;
     builder.addBox(px - 0.42, Y, pz - 0.42, px + 0.42, Y + 0.52, pz + 0.42, 0xb86446);
     place(makeShrub(pz, 0.42, 0.4), px, Y + 0.72, pz);
   }
-  for (const wz of [51, 72]) {
+  for (const wz of [63.2, 74.6]) {
     const wx = GORG_GALLERY.x1 + 2.55;
     builder.addBox(wx - 0.22, Y, wz - 0.22, wx + 0.22, Y + 0.82, wz + 0.22, 0x4a5364);
   }
@@ -363,7 +336,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   }
   yield;
 
-  // ---- Fifth Pipicà (east of canal, south of tram) ----
+  // ---- Fifth Pipicà (east of the canal) ----
   {
     const pFence = 0x2f6b4f;
     const pTop = Y + 1.3;
@@ -418,7 +391,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     addCircle(x, z, lamp.radius, Y + 9, 'lamp', true, true);
     addCircle(x, z, lamp.foot.r, Y + lamp.foot.h, 'lampFoot', false, false);
   }
-  for (const [bx, bz, ry] of [[-134, 48, Math.PI], [-160, 54, Math.PI / 2], [-180, 54, -Math.PI / 2], [-134, 24, 0]] as const) {
+  for (const [bx, bz, ry] of [[-147, 50.6, Math.PI], [-160, 56, Math.PI / 2], [-180, 56, -Math.PI / 2], [-134, 24, 0]] as const) {
     place(makeBench(), bx, Y, bz, ry);
     const along = Math.abs(Math.sin(ry)) < 0.5;
     addBox({ x0: bx - (along ? 0.9 : 0.45), x1: bx + (along ? 0.9 : 0.45), z0: bz - (along ? 0.45 : 0.9), z1: bz + (along ? 0.45 : 0.9), top: Y + 0.5, kind: 'bench' });
@@ -431,16 +404,15 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   ]), -156, Y, 30.8);
   addCircle(-156, 30.8, 0.14, Y + 3.4, 'pole', true, true);
   yield;
-  buildGorgCanalAndTramExtras(root, { groundY: Y, addCircle });
+  buildGorgCanalExtras(root, { groundY: Y, addCircle });
 
-  // Outer borders: the west edge opens onto the Rambla (z 14..38.8), the north fence
-  // (100.5) has a gap toward Ronda, and the far east edge is closed for now. Behind it a strip runs along to
-  // Carrer del Progrés, which comes in at the west edge past the end of that fence.
-  addBox({ x0: -220.2, x1: -219.8, z0: 38.8, z1: 100.7, top: 9, kind: 'fence' });
+  // Outer borders: the west edge is open to La Rambla and to Carrer de Ponent (pepVenturaGeom.ts), the
+  // north fence (100.5) has a gap toward Ronda, and the far east edge is closed for now. Behind the
+  // fence a strip runs along to Carrer del Progrés.
   // Leave an open approach corridor around x = -165 for Phase 8 Ronda.
-  addBox({ x0: -220, x1: -178, z0: 100.3, z1: 100.7, top: 9, kind: 'fence' });
+  addBox({ x0: -217.6, x1: -178, z0: 100.3, z1: 100.7, top: 9, kind: 'fence' });
   addBox({ x0: -152, x1: -104, z0: 100.3, z1: 100.7, top: 9, kind: 'fence' });
-  place(makeHeras(4.0), -104, Y, 37, Math.PI / 2); // across the tram line
+  place(makeHeras(4.0), -104, Y, 37, Math.PI / 2); // across the strip kept for the T4
   addBox({ x0: -104.2, x1: -103.8, z0: 14, z1: 108, top: 9, kind: 'fence' });
 
   const flush = builder.flushSteps(root);

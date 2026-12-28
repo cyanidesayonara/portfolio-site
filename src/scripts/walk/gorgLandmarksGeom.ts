@@ -1,46 +1,32 @@
 /*
-  Pure coordinates and layout constants for Gorg Canal, TRAM T5/T6 corridor,
+  Pure coordinates and layout constants for Gorg Canal
   and Rambla del Gorg (gorg.ts and gorgNord.ts). Kept free of Three.js so
   node --test can check bounds and pedestrian clearances directly.
 */
 
-import { GORG_CANAL, GORG_TRAM } from './gorgGeom.ts';
+import { GORG_CANAL } from './gorgGeom.ts';
 import { GN_SQUARE, GN_STREET } from './gorgNordGeom.ts';
 
 /** Floating timber mooring pontoons beside the canal's three rowboats (local Gorg coords). */
 export const GORG_PONTOONS: readonly { x: number; z: number; side: 1 | -1 }[] = [
-  { x: GORG_CANAL.x0 + 0.55, z: 38.0, side: 1 },
-  { x: GORG_CANAL.x1 - 0.55, z: 50.0, side: -1 },
+  { x: GORG_CANAL.x0 + 0.55, z: 30.0, side: 1 },
+  { x: GORG_CANAL.x1 - 0.55, z: 58.0, side: -1 },
   { x: GORG_CANAL.x0 + 0.55, z: 80.0, side: 1 },
 ];
 
 /** Cast-iron mooring bollards along both canal quay edges (sits along the rail line). */
-export const GORG_BOLLARD_ZS: readonly number[] = [17.0, 32.0, 44.0, 56.0, 74.0, 88.0];
+export const GORG_BOLLARD_ZS: readonly number[] = [17.0, 26.0, 35.0, 56.0, 74.0, 88.0];
 
 /** Red-and-white lifebuoy rescue posts clipped inside the canal parapet on both banks. */
 export const GORG_LIFEBUOYS: readonly { x: number; z: number; side: 1 | -1 }[] = [
-  { x: GORG_CANAL.x0 - 0.14, z: 46.0, side: -1 },
+  { x: GORG_CANAL.x0 - 0.14, z: 54.0, side: -1 },
   { x: GORG_CANAL.x1 + 0.14, z: 34.0, side: 1 },
   { x: GORG_CANAL.x1 + 0.14, z: 76.0, side: 1 },
 ];
 
-/**
- * Flush pedestrian crossing across the grass tramway corridor (aligns with gorg.ts
- * pedestrian path crossing at local x = -138, just east of the parked tram).
- */
-export const GORG_TRAM_CROSSING = {
-  x0: -140.0,
-  x1: -136.0,
-  z0: 35.3,
-  z1: 38.7,
-} as const;
-
-/** TRAM T5/T6 Parada Canal transit totem west of the shelter (local Gorg coords). */
-export const GORG_TRAM_TOTEM = { x: -153.8, z: 33.8 } as const;
-
 /** Gorg paved trees that stand outside raised lawns (local Gorg coords). */
 export const GORG_PAVED_TREES: readonly [number, number][] = [
-  [-156, 48],
+  [-156, 52.4],
   [-156, 76],
   [-184, 94],
 ];
@@ -65,10 +51,3 @@ export const GORG_NORD_TREES: readonly [number, number][] = (() => {
   out.push([424.6, 158], [424.6, 172]);
   return out;
 })();
-
-/** Helper verifying the tram crossing sits cleanly within the tramway track span. */
-export const GORG_TRAM_TRACK_SPAN = {
-  x0: GORG_TRAM.trackX0,
-  x1: GORG_TRAM.trackX1,
-  z: GORG_TRAM.z,
-} as const;

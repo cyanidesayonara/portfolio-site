@@ -1,24 +1,24 @@
 /*
   Pure runtime state machines for Phase 7 (Canal i Galeria / Gorg):
-  - TramState: gliding Mediterranean tram stopping at Parada Canal and yielding for Millie
+  - TramState: the tram on the avenue, which waits at its last stop by the roundabout and yields for Millie
   - CartRushState: Runaway shopping carts along the Galeria del Canal esplanade
   Kept free of Three.js imports so node --test can drive both directly.
 */
-import { GORG_TRAM } from './gorgGeom.ts';
+import { RONDA_DZ } from './marinaOffset.ts';
+import { TRAM } from './tramGeom.ts';
 
 export interface TramLayout {
   z: number;
   x0: number;
   x1: number;
   stopX: number;
+  /** Seconds at the stop, and out of sight at the other end. */
+  wait: number;
+  away: number;
 }
 
-export const V1_TRAM_LAYOUT: TramLayout = {
-  z: GORG_TRAM.z,
-  x0: GORG_TRAM.x0,
-  x1: GORG_TRAM.x1,
-  stopX: GORG_TRAM.stopX,
-};
+/** In Gorg's frame, which is Ronda's but for `RONDA_DZ`. */
+export const V1_TRAM_LAYOUT: TramLayout = { z: TRAM.z + RONDA_DZ, x0: TRAM.x0, x1: TRAM.x1, stopX: TRAM.stopX, wait: 9, away: 6 };
 
 export interface TramStepEvents {
   arrived: boolean;
@@ -26,7 +26,7 @@ export interface TramStepEvents {
   brakedForDog: boolean;
 }
 
-/** Articulated Mediterranean tram on the grass-verge avenue (z = 37), shuttling between Parada Canal (the terminus) and the east edge. */
+/** The tram in the middle of the avenue, between its last stop by the roundabout and the haze toward Barcelona. */
 export class TramState {
   readonly layout: TramLayout;
   x: number;
@@ -57,7 +57,7 @@ export class TramState {
     const ev: TramStepEvents = { arrived: false, departed: false, brakedForDog: false };
     if (this.bellCd > 0) this.bellCd = Math.max(0, this.bellCd - dt);
 
-    const onTrack = Math.abs(dog.z - this.z) < 2.2;
+    const onTrack = Math.abs(dog.z - this.z) < 1.4;
     const ahead = (dog.x - this.x) * this.dir;
     const dogBlocking = onTrack && ahead > -1.5 && ahead < 11.0;
 
@@ -83,9 +83,9 @@ export class TramState {
         if (distToStop <= 0.35) {
           this.x = this.layout.stopX;
           this.speed = 0;
-          this.dwell = 4.0;
+          this.dwell = this.layout.wait;
           this.stoppedAtStop = true;
-          // Parada Canal is the terminus: turn around during the dwell instead of creeping into the x0 clamp.
+          // The line ends here: turn around during the dwell instead of creeping into the x0 clamp.
           if (this.layout.stopX <= this.layout.x0 + 0.01) this.dir = 1;
           ev.arrived = true;
           return ev;
@@ -102,7 +102,7 @@ export class TramState {
       this.x = this.layout.x1;
       this.dir = -1;
       this.speed = 0;
-      this.dwell = 1.4;
+      this.dwell = this.layout.away;
       this.stoppedAtStop = false;
     } else if (this.dir < 0 && this.x <= this.layout.x0) {
       this.x = this.layout.x0;
@@ -119,13 +119,13 @@ export class TramState {
 
 export const CART_LANES = [-185.8, -183.0, -180.2] as const;
 export const CART_START_Z = 84.5;
-export const CART_END_Z = 41.5;
-export const CART_SAFE_SOUTH_Z = 42.5;
+export const CART_END_Z = 50.4;
+export const CART_SAFE_SOUTH_Z = 51.4;
 export const CART_SAFE_EAST_X = -176.8;
 export const CART_HIT_R = 1.05;
 export const CART_COOLDOWN = 15;
 /** Where the minimap marks the cart run. */
-export const CARTS_MAP_POS = { x: CART_LANES[1], z: 64 } as const;
+export const CARTS_MAP_POS = { x: CART_LANES[1], z: 69 } as const;
 
 export interface CartEntity {
   lane: number;
@@ -164,9 +164,9 @@ export const V1_CART_RUSH_LAYOUT: CartRushLayout = {
   safeSouthZ: CART_SAFE_SOUTH_Z,
   safeNorthZ: 86.5,
   safeEastX: CART_SAFE_EAST_X,
-  trigger: { x0: -187.5, x1: -178.6, z0: 48, z1: 78 },
-  bark: { x0: -188, x1: -177, z0: 44, z1: 84 },
-  beaconSouth: { x: -183, z: 42.0 },
+  trigger: { x0: -187.5, x1: -178.6, z0: 56, z1: 78 },
+  bark: { x0: -188, x1: -177, z0: 52, z1: 84 },
+  beaconSouth: { x: -183, z: 49.9 },
   beaconEast: { x: -175.8, z: 65.0 },
 };
 

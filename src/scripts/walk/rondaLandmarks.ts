@@ -42,7 +42,7 @@ export function buildRondaParkExtras(root: THREE.Group, ctx: RondaLandmarkCtx): 
   for (const [x, z] of RONDA_PAVED_TREES) addTreeCurb(g, x, z);
   addWaySign(g, [
     { title: "Palau d'Esports", sub: 'Pista · Petanca', color: '#8bcb3c' },
-    { title: "Av. d'Alfons XIII", sub: 'Rotonda', color: '#1fc9b7' },
+    { title: "Av. d'Alfons XIII", sub: 'Tramvia · Rotonda', color: '#1fc9b7' },
   ], RONDA_SIGN.x, RONDA_SIGN.z, ctx);
 
   evenShadows(g);
@@ -92,7 +92,7 @@ export function buildRondaRoad(root: THREE.Group, ctx: RondaLandmarkCtx): void {
     const a = (i / 22) * Math.PI * 2, r = 9;
     paint.line(1.2, 0.12, R.x + Math.cos(a) * r, R.z + Math.sin(a) * r, -a + Math.PI / 2);
   }
-  for (const s of [-1, 1]) for (let i = 0; i < 7; i++) paint.line(0.3, 0.6, R.x - s * (R.r + 1.5), R.z + s * (0.7 + i));
+  for (const s of [-1, 1]) for (let i = s < 0 ? 3 : 0; i < 7; i++) paint.line(0.3, 0.6, R.x - s * (R.r + 1.5), R.z + s * (0.7 + i));
   for (let i = 0; i < 3; i++) paint.line(0.6, 0.3, R.x + 0.5 + i * 0.95, R.z + R.r + 0.4);
   paint.lay(lines);
   // The island: a stone rim, a low mound of grass, shrubs and three clipped cypresses.

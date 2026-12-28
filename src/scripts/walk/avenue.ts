@@ -8,8 +8,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { M, box } from './models';
 import { asphaltTextures } from './textures';
 import { put, type GroundFn } from './civicKit';
-import { AVENUE_HALF, CROSSINGS, ROUNDABOUT, STREET_HALF, offsetLine, onRoad, type Pt } from './avenueGeom';
+import { AVENUE_HALF, CROSSINGS, ROAD, ROUNDABOUT, STREET_HALF, offsetLine, onRoad, type Pt } from './avenueGeom';
 import { RONDA_DX, RONDA_DZ } from './marinaOffset';
+import { TRAM_STRIP } from './tramGeom';
 
 let mat: THREE.MeshStandardMaterial | undefined, paint: THREE.MeshStandardMaterial | undefined;
 export function avenueAsphalt() {
@@ -29,6 +30,7 @@ export function roadLines(y: number) {
   return {
     line(w: number, d: number, x: number, z: number, ry = 0) { parts.push(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).rotateY(ry).translate(x, y, z)); },
     lay(root: THREE.Object3D) {
+      if (!parts.length) return;
       paint ??= new THREE.MeshStandardMaterial({ color: 0xe4e1d6, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       paint.userData.noFade = true;
       const m = new THREE.Mesh(mergeGeometries(parts), paint);
@@ -60,11 +62,15 @@ export function joinRoads(root: THREE.Object3D) {
   }
 }
 
-/** Lay the street from x0 to x1 about `z`; no lines or curbs inside `gaps` (the roundabout, the crossings), no seaward curb inside `mouths`. */
-export function layAvenue(root: THREE.Object3D, ground: GroundFn, Y: number, x0: number, x1: number, z: number, gaps: readonly (readonly [number, number])[] = [], mouths: readonly (readonly [number, number])[] = []) {
-  const road = ground(x0, x1, z - AVENUE_HALF, z + AVENUE_HALF, Y + 0.004, avenueAsphalt(), 6);
-  road.userData.baked = true;
-  root.add(road);
+/** Lay the street from x0 to x1 about `z`; no lines or curbs inside `gaps` (the roundabout, the crossings), no seaward curb inside `mouths`, and from `tramFrom` on nothing in the middle, which the tram has (tramStop.ts). */
+export function layAvenue(root: THREE.Object3D, ground: GroundFn, Y: number, x0: number, x1: number, z: number, gaps: readonly (readonly [number, number])[] = [], mouths: readonly (readonly [number, number])[] = [], tramFrom = Infinity) {
+  const half = TRAM_STRIP.z1 - ROAD.z, split = Math.min(x1, Math.max(x0, tramFrom));
+  for (const [a, b, z0, z1] of [[x0, split, -AVENUE_HALF, AVENUE_HALF], [split, x1, -AVENUE_HALF, -half], [split, x1, half, AVENUE_HALF]]) {
+    if (b - a < 0.01) continue;
+    const road = ground(a, b, z + z0, z + z1, Y + 0.004, avenueAsphalt(), 6);
+    road.userData.baked = true;
+    root.add(road);
+  }
   const lines = roadLines(Y + 0.018), curb = M(0xbdb7aa, 0.9);
   const flat = (o: THREE.Mesh) => { o.castShadow = false; o.receiveShadow = true; return o; };
   // The stretches between the gaps.
@@ -76,7 +82,9 @@ export function layAvenue(root: THREE.Object3D, ground: GroundFn, Y: number, x0:
     return runs;
   };
   for (const s of [-1, 1]) for (const [p, q] of between(s < 0 ? [...gaps, ...mouths] : gaps)) put(root, flat(box(q - p, 0.1, 0.22, curb)), (p + q) / 2, Y + 0.04, z + s * (AVENUE_HALF + 0.05));
-  for (const [p, q] of between(gaps)) {
+  for (const [p, to] of between(gaps)) {
+    const q = Math.min(to, tramFrom - 1);
+    if (q <= p) continue;
     const l = q - p, m = (p + q) / 2;
     for (const s of [-1, 1]) {
       lines.line(l, 0.11, m, z + s * 0.14);
@@ -136,9 +144,10 @@ export function layCrossing(root: THREE.Object3D, Y: number, c: (typeof CROSSING
   const lines = roadLines(Y + 0.03), tac = M(0xb06a54, 0.9), wide = c.along === 'x' && c.z1 - c.z0 > 10;
   const half = wide ? AVENUE_HALF : STREET_HALF, mx = (c.x0 + c.x1) / 2 + dx, mz = (c.z0 + c.z1) / 2 + dz;
   const w = c.along === 'x' ? c.x1 - c.x0 : c.z1 - c.z0;
-  for (let q = -half + 0.55; q < half - 0.3; q += 1) { if (c.along === 'x') lines.line(w - 1, 0.5, mx, mz + q); else lines.line(0.5, w - 1, mx + q, mz); }
+  const tram = wide && c.x0 > TRAM_STRIP.x0 ? TRAM_STRIP.z1 - ROAD.z : 0;
+  for (let q = -half + 0.55; q < half - 0.3; q += 1) { if (Math.abs(q) < tram) continue; if (c.along === 'x') lines.line(w - 1, 0.5, mx, mz + q); else lines.line(0.5, w - 1, mx + q, mz); }
   // Where traffic stops: the right half of the road, coming in.
-  if (wide) for (const s of [-1, 1]) lines.line(0.4, half - 0.4, mx + s * (w / 2 + 0.6), mz - s * half / 2);
+  if (wide) for (const s of [-1, 1]) lines.line(0.4, half - 0.4 - tram, mx + s * (w / 2 + 0.6), mz - s * (half + tram) / 2);
   lines.lay(root);
   for (const s of [-1, 1]) {
     const t = c.along === 'x' ? box(w - 1, 0.02, 0.7, tac) : box(0.7, 0.02, w - 1, tac);

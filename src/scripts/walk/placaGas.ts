@@ -18,7 +18,7 @@ import { concreteTexture } from './textures';
 import { layRoads } from './streetRoads';
 import type { District } from './world';
 import {
-  GAS_COURTS, GAS_HUT, GAS_LAMPS, GAS_SAND, GAS_STREET_TREES, GAS_TREES, LLUCH_SAND, LLUCH_TREES, STRIP_LAMPS, STRIP_TREES,
+  GAS_COURTS, GAS_HUT, GAS_LAMPS, GAS_SAND, GAS_STREET_TREES, GAS_TREES, LLAUNA_FRONT, LLUCH_SAND, LLUCH_TREES, STRIP_LAMPS, STRIP_TREES,
 } from './placaGasGeom';
 
 const ID = 'gas';
@@ -70,6 +70,9 @@ export function makeGasDistricts(env: BlocksEnv, inland: BlocksEnv['layout'], la
     *extra(root, _builder, inst) {
       const k = kit(ID), g = new THREE.Group();
       yield* layRoads(root, { ...env, addBox: k.addBox }, { x0: 176, x1: 276, z0: 28, z1: SEAM });
+
+      // A little into the walls, so no gap shows along them.
+      root.add(env.ground(LLAUNA_FRONT.x0, LLAUNA_FRONT.x1, LLAUNA_FRONT.z0, LLAUNA_FRONT.z1 + 0.1, Y + 0.002, mats.panot, mats.panotTile));
 
       // ---- La Llauna, on the block marked `landmark`: its gables look inland over Plaça del Gas ----
       const L = env.layout.blocks.find((b) => b.landmark)!, lx = (L.x0 + L.x1) / 2;

@@ -31,7 +31,7 @@ export function buildPortRise(root: THREE.Object3D, boxes: Omit<BoxCollider, 'di
     // The slope, where it is still lower than this step.
     const ramp = clip(band, (_x, z) => z - zk);
     lay(clip(ramp, (_x, z) => SLOPE.z0 - z), slopeAt);
-    if (k) lay(clip(ramp, (_x, z) => z - SLOPE.z0), () => 0);
+    lay(clip(ramp, (_x, z) => z - SLOPE.z0), () => 0);
     if (!k) continue;
     const far = Math.min(...band.filter((p) => Math.abs(p[0] - x0) < 1e-6).map((p) => p[1])), z0 = slopeZ(y - STEPS.high), low = y - STEPS.high + UP;
     tri(risers, [x0, low, z0], [x0, y + UP, zk], [x0, y + UP, far], [x0, low, z0], [x0, y + UP, far], [x0, low, far]);

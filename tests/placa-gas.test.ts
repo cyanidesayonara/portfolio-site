@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  GAS, GAS_COURTS, GAS_HUT, GAS_LAMPS, GAS_PATHS, GAS_SAND, GAS_SQUARE, GAS_STREETS, GAS_STREET_TREES, GAS_TREES, LLUCH, LLUCH_SAND, LLUCH_TREES,
+  GAS, GAS_COURTS, GAS_HUT, GAS_LAMPS, GAS_PATHS, GAS_SAND, GAS_SQUARE, GAS_STREETS, GAS_STREET_TREES, GAS_TREES, LLAUNA_FRONT, LLUCH, LLUCH_SAND, LLUCH_TREES,
   STRIP_LAMPS, STRIP_TREES, clampGas, inGas,
 } from '../src/scripts/walk/placaGasGeom.ts';
 import { CENTER_ROADS, ROAD_CARS } from '../src/scripts/walk/townRoadsGeom.ts';
@@ -34,6 +34,15 @@ test('walkers keep out of the houses and are never thrown along a street', () =>
   }
 });
 
+test('there is ground wherever a walker can stand', () => {
+  const paved: Rect[] = [...STREETS, LLUCH, GAS_SQUARE, LLAUNA_FRONT];
+  for (let x = GAS.x0 + 0.3; x < GAS.x1; x += 0.35) for (let z = GAS.z0 + 0.2; z < GAS.z1; z += 0.35) {
+    const c = clampGas(x, z);
+    // The Rambla's own paving reaches z 34.
+    assert.ok(c.z < 34 || c.x < GAS.x0 || c.x > GAS.x1 || paved.some((r) => within(r, c.x, c.z)), `nothing under ${c.x.toFixed(1)}, ${c.z.toFixed(1)}`);
+  }
+});
+
 test('its cross streets run on into Pep Ventura without an unseen wall', () => {
   for (const s of [...PV_CROSS, { ...PV_NOVA, z1: GAS_STREETS.alfons.z1 }, { ...PV_PLACA, z0: GAS_STREETS.macia.z0 }]) for (const z of [s.z0 + 0.6, (s.z0 + s.z1) / 2, s.z1 - 0.6]) for (let x = 272; x < 281; x += 0.1) {
     const c = inGas(x, z) ? clampGas(x, z) : clampPepVentura(x, z);
@@ -53,7 +62,7 @@ test('nothing stands in the roadways, and the furniture keeps clear of itself', 
   for (const c of ROAD_CARS) {
     const r = CENTER_ROADS.find((s) => s.along === 'z' && within(s, c.x, c.z))!;
     assert.ok(r && Math.max(r.x1 - c.x, c.x - r.x0) - 0.86 > 2.2, 'room to drive past');
-    for (const s of CENTER_ROADS) if (s.along === 'x') assert.ok(c.z + 2.05 < s.z0 || c.z - 2.05 > s.z1, `a car at ${c.x}, ${c.z} on the corner`);
+    for (const s of CENTER_ROADS) if (s.along === 'x' && c.x > s.x0 && c.x < s.x1) assert.ok(c.z + 2.05 < s.z0 || c.z - 2.05 > s.z1, `a car at ${c.x}, ${c.z} on the corner`);
   }
   for (const [x, z] of GAS_TREES) assert.ok(within(GAS_SAND, x, z, -0.8));
   for (const [x, z] of LLUCH_TREES) assert.ok(within(LLUCH_SAND, x, z, -0.8));

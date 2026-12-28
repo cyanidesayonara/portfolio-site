@@ -12,12 +12,14 @@ import { makeCar } from './vehicles';
 import { asphaltTextures, rng } from './textures';
 import { bakeSteps } from './bake';
 import { makeFarBlocks, type FarBlock } from './farBlocks';
+import { layTramway } from './tramStop';
+import { RONDA_DX, RONDA_DZ } from './marinaOffset';
 import { joinRoads, layAvenue, layStreet } from './avenue';
 import { ARM_LINES, AVENUE_WIDTH, AVENUE_X1, AVENUE_Z, streetWorld } from './avenueGeom';
 import { layRoads } from './streetRoads';
 import { COAST_WORLD } from './coastGeom';
 import { layCoastRoad } from './coastStreet';
-import { EDGE_ROAD } from './townRoadsGeom';
+import { CANAL_STREET, EDGE_ROAD } from './townRoadsGeom';
 import type { ColliderGrid, District } from './world';
 
 type Ground = (x0: number, x1: number, z0: number, z1: number, y: number, mat: THREE.Material, tile: number, segX?: number, segZ?: number, heightFn?: (x: number, z: number) => number) => THREE.Mesh;
@@ -46,7 +48,7 @@ const OUT = 290;
 const COLORS = [0xe3d6bd, 0xd9c7a6, 0xe8e2d4, 0xcdbf9f, 0xd8b48a, 0xdcd8cc];
 
 /** World z of the streets that run on past Sant Adrià, pavements and all. */
-const STREETS = [[107.7, 117.7], [AVENUE_Z - AVENUE_WIDTH / 2, AVENUE_Z + AVENUE_WIDTH / 2], [280.5, 292]] as const;
+const STREETS = [[39.2, 49.6], [107.7, 117.7], [AVENUE_Z - AVENUE_WIDTH / 2, AVENUE_Z + AVENUE_WIDTH / 2], [280.5, 292]] as const;
 
 let asphalt: THREE.MeshStandardMaterial | undefined;
 function road() {
@@ -169,8 +171,10 @@ export function makeTownEdge(env: EdgeEnv): District {
     root.add(makeFarBlocks(blocks));
     yield;
     if (!west) {
-      layAvenue(root, env.ground, Y, near, AVENUE_X1, AVENUE_Z);
+      layAvenue(root, env.ground, Y, near, AVENUE_X1, AVENUE_Z, [], [], near);
+      layTramway({ Y, root, dx: RONDA_DX, dz: RONDA_DZ, ground: env.ground, pave: env.paving, tile: env.pavingTile }, near - RONDA_DX, AVENUE_X1 - RONDA_DX);
       for (const id of ['magica', 'sea'] as const) layStreet(root, Y, streetWorld(ARM_LINES[id]), (x) => x > 479);
+      yield* layRoads(root, { groundY: Y, ground: env.ground, addBox: (b) => env.grid.addBox({ ...b, district: d.id }) }, { x0: near, x1: CANAL_STREET.end, z0: 39, z1: 50 });
       joinRoads(root);
       // Carrer d'Eduard Maristany on along the coast, from the end of the port.
       layCoastRoad(root, Y, COAST_WORLD.slice(-2), { back: 3.7, bank: 0.75, stops: 540 });
