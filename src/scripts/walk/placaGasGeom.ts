@@ -27,6 +27,8 @@ export const GAS_STREETS = {
   macia: { x0: 176, x1: 276, z0: 187, z1: 196 },
 } as const satisfies Record<string, Rect>;
 export const LLUCH = { x0: 176, x1: 196, z0: 33.5, z1: 60 } as const;
+/** The pavement in front of La Llauna and its neighbor, which stand back from the Rambla. */
+export const LLAUNA_FRONT = { x0: 219.5, x1: 253, z0: 33.5, z1: 35.5 } as const;
 export const GAS_SQUARE = { x0: 219.5, x1: 240, z0: 66, z1: 104 } as const;
 
 /** Sand under the trees: Plaça d'Ernest Lluch, and the length of Plaça del Gas toward La Llauna. */
@@ -75,8 +77,7 @@ const OPEN: readonly Rect[] = [
   { x0: GAS.x0 - 1, x1: GAS.x1 + 2, z0: S.alfons.z0 + M, z1: S.alfons.z1 - M },
   { x0: GAS.x0 - 1, x1: GAS.x1 + 2, z0: S.macia.z0 + M, z1: S.macia.z1 - M },
   { x0: LLUCH.x0 + M, x1: LLUCH.x1 + 1, z0: MOUTH, z1: LLUCH.z1 + 1 },
-  // The pavement in front of La Llauna, which stands back from the Rambla.
-  { x0: S.sagunt.x1 - 1, x1: S.third.x0 + 1, z0: MOUTH, z1: 35.1 },
+  { x0: LLAUNA_FRONT.x0 - 1, x1: LLAUNA_FRONT.x1 + 1, z0: MOUTH, z1: LLAUNA_FRONT.z1 - M },
   { x0: GAS_SQUARE.x0 - 1, x1: GAS_SQUARE.x1 - M, z0: GAS_SQUARE.z0 - 1, z1: GAS_SQUARE.z1 + 1 },
 ];
 

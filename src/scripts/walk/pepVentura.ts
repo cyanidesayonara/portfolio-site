@@ -21,7 +21,7 @@ import { signTexture, concreteTexture, paintTexture } from './textures';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
-import { PV_BED, PV_COURT, PV_GARDEN, PV_HOOP, PV_NOVA, PV_PLACA, PV_PONENT, PV_SQUARE, PV_STREET } from './pepVenturaGeom';
+import { PV_BED, PV_COURT, PV_GAPS, PV_GARDEN, PV_HOOP, PV_NOVA, PV_PLACA, PV_PONENT, PV_SQUARE, PV_STREET } from './pepVenturaGeom';
 import { addPlanter, evenShadows } from './civicKit';
 import { addWallMurals } from './murals';
 import { buildPepVenturaCivicExtras } from './civicLandmarks';
@@ -122,6 +122,7 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
       const C = PV_COURT, G = PV_GARDEN;
       root.add(env.ground(C.x0, C.x1, C.z0, C.z1, Y + 0.012, bareConcrete(), 4));
       root.add(env.ground(G.x0, G.x1, G.z0, G.z1, Y + 0.012, lattice(), 2));
+      for (const p of PV_GAPS) root.add(env.ground(p.x0, p.x1 + 0.2, p.z0, p.z1, Y + 0.002, env.mats.panot, env.mats.panotTile));
       const flat = (x: number, z: number, w: number, d: number, m: THREE.Material, y = 0.02) => { const b = box(w, 0.01, d, m); b.receiveShadow = true; b.castShadow = false; return place(b, x, Y + y, z); };
       const line = M(0xeeeade, 0.9), red = M(0xbf6a5c, 0.92), stone = M(0xcfc8ba, 0.9);
       flat(G.x0, (G.z0 + G.z1) / 2, 0.22, G.z1 - G.z0, stone);

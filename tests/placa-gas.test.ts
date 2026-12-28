@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  GAS, GAS_COURTS, GAS_HUT, GAS_LAMPS, GAS_PATHS, GAS_SAND, GAS_SQUARE, GAS_STREETS, GAS_STREET_TREES, GAS_TREES, LLUCH, LLUCH_SAND, LLUCH_TREES,
+  GAS, GAS_COURTS, GAS_HUT, GAS_LAMPS, GAS_PATHS, GAS_SAND, GAS_SQUARE, GAS_STREETS, GAS_STREET_TREES, GAS_TREES, LLAUNA_FRONT, LLUCH, LLUCH_SAND, LLUCH_TREES,
   STRIP_LAMPS, STRIP_TREES, clampGas, inGas,
 } from '../src/scripts/walk/placaGasGeom.ts';
 import { CENTER_ROADS, ROAD_CARS } from '../src/scripts/walk/townRoadsGeom.ts';
@@ -31,6 +31,15 @@ test('walkers keep out of the houses and are never thrown along a street', () =>
     const c = clampGas(x, z);
     assert.ok(c.z < 33.7 || !houses.some((h) => within(h, c.x, c.z, 0.2)), `${x.toFixed(1)}, ${z.toFixed(1)} goes to ${c.x}, ${c.z}`);
     if (!houses.some((h) => within(h, x, z, 0.4))) assert.ok(Math.hypot(c.x - x, c.z - z) < 1.1, `${x.toFixed(1)}, ${z.toFixed(1)} is thrown to ${c.x}, ${c.z}`);
+  }
+});
+
+test('there is ground wherever a walker can stand', () => {
+  const paved: Rect[] = [...STREETS, LLUCH, GAS_SQUARE, LLAUNA_FRONT];
+  for (let x = GAS.x0 + 0.3; x < GAS.x1; x += 0.35) for (let z = GAS.z0 + 0.2; z < GAS.z1; z += 0.35) {
+    const c = clampGas(x, z);
+    // The Rambla's own paving reaches z 34.
+    assert.ok(c.z < 34 || c.x < GAS.x0 || c.x > GAS.x1 || paved.some((r) => within(r, c.x, c.z)), `nothing under ${c.x.toFixed(1)}, ${c.z.toFixed(1)}`);
   }
 });
 
