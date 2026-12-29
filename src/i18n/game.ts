@@ -719,6 +719,25 @@ export const GAME_TEXT: Record<string, Entry> = {
   'Bark at the Fur-goneta': ['Ladra a la Fur-goneta', 'Borda a la Fur-goneta'],
   'Van honk!': ['¡Bocina de furgoneta!', 'Botzina de furgoneta!'],
 
+  // ---- Far coast to Les Tres Xemeneies (farCoastLife.ts) ----
+  'Help out on the coast to the chimneys': ['Echa una mano por la costa hacia las chimeneas', 'Dona un cop de mà per la costa cap a les xemeneies'],
+  'Walk through the turbine hall at Les Tres Xemeneies': ['Cruza la sala de turbinas de Les Tres Xemeneies', 'Creua la sala de turbines de Les Tres Xemeneies'],
+  'Pick up the rowing cap': ['Recoger la gorra de remo', 'Agafa la gorra de rem'],
+  'Take the cap back to the rower on the jetty': ['Devuelve la gorra al remero del espigón', 'Torna la gorra al remer de l’espigó'],
+  'Hear the turbine hall echo': ['Escuchar el eco de la sala de turbinas', 'Escolta l’eco de la sala de turbines'],
+  'Hear the tower slot echo': ['Escuchar el eco de la torre', 'Escolta l’eco de la torre'],
+  'CAP RETURNED': ['GORRA DEVUELTA', 'GORRA TORNADA'],
+  'BURIED BALL FOUND': ['PELOTA DESENTERRADA', 'PILOTA DESENTERRADA'],
+  'CHIMNEY ECHOES': ['ECOS DE LAS CHIMENEAS', 'ECOS DE LES XEMENEIES'],
+  'TURBINE HALL EXPLORED': ['SALA DE TURBINAS EXPLORADA', 'SALA DE TURBINES EXPLORADA'],
+  'Hall echo heard': ['Eco de la sala escuchado', 'Eco de la sala escoltat'],
+  'Now bark inside one of the tower slots': ['Ahora ladra dentro de una de las torres', 'Ara borda dins d’una de les torres'],
+  'Tower echo heard': ['Eco de la torre escuchado', 'Eco de la torre escoltat'],
+  'Now bark inside the turbine hall': ['Ahora ladra dentro de la sala de turbinas', 'Ara borda dins la sala de turbines'],
+  'Rowing cap': ['Gorra de remo', 'Gorra de rem'],
+  'Buried ball': ['Pelota enterrada', 'Pilota enterrada'],
+  'Chimney echoes': ['Ecos de las chimeneas', 'Ecos de les xemeneies'],
+
   // ---- Eat Prey Nap palettes ----
   'Straw': ['Paja', 'Palla'],
   'Night': ['Noche', 'Nit'],

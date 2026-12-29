@@ -80,6 +80,8 @@ import { createSantPauLife, type SantPauItem } from './santpauLife';
 import { SANTPAU } from './santpau';
 import { createPepVenturaLife, PV_QUESTS, type PepVenturaItem } from './pepVenturaLife';
 import { createMontgatLife, MONTGAT_QUESTS, type MontgatItem } from './montgatLife';
+import { createFarCoastLife, type FarCoastItem } from './farCoastLife';
+import { FAR_QUESTS } from './farCoastLogic';
 import { createDimoniBoss } from './dimoniBoss';
 import { createTabalers } from './tabalers';
 import { buildFurgoneta } from './furgoneta';
@@ -310,7 +312,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
 
   const dog = {
     x: startDog.x, y: RAMBLA_Y, z: startDog.z, vx: 0, vz: 0, vy: 0, heading: startHeading,
-    onGround: true, planted: false, digging: false, peeing: 0, wet: 0, carrying: null as null | 'ball' | 'questBall' | PlazaItem | MarinaItem | GorgItem | RondaItem | FabricaItem | SantPauItem | PepVenturaItem | MontgatItem, zoom: 1,
+    onGround: true, planted: false, digging: false, peeing: 0, wet: 0, carrying: null as null | 'ball' | 'questBall' | PlazaItem | MarinaItem | GorgItem | RondaItem | FabricaItem | SantPauItem | PepVenturaItem | MontgatItem | FarCoastItem, zoom: 1,
     speed: 0, airStart: 0, stillTime: 0,
     mouth: { pos: new THREE.Vector3(), quat: new THREE.Quaternion() } as MouthPose,
   };
@@ -655,6 +657,12 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     waterY: WATER_Y,
     block: (x, z, r, top) => level.grid.addCircle({ x, z, r, top, kind: 'sandcastle', canPee: false, canWhirl: false, marked: false, district: 'seafront' }),
   });
+  const farCoast = createFarCoastLife({
+    scene, hud, audio, telegraphs, dog, human, addBones, completeGoal, bumpGoal, burst, onDone: markDone,
+    floor: (x, z, y = 2) => level.floor(x, z, y),
+    collide: (p, r, y) => collide(p, r, y),
+    onFriend: (name) => { addBones(1); hud.shout('NEW FRIEND', 'good'); humanSay(`Aww, hi ${name}!`, 1.6); },
+  });
 
   // Old-town stray cats on the hill (strays.ts).
   const strays = createStrays({
@@ -695,6 +703,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     santpau.restore(doneKeys);
     pepVentura.restore(doneKeys);
     montgat.restore(doneKeys);
+    farCoast.restore(doneKeys);
     strays.restore(doneKeys);
   }
   // Cyclists on the Rambla bike lane.
@@ -1164,6 +1173,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     santpau.bark();
     pepVentura.bark();
     montgat.bark();
+    farCoast.bark();
     strays.bark();
     furgoneta.bark(dog.x, dog.z, time);
     if (canCounterBark()) {
@@ -1216,6 +1226,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       if (santpau.drop(fx, fz)) return;
       if (pepVentura.drop(fx, fz)) return;
       if (montgat.drop(fx, fz)) return;
+      if (farCoast.drop(fx, fz)) return;
       if (dog.carrying === 'questBall') {
         questBall.held = false;
         questBall.x = fx; questBall.z = fz;
@@ -1248,6 +1259,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     if (santpau.pickup()) return;
     if (pepVentura.pickup()) return;
     if (montgat.pickup()) return;
+    if (farCoast.pickup()) return;
     if (!ball.held && Math.hypot(ball.x - dog.x, ball.z - dog.z) < 0.9) { ball.held = true; dog.carrying = 'ball'; audio.pickup(); return; }
     if (!questBall.held && !questBall.done && Math.hypot(questBall.x - dog.x, questBall.z - dog.z) < 0.9) {
       questBall.held = true; dog.carrying = 'questBall'; audio.pickup();
@@ -1434,6 +1446,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     santpau.reset();
     pepVentura.reset();
     montgat.reset();
+    farCoast.reset();
     dimoniBoss.reset();
     tabalers.reset();
     hud.banner('Back where we started', 'news');
@@ -2830,6 +2843,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     santpau.update(dt, time);
     pepVentura.update(dt, time);
     montgat.update(dt, time);
+    farCoast.update(dt, time, skySys.getMode());
     strays.update(dt, time);
     tabalers.update(dt, time);
     dimoniBoss.update(dt, time);
@@ -3328,7 +3342,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     { const fgp = furgoneta.barkPrompt(dog.x, dog.z); if (fgp) prompts.push({ key: 'E', label: fgp }); }
     { const pp = pepVentura.prompt(); if (pp) prompts.push({ key: 'G', label: pp }); }
     { const mp = montgat.prompt(); if (mp) prompts.push({ key: 'G', label: mp }); }
-    if (montgat.digPrompt()) prompts.push({ key: 'Space', label: 'Dig' });
+    { const fcp = farCoast.prompt(); if (fcp) prompts.push({ key: 'G', label: fcp }); }
+    { const fcb = farCoast.barkPrompt(); if (fcb) prompts.push({ key: 'E', label: fcb }); }
+    if (montgat.digPrompt() || farCoast.digPrompt()) prompts.push({ key: 'Space', label: 'Dig' });
     if (dog.carrying) prompts.push({ key: 'G', label: 'Drop' });
     { const dp = dimoniBoss.prompt(); if (dp) prompts.push(dp); }
     { const tp = tabalers.prompt(); if (tp) prompts.push(tp); }
@@ -3349,6 +3365,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         case 'pvToy': return { x: PV_QUESTS.kid.x, z: PV_QUESTS.kid.z, text: 'Take the toy back to the kid at the playground' };
         case 'pvCard': return { x: PV_QUESTS.commuter.x, z: PV_QUESTS.commuter.z, text: 'Take the card to the commuter at the metro stairs' };
         case 'mgFlipflop': return { x: MONTGAT_QUESTS.sunbather.x, z: MONTGAT_QUESTS.sunbather.z, text: 'Take the flip-flop back to the sunbather' };
+        case 'fcCap': return { x: FAR_QUESTS.rower.x, z: FAR_QUESTS.rower.z, text: 'Take the cap back to the rower on the jetty' };
         default: return null;
       }
     };
@@ -3418,6 +3435,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         if (!mq.moat) marks.push({ x: MONTGAT_QUESTS.castle.x, z: MONTGAT_QUESTS.castle.z, color: '#ffc93c', label: 'Sandcastle', kind: 'quest' });
         if (!mq.flipflop) { const f = dog.carrying === 'mgFlipflop' ? MONTGAT_QUESTS.sunbather : montgat.flipflopAt(); marks.push({ x: f.x, z: f.z, color: '#ffc93c', label: 'Flip-flop', kind: 'quest' }); }
         if (!mq.anglers) marks.push({ x: MONTGAT_QUESTS.quiet.x, z: MONTGAT_QUESTS.quiet.z, color: '#ffc93c', label: 'Anglers', kind: 'quest' }); }
+      { const fq = farCoast.quests();
+        if (!fq.cap) { const p = dog.carrying === 'fcCap' ? FAR_QUESTS.rower : FAR_QUESTS.cap; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Rowing cap', kind: 'quest' }); }
+        if (!fq.dig) marks.push({ x: FAR_QUESTS.digSpots[1].x, z: FAR_QUESTS.digSpots[1].z, color: '#ffc93c', label: 'Buried ball', kind: 'quest' });
+        if (!fq.echo) marks.push({ x: FAR_QUESTS.recordist.x, z: FAR_QUESTS.recordist.z, color: '#ffc93c', label: 'Chimney echoes', kind: 'quest' }); }
       marks.push({ x: plaza.debug.butcher.x, z: plaza.debug.butcher.z, color: '#ff6b5a', label: 'Butcher', kind: 'threat' });
       marks.push({ x: sw.x, z: sw.z, color: '#5ab4ff', label: 'La Neteja', kind: 'threat' });
       marks.push({ x: cf.x, z: level.correfoc.z, color: '#ff8a2a', label: 'Correfoc', kind: 'threat' });
@@ -3623,6 +3644,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     for (const b of santpau.bubbles()) place(b.id, b.x, b.y, b.z);
     for (const b of pepVentura.bubbles()) place(b.id, b.x, b.y, b.z);
     for (const b of montgat.bubbles()) place(b.id, b.x, b.y, b.z);
+    for (const b of farCoast.bubbles()) place(b.id, b.x, b.y, b.z);
 
     if (delivery) {
       const meters = Math.hypot(delivery.x - dog.x, delivery.z - dog.z);
@@ -3968,7 +3990,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       i18nMisses: gameTextMisses,
       get dogSwimming() { return dogSwimming; },
       get humanSwimming() { return humanSwimming; },
-      plaza, hill, marina, gorg, ronda, fabrica, santpau, strays, pepVentura, montgat,
+      plaza, hill, marina, gorg, ronda, fabrica, santpau, strays, pepVentura, montgat, farCoast,
       get kickabout() { return marina.debug.kickabout; },
       get swell() { return marina.debug.swell; },
       get trip() { return hill.debug.trip; },

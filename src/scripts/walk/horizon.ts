@@ -280,7 +280,7 @@ export function makeCitySkyline(baseY: number): THREE.Object3D {
 export function makeSantRocHorizon(baseY: number): THREE.Object3D {
   const sil = new Silhouettes(), OFF = 430; // well past Carrer de la Indústria and the coast
   const band = (cx: number, cz: number, halfW: number, baseH: number, seed: number) => {
-    const pts: Pt2[] = [[-halfW, 0], [halfW, 0]];
+    const pts: Pt2[] = [[-halfW, -12], [halfW, -12]];
     for (let u = halfW, i = 0; u > -halfW; u -= 18, i++) {
       const h = baseH + (((i + seed) * 17) % 9);
       pts.push([u, h], [u - 18, h]);
@@ -302,7 +302,7 @@ export function makeSantRocHorizon(baseY: number): THREE.Object3D {
     [565, 215, 15, 40, 0.89],
     [605, 275, 14, 45, 0.86],
   ] as [number, number, number, number, number][]) {
-    sil.card(cx + OFF, cz, baseY, [[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]], shade, 1, 5);
+    sil.card(cx + OFF, cz, baseY, [[-w / 2, -12], [w / 2, -12], [w / 2, h], [-w / 2, h]], shade, 1, 5);
   }
-  return sil.mesh(0x8a8e94, 0.13); // hardly more than a shade of the haze, for from out on the pier one sees them without the ground under them
+  return sil.mesh(0x8a8e94, 0.78); // hardly more than a shade of the haze, for from out on the pier one sees them without the ground under them
 }
