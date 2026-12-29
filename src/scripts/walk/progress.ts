@@ -21,6 +21,7 @@ export interface Area {
 export const AREAS: Area[] = [
   { id: 'seafront', label: 'Seafront and beach', districts: ['seafront'] },
   { id: 'marina', label: 'The Marina', districts: ['marina'] },
+  { id: 'farcoast', label: 'Les Tres Xemeneies', districts: ['farport', 'farbeach', 'xemeneies'] },
   { id: 'gorg', label: 'Canal i Galeria', districts: ['gorg'] },
   { id: 'ronda', label: 'Palau i Parc', districts: ['ronda'] },
   { id: 'fabrica', label: 'La Fàbrica', districts: ['fabrica'] },

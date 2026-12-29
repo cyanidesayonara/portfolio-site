@@ -55,6 +55,7 @@ const MAP_PLACES: (Ref & { color: string; label: string; kind: 'place' | 'threat
   { district: 'hill', poi: 'mirador', color: '#1fc9b7', label: 'Mirador', kind: 'place' },
   { district: 'marina', poi: 'port', color: '#3d73c7', label: 'Port', kind: 'place' },
   { district: 'marina', poi: 'lighthouse', color: '#5eea8c', label: 'Far del Port', kind: 'place' },
+  { at: { x: 803, z: -57 }, color: '#e8d4a8', label: 'Les Tres Xemeneies', kind: 'place' },
   { district: 'gorg', poi: 'canal', color: '#1fc9b7', label: 'Canal', kind: 'place' },
   { district: 'gorg', poi: 'galeria', color: '#ffb020', label: 'Galeria', kind: 'place' },
   { district: 'ronda', poi: 'palau', color: '#d9d79a', label: "Palau d'Esports", kind: 'place' },

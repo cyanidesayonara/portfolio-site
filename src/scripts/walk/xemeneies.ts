@@ -11,11 +11,17 @@ import { XEM_BAY, XEM_BAYS, XEM_BEACONS, XEM_BODY, XEM_CHIMNEY, XEM_DOORS, XEM_H
 
 /** The haze stops getting thicker this far into it: from the pier it is a pale shape, but it is there. */
 const HAZE = 0.6;
-const capFog = (s: { fragmentShader: string }) => {
+const capFog = (s: { vertexShader: string; fragmentShader: string }) => {
+  // Low down, the coastal mist still takes the base when seen from far off, so the towers rise out of it instead of floating.
+  s.vertexShader = s.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying float vXemY;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvXemY = (modelMatrix * vec4(transformed, 1.0)).y;');
   // The depth itself is held back, since the fog goes on in one of two places (postfx.ts).
-  s.fragmentShader = s.fragmentShader.replace('#include <fog_pars_fragment>', `#include <fog_pars_fragment>
+  s.fragmentShader = s.fragmentShader
+    .replace('#include <fog_pars_fragment>', `#include <fog_pars_fragment>
+  varying float vXemY;
   #ifdef USE_FOG
-    #define vFogDepth min(vFogDepth, mix(fogNear, fogFar, ${HAZE.toFixed(2)}))
+    #define vFogDepth min(vFogDepth, mix(fogNear, fogFar, mix(1.0, ${HAZE.toFixed(2)}, smoothstep(2.0, 34.0, vXemY))))
   #endif`)
     // Against the light and far away, concrete is darker than the sky behind it.
     .replace('#include <roughnessmap_fragment>', `#ifdef USE_FOG
@@ -31,7 +37,7 @@ export function xemConcrete(color: number, key = 'body'): THREE.MeshStandardMate
   let mat = mats.get(id);
   if (mat) return mat;
   mat = new THREE.MeshStandardMaterial({ color, roughness: 0.94 });
-  patch(mat, 'xem-concrete1', (s) => {
+  patch(mat, 'xem-concrete2', (s) => {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vXw; varying vec2 vXu; varying float vXn;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvXw = (modelMatrix * vec4(transformed, 1.0)).xyz; vXu = uv; vXn = normalize(mat3(modelMatrix) * objectNormal).y;');
@@ -59,6 +65,8 @@ export function xemConcrete(color: number, key = 'body'): THREE.MeshStandardMate
           c *= 1.0 - wall * 0.26 * smoothstep(0.52, 0.86, run) * (0.55 + 0.45 * fine);
           c = mix(c, c * vec3(1.05, 0.86, 0.70), wall * 0.6 * smoothstep(0.72, 0.92, facNoise(vec2(s * 0.42 + 31.0, y * 0.05))));
           c *= mix(0.80, 1.0, smoothstep(0.0, 3.5, y));
+          // Downward soffits under ledges and slots sit in shade, not warm ground bounce.
+          c *= mix(vec3(1.0), vec3(0.38, 0.42, 0.48), smoothstep(-0.3, -0.8, vXn));
           diffuseColor.rgb = c;
         }`);
     capFog(s);
@@ -70,7 +78,7 @@ const plain = new Map<number, THREE.MeshStandardMaterial>();
 /** A plain color in the same haze: roofs, openings, ironwork. */
 export function xemPlain(color: number, rough = 0.95): THREE.MeshStandardMaterial {
   let m = plain.get(color);
-  if (!m) { m = new THREE.MeshStandardMaterial({ color, roughness: rough }); patch(m, 'xem-plain1', capFog); plain.set(color, m); }
+  if (!m) { m = new THREE.MeshStandardMaterial({ color, roughness: rough }); patch(m, 'xem-plain2', capFog); plain.set(color, m); }
   return m;
 }
 

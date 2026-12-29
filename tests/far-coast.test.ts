@@ -1,8 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { BRIDGE_LENGTH, BRIDGE_LINE, FAR, FAR_LAMPS, FAR_PATHS, LINK, bridgeAt, bridgeY, clampFarCoast, farGround, linkLift } from '../src/scripts/walk/farCoastGeom.ts';
+import { EchoState, FAR_QUESTS, inXemSlot } from '../src/scripts/walk/farCoastLogic.ts';
+import { XEM_HALL, XEM_PASS, XEM_TOWERS } from '../src/scripts/walk/xemeneiesGeom.ts';
 
-/* The coast past the port, out to the three chimneys (farCoastGeom.ts). */
+/* The coast past the port, out to the three chimneys (farCoastGeom.ts, farCoastLogic.ts). */
 describe('far coast', () => {
   it('lets one walk every path, and keeps lamps on dry ground', () => {
     for (const p of FAR_PATHS) for (const [x, z] of p) {
@@ -32,5 +34,40 @@ describe('far coast', () => {
     assert.ok(linkLift(LINK.x, -6.3, 1) > 5);
     const c = clampFarCoast(LINK.x + 9, 9, 7.4);
     assert.ok(Math.abs(c.x - LINK.x) < LINK.half);
+  });
+
+  it('places every far-coast quest anchor and ambient path on walkable dry ground', () => {
+    const pts: [number, number][] = [
+      [FAR_QUESTS.rower.x, FAR_QUESTS.rower.z],
+      [FAR_QUESTS.cap.x, FAR_QUESTS.cap.z],
+      [FAR_QUESTS.owner.x, FAR_QUESTS.owner.z],
+      [FAR_QUESTS.kiko.x, FAR_QUESTS.kiko.z],
+      ...FAR_QUESTS.digSpots.map((s): [number, number] => [s.x, s.z]),
+      [FAR_QUESTS.recordist.x, FAR_QUESTS.recordist.z],
+      [FAR_QUESTS.bencher.x, FAR_QUESTS.bencher.z],
+      ...FAR_QUESTS.volley.map((s): [number, number] => [s.x, s.z]),
+      ...FAR_QUESTS.dogPaths.lluna,
+      ...FAR_QUESTS.dogPaths.toby,
+      ...FAR_QUESTS.joggerPath,
+    ];
+    for (const [x, z] of pts) {
+      const c = clampFarCoast(x, z);
+      assert.ok(Math.hypot(c.x - x, c.z - z) < 0.01, `quest/life spot (${x}, ${z}) is pushed to (${c.x}, ${c.z})`);
+      assert.notEqual(farGround(x, z, 0.12, 0.12, -1.6).kind, 'water', `spot (${x}, ${z}) is in water`);
+    }
+  });
+
+  it('records echoes inside the turbine hall and tower slots', () => {
+    const e = new EchoState();
+    assert.equal(e.bark(650, -49), null);
+    assert.equal(e.done, false);
+    const hallX = (XEM_HALL.x0 + XEM_HALL.x1) / 2, hallZ = (XEM_HALL.z0 + XEM_HALL.z1) / 2;
+    assert.equal(e.bark(hallX, hallZ), 'hall');
+    assert.equal(e.bark(hallX, hallZ), null);
+    assert.equal(e.done, false);
+    const slotZ = (XEM_PASS.z0 + XEM_PASS.z1) / 2;
+    assert.equal(inXemSlot(XEM_TOWERS[1], slotZ), true);
+    assert.equal(e.bark(XEM_TOWERS[1], slotZ), 'slot');
+    assert.equal(e.done, true);
   });
 });

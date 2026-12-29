@@ -24,6 +24,8 @@ export const GOAL_DEFS: readonly Readonly<GoalRow>[] = [
   { id: 'marina_boats', label: 'Stroll both marina pontoons', done: false, count: 0, target: 2, area: 'marina' },
   { id: 'marina_wake', label: 'Beat the Llevant swell off the breakwater', done: false, area: 'marina' },
   { id: 'marina_mico', label: 'Keep goal for the kids at Moll de Llevant', done: false, area: 'marina' },
+  { id: 'farcoast_quests', label: 'Help out on the coast to the chimneys', done: false, count: 0, target: 3, area: 'farcoast' },
+  { id: 'farcoast_chimneys', label: 'Walk through the turbine hall at Les Tres Xemeneies', done: false, area: 'farcoast' },
   { id: 'gorg_quests', label: 'Help out around Canal i Galeria', done: false, count: 0, target: 3, area: 'gorg' },
   { id: 'gorg_bridges', label: 'Cross the canal on the white bridge', done: false, area: 'gorg' },
   { id: 'gorg_carts', label: 'Dodge the trolley train at Galeria', done: false, area: 'gorg' },
