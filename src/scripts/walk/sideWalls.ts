@@ -18,17 +18,17 @@ export const PIECES = 28, PIECE_W = 3, PIECE_H = 1.5;
 export const EGGS: readonly { face: Face; x: number; z: number; k: number }[] = [
   { face: '+x', x: -70, z: 123.1, k: 7 }, // Tofu behind a wall
   { face: '+z', x: -108.9, z: 77, k: 8 }, // cats on the rooftops
-  { face: '+z', x: 440.5, z: 196, k: 9 }, // four dogs out for a walk
-  { face: '+x', x: -104, z: 88.9, k: 28 }, // Tofu was here
+  { face: '+z', x: 440.1, z: 196, k: 9 }, // four dogs out for a walk
+  { face: '+x', x: -104, z: 66.3, k: 28 }, // Tofu was here
   { face: '-x', x: -41, z: 66, k: 29 }, // Millie was here
-  { face: '+z', x: 307.2, z: 104, k: 30 }, // Millie
-  { face: '+z', x: -78.8, z: 60, k: 31 }, // Tofu
-  { face: '+z', x: 394.1, z: 152, k: 32 }, // a greyhound
+  { face: '+z', x: 294.6, z: 104, k: 30 }, // Millie
+  { face: '+z', x: -64.4, z: 60, k: 31 }, // Tofu
+  { face: '+x', x: 468, z: 137.1, k: 32 }, // a greyhound
   { face: '+x', x: 341.5, z: 186, k: 33 }, // a corgi
   { face: '-z', x: -51.5, z: 139, k: 34 }, // a ginger cat
   { face: '-x', x: -41, z: 94.3, k: 35 }, // a black cat
   { face: '+x', x: 468, z: 164.8, k: 36 }, // a dog and three balloons
-  { face: '-x', x: 96, z: 86.9, k: 37 }, // a cat on a cable
+  { face: '-x', x: 96, z: 90.7, k: 37 }, // a cat on a cable
 ];
 /** The egg on this cell, if it has one. */
 export const eggAt = (face: Face, x: number, z: number) => EGGS.find((e) => e.face === face && Math.abs(e.x - x) < 0.3 && Math.abs(e.z - z) < 0.3)?.k;

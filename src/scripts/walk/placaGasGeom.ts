@@ -30,6 +30,8 @@ export const LLUCH = { x0: 176, x1: 196, z0: 33.5, z1: 60 } as const;
 /** The pavement in front of La Llauna and its neighbor, which stand back from the Rambla. */
 export const LLAUNA_FRONT = { x0: 219.5, x1: 253, z0: 33.5, z1: 35.5 } as const;
 export const GAS_SQUARE = { x0: 219.5, x1: 240, z0: 66, z1: 104 } as const;
+/** Plaça Nova, the open forecourt on Carrer d'Alfons XII before Mercat Torner. */
+export const PLACA_NOVA = { x0: 229, x1: 253, z0: 156, z1: 163 } as const;
 
 /** Sand under the trees: Plaça d'Ernest Lluch, and the length of Plaça del Gas toward La Llauna. */
 export const LLUCH_SAND = { x0: 178.2, x1: 194.6, z0: 36, z1: 57.6 } as const;
@@ -79,6 +81,7 @@ const OPEN: readonly Rect[] = [
   { x0: LLUCH.x0 + M, x1: LLUCH.x1 + 1, z0: MOUTH, z1: LLUCH.z1 + 1 },
   { x0: LLAUNA_FRONT.x0 - 1, x1: LLAUNA_FRONT.x1 + 1, z0: MOUTH, z1: LLAUNA_FRONT.z1 - M },
   { x0: GAS_SQUARE.x0 - 1, x1: GAS_SQUARE.x1 - M, z0: GAS_SQUARE.z0 - 1, z1: GAS_SQUARE.z1 + 1 },
+  { x0: PLACA_NOVA.x0 + M, x1: PLACA_NOVA.x1 + 1, z0: PLACA_NOVA.z0 - 1, z1: PLACA_NOVA.z1 - M },
 ];
 
 /** Is (x, z) in, or a step past the end of, this part of town? */

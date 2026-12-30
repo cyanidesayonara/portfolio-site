@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   GAS, GAS_COURTS, GAS_HUT, GAS_LAMPS, GAS_PATHS, GAS_SAND, GAS_SQUARE, GAS_STREETS, GAS_STREET_TREES, GAS_TREES, LLAUNA_FRONT, LLUCH, LLUCH_SAND, LLUCH_TREES,
-  STRIP_LAMPS, STRIP_TREES, clampGas, inGas,
+  PLACA_NOVA, STRIP_LAMPS, STRIP_TREES, clampGas, inGas,
 } from '../src/scripts/walk/placaGasGeom.ts';
 import { CENTER_ROADS, ROAD_CARS } from '../src/scripts/walk/townRoadsGeom.ts';
 import { PV_CROSS, PV_NOVA, PV_PLACA, clampPepVentura, inPepVentura } from '../src/scripts/walk/pepVenturaGeom.ts';
@@ -11,7 +11,7 @@ import { UNDERPASSES } from '../src/scripts/walk/underpassGeom.ts';
 import { standing } from '../src/scripts/walk/sideWalls.ts';
 
 interface Rect { x0: number; x1: number; z0: number; z1: number }
-const layout = JSON.parse(readFileSync(new URL('../src/scripts/walk/data/seafront.json', import.meta.url), 'utf8')) as { districts: { id: string; bounds: Rect; blocks: Rect[] }[] };
+const layout = JSON.parse(readFileSync(new URL('../src/scripts/walk/data/seafront.json', import.meta.url), 'utf8')) as { districts: { id: string; bounds: Rect; blocks: Rect[]; pois: { id: string; x: number; z: number }[] }[] };
 const houses = layout.districts.filter((d) => d.id === 'gas' || d.id === 'conquista').flatMap((d) => standing(d.blocks as never[]) as Rect[]);
 const over = (a: Rect, b: Rect) => a.x0 < b.x1 - 1e-6 && a.x1 > b.x0 + 1e-6 && a.z0 < b.z1 - 1e-6 && a.z1 > b.z0 + 1e-6;
 const within = (r: Rect, x: number, z: number, m = 0) => x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m;
@@ -19,10 +19,19 @@ const STREETS = Object.values(GAS_STREETS);
 
 test('no house stands in a street or a square of El Progrés, or in another house', () => {
   for (const [i, h] of houses.entries()) {
-    for (const s of [...STREETS, LLUCH, GAS_SQUARE]) assert.ok(!over(h, s), `a house at x ${h.x0}..${h.x1}, z ${h.z0}..${h.z1}`);
+    for (const s of [...STREETS, LLUCH, GAS_SQUARE, PLACA_NOVA]) assert.ok(!over(h, s), `a house at x ${h.x0}..${h.x1}, z ${h.z0}..${h.z1}`);
     for (const o of houses.slice(i + 1)) assert.ok(!over(h, o));
     for (const s of STREETS) assert.ok(Math.min(s.x1 - s.x0, s.z1 - s.z0) >= 6, 'real street widths');
   }
+});
+
+test('Mercat Torner stands in La Conquista behind Plaça Nova', () => {
+  const conq = layout.districts.find((d) => d.id === 'conquista')!;
+  const poi = conq.pois.find((p) => p.id === 'mercat-torner');
+  assert.ok(poi && within(PLACA_NOVA, poi.x, poi.z), 'mercat-torner POI stands in Plaça Nova');
+  const mark = (standing(conq.blocks as never[]) as (Rect & { landmark?: number })[]).find((b) => b.landmark);
+  assert.ok(mark && mark.x0 === PLACA_NOVA.x0 && mark.x1 === PLACA_NOVA.x1 && mark.z0 === PLACA_NOVA.z1, 'market hall sits behind Plaça Nova');
+  assert.deepEqual(clampGas(241, 160), { x: 241, z: 160 }, 'walkers can stand in Plaça Nova');
 });
 
 test('walkers keep out of the houses and are never thrown along a street', () => {
@@ -35,7 +44,7 @@ test('walkers keep out of the houses and are never thrown along a street', () =>
 });
 
 test('there is ground wherever a walker can stand', () => {
-  const paved: Rect[] = [...STREETS, LLUCH, GAS_SQUARE, LLAUNA_FRONT];
+  const paved: Rect[] = [...STREETS, LLUCH, GAS_SQUARE, LLAUNA_FRONT, PLACA_NOVA];
   for (let x = GAS.x0 + 0.3; x < GAS.x1; x += 0.35) for (let z = GAS.z0 + 0.2; z < GAS.z1; z += 0.35) {
     const c = clampGas(x, z);
     // The Rambla's own paving reaches z 34.
