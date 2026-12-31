@@ -10,6 +10,8 @@
   the floor into 0.2 m cells and keeps the cells where the game's own collide() lets a small body
   stand. Every spot is sampled in two separate loads of the page, and only what both saw counts:
   anything that moves drops out, and so do seated customers, who sit elsewhere on every load.
+  Before sampling, every district round the spot is built to the end, and the run stops with an error
+  if one is not, so the result does not depend on the machine's speed or the order of the spots.
 */
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -87,8 +89,25 @@ function sample([X, Z, C, check]) {
     });
     return S;
   };
-  w.teleport(X, Z);
+  // Many spots lie inside a block, where the game would move Millie to the nearest street it knows of,
+  // up to 240 m off, and load the districts there instead. Put her where she can stand close by.
+  const stays = (x, z) => { const t = { x, z, y: w.level.floor(x, z, 5) }; w.level.clampBounds(t); return Math.hypot(t.x - x, t.z - z) < 1e-6; };
+  const stand = () => {
+    for (let d = 0; d < R * 1.5; d++) for (let i = 0; i < 32; i++) {
+      const x = X + Math.cos(i / 16 * Math.PI) * d, z = Z + Math.sin(i / 16 * Math.PI) * d;
+      if (stays(x, z)) return [x, z];
+    }
+    return [X, Z]; // Nothing here is in her reach.
+  };
+  w.teleport(...stand());
+  // Build everything round the spot to the end, however slow the machine: until a district is built its
+  // stand-in is drawn, which has no colliders and would pass for a gap.
+  for (const _ of w.streamer.warm(X, Z));
   w.tick(200);
+  w.streamer.update(X, Z); // Show what lies round the spot, not round Millie.
+  const gap = (b) => Math.max(b.x0 - X, X - b.x1, b.z0 - Z, Z - b.z1);
+  const missing = w.level.districts.filter((d) => gap(d.bounds) < R && !(d.built && d.state === 'live')).map((d) => d.id);
+  if (missing.length) throw new Error(`not loaded round ${X}, ${Z}: ${missing}`);
   return [...pass()].filter(([, s]) => s.lo <= 0.95).map(([k, s]) => ({ k, ...s }));
 }
 
