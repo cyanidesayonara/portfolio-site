@@ -91,3 +91,9 @@ export const DUCKBOARD_RAMPS: readonly number[] = [
 export const DUCKBOARD_Z0 = -23.4;
 export const DUCKBOARD_Z1 = -33.0;
 export const DUCKBOARD_WIDTH = 1.6;
+
+/** The white tent beach bar: its middle, half the side of its square wooden deck, how thick the deck is, and how far out the tent's posts stand. */
+export const BEACH_BAR = { x: -6, z: -31, half: 3.5, deck: 0.12, post: 3.2 } as const;
+/** On the deck, whose top is ground to walk on. The edge itself counts, or its sides would pass for a wall. */
+export const onBeachBarDeck = (x: number, z: number): boolean =>
+  Math.abs(x - BEACH_BAR.x) < BEACH_BAR.half + 0.01 && Math.abs(z - BEACH_BAR.z) < BEACH_BAR.half + 0.01;
