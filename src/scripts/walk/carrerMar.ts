@@ -16,11 +16,12 @@ import { M, box, cyl, rod, shadowed } from './models';
 import { emitVilaGround, emitVilaModern } from './vila';
 import { emitLayret, isLayret, isWhole, type LayretKind } from './layret';
 import { SIGN_OUT, emitPujol, isPujol, isWholePujol, type PujolKind } from './pujolFronts';
+import { emitRamblaFront, isRamblaFront, type RamblaKind } from './ramblaFronts';
 
 export interface StreetFront {
   face: Face;
-  /** What fills the ground floor when it is not a shop (vila.ts, layret.ts, pujolFronts.ts). Some of these draw the whole front. */
-  kind?: 'bank' | 'bar' | 'hall' | 'modern' | LayretKind | PujolKind;
+  /** What fills the ground floor when it is not a shop (vila.ts, layret.ts, pujolFronts.ts, ramblaFronts.ts). Some of these draw the whole front. */
+  kind?: 'bank' | 'bar' | 'hall' | 'modern' | LayretKind | PujolKind | RamblaKind;
   /** Tall balcony windows, low wide ones, a steel grid, one long band, round arches, or none (a dotted panel). */
   windows: 'french' | 'wide' | 'grid' | 'strip' | 'arch' | 'dots';
   /** How many windows stand side by side. */
@@ -117,6 +118,7 @@ export function emitStreetFront(b: BlockDef, f: StreetFront, h: number, ctx: Blo
   if (isLayret(f.kind) && isWhole(f.kind)) { emitLayret(f.kind, tools); return; }
 
   if (isPujol(f.kind) && isWholePujol(f.kind)) { emitPujol(f.kind, tools, base); return; }
+  if (isRamblaFront(f.kind)) { emitRamblaFront(f.kind, tools, base); return; }
 
   // ---- The shop ----
   if (isPujol(f.kind)) emitPujol(f.kind, tools, base);
