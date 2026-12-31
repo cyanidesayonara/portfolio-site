@@ -10,9 +10,12 @@
   the floor into 0.2 m cells and keeps the cells where the game's own collide() lets a small body
   stand. Every spot is sampled in two separate loads of the page, and only what both saw counts:
   anything that moves drops out, and so do seated customers, who sit elsewhere on every load.
+  Before sampling, every district round the spot is built to the end, and the run stops with an error
+  if one is not (load-spot.mjs), so the machine's speed and the order of the spots do not matter.
 */
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
+import { LOAD_SPOT } from './load-spot.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -87,8 +90,7 @@ function sample([X, Z, C, check]) {
     });
     return S;
   };
-  w.teleport(X, Z);
-  w.tick(200);
+  window.__loadSpot(X, Z, R);
   return [...pass()].filter(([, s]) => s.lo <= 0.95).map(([k, s]) => ({ k, ...s }));
 }
 
@@ -98,6 +100,7 @@ await Promise.all(Array.from({ length: LOADS * PAGES }, async (_, i) => {
   const load = i % LOADS, order = load ? [...spots].reverse() : spots;
   const p = await browser.newPage({ viewport: { width: 320, height: 240 } });
   p.on('pageerror', (e) => console.log(e.message));
+  await p.addInitScript(LOAD_SPOT);
   await p.goto(URL_);
   await p.waitForFunction(() => window.__walk && window.__walk.goals, null, { timeout: 120000 });
   while (next[load] < order.length) for (const c of await p.evaluate(sample, [...order[next[load]++], CELL, CHECK])) found[load].set(c.k, c);

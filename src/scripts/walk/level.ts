@@ -72,6 +72,8 @@ import {
   COURT_BUS,
   COURT_LOOP,
   PROM_COURT,
+  BEACH_BAR,
+  onBeachBarDeck,
 } from './promenadeGeom';
 import {
   CLUB_PALMS,
@@ -2466,10 +2468,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     val.position.set(vx, 2.42, vz);
     bar.add(val);
   }
-  for (const [px, pz] of [[-3.2, -3.2], [3.2, -3.2], [-3.2, 3.2], [3.2, 3.2]]) {
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const px = sx * BEACH_BAR.post, pz = sz * BEACH_BAR.post;
     const post = cyl(0.06, 0.06, 2.6, M(0xe9e6df, 0.6, 0.3), 6);
     post.position.set(px, 1.3, pz);
     bar.add(post);
+    addCircle(BEACH_BAR.x + px, BEACH_BAR.z + pz, 0.08, SAND_Y + 2.6, 'pole', false, false);
   }
   const counter = box(4.2, 1.08, 1.0, M(0x8c7362, 0.82));
   counter.position.set(0, 0.54, -1.2);
@@ -2493,15 +2497,15 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     b.position.set(-1.2 + i * 0.22, 1.3, -1.55);
     bar.add(b);
   }
-  const deckB = box(7, 0.12, 7, deckMat);
-  deckB.position.y = 0.06;
+  const deckB = box(BEACH_BAR.half * 2, BEACH_BAR.deck, BEACH_BAR.half * 2, deckMat);
+  deckB.position.y = BEACH_BAR.deck / 2;
   bar.add(deckB);
   shadowed(bar);
-  place(bar, -6, SAND_Y, -31);
+  place(bar, BEACH_BAR.x, SAND_Y, BEACH_BAR.z);
   boxes.push({ x0: -8.2, x1: -3.8, z0: -32.8, z1: -31.6, top: SAND_Y + 1.2, kind: 'counter' });
   for (const [tx, tz] of [[-8, -28.5], [-4, -28.5]]) {
     const chairRy = r() * 3;
-    place(makeCafeSet(0xf4f1ea), tx, SAND_Y + 0.12, tz, chairRy);
+    place(makeCafeSet(0xf4f1ea), tx, SAND_Y + BEACH_BAR.deck, tz, chairRy);
     addCircle(tx, tz, 0.5, SAND_Y + 0.9, 'table', false, false);
     for (const [cx, cz] of cafeChairs(tx, tz, chairRy)) addCircle(cx, cz, 0.24, SAND_Y + 0.87, 'chair', false, false);
   }
@@ -3010,6 +3014,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     if (onPierRing(PIER, x, z) && y > PIER.high - 0.9) return PIER.high;
     if (z >= -20) return underpassFloor(x, z, y, GROUND_Y) ?? GROUND_Y;
     if (inRise(x, z)) return GROUND_Y + riseHeight(x, z);
+    if (onBeachBarDeck(x, z)) return SAND_Y + BEACH_BAR.deck;
     if (x > EDGE.sandE) return Math.min(sandFloor(z), WATER_Y - 1.2); // open water between the spit and the port
     for (const rx of RAMPS) if (Math.abs(x - rx) <= 1.5 && z > -23.2) return GROUND_Y + ((z + 20) / 3.2) * (GROUND_Y - SAND_Y);
     return sandFloor(z);
@@ -3022,7 +3027,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     if (z >= -20) return z < DECK_Z && z >= -20 && x >= EDGE.west && x < ESPLANADE_X0 ? 'deck' : 'paving';
     if (inRise(x, z)) return 'paving';
     if (z >= DUCKBOARD_Z1 && z <= DUCKBOARD_Z0 && DUCKBOARD_RAMPS.some((rx) => Math.abs(x - rx) <= DUCKBOARD_WIDTH / 2)) return 'deck';
-    if (onBoatSlipway(x, z)) return 'deck';
+    if (onBoatSlipway(x, z) || onBeachBarDeck(x, z)) return 'deck';
     return x > EDGE.sandE || sandFloor(z) < WATER_Y ? 'water' : 'sand';
   };
   yield 'Districts';

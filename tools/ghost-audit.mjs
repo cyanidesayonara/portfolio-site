@@ -10,8 +10,10 @@
   steps of 0.25 m, keeps the points a small body can stand beside, and looks for anything visible
   within 0.45 m between ankle and shoulder height. Small props are hidden from far away, so it goes
   back to every bare spot for a second look from close by, and only lists what is still bare.
+  Every district round a spot is built before it is sampled (load-spot.mjs).
 */
 import { createRequire } from 'node:module';
+import { LOAD_SPOT } from './load-spot.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const URL_ = `http://127.0.0.1:${process.env.PORT ?? 4321}/walk?walktest&fx=off`;
@@ -20,15 +22,21 @@ const spots = [];
 for (let x = -240; x <= 540; x += STEP) for (let z = -90; z <= 330; z += STEP) spots.push([x, z, 30]);
 
 function sample([X, Z, R]) {
-  const w = window.__walk, C = 0.2, H = 0.25;
+  const w = window.__walk, C = 0.2, H = 0.05; // H is fine enough to keep the ground out of what is at ankle height.
   const V = w.camera.position.constructor, a = new V(), b = new V(), c = new V(), q = new V();
-  w.teleport(X, Z);
-  w.tick(200);
+  window.__loadSpot(X, Z, R);
   const seen = new Set();
   const put = (x, y, z) => {
     if (Math.abs(x - X) < R + 2 && Math.abs(z - Z) < R + 2) seen.add(`${Math.round(x / C)},${Math.round(z / C)},${Math.floor(y / H)}`);
   };
-  const shown = (o) => { for (let n = o; n; n = n.parent) if (!n.visible) return false; return true; };
+  // Millie, her human and the leash (a loose mesh) stand right by the spot in the second look; they hide nothing.
+  const dog = w.scene.children.find((o) => !o.isMesh && Math.hypot(o.position.x - w.dog.x, o.position.z - w.dog.z) < 0.01);
+  if (!dog) throw new Error('Millie is not in the scene');
+  const shown = (o) => {
+    if (o.parent === w.scene && !o.name) return false;
+    for (let n = o; n; n = n.parent) if (!n.visible || n === dog || n === w.humanModel.group) return false;
+    return true;
+  };
   w.scene.updateMatrixWorld(true);
   w.scene.traverse((o) => {
     if (!o.isMesh || !shown(o)) return;
@@ -99,6 +107,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const pages = await Promise.all(Array.from({ length: PAGES }, async () => {
   const p = await browser.newPage({ viewport: { width: 320, height: 240 } });
   p.on('pageerror', (e) => console.log(e.message));
+  await p.addInitScript(LOAD_SPOT);
   await p.goto(URL_);
   await p.waitForFunction(() => window.__walk && window.__walk.goals, null, { timeout: 120000 });
   return p;
