@@ -10,11 +10,13 @@
 function loadSpot(X, Z, R) {
   const w = window.__walk, L = w.level;
   const stays = (x, z) => { const t = { x, z, y: L.floor(x, z, 5) }; L.clampBounds(t); return Math.hypot(t.x - x, t.z - z) < 1e-6; };
+  // On the very edge of a district one step could send her off again, so she needs room on every side.
+  const roomy = (x, z) => [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].every(([a, b]) => stays(x + a, z + b));
   // The nearest place where Millie can stand; the spot itself when none of it is in her reach.
   const stand = () => {
     for (let d = 0; d < 46; d++) for (let i = 0; i < 32; i++) {
       const x = X + Math.cos(i / 16 * Math.PI) * d, z = Z + Math.sin(i / 16 * Math.PI) * d;
-      if (stays(x, z)) return [x, z];
+      if (roomy(x, z)) return [x, z];
     }
     return [X, Z];
   };
