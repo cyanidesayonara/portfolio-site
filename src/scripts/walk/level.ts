@@ -44,6 +44,7 @@ import { makePujolDistrict } from './pujol';
 import { MAST, PUJOL_MASTS, clampPujol, inPujol } from './pujolGeom';
 import { POMPEU_LAMPS, POMPEU_LAMP_H, clampPompeu, inPompeu, lampHead, terrace } from './pompeuGeom';
 import { HILL, hillFloor, inHillPipica, makeChurchLandmark, makeHillDistrict } from './hill';
+import { CIUTAT_DRINK, CIUTAT_LAMPS, clampCiutatRomana, inCiutatRomana } from './ciutatRomanaGeom';
 import { MARINA, makeMarinaDistrict, marinaFloor } from './marina';
 import { GORG, inGorgPipica, makeGorgDistrict } from './gorg';
 import { RONDA, inRondaPipica, makeRondaDistrict } from './ronda';
@@ -3133,6 +3134,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const hillGlass = makeLanternPost().glass;
   lampGlass.push(hillGlass);
   for (const [x, z] of HILL.lamps) lampSpots.push(new THREE.Vector3(x, hillFloor(x, z) + 4.4, z));
+  for (const [x, z] of CIUTAT_LAMPS) lampSpots.push(new THREE.Vector3(x, hillFloor(x, z) + 4.4, z));
   const hill = makeHillDistrict({
     groundY: GROUND_Y, grid, layout: layoutById.get('hill')!, ground, newInstancer: () => new Instancer(), r,
     mats: {
@@ -3143,7 +3145,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   districts.push(hill);
   root.add(hill.root);
   bowls.push({ ...HILL.bowl });
-  fountains.push({ ...HILL.drink });
+  fountains.push({ ...HILL.drink }, { ...CIUTAT_DRINK });
   // The Marina & Breakwater (marina.ts): streams in west beyond the seafront promenade.
   const marinaGlass = makeLanternPost().glass;
   lampGlass.push(marinaGlass);
@@ -3377,6 +3379,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     // Past the port, or past Gorg's end of Carrer de la Indústria, and over the bridge between the two.
     if (inFarCoast(p.x, p.z, p.y - GROUND_Y)) {
       const c = clampFarCoast(p.x, p.z, p.y - GROUND_Y);
+      p.x = c.x; p.z = c.z;
+      return;
+    }
+    // Plaça de la Ciutat Romana, Carrer de Sant Josep i de Rosés and Carrer de Sant Felip i de Rosés (Dalt de la Vila east).
+    if (inCiutatRomana(p.x, p.z)) {
+      const c = clampCiutatRomana(p.x, p.z);
       p.x = c.x; p.z = c.z;
       return;
     }

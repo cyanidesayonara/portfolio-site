@@ -105,6 +105,8 @@ const OPEN: readonly Rect[] = [
   { x0: 113 + M, x1: 123 - M, z0: 102, z1: 150 }, { x0: 145 + M, x1: 151 - M, z0: 104 + M, z1: 150 },
   { x0: 61, x1: 177, z0: 123 + M, z1: 129 - M }, { x0: 113 + M, x1: 177, z0: 104 + M, z1: 110 - M },
   { x0: 39 + M, x1: 354, z0: 217 + M, z1: 239 - M },
+  // Mouth of Carrer de Sant Josep i de Rosés off Avinguda d'en Martí Pujol.
+  { x0: 38.6, x1: 42, z0: 228.9, z1: 237.1 },
   ...[[39, 54], [77, 83], [111, 125], [162, 176], [196, 203], [212.5, 219.5], [253, 260], [309, 317], [341.5, 352]].map(([x0, x1]) => ({ x0: x0 + M, x1: x1 - M, z0: 215, z1: 220 })),
 ];
 export const inTownStreets = (x: number, z: number): boolean => (z > 103.2 && z < 149.2 && x > 69.8 && x < 176.2) || (z > 217 && z < 240 && x > 39 && x < 352.6);

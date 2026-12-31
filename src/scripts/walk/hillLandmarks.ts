@@ -17,6 +17,7 @@ import {
   HILL_MIRADOR_EXTRAS,
   HILL_MUSEU_LAPIDARY,
   HILL_PARISH_BOARD,
+  HILL_ROMAN_THEATER,
   HILL_STONE_TERRACES,
   HILL_TREE_SPOTS,
   HILL_WELLHEAD,
@@ -239,6 +240,44 @@ export function buildHillOldTownExtras(root: THREE.Group, ctx: HillLandmarkCtx):
     hood.position.set(bx, topY + 2.2, bz);
     g.add(hood);
     addBox({ x0: bx - 0.8, x1: bx + 0.8, z0: bz - 0.18, z1: bz + 0.18, top: topY + 2.3, kind: 'wall' });
+  }
+
+  // ---- Restes del teatre romà (low curved & radial Baetulo theater foundations in grass) ----
+  {
+    const { cx, cz, rOuter, rInner, a0, a1 } = HILL_ROMAN_THEATER;
+    const arcSegs = 9;
+    const da = (a1 - a0) / arcSegs;
+    for (const [rad, baseH] of [[rOuter, 1.08], [rInner, 0.72]] as const) {
+      for (let i = 0; i < arcSegs; i++) {
+        const am = a0 + (i + 0.5) * da;
+        const mx = cx + Math.cos(am) * rad, mz = cz + Math.sin(am) * rad;
+        const gy = floorAt(mx, mz);
+        const segLen = rad * da + 0.14;
+        // Varied weathered ruin top height along the curve
+        const h = baseH * (0.74 + 0.32 * Math.sin(i * 1.3 + rad));
+        const wall = box(segLen, h + 0.85, 0.46, i % 2 === 0 ? limestoneM : darkStoneM);
+        wall.position.set(mx, gy + h / 2 - 0.38, mz);
+        wall.rotation.y = -am + Math.PI / 2;
+        g.add(wall);
+        if (i % 3 !== 1) {
+          const cap = box(segLen * 0.86, 0.08, 0.42, paleStoneM);
+          cap.position.set(mx, gy + h + 0.04, mz);
+          cap.rotation.y = -am + Math.PI / 2;
+          g.add(cap);
+        }
+      }
+    }
+    // Four short radial cavea foundation spurs linking inner and outer arcs
+    for (let i = 1; i <= 4; i++) {
+      const a = a0 + (i * (a1 - a0)) / 5;
+      const rm = (rOuter + rInner) / 2;
+      const mx = cx + Math.cos(a) * rm, mz = cz + Math.sin(a) * rm;
+      const gy = floorAt(mx, mz);
+      const spur = box(rOuter - rInner - 0.32, 0.96, 0.38, darkStoneM);
+      spur.position.set(mx, gy + 0.04, mz);
+      spur.rotation.y = -a;
+      g.add(spur);
+    }
   }
 
   shadowed(g, true, true);
