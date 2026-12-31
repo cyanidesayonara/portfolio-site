@@ -241,7 +241,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
     const street = new THREE.Group();
     street.position.x = -GORG_DX;
     root.add(street);
-    yield* layRoads(street, { groundY: Y, ground: env.ground, addBox: (b) => grid.addBox({ ...b, district: GORG_LOCAL.id }) }, { x0: 352, x1: 480, z0: 39, z1: 50 });
+    yield* layRoads(street, { groundY: Y, ground: env.ground, addBox: (b) => grid.addBox({ ...b, district: GORG_LOCAL.id }) }, { x0: 432, x1: 560, z0: 39, z1: 50 });
   }
   yield;
 

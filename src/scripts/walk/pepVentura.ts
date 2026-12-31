@@ -21,7 +21,7 @@ import { signTexture, concreteTexture, paintTexture } from './textures';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
-import { PV_BED, PV_COURT, PV_GAPS, PV_GARDEN, PV_HOOP, PV_NOVA, PV_PLACA, PV_PONENT, PV_SQUARE, PV_STREET } from './pepVenturaGeom';
+import { PV_BED, PV_COURT, PV_GAPS, PV_GARDEN, PV_HOOP, PV_NOVA, PV_PLACA, PV_SQUARE, PV_STREET } from './pepVenturaGeom';
 import { addPlanter, evenShadows } from './civicKit';
 import { addWallMurals } from './murals';
 import { buildPepVenturaCivicExtras } from './civicLandmarks';
@@ -73,26 +73,17 @@ function lattice() {
   return latticeMat;
 }
 
-/** Carrer de Ponent's rows of plane trees, one on each pavement by the curb, and its lamps between those on the town's side. */
-const PONENT_TREES: readonly (readonly [number, number])[] = [
-  ...[40, 54, 72, 90, 98, 118, 126, 142, 162, 170, 184].map((z) => [PV_PONENT.x0 + 2.3, z] as const),
-  ...[35, 56, 67, 78, 89, 100, 116, 127, 138, 147, 162, 173, 184].map((z) => [PV_PONENT.x0 + 9.9, z] as const),
-];
-const PONENT_LAMPS = { x: PV_PONENT.x0 + 2.4 } as const;
 /** Shared positions in world coordinates. */
 export const PEP_VENTURA = {
   id: ID,
   lamps: [
     [PV_STREET.x0 + 0.5, 48], [PV_STREET.x1 - 0.5, 86], [PV_STREET.x0 + 0.5, 128],
     [PV_SQUARE.x0 + 1, PV_SQUARE.z0 + 7], [PV_SQUARE.x1 - 1, PV_SQUARE.z0 + 1], [PV_SQUARE.x0 + 3, PV_SQUARE.z1 - 1], [PV_SQUARE.x1 - 1, PV_SQUARE.z1 - 1],
-    [PONENT_LAMPS.x, 48], [PONENT_LAMPS.x, 84], [PONENT_LAMPS.x, 130], [PONENT_LAMPS.x, 176],
     [PV_NOVA.x0 + 3, PV_NOVA.z1 - 0.8], [PV_PLACA.x0 + 9, PV_PLACA.z1 - 0.8],
   ] as [number, number][],
   pedPaths: [
     [[310.3, 36], [310.3, 152], [282, 157.4], [310.3, 152], [309.4, 176], [309.4, 188.5], [280, 190], [309.4, 188.5], [309.4, 176], [310.3, 150], [310.3, 36]],
     [[342.6, 104.8], [318, 104.8], [310.3, 109], [310.3, 122], [310.3, 109], [318, 104.8], [342.6, 104.8]],
-    [[342.5, 36], [342.5, 58], [342.5, 100], [342.5, 148], [342.5, 214], [342.5, 148], [342.5, 100], [342.5, 58], [342.5, 36]],
-    [[352.4, 40], [352.4, 98], [352.4, 150], [352.4, 214], [352.4, 150], [352.4, 98], [352.4, 40]],
   ] as [number, number][][],
 };
 
@@ -136,9 +127,9 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
       addCircle(H.x, H.z, 0.25, Y + 3.5, 'hoop', true, true);
       for (const [x, z] of [[305.4, 167.6], [307.2, 169.4]]) flat(x, z, 1.3, 1.3, red);
       yield;
-      // Plane trees round the garden, and along Carrer de Ponent.
+      // Plane trees round the garden.
       let seed = 300;
-      for (const [x, z] of [...PV_TREE_CURB_SPOTS, ...PONENT_TREES]) {
+      for (const [x, z] of PV_TREE_CURB_SPOTS) {
         const t = makePlaneTree(seed++);
         place(t.group, x, Y, z);
         addCircle(x, z, t.radius, Y + 4, 'tree', true, false);
@@ -222,7 +213,7 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
         if (o.panes) addPanes(inst, inland ? o.panes.map((p) => ({ ...p, x: -p.x, z: -p.z, ry: p.ry + Math.PI })) : o.panes, x, Y, z, env.mats.litWindow, env.mats.darkWindow);
         yield;
       };
-      yield* layRoads(root, { groundY: Y, ground: env.ground, addBox }, { x0: 276, x1: 352, z0: 34, z1: 196 });
+      yield* layRoads(root, { groundY: Y, ground: env.ground, addBox }, { x0: 276, x1: 341.5, z0: 34, z1: 196 });
       yield* set(yield* makeCasaAgusti(22, 10, env.mats.iron), 287, PV_PLACA.z0, true);
       yield* set(yield* makeCasaLleal(11, 10, env.mats.iron), 283.5, PV_PLACA.z1, false);
       // Casa Lleal's yard wall, up to the next street's houses.

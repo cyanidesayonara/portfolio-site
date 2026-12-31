@@ -219,7 +219,7 @@ export function makeXemeneiesShell(Y: number, waterY: number): THREE.Group {
   for (const [a, b, c, d] of [[H.x0, H.z0, H.x1, H.z0 + 0.3], [H.x0, H.z1 - 0.3, H.x1, H.z1], [H.x0, H.z0, H.x0 + 0.3, H.z1], [H.x1 - 0.3, H.z0, H.x1, H.z1]]) hall.box(a, H.h + 0.4, b, c, H.h + 0.9, d);
 
   // The land it stands on and the beach before it, just under the real ones, for whoever sees it from the far side of town.
-  const land = new Shell(), low = -0.36, sea = waterY - Y - 0.15, xs = [600, 660, 720, 730, 740, 750, 860, 1150];
+  const land = new Shell(), low = -0.36, sea = waterY - Y - 0.15, xs = [680, 740, 800, 810, 820, 830, 940, 1230];
   for (let i = 0; i + 1 < xs.length; i++) {
     const [a, b] = [xs[i], xs[i + 1]], up = [0, 1, 0], v = (x: number, y: number, z: number) => { land.pos.push(x, y, z); land.nor.push(...up); land.uv.push(x, z); };
     const strip = (za: (x: number) => number, ya: number, zb: (x: number) => number, yb: number) => { v(a, ya, za(a)); v(a, yb, zb(a)); v(b, yb, zb(b)); v(a, ya, za(a)); v(b, yb, zb(b)); v(b, ya, za(b)); };

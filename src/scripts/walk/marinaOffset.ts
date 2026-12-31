@@ -3,14 +3,14 @@
   kickabout and the Llevant swell are written in the marina's own local frame; the world
   position is that frame shifted by MARINA_DX along x. Like the real port southwest of
   the old pier, the breakwater's root meets the end of the beach (local x -214, world
-  x 358), the canal runs inland right beside it, and the boatyard end is the far +x side.
+  x 438), the canal runs inland right beside it, and the boatyard end is the far +x side.
 
   Kept free of Three.js imports so node --test can use it.
 */
 export { shiftX, shiftXZ } from './hillOffset.ts';
 
 /** World x = marina-local x + MARINA_DX. */
-export const MARINA_DX = 572;
+export const MARINA_DX = 652;
 
 /**
  * Canal i Galeria and Palau i Parc share the port's frame: Gorg's canal runs straight inland

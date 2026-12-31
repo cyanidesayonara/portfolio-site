@@ -43,7 +43,7 @@ test('every circuit is a closed way on the roads, clear of the houses and of wha
     // Only out in the haze does a way start again somewhere else.
     c.legs.forEach((l, i) => {
       const [ax, az] = l[l.length - 1], [bx, bz] = c.legs[(i + 1) % c.legs.length][0];
-      if (Math.hypot(ax - bx, az - bz) > 1) for (const [x, z] of [[ax, az], [bx, bz]]) assert.ok(x < -300 || x > 1100 || (x > 470 && z > 100), `${c.id} jumps at ${x}, ${z}`);
+      if (Math.hypot(ax - bx, az - bz) > 1) for (const [x, z] of [[ax, az], [bx, bz]]) assert.ok(x < -300 || x > 1100 || (x > 550 && z > 100), `${c.id} jumps at ${x}, ${z}`);
     });
   });
 });
@@ -127,7 +127,7 @@ test('whoever walks into a car is put out at its nearest side', () => {
 });
 
 test('the streets hold whoever walks in them, and never throw anybody far', () => {
-  for (const [inside, clamp, area] of [[inTownStreets, clampTownStreets, { x0: 39, x1: 353, z0: 103, z1: 240 }], [inEdgeStreet, clampEdgeStreet, { x0: -230, x1: -203, z0: 13, z1: 172 }]] as const) {
+  for (const [inside, clamp, area] of [[inTownStreets, clampTownStreets, { x0: 39, x1: 433, z0: 103, z1: 240 }], [inEdgeStreet, clampEdgeStreet, { x0: -230, x1: -203, z0: 13, z1: 172 }]] as const) {
     for (let x = area.x0; x < area.x1; x += 0.9) for (let z = area.z0; z < area.z1; z += 0.9) {
       if (!inside(x, z)) continue;
       const c = clamp(x, z), d = clamp(c.x, c.z);

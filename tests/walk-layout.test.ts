@@ -5,6 +5,7 @@ import { boneSpots, mapPlaceMarks, poiPos } from '../src/scripts/walk/placements
 import { GOAL_DEFS } from '../src/scripts/walk/goalDefs.ts';
 import { AREAS, loadProgress } from '../src/scripts/walk/progress.ts';
 import { GAS_SQUARE, GAS_STREETS, LLUCH } from '../src/scripts/walk/placaGasGeom.ts';
+import { BRICK_YARD, COT, COT_PASSAGE, COT_SQUARE, COT_STREETS, DRY_PLOT, SCHOOL_COURT } from '../src/scripts/walk/cotonificiGeom.ts';
 import { PV_CROSS, PV_NOVA, PV_PLACA, PV_SQUARE, PV_STREET, clampPepVentura, inPepVentura } from '../src/scripts/walk/pepVenturaGeom.ts';
 import { inFarCoast } from '../src/scripts/walk/farCoastGeom.ts';
 import { standing } from '../src/scripts/walk/sideWalls.ts';
@@ -45,7 +46,7 @@ describe('walk layout districts', () => {
         const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
         const oz = Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0);
         // The port's pier arm runs out past the end of its street: farCoastGeom.ts says which of the two a spot is in.
-        if (ds[i].id === 'marina' && ds[j].id === 'farport') { assert.ok(!inFarCoast(500, -100) && inFarCoast(500, -50) && inFarCoast(545, -95)); continue; }
+        if (ds[i].id === 'marina' && ds[j].id === 'farport') { assert.ok(!inFarCoast(580, -100) && inFarCoast(580, -50) && inFarCoast(625, -95)); continue; }
         assert.ok(ox <= 0 || oz <= 0, `${ds[i].id} overlaps ${ds[j].id} by ${ox} x ${oz} m`);
       }
     }
@@ -197,7 +198,7 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     assert.equal(b('ronda').z0, b('gorgnord').z1, 'and Ronda north of it');
   });
 
-  it('closes the gap between La Fàbrica and Gorg with El Progrés and Pep Ventura', () => {
+  it('closes the gap between La Fàbrica and Gorg with El Progrés, Pep Ventura and Plaça del Cotonifici', () => {
     assert.equal(b('gas').x0, b('fabrica').x1);
     assert.equal(b('gas').z0, b('fabrica').z0);
     assert.equal(b('conquista').z0, b('gas').z1);
@@ -207,7 +208,12 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     assert.deepEqual(zones.gasLluch, { ...LLUCH });
     assert.deepEqual(zones.gasSquare, { ...GAS_SQUARE });
     assert.deepEqual([zones.pepVenturaCrossA, zones.pepVenturaCrossB], PV_CROSS.map((c) => ({ ...c })));
-    assert.equal(b('progres').x1, b('gorg').x0);
+    assert.equal(b('progres').x1, b('cotonifici').x0);
+    assert.equal(b('cotonifici').z1, b('cervantes').z0);
+    assert.equal(b('cervantes').z1, b('c31').z0);
+    for (const id of ['cotonifici', 'cervantes']) assert.deepEqual([b(id).x0, b(id).x1], [COT.x0, b('gorg').x0], id);
+    for (const [k, s] of Object.entries(COT_STREETS)) assert.deepEqual(zones[`cot${k[0].toUpperCase()}${k.slice(1)}`], { ...s }, k);
+    assert.deepEqual([zones.cotSquare, zones.cotPassage, zones.cotYard, zones.cotCourt, zones.cotPlot], [COT_SQUARE, COT_PASSAGE, BRICK_YARD, SCHOOL_COURT, DRY_PLOT].map((r) => ({ ...r })));
   });
 
   it('paves Gorg right up to Rambla del Gorg, and the rambla right up to Ronda', () => {
@@ -218,13 +224,13 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     assert.deepEqual({ ...GN_SQUARE }, (({ x0, x1, z0, z1 }) => ({ x0, x1, z0, z1 }))(zone('gorgSquare')));
     assert.deepEqual({ ...GN_LINK }, (({ x0, x1, z0, z1 }) => ({ x0, x1, z0, z1 }))(zone('gorgLink')));
     // Up the rambla into the square, and on to Ronda through the link.
-    assert.ok(inGorgNord(408, 120) && inGorgNord(390, 170) && inGorgNord(408, 194) && !inGorgNord(370, 120));
-    assert.deepEqual(clampGorgNord(390, 191.5), { x: GN_LINK.x0 + 0.4, z: 191.5 });
-    assert.deepEqual(clampGorgNord(386, 189.9), { x: 386, z: GN_SQUARE.z1 - 0.4 });
-    assert.deepEqual(clampGorgNord(390, 151.6), { x: 390, z: GN_SQUARE.z0 }, 'held at the square edge, not snapped into the rambla');
+    assert.ok(inGorgNord(488, 120) && inGorgNord(470, 170) && inGorgNord(488, 194) && !inGorgNord(450, 120));
+    assert.deepEqual(clampGorgNord(470, 191.5), { x: GN_LINK.x0 + 0.4, z: 191.5 });
+    assert.deepEqual(clampGorgNord(466, 189.9), { x: 466, z: GN_SQUARE.z1 - 0.4 });
+    assert.deepEqual(clampGorgNord(470, 151.6), { x: 470, z: GN_SQUARE.z0 }, 'held at the square edge, not snapped into the rambla');
     // Brushing the side of a street or link by the square: back into it, never a leap to the square.
-    assert.deepEqual(clampGorgNord(396.3, 190.9), { x: GN_LINK.x0 + 0.4, z: 190.9 });
-    assert.deepEqual(clampGorgNord(396.3, 151.2), { x: GN_STREET.x0 + 0.4, z: 151.2 });
+    assert.deepEqual(clampGorgNord(476.3, 190.9), { x: GN_LINK.x0 + 0.4, z: 190.9 });
+    assert.deepEqual(clampGorgNord(476.3, 151.2), { x: GN_STREET.x0 + 0.4, z: 151.2 });
   });
 
   it('paves every gap between the rows of blocks in Pep Ventura', () => {
@@ -277,7 +283,7 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     const gorg = metros.find((m) => m.id === 'gorg')!;
     // Entrances on OpenStreetMap, in the walk's scale: La Creu, Plaça Països Catalans, Antoni Bori.
     // La Creu's goes with its square, which stands farther along to leave room for Carrer de Francesc Layret.
-    for (const [m, x, zz, r] of [[plaza, 49 + 51, 185, 22], [pv, 322, 194, 6], [gorg, 393, 182, 8]] as const) {
+    for (const [m, x, zz, r] of [[plaza, 49 + 51, 185, 22], [pv, 322, 194, 6], [gorg, 490, 182, 20]] as const) {
       assert.ok(Math.hypot((m.x0 + m.x1) / 2 - x, (m.z0 + m.z1) / 2 - zz) < r, `metro ${m.id}`);
     }
     assert.ok(gorg.x0 > GN_SQUARE.x0 && gorg.x1 < GN_SQUARE.x1 && gorg.z0 > GN_SQUARE.z0 && gorg.z1 < GN_SQUARE.z1, 'Gorg inside its square');
@@ -336,7 +342,8 @@ describe('inland fill districts', () => {
     assert.equal(b('conquista').x0, b('collipujol').x1);
     assert.equal(b('conquista').z1, b('c31').z0);
     assert.equal(b('pepventuranord').x0, b('conquista').x1);
-    assert.equal(b('pepventuranord').x1, b('ronda').x0);
+    assert.equal(b('pepventuranord').x1, b('cervantes').x0);
+    assert.equal(b('cervantes').x1, b('ronda').x0);
     assert.equal(b('pepventuranord').z0, b('progres').z1);
     assert.equal(b('pepventuranord').z1, b('c31').z0);
     assert.equal(b('casagemes').x0, b('santpau').x1);

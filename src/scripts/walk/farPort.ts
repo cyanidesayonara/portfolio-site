@@ -52,15 +52,15 @@ export function makeFarPortDistrict(env: FarEnv & { layout: DistrictData }): Dis
     const pave = (x0: number, x1: number, z0: number, z1: number, y = 0.002) => root.add(ground(x0, x1, z0, z1, Y + y, mats.panot, mats.panotTile));
 
     // ---- Ground ----
-    pave(FAR.x0, 600, FAR_QUAY, 4);
+    pave(FAR.x0, 680, FAR_QUAY, 4);
     root.add(ground(JETTY.x0, JETTY.x1, JETTY.z0, FAR_QUAY, Y + 0.002, mats.conc, mats.concTile), ground(YARD2.x0, YARD2.x1, YARD2.z0, FAR_QUAY, Y + 0.002, mats.conc, mats.concTile), ground(PIER2.x0, PIER2.x1, PIER2.z0, PIER2.z1, Y + 0.002, mats.conc, mats.concTile));
-    pave(YARD2.x1, 602, landEdge(560), FAR_QUAY);
-    root.add(ground(YARD2.x1, 602, -96, landEdge(560), 0, mats.sand, 6, 8, 30, (x, z) => beachY(x, z, Y, env.waterY)));
+    pave(YARD2.x1, 682, landEdge(640), FAR_QUAY);
+    root.add(ground(YARD2.x1, 682, -96, landEdge(640), 0, mats.sand, 6, 8, 30, (x, z) => beachY(x, z, Y, env.waterY)));
     // Carrer d'Eduard Maristany, open where the roundabout is and where the street comes up from the cove.
     const flat = (a: number, b: number): Pt[] => [[a, MARISTANY_Z], [b, MARISTANY_Z]], C = COAST_ROUND;
     layCoastRoad(root, Y, flat(FAR.x0, C.x - 7), { back: 3.7, bank: 0, stops: C.x - 9 });
     layCoastRoad(root, Y, flat(C.x + 7, LOOP.x1 - 4.4), { back: 3.7, bank: 0, stops: YARD2.x0 });
-    layCoastRoad(root, Y, flat(LOOP.x1 + 4.4, 602), { back: 3.7, bank: 0, stops: 0 });
+    layCoastRoad(root, Y, flat(LOOP.x1 + 4.4, 682), { back: 3.7, bank: 0, stops: 0 });
     root.add(ground(LOOP.x1 - 4.5, LOOP.x1 + 4.5, MARISTANY_Z - 2.3, MARISTANY_Z + 2.3, Y + 0.013, avenueAsphalt(), 6));
     yield;
     {
@@ -88,7 +88,7 @@ export function makeFarPortDistrict(env: FarEnv & { layout: DistrictData }): Dis
     wall(FAR.x0, FAR_QUAY, JETTY.x0, FAR_QUAY + 0.5); wall(JETTY.x1, FAR_QUAY, YARD2.x0, FAR_QUAY + 0.5);
     wall(JETTY.x0, JETTY.z0, JETTY.x0 + 0.5, FAR_QUAY); wall(JETTY.x1 - 0.5, JETTY.z0, JETTY.x1, FAR_QUAY); wall(JETTY.x0, JETTY.z0, JETTY.x1, JETTY.z0 + 0.5);
     wall(YARD2.x0, YARD2.z0, YARD2.x0 + 0.5, FAR_QUAY); wall(YARD2.x0, YARD2.z0, PIER2.x0, YARD2.z0 + 0.5);
-    wall(PIER2.x0, PIER2.z0, PIER2.x0 + 0.5, PIER2.z1); wall(PIER2.x1 - 0.5, PIER2.z0, PIER2.x1, landEdge(560)); wall(PIER2.x0, PIER2.z0, PIER2.x1, PIER2.z0 + 0.5);
+    wall(PIER2.x0, PIER2.z0, PIER2.x0 + 0.5, PIER2.z1); wall(PIER2.x1 - 0.5, PIER2.z0, PIER2.x1, landEdge(640)); wall(PIER2.x0, PIER2.z0, PIER2.x1, PIER2.z0 + 0.5);
     const rail = (x0: number, z0: number, x1: number, z1: number) => edgeRail(builder, addBox, x0, z0, x1, z1, Y);
     const q = FAR_QUAY + 0.2;
     rail(FAR.x0, q, JETTY.x0, q); rail(JETTY.x1, q, YARD2.x0, q);
@@ -96,9 +96,9 @@ export function makeFarPortDistrict(env: FarEnv & { layout: DistrictData }): Dis
     rail(YARD2.x0 + 0.2, YARD2.z0 + 0.2, YARD2.x0 + 0.2, q); rail(YARD2.x0 + 0.2, YARD2.z0 + 0.2, PONTOON2.x0, YARD2.z0 + 0.2); rail(PONTOON2.x1, YARD2.z0 + 0.2, PIER2.x0, YARD2.z0 + 0.2);
     rail(PIER2.x0 + 0.2, PIER2.z0 + 0.2, PIER2.x0 + 0.2, YARD2.z0); rail(PIER2.x0 + 0.2, PIER2.z0 + 0.2, PIER2.x1 - 0.2, PIER2.z0 + 0.2);
     // Toward the open sea the pier has a wall, and rocks outside it.
-    builder.addBox(PIER2.x1 - 0.55, Y, PIER2.z0 + 0.2, PIER2.x1, Y + 1.15, landEdge(560) + 1, 0xcfc8ba); addBox({ x0: PIER2.x1 - 0.6, x1: PIER2.x1 + 0.1, z0: PIER2.z0, z1: landEdge(560) + 1, top: Y + 1.9, kind: 'wall' });
+    builder.addBox(PIER2.x1 - 0.55, Y, PIER2.z0 + 0.2, PIER2.x1, Y + 1.15, landEdge(640) + 1, 0xcfc8ba); addBox({ x0: PIER2.x1 - 0.6, x1: PIER2.x1 + 0.1, z0: PIER2.z0, z1: landEdge(640) + 1, top: Y + 1.9, kind: 'wall' });
     const stone = (x: number, z: number, rr: number, top: number) => { if (z > -84) addCircle(x, z, rr, top, 'rock', true); };
-    rocks(inst, [[PIER2.x1 + 1.3, landEdge(560) - 2], [PIER2.x1 + 1.3, PIER2.z0 - 1]], 2, env.waterY, stone);
+    rocks(inst, [[PIER2.x1 + 1.3, landEdge(640) - 2], [PIER2.x1 + 1.3, PIER2.z0 - 1]], 2, env.waterY, stone);
     rocks(inst, [[PIER2.x1 + 1, PIER2.z0 - 1.6], [PIER2.x0 - 1.4, PIER2.z0 - 1.6], [PIER2.x0 - 1.6, PIER2.z0 + 6]], 1, env.waterY);
     rocks(inst, [[JETTY.x1 + 1.2, JETTY.z0 - 1.4], [JETTY.x0 - 1.2, JETTY.z0 - 1.4]], 1, env.waterY);
     place(makePierLight(0xc8322a), PIER2.x0 + 1.7, Y, PIER2.z0 + 1.9); addCircle(PIER2.x0 + 1.7, PIER2.z0 + 1.9, 0.7, Y + 4.4, 'post', true);
@@ -136,14 +136,14 @@ export function makeFarPortDistrict(env: FarEnv & { layout: DistrictData }): Dis
       if (i % 3 === 2) yield;
     }
     // Outside the café and the fried fish: tables on the quay behind them, over the water.
-    for (const [x, z, c] of [[490.7, -24, 0x8a5a2a], [490.7, -29, 0x8a5a2a], [490.7, -38.6, 0xd08a1e], [490.7, -43.6, 0xd08a1e], [479, -80.4, 0x6a4a8a], [487, -80.4, 0x6a4a8a]] as const) { place(makeCafeSet(c), x, Y, z, r() * 3); addCircle(x, z, 0.95, Y + 0.85, 'table'); }
-    for (const [x, z, ry] of [[JETTY_LANE, -82.6, 0], [476, -81, Math.PI / 2], [490, -81, -Math.PI / 2]] as const) { place(makeBench(), x, Y, z, ry); addCircle(x, z, 0.75, Y + 0.5, 'bench'); }
-    place(makeBin(), 481.4, Y, -78, 0); addCircle(481.4, -78, 0.3, Y + 0.9, 'bin', true);
+    for (const [x, z, c] of [[570.7, -24, 0x8a5a2a], [570.7, -29, 0x8a5a2a], [570.7, -38.6, 0xd08a1e], [570.7, -43.6, 0xd08a1e], [559, -80.4, 0x6a4a8a], [567, -80.4, 0x6a4a8a]] as const) { place(makeCafeSet(c), x, Y, z, r() * 3); addCircle(x, z, 0.95, Y + 0.85, 'table'); }
+    for (const [x, z, ry] of [[JETTY_LANE, -82.6, 0], [556, -81, Math.PI / 2], [570, -81, -Math.PI / 2]] as const) { place(makeBench(), x, Y, z, ry); addCircle(x, z, 0.75, Y + 0.5, 'bench'); }
+    place(makeBin(), 561.4, Y, -78, 0); addCircle(561.4, -78, 0.3, Y + 0.9, 'bin', true);
     // Boats tied up along both sides of it, and in the second basin.
     const boats: [number, number, number, number, 'sail' | 'fisher'][] = [
-      [469.2, -20, 0, 0x284c75, 'sail'], [469.2, -27, 0, 0xc8322a, 'sail'], [469.2, -36, 0, 0x2f8fa8, 'fisher'], [469.2, -45, 0, 0xd8dbdc, 'sail'], [469.2, -55, 0, 0x5f7a5a, 'sail'], [469.2, -66, 0, 0x284c75, 'sail'],
-      [497, -19, Math.PI, 0xd8dbdc, 'sail'], [497, -26, Math.PI, 0xc8322a, 'fisher'], [497, -33, Math.PI, 0x284c75, 'sail'], [497, -47, Math.PI, 0x2f8fa8, 'sail'], [497, -56, Math.PI, 0x5f7a5a, 'sail'], [497, -65, Math.PI, 0xc8322a, 'sail'],
-      [519.4, -46, 0, 0x2f8fa8, 'sail'], [519.4, -54, 0, 0xd8dbdc, 'fisher'], [519.4, -62, 0, 0x284c75, 'sail'], [530, -48, Math.PI, 0xc8322a, 'sail'], [530, -57, Math.PI, 0x5f7a5a, 'sail'], [530, -66, Math.PI, 0x284c75, 'fisher'],
+      [549.2, -20, 0, 0x284c75, 'sail'], [549.2, -27, 0, 0xc8322a, 'sail'], [549.2, -36, 0, 0x2f8fa8, 'fisher'], [549.2, -45, 0, 0xd8dbdc, 'sail'], [549.2, -55, 0, 0x5f7a5a, 'sail'], [549.2, -66, 0, 0x284c75, 'sail'],
+      [577, -19, Math.PI, 0xd8dbdc, 'sail'], [577, -26, Math.PI, 0xc8322a, 'fisher'], [577, -33, Math.PI, 0x284c75, 'sail'], [577, -47, Math.PI, 0x2f8fa8, 'sail'], [577, -56, Math.PI, 0x5f7a5a, 'sail'], [577, -65, Math.PI, 0xc8322a, 'sail'],
+      [599.4, -46, 0, 0x2f8fa8, 'sail'], [599.4, -54, 0, 0xd8dbdc, 'fisher'], [599.4, -62, 0, 0x284c75, 'sail'], [610, -48, Math.PI, 0xc8322a, 'sail'], [610, -57, Math.PI, 0x5f7a5a, 'sail'], [610, -66, Math.PI, 0x284c75, 'fisher'],
     ];
     for (const [i, [x, z, ry, c, kind]] of boats.entries()) { place(makeMooredBoat(c, kind), x, env.waterY, z, ry); if (i % 3 === 2) yield; }
 
@@ -162,13 +162,13 @@ export function makeFarPortDistrict(env: FarEnv & { layout: DistrictData }): Dis
       place(sg, (H.x0 + H.x1) / 2, Y + 3.6, H.z1 + 0.07);
       addBox({ x0: H.x0, x1: H.x1, z0: H.z0, z1: H.z1, top: Y + H.h, kind: 'building' });
       const wood = M(0x8a6844, 0.9);
-      for (const [x, z, ry, c, kind] of [[516, -31.4, 0, 0x284c75, 'sail'], [525.6, -31.8, 0.06, 0xc8322a, 'sail'], [535, -31.2, -0.05, 0x2f8fa8, 'fisher'], [533, -36.6, 0, 0x5f7a5a, 'sail']] as const) {
+      for (const [x, z, ry, c, kind] of [[596, -31.4, 0, 0x284c75, 'sail'], [605.6, -31.8, 0.06, 0xc8322a, 'sail'], [615, -31.2, -0.05, 0x2f8fa8, 'fisher'], [613, -36.6, 0, 0x5f7a5a, 'sail']] as const) {
         place(makeMooredBoat(c, kind), x, Y + 0.78, z, ry);
         for (const s of [-1.35, 0.95]) { place(box(0.2, 0.42, 1.5, wood), x + s, Y + 0.21, z); for (const e of [-1, 1]) place(box(0.12, 0.85, 0.12, wood), x + s, Y + 0.42, z + e * 0.72); }
         addBox({ x0: x - 3.4, x1: x + 3.2, z0: z - 1.1, z1: z + 1.1, top: Y + 2.4, kind: 'boat' });
       }
       // The lift: a blue frame on wheels astride a boat in its slings.
-      const blue = M(0x2466a8, 0.5, 0.2), X = 512.4, Z = -20.5, wx = 1.9, wz = 3.4;
+      const blue = M(0x2466a8, 0.5, 0.2), X = 592.4, Z = -20.5, wx = 1.9, wz = 3.4;
       for (const ex of [-1, 1]) { for (const ez of [-1, 1]) { place(box(0.34, 5.2, 0.34, blue), X + ex * wx, Y + 3.2, Z + ez * wz); const w = place(cyl(0.5, 0.5, 0.34, M(0x1c1e20, 0.9), 16), X + ex * wx, Y + 0.5, Z + ez * wz); w.rotation.z = Math.PI / 2; addCircle(X + ex * wx, Z + ez * wz, 0.45, Y + 5.6, 'pole', true, true); } place(box(0.36, 0.42, wz * 2 + 0.6, blue), X + ex * wx, Y + 5.8, Z); }
       place(box(wx * 2 + 0.3, 0.42, 0.36, blue), X, Y + 5.8, Z + wz);
       const up = place(makeMooredBoat(0xd8dbdc, 'fisher'), X, Y + 1.9, Z, Math.PI / 2); up.userData.hung = true;
@@ -212,7 +212,7 @@ export function makeFarPortDistrict(env: FarEnv & { layout: DistrictData }): Dis
       root.add(ground(T.x0 + w, T.x1 - w, T.z0, T.z1 - w, Y + 0.02, farTurf(), 3), ground(T.x1 - w, T.x1, T.z0, T.z0 + 9, Y + 0.02, farTurf(), 3));
       builder.addBox(T.x0 + w, Y, T.z0, T.x1, Y + 0.9, T.z0 + 0.3, white); builder.addBox(T.x1 - 0.3, Y, T.z0, T.x1, Y + 0.9, T.z0 + 9, white);
       addBox({ x0: T.x0 + w, x1: T.x1, z0: T.z0, z1: T.z0 + 9, top: Y + 1.7, kind: 'wall' });
-      for (const [i, [x, z]] of ([[571.4, -39], [576, -33], [581.6, -38.6]] as const).entries()) place(makeCoastalTree(8300 + i).group, x, Y, z, i * 2);
+      for (const [i, [x, z]] of ([[651.4, -39], [656, -33], [661.6, -38.6]] as const).entries()) place(makeCoastalTree(8300 + i).group, x, Y, z, i * 2);
     }
     yield;
 
@@ -248,15 +248,15 @@ export function makeFarPortDistrict(env: FarEnv & { layout: DistrictData }): Dis
       for (const e of [-1, 0, 1]) { place(cyl(0.38, 0.38, 6, conc, 18), LINK.x + e * 3.2, Y + 2.8, zc).castShadow = true; addCircle(LINK.x + e * 3.2, zc, 0.42, Y + 5, 'pillar', true, true); }
       place(box(full * 2 - 0.6, 0.55, 0.9, conc), LINK.x, Y + bridgeY(43) - 1.22, zc);
       // Grass in the bend, up against it.
-      root.add(ground(556, 592, 14.3, 39.2, Y - 0.005, farTurf(), 3));
-      for (const [i, [x, z]] of ([[566, 33.5], [574, 34], [580, 33], [589, 17.6]] as const).entries()) place(makeCoastalTree(8330 + i).group, x, Y, z, i * 1.3);
+      root.add(ground(636, 672, 14.3, 39.2, Y - 0.005, farTurf(), 3));
+      for (const [i, [x, z]] of ([[646, 33.5], [654, 34], [660, 33], [669, 17.6]] as const).entries()) place(makeCoastalTree(8330 + i).group, x, Y, z, i * 1.3);
     }
     yield;
 
     // ---- Along the street by the cove, and the beach ----
-    for (const x of [571, 588]) { place(makeBench(), x, Y, -56.6, Math.PI); addBox({ x0: x - 0.9, x1: x + 0.9, z0: -57.1, z1: -56.1, top: Y + 0.5, kind: 'bench', face: [0, -1] }); }
-    for (const [i, x] of [563, 577, 594].entries()) { const p = makePalm(8350 + i, 7.5 + i); place(p.group, x, Y, -57, i); addCircle(x, -57, p.radius, Y + 6, 'tree', true, true); }
-    for (const [i, [x, z, a, b]] of ([[558, -66, 0xe5487a, 0xf4f1ea], [571, -68, 0x2f8fa8, 0xf4f1ea], [586, -65.4, 0xf2c230, 0x3d73c7]] as const).entries()) {
+    for (const x of [651, 668]) { place(makeBench(), x, Y, -56.6, Math.PI); addBox({ x0: x - 0.9, x1: x + 0.9, z0: -57.1, z1: -56.1, top: Y + 0.5, kind: 'bench', face: [0, -1] }); }
+    for (const [i, x] of [643, 657, 674].entries()) { const p = makePalm(8350 + i, 7.5 + i); place(p.group, x, Y, -57, i); addCircle(x, -57, p.radius, Y + 6, 'tree', true, true); }
+    for (const [i, [x, z, a, b]] of ([[638, -66, 0xe5487a, 0xf4f1ea], [651, -68, 0x2f8fa8, 0xf4f1ea], [666, -65.4, 0xf2c230, 0x3d73c7]] as const).entries()) {
       const y = beachY(x, z, Y, env.waterY); place(makeBeachUmbrella(a, b), x, y, z, i); addCircle(x, z, 0.12, y + 2.2, 'pole', true, true);
       const t = place(makeTowel([0x1fc9b7, 0xe5487a, 0xf2c230][i]), x + 1.5, beachY(x, z - 0.4, Y, env.waterY) + 0.03, z - 0.4, 0.2 + i); t.rotation.order = 'YXZ';
     }
@@ -265,20 +265,20 @@ export function makeFarPortDistrict(env: FarEnv & { layout: DistrictData }): Dis
       const G = GROYNE, x = (G.x0 + G.x1) / 2;
       rocks(inst, [[x + 1.6, G.z1], [x + 1.6, G.z0]], 3, env.waterY, stone); rocks(inst, [[x + 0.2, G.z1 + 1], [x + 0.2, G.z0 + 1]], 1, env.waterY + 0.7, stone);
     }
-    for (const [x, z] of FAR_LAMPS) if (x < 600) lamp(x, z, Y, z < -20 ? -Math.PI / 2 : z > -12 ? -Math.PI / 2 : 0);
-    for (const [i, x] of [470, 488, 511, 523, 535, 563, 575].entries()) { const t = makeTamarisk(8400 + i); place(t.group, x, Y, -10.4, i); addCircle(x, -10.4, t.radius, Y + 4, 'tree', true, true); builder.addBox(x - 0.6, Y + 0.004, -11, x + 0.6, Y + 0.02, -9.8, 0x7c6248, { cast: false }); if (i % 3 === 2) yield; }
+    for (const [x, z] of FAR_LAMPS) if (x < 680) lamp(x, z, Y, z < -20 ? -Math.PI / 2 : z > -12 ? -Math.PI / 2 : 0);
+    for (const [i, x] of [550, 568, 591, 603, 615, 643, 655].entries()) { const t = makeTamarisk(8400 + i); place(t.group, x, Y, -10.4, i); addCircle(x, -10.4, t.radius, Y + 4, 'tree', true, true); builder.addBox(x - 0.6, Y + 0.004, -11, x + 0.6, Y + 0.02, -9.8, 0x7c6248, { cast: false }); if (i % 3 === 2) yield; }
     const z = roadLines(Y + 0.027); for (let k = -2.3; k <= 2.31; k += 0.92) z.line(0.46, 2.2, LOOP.x1 + k, FAR_ZEBRA); z.lay(root);
 
     // ---- Carrer de la Indústria: its road, and the houses and sheds along it ----
     const I = FAR_INDUSTRIA;
-    pave(FAR.x0, 600, I.z0, I.z1); pave(FAR.x0, 546.6, 14, 23.8); pave(545.4, 556, 14.3, 39.2, -0.02); pave(592, 600, 14, 39.2, -0.02);
+    pave(FAR.x0, 680, I.z0, I.z1); pave(FAR.x0, 626.6, 14, 23.8); pave(625.4, 636, 14.3, 39.2, -0.02); pave(672, 680, 14, 39.2, -0.02);
     yield* layRoads(root, { groundY: Y, ground, addBox }, { x0: FAR.x0, x1: I.x1, z0: 39, z1: 50 });
     const solid: BoxCollider[] = [];
     const blocks = buildDistrictBlocksSteps(L, { groundY: Y, builder, wallMat: mats.wall, inst, boxes: solid, litWindowMat: mats.litWindow, darkWindowMat: mats.darkWindow, ironMat: mats.iron, r });
     while (!blocks.next().done) yield;
     for (const b of solid) grid.addBox(b);
-    for (const [i, x] of [478, 500, 520, 538].entries()) { place(makeCar('car', i * 5 + 2, false), x, Y + 0.012, I.z1 - 1.0 + 0.1, i % 2 ? Math.PI : 0); }
-    for (const [i, x] of [474, 486, 508, 528, 545].entries()) { place(makePlanterPot([0xe5487a, 0xf2c230, 0xf4f1ea][i % 3]), x, Y, I.z0 + 0.8); addCircle(x, I.z0 + 0.8, 0.4, Y + 0.9, 'planter', true); }
+    for (const [i, x] of [558, 580, 600, 618].entries()) { place(makeCar('car', i * 5 + 2, false), x, Y + 0.012, I.z1 - 1.0 + 0.1, i % 2 ? Math.PI : 0); }
+    for (const [i, x] of [554, 566, 588, 608, 625].entries()) { place(makePlanterPot([0xe5487a, 0xf2c230, 0xf4f1ea][i % 3]), x, Y, I.z0 + 0.8); addCircle(x, I.z0 + 0.8, 0.4, Y + 0.9, 'planter', true); }
 
     addPanes(inst, panes, 0, 0, 0, mats.litWindow, mats.darkWindow);
     const flush = builder.flushSteps(root);
