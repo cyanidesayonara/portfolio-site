@@ -53,6 +53,7 @@ const MAP_PLACES: (Ref & { color: string; label: string; kind: 'place' | 'threat
   { district: 'hill', poi: 'pipica3', color: '#8bcb3c', label: 'Pipicà', kind: 'place' },
   { district: 'hill', poi: 'church', color: '#f4f1ea', label: 'Església', kind: 'place' },
   { district: 'hill', poi: 'mirador', color: '#1fc9b7', label: 'Mirador', kind: 'place' },
+  { district: 'hill', poi: 'ciutat-romana', color: '#e8d4a8', label: 'Pl. Ciutat Romana', kind: 'place' },
   { district: 'marina', poi: 'port', color: '#3d73c7', label: 'Port', kind: 'place' },
   { district: 'marina', poi: 'lighthouse', color: '#5eea8c', label: 'Far del Port', kind: 'place' },
   { at: { x: 803, z: -57 }, color: '#e8d4a8', label: 'Les Tres Xemeneies', kind: 'place' },

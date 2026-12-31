@@ -17,11 +17,12 @@ import { emitVilaGround, emitVilaModern } from './vila';
 import { emitLayret, isLayret, isWhole, type LayretKind } from './layret';
 import { SIGN_OUT, emitPujol, isPujol, isWholePujol, type PujolKind } from './pujolFronts';
 import { emitRamblaFront, isRamblaFront, type RamblaKind } from './ramblaFronts';
+import { emitDaltVilaFront, isDaltVilaFront, type DaltVilaKind } from './daltVilaFronts';
 
 export interface StreetFront {
   face: Face;
-  /** What fills the ground floor when it is not a shop (vila.ts, layret.ts, pujolFronts.ts, ramblaFronts.ts). Some of these draw the whole front. */
-  kind?: 'bank' | 'bar' | 'hall' | 'modern' | LayretKind | PujolKind | RamblaKind;
+  /** What fills the ground floor when it is not a shop (vila.ts, layret.ts, pujolFronts.ts, ramblaFronts.ts, daltVilaFronts.ts). Some of these draw the whole front. */
+  kind?: 'bank' | 'bar' | 'hall' | 'modern' | LayretKind | PujolKind | RamblaKind | DaltVilaKind;
   /** Tall balcony windows, low wide ones, a steel grid, one long band, round arches, or none (a dotted panel). */
   windows: 'french' | 'wide' | 'grid' | 'strip' | 'arch' | 'dots';
   /** How many windows stand side by side. */
@@ -89,7 +90,7 @@ const hoodGeo = () => new THREE.TorusGeometry(0.63, 0.09, 5, 14, Math.PI);
 const stone = () => M(0xe7e0d0, 0.85);
 
 export function emitStreetFront(b: BlockDef, f: StreetFront, h: number, ctx: BlockBuildCtx, p: FrontParts) {
-  const { builder, inst, groundY: Y } = ctx, { along, n, a0, a1, wall, ry } = frontPlane(b, f), dir = along ? n : -n;
+  const { builder, inst } = ctx, Y = ctx.groundY + (b.baseY ?? 0), { along, n, a0, a1, wall, ry } = frontPlane(b, f), dir = along ? n : -n;
   const W = a1 - a0, mid = (a0 + a1) / 2, base = hex(f.base), color = hex(b.color), trim = shade(color, 0.84);
   /** A box on the front: along the street, up, and out from the wall. */
   const put = (s0: number, s1: number, y0: number, y1: number, o0: number, o1: number, c: number) => {
@@ -119,6 +120,7 @@ export function emitStreetFront(b: BlockDef, f: StreetFront, h: number, ctx: Blo
 
   if (isPujol(f.kind) && isWholePujol(f.kind)) { emitPujol(f.kind, tools, base); return; }
   if (isRamblaFront(f.kind)) { emitRamblaFront(f.kind, tools, base); return; }
+  if (isDaltVilaFront(f.kind)) { emitDaltVilaFront(f.kind, tools); return; }
 
   // ---- The shop ----
   if (isPujol(f.kind)) emitPujol(f.kind, tools, base);
