@@ -280,7 +280,8 @@ function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, v
   place(capSign, (CX0 + CX1) / 2, Y + 3.88, CZ0 - 1.95);
 
   for (const [tx, tz] of [[-112.6, -11], [-107.6, -11]] as [number, number][]) {
-    const chairRy = r() * 3;
+    // By its place, not by r(): a district is built again on every visit, and the chairs must not turn into someone's way.
+    const chairRy = tx * 0.7;
     place(makeCafeSet(0x284c75), tx, Y, tz, chairRy);
     addCircle(tx, tz, 0.5, Y + 0.8, 'table', false, false);
     for (const [cx, cz] of cafeChairs(tx, tz, chairRy)) addCircle(cx, cz, 0.24, Y + 0.87, 'chair', false, false);
