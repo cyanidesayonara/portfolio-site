@@ -43,7 +43,7 @@ function evenOut(root: THREE.Object3D) {
   const m = root as THREE.Mesh, mat = m.material as THREE.MeshStandardMaterial | undefined;
   if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh && !m.userData.baked && mat?.isMeshStandardMaterial && !mat.transparent) {
     const plain = !mat.map && !mat.normalMap && !mat.emissive.getHex();
-    if (plain || mat === foliageMaterial('leaves')) {
+    if (plain || mat === foliageMaterial('leaves') || mat === foliageMaterial('cypress')) {
       if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
       const size = m.geometry.boundingBox!.getSize(new THREE.Vector3()).multiply(m.scale);
       const flat = plain && mat.metalness < 0.6 && m.matrixWorld.elements[13] < GROUND_LEVEL && size.y < 0.04 && Math.min(size.x, size.z) > 0.1 && !m.rotation.x && !m.rotation.z;

@@ -123,6 +123,8 @@ import { makePlatformKit, makeStationHouse, STATION } from './stationHouse';
 import { makeArcade, makeCatBed, GAMES as ARCADE_GAMES, CAT_SCREEN } from './arcade';
 import { makeRadioStation, RADIO_STATION } from './radioStation';
 import { buildMontgatExtras } from './montgatLandmarks';
+import { MONTGAT_PED_PATH } from './montgatLandmarksGeom';
+import { TARRADELLAS_FOUNTAIN } from './rondaLandmarksGeom';
 import { buildKiteHouse } from './murals';
 import pedRoutes from './data/ped-routes.json';
 import { EXCAVATOR_ROUNDS, makeExcavator } from './yardProps';
@@ -446,10 +448,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   root.add(ground(EDGE.west, EDGE.ramblaE, CUT.rambla0, 34, GROUND_Y, ramblaMat, smooth.tileMeters));
   for (const [a, b] of pavedSpans(EDGE.west, EDGE.ramblaE, 14, CUT.rambla0)) root.add(ground(a, b, 14, CUT.rambla0, GROUND_Y, ramblaMat, smooth.tileMeters));
   for (const [a, b] of pavedSpans(EDGE.west, EDGE.promE, -10, CUT.sea1)) root.add(ground(a, b, -10, CUT.sea1, GROUND_Y, promMat, smooth.tileMeters));
-  // West of the boardwalk the promenade runs on to the step down to the sand.
-  root.add(ground(EDGE.west, EDGE.quayE, -20, -10, GROUND_Y, promMat, smooth.tileMeters));
+  // West of EDGE.quayE the concrete walk stops at DECK_Z so the wooden boardwalk strip runs on toward Montgat.
+  root.add(ground(EDGE.west, EDGE.quayE, DECK_Z, -10, GROUND_Y, promMat, smooth.tileMeters));
   for (const [a, b] of pavedSpans(EDGE.west, EDGE.promE, CUT.sea1, 4)) root.add(ground(a, b, CUT.sea1, 4, GROUND_Y, promMat, smooth.tileMeters));
-  // Concrete for the landward part of the promenade, wood only along the sand (Santtu's note and the ICGC aerial).
+  // Concrete for the landward part of the promenade, wood along the sand all the way from Montgat to the port.
   const seaSteps = Math.min(...UNDERPASSES.map((u) => u.sea1));
   for (const [a, b] of pavedSpans(EDGE.quayE, ESPLANADE_X0, seaSteps, -10)) root.add(ground(a, b, seaSteps, -10, GROUND_Y, promMat, smooth.tileMeters));
   root.add(ground(EDGE.quayE, ESPLANADE_X0, DECK_Z, seaSteps, GROUND_Y, promMat, smooth.tileMeters));
@@ -457,7 +459,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   promCurb.position.set((EDGE.quayE + ESPLANADE_X0) / 2, GROUND_Y + 0.025, DECK_Z - 0.02);
   promCurb.receiveShadow = true;
   root.add(promCurb);
-  const deck = ground(EDGE.quayE, ESPLANADE_X0, -20, DECK_Z, GROUND_Y + 0.01, deckMat, 3);
+  const deck = ground(EDGE.west, ESPLANADE_X0, -20, DECK_Z, GROUND_Y + 0.01, deckMat, 3);
   root.add(deck);
   // Past Plaça del Patí de Vela, the boardwalk opens into a big pale stone esplanade toward the
   // breakwater, with a warm yellow-paved palm square in front of Hotel Marinada (ICGC aerial).
@@ -3016,7 +3018,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     if (onApron(PIER, x, z)) return 'deck';
     if ((onPierDeck(PIER, x, z) && y > pierDeckY(z) - 0.9) || (onPierRing(PIER, x, z) && y > PIER.high - 0.9)) return 'deck';
     if (x >= ANIS_SQUARE.x0 && x <= ANIS_SQUARE.x1 && z >= ANIS_SQUARE.z0 && z <= ANIS_SQUARE.z1) return 'sand';
-    if (z >= -20) return z < DECK_Z && z >= -20 && x >= EDGE.quayE && x < ESPLANADE_X0 ? 'deck' : 'paving';
+    if (z >= -20) return z < DECK_Z && z >= -20 && x >= EDGE.west && x < ESPLANADE_X0 ? 'deck' : 'paving';
     if (inRise(x, z)) return 'paving';
     if (z >= DUCKBOARD_Z1 && z <= DUCKBOARD_Z0 && DUCKBOARD_RAMPS.some((rx) => Math.abs(x - rx) <= DUCKBOARD_WIDTH / 2)) return 'deck';
     if (onBoatSlipway(x, z)) return 'deck';
@@ -3210,7 +3212,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   districts.push(ronda);
   root.add(ronda.root);
   bowls.push({ ...RONDA.bowl });
-  fountains.push({ ...RONDA.drink });
+  fountains.push({ ...RONDA.drink }, { x: TARRADELLAS_FOUNTAIN.x + GORG_DX, z: TARRADELLAS_FOUNTAIN.z + RONDA_DZ });
   // La Fàbrica (fabrica.ts): streams in past the Rambla's +x end.
   const fabricaGlass = makeLanternPost().glass;
   lampGlass.push(fabricaGlass);
@@ -3551,6 +3553,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     ...GORG_NORD.pedPaths,
     ...CAN_SOLEI.pedPaths,
     ...FAR_PATHS,
+    MONTGAT_PED_PATH,
   ];
   // Where a path would run through scenery, walkers take the way around that tools/ped-routes.mjs found.
   const routes = pedRoutes as unknown as { from: [number, number][]; line: PedPoint[] }[];
