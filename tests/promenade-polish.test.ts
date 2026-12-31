@@ -2,6 +2,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
+  BEACH_BAR,
+  onBeachBarDeck,
   ANIS_SQUARE,
   ANIS_SQUARE_BENCH,
   ANIS_SQUARE_TREES,
@@ -75,5 +77,14 @@ describe('Badalona promenade polish clearances', () => {
     }
     assert.ok(DUCKBOARD_Z1 < DUCKBOARD_Z0 && DUCKBOARD_Z1 >= -34, 'duckboards stay on dry sand');
     assert.ok(COURT_LOOP.x1 < 186.5 && PROM_COURT.x0 > COURT_LOOP.x0 + COURT_LOOP.width && PROM_COURT.x1 < COURT_LOOP.x1 - COURT_LOOP.width, 'the court lies inside its loop of road, clear of Fàbrica del Mono');
+  });
+
+  it('lets Millie walk the whole deck of the beach bar, with no invisible wall partway across', () => {
+    const { x, z, half } = BEACH_BAR;
+    assert.ok(onBeachBarDeck(x - half, z + half) && !onBeachBarDeck(x - half - 0.1, z) && !onBeachBarDeck(x, z + half + 0.1), 'the deck is as wide as it is drawn');
+    // On the open deck in front of the stools the audited colliders must leave the planks free.
+    const solids: number[][] = JSON.parse(fs.readFileSync(new URL('../src/scripts/walk/data/solids.json', import.meta.url), 'utf8'));
+    const blocking = solids.filter(([x0, x1, z0, z1]) => x1 > x - half && x0 < x + half && z1 > z + 0.2 && z0 < z + half + 0.2);
+    assert.deepEqual(blocking, []);
   });
 });
