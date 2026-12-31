@@ -123,7 +123,6 @@ export interface MarinaEnv {
     iron: THREE.Material;
     lampGlass: THREE.MeshStandardMaterial;
   };
-  r: () => number;
 }
 
 const tmpM = new THREE.Matrix4();
@@ -213,7 +212,7 @@ export function getArmorRockMat() {
 }
 
 function* buildMarinaSteps(env: MarinaEnv, d: District): Generator<void, void, void> {
-  const { groundY: Y, grid, mats, r } = env;
+  const { groundY: Y, grid, mats } = env;
   const root = d.root;
   const place = (o: THREE.Object3D, x: number, y: number, z: number, ry = 0) => {
     o.position.set(x, y, z);
