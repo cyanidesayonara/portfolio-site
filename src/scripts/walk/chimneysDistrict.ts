@@ -18,7 +18,7 @@ import { freeTree, type District } from './world';
 
 export const XEM_ID = 'xemeneies';
 /** The gate toward the street, and the ones the promenade comes in and goes on by. */
-export const XEM_GATE = { x0: 799, x1: 807 } as const;
+export const XEM_GATE = { x0: 879, x1: 887 } as const;
 
 export function makeChimneysDistrict(env: FarEnv): District {
   const Y = env.groundY, root = new THREE.Group(), S = XEM_SITE;
@@ -46,7 +46,7 @@ export function makeChimneysDistrict(env: FarEnv): District {
     const joint = 0x8d877c;
     for (let x = S.x0 + 6; x < S.x1; x += 9.4) builder.addBox(x - 0.03, Y, -70, x + 0.03, Y + 0.008, -47.6, joint, { cast: false });
     for (const z of [-69.9, -46]) builder.addBox(S.x0, Y, z - 0.03, S.x1, Y + 0.008, z + 0.03, joint, { cast: false });
-    root.add(...[grassTufts(6001, [[S.x0 + 1, S.x1 - 1, -83, -71], [S.x0 + 1, 760, -44, -12], [846, S.x1 - 1, -44, -12]], () => Y, 0.32)].flat() as THREE.Object3D[]);
+    root.add(...[grassTufts(6001, [[S.x0 + 1, S.x1 - 1, -83, -71], [S.x0 + 1, 840, -44, -12], [926, S.x1 - 1, -44, -12]], () => Y, 0.32)].flat() as THREE.Object3D[]);
     yield;
 
     // ---- In the hall: posts along both walls, the crane's rails and the crane, and the plinths the turbines stood on ----
@@ -64,11 +64,11 @@ export function makeChimneysDistrict(env: FarEnv): District {
         if (i % 4 === 3) yield;
       }
       for (const z of [H.z0 + H.wall + 1.1, H.z1 - H.wall - 1.1]) place(box(H.x1 - H.x0 - 2, 0.5, 0.35, steel), (H.x0 + H.x1) / 2, Y + 9.8, z);
-      const cx = 829, zz = (H.z0 + H.z1) / 2, wide = H.z1 - H.z0 - 4;
+      const cx = 909, zz = (H.z0 + H.z1) / 2, wide = H.z1 - H.z0 - 4;
       for (const e of [-1, 1]) place(box(0.45, 1.05, wide, yellow), cx + e * 1.1, Y + 10.6, zz);
       place(box(2.9, 0.8, 2.2, steel), cx, Y + 11.4, zz + 2.4);
       root.add(rod(V(cx, Y + 11, zz + 2.4), V(cx, Y + 7.2, zz + 2.4), 0.05, M(0x24272b, 0.6, 0.5), 6)); place(box(0.5, 0.7, 0.4, yellow), cx, Y + 6.9, zz + 2.4);
-      for (const x of [772, 803, 834]) {
+      for (const x of [852, 883, 914]) {
         const w = 5, q = 2.4, z = zz + 0.6;
         place(box(w * 2, 1.15, q * 2, conc), x, Y + 0.57, z); place(box(w * 2 - 2.4, 0.5, 1.3, xemPlain(0x4e4a44)), x, Y + 1.2, z);
         for (const e of [-1, 1]) for (const f of [-1, 1]) { const b = place(cyl(0.09, 0.09, 0.6, steel, 8), x + e * (w - 0.6), Y + 1.4, z + f * (q - 0.5)); b.castShadow = true; }
@@ -93,7 +93,7 @@ export function makeChimneysDistrict(env: FarEnv): District {
 
     // ---- The switchyard: steel portals, wires and transformers, behind a fence of their own ----
     {
-      const steel = M(0x9aa3a8, 0.5, 0.6), porcelain = M(0x6a3a28, 0.35), box0 = M(0x76807c, 0.7, 0.2), yz = [-19.4, -14.6] as const, x0 = 773, x1 = 797;
+      const steel = M(0x9aa3a8, 0.5, 0.6), porcelain = M(0x6a3a28, 0.35), box0 = M(0x76807c, 0.7, 0.2), yz = [-19.4, -14.6] as const, x0 = 853, x1 = 877;
       for (const z of yz) for (let x = x0; x <= x1; x += 8) for (const e of [-0.35, 0.35]) root.add(rod(V(x + e, Y, z), V(x, Y + 7.6, z), 0.06, steel, 5));
       for (const z of yz) {
         for (const y of [7.1, 7.6]) root.add(rod(V(x0, Y + y, z), V(x1, Y + y, z), 0.05, steel, 5));
@@ -103,12 +103,12 @@ export function makeChimneysDistrict(env: FarEnv): District {
         for (const [k, z] of yz.entries()) for (let j = 0; j < 4; j++) place(cyl(0.12, 0.12, 0.08, porcelain, 8), x, Y + 6.95 - j * 0.16, z + (k ? -0.15 : 0.15));
         root.add(rod(V(x, Y + 6.35, yz[0] + 0.15), V(x, Y + 5.9, -17), 0.018, steel, 4), rod(V(x, Y + 5.9, -17), V(x, Y + 6.35, yz[1] - 0.15), 0.018, steel, 4));
       }
-      for (const x of [777, 785, 793]) { place(box(2.6, 1.9, 1.6, box0), x, Y + 1.15, -17); for (let i = 0; i < 7; i++) place(box(0.1, 1.5, 0.5, box0), x - 1.1 + i * 0.36, Y + 1.1, -15.95); for (let j = -1; j <= 1; j++) place(cyl(0.09, 0.13, 0.8, porcelain, 8), x + j * 0.7, Y + 2.5, -17); }
+      for (const x of [857, 865, 873]) { place(box(2.6, 1.9, 1.6, box0), x, Y + 1.15, -17); for (let i = 0; i < 7; i++) place(box(0.1, 1.5, 0.5, box0), x - 1.1 + i * 0.36, Y + 1.1, -15.95); for (let j = -1; j <= 1; j++) place(cyl(0.09, 0.13, 0.8, porcelain, 8), x + j * 0.7, Y + 2.5, -17); }
       // Its gravel, and mesh all round.
-      root.add(ground(770.6, 798.2, -20.6, -13.2, Y + 0.012, env.mats.sand, 4));
-      for (let x = 772.3; x < 798; x += 3.45) for (const z of [-20.6, -13.2]) place(makeHeras(3.45), x, Y, z);
-      for (const x of [770.6, 798.2]) for (const z of [-18.75, -15.05]) place(makeHeras(3.7), x, Y, z, Math.PI / 2);
-      addBox({ x0: 770.5, x1: 798.3, z0: -20.7, z1: -13.1, top: Y + 3, kind: 'fence' });
+      root.add(ground(850.6, 878.2, -20.6, -13.2, Y + 0.012, env.mats.sand, 4));
+      for (let x = 852.3; x < 878; x += 3.45) for (const z of [-20.6, -13.2]) place(makeHeras(3.45), x, Y, z);
+      for (const x of [850.6, 878.2]) for (const z of [-18.75, -15.05]) place(makeHeras(3.7), x, Y, z, Math.PI / 2);
+      addBox({ x0: 850.5, x1: 878.3, z0: -20.7, z1: -13.1, top: Y + 3, kind: 'fence' });
     }
     yield;
 
@@ -120,13 +120,13 @@ export function makeChimneysDistrict(env: FarEnv): District {
         // Its leaves stand open into the yard.
         const lx = x + e * 0.5; for (let i = 0; i < 12; i++) builder.addBox(lx - 0.02, Y + 0.12, Z - 0.6 - i * 0.28, lx + 0.02, Y + 2.4, Z - 0.56 - i * 0.28, 0x3a5a4a); for (const y of [0.14, 1.2, 2.34]) builder.addBox(lx - 0.03, Y + y, Z - 3.8, lx + 0.03, Y + y + 0.07, Z - 0.5, 0x3a5a4a); addBox({ x0: lx - 0.1, x1: lx + 0.1, z0: Z - 3.8, z1: Z - 0.4, top: Y + 3, kind: 'fence' }); }
       place(box(0.3, 1.5, -46.4 * -1 + S.z1 - 0.4, wall), S.x0 + 0.3, Y + 0.75, (-45.6 + Z) / 2).scale.z = (Z + 45.6) / (46.4 + S.z1 - 0.4); addBox({ x0: S.x0 + 0.1, x1: S.x0 + 0.5, z0: -45.6, z1: Z, top: Y + 3, kind: 'wall' });
-      for (let z = -100; z < 3; z += 3.5) place(makeHeras(3.5), S.x1 - 0.25, z < S.z0 ? beachY(850, z, Y, env.waterY) : Y, z, Math.PI / 2);
+      for (let z = -100; z < 3; z += 3.5) place(makeHeras(3.5), S.x1 - 0.25, z < S.z0 ? beachY(930, z, Y, env.waterY) : Y, z, Math.PI / 2);
     }
     // Concrete blocks and benches in the forecourt, and rocks at the edge of the sand by the far fence.
-    for (const [i, x] of [764, 778, 792.4, 813.6, 828, 842].entries()) { if (i % 2) { place(box(1.6, 0.9, 0.9, xemConcrete(0xb4aea2, 'fence')), x, Y + 0.45, -74 - (i % 3)).castShadow = true; addBox({ x0: x - 0.8, x1: x + 0.8, z0: -74.5 - (i % 3), z1: -73.5 - (i % 3), top: Y + 0.9, kind: 'crates' }); } else { place(makeBench(), x, Y, -75.5, Math.PI); addBox({ x0: x - 0.9, x1: x + 0.9, z0: -76, z1: -75, top: Y + 0.5, kind: 'bench', face: [0, -1] }); } }
+    for (const [i, x] of [844, 858, 872.4, 893.6, 908, 922].entries()) { if (i % 2) { place(box(1.6, 0.9, 0.9, xemConcrete(0xb4aea2, 'fence')), x, Y + 0.45, -74 - (i % 3)).castShadow = true; addBox({ x0: x - 0.8, x1: x + 0.8, z0: -74.5 - (i % 3), z1: -73.5 - (i % 3), top: Y + 0.9, kind: 'crates' }); } else { place(makeBench(), x, Y, -75.5, Math.PI); addBox({ x0: x - 0.9, x1: x + 0.9, z0: -76, z1: -75, top: Y + 0.5, kind: 'bench', face: [0, -1] }); } }
     rocks(inst, [[S.x1 - 2.2, -86], [S.x1 - 2.2, -104]], 2, env.waterY, (x, z, r, top) => addCircle(x, z, r, top, 'rock', true));
     for (const [x, z] of FAR_LAMPS) if (x >= S.x0) lamp(x, z, Y, -Math.PI / 2);
-    for (const x of [776, 830, 852]) lamp(x, -9.4, Y, -Math.PI / 2);
+    for (const x of [856, 910, 932]) lamp(x, -9.4, Y, -Math.PI / 2);
 
     const flush = builder.flushSteps(root);
     while (!flush.next().done) yield;

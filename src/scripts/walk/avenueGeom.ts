@@ -18,7 +18,7 @@ export const AVENUE_Z = 228, AVENUE_HALF = 7.4;
 /** Between the houses on either side, toward Montgat. */
 export const AVENUE_WIDTH = 22;
 /** World x where the avenue starts behind Dalt de la Vila, and where it goes into the haze past Sant Adrià. */
-export const AVENUE_X0 = 48, AVENUE_X1 = 520;
+export const AVENUE_X0 = 48, AVENUE_X1 = 600;
 
 /** The avenue in the local frame. */
 export const ROAD = { x0: -220, x1: -104, z: 140, z0: 140 - AVENUE_HALF, z1: 140 + AVENUE_HALF } as const;
@@ -58,7 +58,7 @@ export const STREET_HALF = 2.9;
 const C: Pt = [ROUNDABOUT.x, ROUNDABOUT.z];
 /** The middle of each street, from the roundabout (`sea`: from the avenue) out to where it is lost in the haze. */
 export const ARM_LINES: Readonly<Record<ArmId, readonly Pt[]>> = {
-  montgat: smoothLine([C, [-330, 140]], 0),
+  montgat: smoothLine([C, [-410, 140]], 0),
   barcelona: smoothLine([C, [10, 140]], 0),
   magica: smoothLine([C, [-176, 197.9], [10, 197.9]], 5),
   sea: smoothLine([[-156, 140], [-156, 123], [-142.5, 110], [-142.5, 24.7], [10, 24.7]], 5),

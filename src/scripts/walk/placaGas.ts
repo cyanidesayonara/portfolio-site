@@ -28,7 +28,7 @@ const SEAM = 150;
 
 let courtMat: THREE.MeshStandardMaterial | undefined;
 /** Pale green sports paint on concrete. */
-function court() {
+export function court() {
   if (!courtMat) {
     const c = concreteTexture('#b4cba8');
     courtMat = new THREE.MeshStandardMaterial({ map: c.map, normalMap: c.normalMap, normalScale: new THREE.Vector2(0.3, 0.3), roughnessMap: c.roughnessMap, roughness: 0.9 });
