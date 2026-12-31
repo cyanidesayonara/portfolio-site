@@ -26,6 +26,8 @@ import { addPanes } from './canalParts';
 import { BASE_Y, HILL_DX, HILL_STAIRS, MID_Y, TOP_Y, shiftX } from './hillOffset';
 import { addWallMurals } from './murals';
 import { buildHillOldTownExtras } from './hillLandmarks';
+import { buildCiutatRomana } from './ciutatRomana';
+import { CIUTAT_PED_PATHS, CIUTAT_Y, ciutatRomanaFloor, santFelipFloorX } from './ciutatRomanaGeom';
 
 /** The third pipicà in the hill's local frame (the layout data holds world positions). */
 const PIP = shiftX(SEAFRONT_LAYOUT.pipica3, -HILL_DX);
@@ -83,7 +85,11 @@ const HL = {
  * Dalt de la Vila's shared positions in world coordinates: the district is built in
  * its local frame and shifted by HILL_DX (hillOffset.ts) along the coast.
  */
-export const HILL = shiftX(HL, HILL_DX);
+const SHIFTED_HL = shiftX(HL, HILL_DX);
+export const HILL = {
+  ...SHIFTED_HL,
+  pedPaths: [...SHIFTED_HL.pedPaths, ...CIUTAT_PED_PATHS],
+};
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const smoothVal = (a: number, b: number, t: number) => {
@@ -115,6 +121,7 @@ const buildHillGrids = () => {
 
   const lowerSlope = (_x: number, z: number) => BASE_Y + (clamp((z - 178) / 18, 0, 1)) * (MID_Y - BASE_Y);
   const upperSlope = (_x: number, z: number) => MID_Y + (clamp((z - 204) / 14, 0, 1)) * (TOP_Y - MID_Y);
+  const eastDrop = (x: number) => smoothVal(TOP_Y, CIUTAT_Y, (x - 36) / 6);
 
   for (const g of [phys, vis]) {
     g.setRect(-24, 24, 172, 178, () => BASE_Y);
@@ -125,7 +132,11 @@ const buildHillGrids = () => {
     g.setRect(15.5, 31, 196, 211, () => MID_Y);
     g.setRect(-12.5, -6, 204, 218, upperSlope);
     g.setRect(-5, 5, 204, 218, upperSlope);
-    g.setRect(-38, 38, 218, 250, () => TOP_Y);
+    g.setRect(-38, 36, 218, 250, () => TOP_Y);
+    // Smooth eastern slope from Dalt de la Vila hilltop (local x 36, world x -26) down to Plaça de la Ciutat Romana (local x 42, world x -20).
+    g.setRect(36, 42, 212, 252, (x) => eastDrop(x));
+    g.setRect(42, 48, 208, 254, () => CIUTAT_Y);
+    g.setRect(24, 42, 224, 233, (x) => santFelipFloorX(x + HILL_DX));
   }
   // Sink interior vertices of paved slabs slightly in `vis` to eliminate z-fighting.
   vis.setRect(-21, 21, 173, 177.5, () => BASE_Y - 0.06);
@@ -136,6 +147,8 @@ const buildHillGrids = () => {
   vis.setRect(-11.5, -7, 204, 218, (x, z) => upperSlope(x, z) - 0.08);
   vis.setRect(-4, 4, 204, 218, (x, z) => upperSlope(x, z) - 0.12);
   vis.setRect(-23.5, 23.5, 218.5, 236, () => TOP_Y - 0.06);
+  vis.setRect(23.5, 42.5, 223.5, 233.5, (x) => santFelipFloorX(x + HILL_DX) - 0.35);
+  vis.setRect(41.5, 48, 208, 238.5, () => CIUTAT_Y - 0.16);
   return { phys, vis };
 };
 
@@ -147,6 +160,8 @@ const PLAZA_SIDE_X = -20;
 
 /** Ground height in the hill's local frame (see hillFloor for world positions). */
 export function hillFloorLocal(x: number, z: number): number {
+  const cr = ciutatRomanaFloor(x + HILL_DX, z);
+  if (cr !== null) return cr;
   const sE = stairFloor(STAIRS_E, x, z);
   if (sE !== null) return sE;
   const sT = stairFloor(STAIRS_TOP, x, z);
@@ -168,7 +183,7 @@ export function hillFloorLocal(x: number, z: number): number {
 }
 
 /** Ground height anywhere on Dalt de la Vila, in world coordinates. */
-export const hillFloor = (x: number, z: number): number => hillFloorLocal(x - HILL_DX, z);
+export const hillFloor = (x: number, z: number): number => ciutatRomanaFloor(x, z) ?? hillFloorLocal(x - HILL_DX, z);
 
 /** Whether a world position is inside the third pipicà. */
 export const inHillPipica = (x: number, z: number) => {
@@ -203,7 +218,7 @@ export function makeHillDistrict(env: HillEnv): District {
     bounds: env.layout.bounds,
     root: new THREE.Group(),
     // The bounds also take in the back half of Plaça de Pompeu Fabra (pompeuFabra.ts), which answers for its own ground.
-    floor: (x, z) => (x > PLAZA_SIDE_X ? BASE_Y : hillFloor(x, z)),
+    floor: (x, z) => ciutatRomanaFloor(x, z) ?? (x > PLAZA_SIDE_X ? BASE_Y : hillFloor(x, z)),
     surface: (x, z): Surface => (inHillPipica(x, z) ? 'sand' : 'paving'),
     built: false,
     baked: false,
@@ -582,6 +597,14 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
     midY: MID_Y,
     topY: TOP_Y,
     floorAt: hillFloorLocal,
+    addBox,
+    addCircle,
+  });
+  yield;
+  buildCiutatRomana(root, {
+    builder,
+    ground: env.ground,
+    mats,
     addBox,
     addCircle,
   });

@@ -407,7 +407,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   };
   const shops: [string, string, string, number, number, 1 | -1][] = [
     ['Ferreteria', 'Hardware', '#b5700a', -42.75, 160.9, -1],
-    ['Bar', 'Tapes i vermut', '#c23b32', -52, 155.1, 1],
+    ['El Carme', 'Centre Cultural', '#242b34', -51.5, 155.30, 1],
   ];
   for (let i = 0; i < shops.length; i++) {
     shopSign(...shops[i]);

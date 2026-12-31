@@ -738,6 +738,9 @@ export const GAME_TEXT: Record<string, Entry> = {
   'Buried ball': ['Pelota enterrada', 'Pilota enterrada'],
   'Chimney echoes': ['Ecos de las chimeneas', 'Ecos de les xemeneies'],
 
+  // ---- Dalt de la Vila ----
+  'Pl. Ciutat Romana': ['Pl. Ciutat Romana', 'Pl. Ciutat Romana'],
+
   // ---- Eat Prey Nap palettes ----
   'Straw': ['Paja', 'Palla'],
   'Night': ['Noche', 'Nit'],

@@ -43,3 +43,13 @@ export const HILL_TREE_SPOTS: readonly [number, number][] = [
   [-21, 233],
   [21, 233],
 ];
+
+/** Restes del teatre romà (1st-century BC Baetulo curved & radial stone ruins) on the lower-east grass slope. */
+export const HILL_ROMAN_THEATER = {
+  cx: 24.0,
+  cz: 193.2,
+  rOuter: 5.4,
+  rInner: 3.1,
+  a0: Math.PI * 1.08,
+  a1: Math.PI * 1.88,
+} as const;
