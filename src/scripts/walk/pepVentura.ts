@@ -4,8 +4,8 @@
   entrance at its inland end. After the ICGC aerial photo and a street
   photo: one half is bare pale concrete with a basketball hoop, red squares and flat white shelters,
   the other a garden of latticed paving with dark trees, a round hedge and a blue-floored playground.
-  Off it toward Montgat, Mercat Torner stands on Carrer d'Alfons XII, and Casa Agustí and Casa Antoni
-  Lleal on Plaça de Pep Ventura (pepVenturaHouses.ts). Blocks and street paving come
+  Off it toward Montgat, Carrer d'Alfons XII leads on into El Progrés toward Mercat Torner, and
+  Casa Agustí and Casa Antoni Lleal stand on Plaça de Pep Ventura (pepVenturaHouses.ts). Blocks and street paving come
   from the layout data (blocksDistrict.ts). Walkable shapes: pepVenturaGeom.ts.
 */
 import * as THREE from 'three';
@@ -16,7 +16,7 @@ import { lawnMat } from './gorgPark';
 import { makeShrub } from './foliage';
 import { addPanes, makeHoop, type Pane } from './canalParts';
 import { bakeSteps } from './bake';
-import { makeCasaAgusti, makeCasaLleal, makeMercatTorner } from './pepVenturaHouses';
+import { makeCasaAgusti, makeCasaLleal } from './pepVenturaHouses';
 import { signTexture, concreteTexture, paintTexture } from './textures';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import type { District } from './world';
@@ -213,7 +213,7 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
       yield;
       for (const [i, [dx, dz, h]] of ([[-0.9, 0.3, 8.6], [1.0, -0.4, 7.4]] as const).entries()) { place(makeDatePalm(140 + i, h).group, B.x + dx, Y + 0.38, B.z + dz, i * 2.4); yield; }
 
-      // ---- Mercat Torner, Casa Agustí and Casa Antoni Lleal, on the blocks marked `landmark` ----
+      // ---- Casa Agustí and Casa Antoni Lleal, on the blocks marked `landmark` ----
       const set = function* (o: { group: THREE.Group; panes?: Pane[] }, x: number, z: number, inland: boolean) {
         // Each merged on its own: they stand across the district's chunk lines.
         yield* bakeSteps(o.group, 0, false);
@@ -223,16 +223,13 @@ export function makePepVenturaDistrict(env: PepVenturaEnv): District {
         yield;
       };
       yield* layRoads(root, { groundY: Y, ground: env.ground, addBox }, { x0: 276, x1: 352, z0: 34, z1: 196 });
-      yield* set(yield* makeMercatTorner(24, 24), 289, PV_NOVA.z0, true);
       yield* set(yield* makeCasaAgusti(22, 10, env.mats.iron), 287, PV_PLACA.z0, true);
       yield* set(yield* makeCasaLleal(11, 10, env.mats.iron), 283.5, PV_PLACA.z1, false);
-      const torner = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.5, 0.08), new THREE.MeshStandardMaterial({ map: signTexture('Mercat Torner', 'Plaça Nova', '#3f9a86', { aspect: 6.4 }), roughness: 0.7 }));
-      place(torner, 289, Y + 2.98, PV_NOVA.z0 + 0.9);
       // Casa Lleal's yard wall, up to the next street's houses.
       _builder.addBox(276, Y, 197, 278, Y + 2.3, 197.3, 0xcfc4a8);
       yield;
 
-      // Benches facing the market and the houses, and planters: one where Alfons XII comes
+      // Benches along Alfons XII and facing the houses, and planters: one where Alfons XII comes
       // in from El Progrés, and two that narrow Carrer de la República Argentina before the avenue.
       for (const [bx, bz, ry] of [[286, 159.4, 0], [292, 159.4, 0], [293.5, 194.9, 0], [301.6, 194.9, 0]] as const) {
         place(makeBench(), bx, Y, bz, ry);

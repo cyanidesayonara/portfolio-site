@@ -15,7 +15,7 @@ export interface WallMural {
 export const WALL_MURALS: readonly WallMural[] = [
   // Dalt de la Vila, by the corner of Carrer de Sant Sebastià and Carrer de Barcelona.
   { id: 'fishermen', district: 'hill', face: '+z', at: 212, s0: -31, s1: -21, y0: 9.1, y1: 13.5 },
-  // Pep Ventura: across Plaça Nova from Mercat Torner. The real one is a street farther inland.
+  // Pep Ventura: on the widened stretch of Carrer d'Alfons XII. The real one is a street farther inland.
   { id: 'pier', district: 'progres', face: '-z', at: 162, s0: 277.4, s1: 297, y0: 0.8, y1: 5.8 },
   // Plaça del Gas has two; it is the square that the chimney stands on here.
   { id: 'bands', district: 'fabrica', face: '-x', at: 172, s0: 59.4, s1: 81.4, y0: 0.25, y1: 3.85 },

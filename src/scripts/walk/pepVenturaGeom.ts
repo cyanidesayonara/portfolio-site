@@ -12,12 +12,12 @@
 export const PV_STREET = { x0: 309, x1: 317, z0: 34, z1: 156 } as const;
 /** Plaça dels Països Catalans. */
 export const PV_SQUARE = { x0: 298, x1: 328, z0: 156, z1: 196 } as const;
-/** Carrer d'Alfons XII and Plaça Nova, before Mercat Torner. */
+/** Carrer d'Alfons XII where it widens before Plaça dels Països Catalans. */
 export const PV_NOVA = { x0: 277, x1: 309, z0: 150, z1: 162 } as const;
 /** Plaça de Pep Ventura, off the square's inland end. */
 export const PV_PLACA = { x0: 276, x1: 298, z0: 186, z1: 196 } as const;
-/** The narrow gaps to the houses of El Progrés, beside the market hall and the old stone house. */
-export const PV_GAPS = [{ x0: 276, x1: 277, z0: 126, z1: 150 }, { x0: 276, x1: 278, z0: 196, z1: 206 }] as const;
+/** The narrow gap to the houses of El Progrés beside the old stone house. */
+export const PV_GAPS = [{ x0: 276, x1: 278, z0: 196, z1: 206 }] as const;
 /** Carrer de la Indústria and Carrer del Progrés, from El Progrés (placaGasGeom.ts) to Carrer de la República Argentina. */
 export const PV_CROSS = [{ x0: 276, x1: 309, z0: 60, z1: 66 }, { x0: 276, x1: 309, z0: 104, z1: 110 }] as const;
 /** Carrer de la República Argentina from the square on to the avenue. */

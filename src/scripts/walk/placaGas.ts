@@ -13,12 +13,13 @@ import { addBikeHoops, addTreeCurb, evenShadows, put, sauloMat } from './civicKi
 import type { BoxCollider, CircleCollider } from './level';
 import { makeLlauna } from './llauna';
 import { M, box, makeBench, makeBin, makeFountain, makePlaneTree } from './models';
+import { makeMercatTorner } from './pepVenturaHouses';
 import { makeCoastalTree, makeLanternPost } from './props';
-import { concreteTexture } from './textures';
+import { concreteTexture, signTexture } from './textures';
 import { layRoads } from './streetRoads';
 import type { District } from './world';
 import {
-  GAS_COURTS, GAS_HUT, GAS_LAMPS, GAS_SAND, GAS_STREET_TREES, GAS_TREES, LLAUNA_FRONT, LLUCH_SAND, LLUCH_TREES, STRIP_LAMPS, STRIP_TREES,
+  GAS_COURTS, GAS_HUT, GAS_LAMPS, GAS_SAND, GAS_STREET_TREES, GAS_TREES, LLAUNA_FRONT, LLUCH_SAND, LLUCH_TREES, PLACA_NOVA, STRIP_LAMPS, STRIP_TREES,
 } from './placaGasGeom';
 
 const ID = 'gas';
@@ -169,6 +170,22 @@ export function makeGasDistricts(env: BlocksEnv, inland: BlocksEnv['layout'], la
     *extra(root) {
       const k = kit(inland.id), g = new THREE.Group();
       yield* layRoads(root, { ...env, addBox: k.addBox }, { x0: 176, x1: 276, z0: SEAM, z1: 256 });
+
+      // ---- Mercat Torner on the block marked `landmark`, facing seaward over Plaça Nova ----
+      const L = inland.blocks.flatMap((b) => b.instead ?? [b]).find((b) => b.landmark);
+      if (L) {
+        const mx = (L.x0 + L.x1) / 2;
+        const market = yield* makeMercatTorner(L.x1 - L.x0, L.z1 - L.z0);
+        yield* bakeSteps(market.group, 0, false);
+        put(root, market.group, mx, Y, L.z0, 0);
+        const torner = new THREE.Mesh(
+          new THREE.BoxGeometry(3.2, 0.5, 0.08),
+          new THREE.MeshStandardMaterial({ map: signTexture('Mercat Torner', 'Plaça Nova', '#3f9a86', { aspect: 6.4 }), roughness: 0.7 }),
+        );
+        put(root, torner, mx, Y + 2.98, L.z0 - 0.9, Math.PI);
+        yield;
+      }
+
       let seed = 1300;
       for (const [x, z] of GAS_STREET_TREES) {
         if (z < SEAM) continue;
@@ -176,7 +193,10 @@ export function makeGasDistricts(env: BlocksEnv, inland: BlocksEnv['layout'], la
         k.addCircle(x, z, 0.5, Y + 4.6, 'tree', true, false);
         yield;
       }
-      for (const [x, z, ry] of [[207.6, 188, Math.PI], [229, 188, Math.PI], [245, 188, Math.PI]] as const) bench(g, x, z, ry, k);
+      for (const [x, z, ry] of [
+        [PLACA_NOVA.x0 + 6, PLACA_NOVA.z0 + 2.2, 0], [PLACA_NOVA.x1 - 6, PLACA_NOVA.z0 + 2.2, 0],
+        [207.6, 188, Math.PI], [229, 188, Math.PI], [245, 188, Math.PI],
+      ] as const) bench(g, x, z, ry, k);
       yield* lamps(g, GAS_LAMPS.filter(([, z]) => z >= SEAM), k);
       evenShadows(g);
       yield* bakeSteps(g, 0, false);

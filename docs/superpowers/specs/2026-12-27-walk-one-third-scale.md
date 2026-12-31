@@ -55,7 +55,7 @@ Each round is one or more pull requests, and each leaves the whole map walkable.
 
 1. **Center (done).** Francesc Layret has lanes of real width. Avinguda d'en Martí Pujol runs down to the station, which moved just past its mouth, and the avenue's underpass goes on to the beach. Plaça de Pompeu Fabra stays where it is: its corner by the avenue is within about 15 m of the rule, and the real square lies at an angle that the walk's does not.
 2. **El Progrés (done).** The map was cut at x 176, everything past the cut went 100 m toward Barcelona, and the real streets between La Fàbrica and Pep Ventura fill the gap (`placaGasGeom.ts`). La Llauna, Pep Ventura and Pont Vermell now stand within about 10 m along the coast of where the rule puts them. By the sea the distillery and the pier went 50 m, to within 5 m of theirs. Between them and the port are a sports court in its loop of road, old houses and apartments.
-3. **Mercat Torner.** To its real place, about x 249, z 171.
+3. **Mercat Torner (done).** Moved to La Conquista (`x 229..253, z 163..187`, middle `241, 175`, facing seaward over its Plaça Nova forecourt on Carrer d'Alfons XII, just west of the unnamed street at `x 253..260`).
 4. **Port, canal, Gorg, Palau, Màgica.** A second cut at the canal, about 90 m, with real blocks in the gap. Gorg and the Palau also go about 50 m inland.
 5. **Montgat side.** Can Solei goes about 100 m the other way, with the Rambla and Sant Pau i Prim stretching to match.
 

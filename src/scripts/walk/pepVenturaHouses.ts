@@ -248,7 +248,9 @@ export function* makeMercatTorner(W: number, D: number) {
   const hole = new THREE.Path(); hole.moveTo(-A, SILL + 0.35); for (let i = 1; i < 40; i++) { const x = -A * Math.cos((i / 40) * Math.PI); hole.lineTo(x, archY(x)); } hole.lineTo(A, SILL + 0.35); hole.closePath(); corner.holes.push(hole);
   const orn = put(g, new THREE.Mesh(new THREE.ExtrudeGeometry(corner, { depth: 0.18, bevelEnabled: false }), castPanels()), 0, 0, 0.06);
   { const p = orn.geometry.attributes.position, uv = orn.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) { const x = p.getX(i), y = p.getY(i), a = Math.atan2(x, y + 9); uv.setXY(i, (a * 16) / 1.7, Math.hypot(x, y + 9) / 1.7); } }
-  put(g, box(A * 2, B, 0.04, glass), 0, SILL + 0.35 + B / 2, 0.2).scale.set(1, 1, 1);
+  const archGlass = new THREE.Shape(); archGlass.moveTo(-A, SILL + 0.35); for (let i = 1; i < 40; i++) { const x = -A * Math.cos((i / 40) * Math.PI); archGlass.lineTo(x, archY(x)); } archGlass.lineTo(A, SILL + 0.35); archGlass.closePath();
+  const ag = put(g, new THREE.Mesh(new THREE.ShapeGeometry(archGlass), glass), 0, 0, 0.2, Math.PI);
+  ag.castShadow = false;
   // The band of square lights over the arch, and the arch's own iron rim.
   let prev: THREE.Vector3 | null = null, prevO: THREE.Vector3 | null = null;
   for (let i = 0; i <= 26; i++) {
@@ -274,7 +276,7 @@ export function* makeMercatTorner(W: number, D: number) {
     const w = h - 1.5 - 1.7, wall = put(g, new THREE.Mesh(new THREE.PlaneGeometry(w, BASE - 0.1), paintedWall()), k * (1.7 + w / 2), (BASE - 0.1) / 2 + 0.05, -0.02, Math.PI);
     const uv = wall.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) * w) / 9 + (k > 0 ? 0 : 0.4));
     put(g, box(1.5, BASE + 0.25, 0.5, granite), k * (h - 0.75), (BASE + 0.25) / 2, 0.1);
-    for (let j = 0; j < 5; j++) put(g, box(j % 2 ? 0.9 : 1.3, 0.46, 0.1, M(j % 2 ? 0x9a9388 : 0x7d776e, 0.95)), k * (h - 0.8), 0.3 + j * 0.52, -0.2);
+    for (let j = 0; j < 5; j++) put(g, box(j % 2 ? 0.9 : 1.3, 0.46, 0.1, j % 2 ? roofM : granite), k * (h - 0.8), 0.3 + j * 0.52, -0.2);
     put(g, box(0.5, BASE + 0.25, 0.4, granite), k * 1.45, (BASE + 0.25) / 2, 0);
     // Fluted iron columns at the corners, with a leafy head.
     put(g, cyl(0.17, 0.2, EAVE - SILL + 0.6, iron, 10), k * (h - 0.2), (EAVE + SILL + 0.6) / 2 - 0.3, -0.12); put(g, cyl(0.34, 0.2, 0.4, iron, 10), k * (h - 0.2), EAVE - 0.35, -0.12); put(g, box(0.62, 0.14, 0.62, iron), k * (h - 0.2), EAVE - 0.1, -0.12);
@@ -290,6 +292,6 @@ export function* makeMercatTorner(W: number, D: number) {
   }
   shadowed(g, true, true);
   // Flat against the walls: a shadow of their own would only cost a draw.
-  g.traverse((o) => { const m = (o as THREE.Mesh).material; if (m === castPanels() || m === paintedWall()) o.castShadow = false; });
+  g.traverse((o) => { const m = (o as THREE.Mesh).material; if (m === castPanels() || m === paintedWall() || m === glass) o.castShadow = false; });
   return { group: g };
 }
