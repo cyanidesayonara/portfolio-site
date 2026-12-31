@@ -23,7 +23,7 @@ function between(a: number, b: number, holes: readonly (readonly [number, number
   return out;
 }
 /** Every road that takes a curb away, those that lay themselves included: the avenue, the square's streets, the lane beside the cut. */
-const ALL: readonly Rect[] = [...TOWN_ROADS, { ...SIDE_LANE, z1: 40 }, { x0: 40, x1: 480, z0: AVENUE_Z - AVENUE_HALF, z1: AVENUE_Z + AVENUE_HALF }, { x0: 60, x1: 176, z0: 159.9, z1: 170 }];
+const ALL: readonly Rect[] = [...TOWN_ROADS, { ...SIDE_LANE, z1: 40 }, { x0: 40, x1: 560, z0: AVENUE_Z - AVENUE_HALF, z1: AVENUE_Z + AVENUE_HALF }, { x0: 60, x1: 176, z0: 159.9, z1: 170 }];
 
 export interface RoadsEnv { groundY: number; ground: GroundFn; addBox: (b: Omit<BoxCollider, 'district'>) => void }
 

@@ -6,8 +6,8 @@
 
 /** Footprint and key elevations of Hotel Marinada (world coordinates, sitting on GROUND_Y). */
 export const HOTEL_BOUNDS = {
-  x0: 349.4,
-  x1: 357.8,
+  x0: 429.4,
+  x1: 437.8,
   z0: -11.2,
   z1: -3.0,
   podiumH: 8.6,
@@ -17,18 +17,18 @@ export const HOTEL_BOUNDS = {
 } as const;
 
 /** Where the wooden boardwalk ends and opens into the pale coastal esplanade before the hotel and port. */
-export const ESPLANADE_X0 = 335;
+export const ESPLANADE_X0 = 415;
 
 /** Darker round coastal trees on the big pale open square (world coordinates). */
 export const COASTAL_TREES: readonly (readonly [number, number])[] = [
-  [336.6, -15.4], [337.4, -18.6],
-  [342.8, -18.8], [343.4, -15.6],
-  [345.8, -17.4], [346.2, -14.8],
-  [348.2, -18.8], [348.6, -16.0],
+  [416.6, -15.4], [417.4, -18.6],
+  [422.8, -18.8], [423.4, -15.6],
+  [425.8, -17.4], [426.2, -14.8],
+  [428.2, -18.8], [428.6, -16.0],
 ];
 
 /** Seaward half of the yellow square's small-palm grid in front of Hotel Marinada (world coordinates). */
-export const HOTEL_PALM_XS = [351.0, 353.7, 356.4] as const;
+export const HOTEL_PALM_XS = [431.0, 433.7, 436.4] as const;
 export const HOTEL_PALM_ZS = [-18.4, -15.8, -13.2] as const;
 
 /** Small roundabout behind Hotel Marinada's harbor corner (marina-local coordinates). */

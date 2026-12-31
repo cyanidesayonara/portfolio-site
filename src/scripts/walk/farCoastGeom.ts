@@ -12,7 +12,7 @@ export interface R4 { x0: number; x1: number; z0: number; z1: number }
 const inR = (r: R4, x: number, z: number, pad = 0) => x >= r.x0 - pad && x <= r.x1 + pad && z >= r.z0 - pad && z <= r.z1 + pad;
 
 /** From the end of the port to the fence past the power station, up to the fence along the tracks. */
-export const FAR = { x0: 468, x1: XEM_SITE.x1, z1: 3.6 } as const;
+export const FAR = { x0: 548, x1: XEM_SITE.x1, z1: 3.6 } as const;
 /** The ground by the street, out to the basins' edge. */
 export const FAR_QUAY = -12.4;
 /** The strip along the tracks that stays free for the T4, which is to be built along them (Santtu's note). */
@@ -21,8 +21,8 @@ export const FAR_T4 = { z0: -2.2, z1: 3.6 } as const;
 // ---- The street and its roundabout -------------------------------------------------------
 export const MARISTANY_Z = -6.3;
 /** Where it goes off into the haze. */
-export const FAR_HAZE = 1150;
-export const COAST_ROUND = { x: 500, z: MARISTANY_Z, island: 3.1, r: 4.9, out: 7.2 } as const;
+export const FAR_HAZE = 1230;
+export const COAST_ROUND = { x: 580, z: MARISTANY_Z, island: 3.1, r: 4.9, out: 7.2 } as const;
 /** One lane of the street past the port, with its way round the island: toward Barcelona, or back. */
 export function farLane(out: boolean, from: number, to: number): Pt[] {
   const C = COAST_ROUND, z = MARISTANY_Z + (out ? 1.2 : -1.2), round: Pt[] = [], s = out ? 1 : -1;
@@ -44,14 +44,14 @@ export const ROUND_BACK: readonly Pt[] = (() => {
 const arc = (cx: number, cz: number, r: number, a0: number, a1: number, n: number): Pt[] => Array.from({ length: n + 1 }, (_, i): Pt => { const a = a0 + ((a1 - a0) * i) / n; return [cx + Math.cos(a) * r, cz + Math.sin(a) * r]; });
 const PI = Math.PI;
 /** How high its roadway is over the street and the tracks, half its roadway, and half of all of it with both pavements. */
-export const LINK = { x: 551, h: 7.4, road: STREET_HALF, half: 4.5, foot: -46, top: 2, z1: 16.6, /** Open underneath from here to the end of the tracks. */ open0: -11.6, open1: 14.6 } as const;
+export const LINK = { x: 631, h: 7.4, road: STREET_HALF, half: 4.5, foot: -46, top: 2, z1: 16.6, /** Open underneath from here to the end of the tracks. */ open0: -11.6, open1: 14.6 } as const;
 /** The bridge from its foot by the cove, over, and round down to Carrer de la Indústria. */
 export const BRIDGE_LINE: readonly Pt[] = [
   ...Array.from({ length: 32 }, (_, i): Pt => [LINK.x, LINK.foot + (i * (LINK.z1 - LINK.foot)) / 32]),
-  ...arc(LINK.x + 9, LINK.z1, 9, PI, PI / 2, 10), [571, LINK.z1 + 9], ...arc(582, 35, 9.4, -PI / 2, PI / 2, 18), [572, 44.4],
+  ...arc(LINK.x + 9, LINK.z1, 9, PI, PI / 2, 10), [651, LINK.z1 + 9], ...arc(662, 35, 9.4, -PI / 2, PI / 2, 18), [652, 44.4],
 ];
 /** The street from its foot round by the cove, back up to Carrer d'Eduard Maristany. */
-export const LOOP = { x0: LINK.x, x1: 592, z: -52, r: 6 } as const;
+export const LOOP = { x0: LINK.x, x1: 672, z: -52, r: 6 } as const;
 export const LOOP_LINE: readonly Pt[] = [
   [LOOP.x0, LINK.foot], ...arc(LOOP.x0 + LOOP.r, LOOP.z + LOOP.r, LOOP.r, PI, 1.5 * PI, 8), ...arc(LOOP.x1 - LOOP.r, LOOP.z + LOOP.r, LOOP.r, -PI / 2, 0, 8), [LOOP.x1, MARISTANY_Z - 2.3],
 ];
@@ -78,7 +78,7 @@ export function onBridge(x: number, z: number): { s: number; d: number; y: numbe
 }
 /** Is (x, z) on the bridge or its ramps, and how high is it there? Null beside it. */
 export function bridgeAt(x: number, z: number, pad = 0): number | null {
-  if (x < LINK.x - 6 || x > 598 || z < LINK.foot - 0.01 || z > 51) return null;
+  if (x < LINK.x - 6 || x > 678 || z < LINK.foot - 0.01 || z > 51) return null;
   const b = onBridge(x, z);
   return b.d <= LINK.half + pad ? b.y : null;
 }
@@ -95,32 +95,32 @@ export const LINK_DOWN: readonly Pt[] = offsetLine(WHOLE, STREET_HALF / 2);
 export const LINK_UP: readonly Pt[] = offsetLine([...WHOLE].reverse(), STREET_HALF / 2);
 const nearLine = (l: readonly Pt[], x: number, z: number) => Math.min(...l.slice(1).map(([bx, bz], i) => { const [ax, az] = l[i], q = (bx - ax) ** 2 + (bz - az) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / q)); return Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z); }));
 /** Is (x, z) on one of these roadways, `pad` meters round it included? */
-export const onFarRoad = (x: number, z: number, pad = 0): boolean => x > 466 && (
+export const onFarRoad = (x: number, z: number, pad = 0): boolean => x > 546 && (
   (Math.abs(z - MARISTANY_Z) < 2.3 + pad) || (Math.hypot(x - COAST_ROUND.x, z - COAST_ROUND.z) < COAST_ROUND.out + pad && Math.hypot(x - COAST_ROUND.x, z - COAST_ROUND.z) > COAST_ROUND.island - pad)
   || nearLine(WHOLE, x, z) < STREET_HALF + pad);
 
 // ---- The sea side ------------------------------------------------------------------------
 /** The jetty between the two basins: two rows of low houses with a lane under trees between them. */
-export const JETTY = { x0: 474, x1: 492, z0: -84, z1: FAR_QUAY } as const;
+export const JETTY = { x0: 554, x1: 572, z0: -84, z1: FAR_QUAY } as const;
 export const JETTY_ROWS: readonly (R4 & { face: 1 | -1 })[] = [-20, -34.4, -48.8, -63.2].flatMap((z) => [
-  { x0: 476.6, x1: 480.4, z0: z - 12.6, z1: z, face: 1 as const }, { x0: 485.6, x1: 489.4, z0: z - 12.6, z1: z, face: -1 as const },
+  { x0: 556.6, x1: 560.4, z0: z - 12.6, z1: z, face: 1 as const }, { x0: 565.6, x1: 569.4, z0: z - 12.6, z1: z, face: -1 as const },
 ]);
-export const JETTY_LANE = 483;
+export const JETTY_LANE = 563;
 /** The second basin's yard, its hall, and the pier that closes it. */
-export const YARD2 = { x0: 508, x1: 546, z0: -40, z1: FAR_QUAY } as const;
-export const YARD2_HALL = { x0: 514, x1: 540, z0: -26.5, z1: -14.6, h: 7.4 } as const;
-export const PIER2 = { x0: 540, x1: 546, z0: -96, z1: -40 } as const;
-export const PONTOON2 = { x0: 523.4, x1: 526, z0: -74, z1: -40 } as const;
+export const YARD2 = { x0: 588, x1: 626, z0: -40, z1: FAR_QUAY } as const;
+export const YARD2_HALL = { x0: 594, x1: 620, z0: -26.5, z1: -14.6, h: 7.4 } as const;
+export const PIER2 = { x0: 620, x1: 626, z0: -96, z1: -40 } as const;
+export const PONTOON2 = { x0: 603.4, x1: 606, z0: -74, z1: -40 } as const;
 /** The white house with a tower, inside the bridge's loop. */
-export const TOWER_HOUSE = { x0: 560, x1: 585, z0: -43, z1: -15, wing: 8, h: 7.2, tower: { x: 565.5, z: -37.4, half: 2.6, h: 15 } } as const;
+export const TOWER_HOUSE = { x0: 640, x1: 665, z0: -43, z1: -15, wing: 8, h: 7.2, tower: { x: 645.5, z: -37.4, half: 2.6, h: 15 } } as const;
 /** Rocks either side of the cove. */
-export const GROYNE = { x0: 599.6, x1: 605, z0: -104, z1: -62 } as const;
+export const GROYNE = { x0: 679.6, x1: 685, z0: -104, z1: -62 } as const;
 
 const ease = (t: number) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); };
 /** Where the paved ground ends toward the sea past the second basin, and where the water begins. */
-export const landEdge = (x: number): number => (x < 602 ? -58 : -64 - 20 * ease((x - 722) / 26));
-export const shoreLine = (x: number): number => (x < 602 ? -74 : -79 - 19 * ease((x - 722) / 26));
-export const PROMENADE = { x0: 602, x1: XEM_SITE.x0, z0: -52.6, z1: -46.4 } as const;
+export const landEdge = (x: number): number => (x < 682 ? -58 : -64 - 20 * ease((x - 802) / 26));
+export const shoreLine = (x: number): number => (x < 682 ? -74 : -79 - 19 * ease((x - 802) / 26));
+export const PROMENADE = { x0: 682, x1: XEM_SITE.x0, z0: -52.6, z1: -46.4 } as const;
 /** Ground height on the coast below `landEdge`: a step down to the sand, then a slope into the water. */
 export function beachY(x: number, z: number, ground: number, water: number): number {
   const d = landEdge(x) - z, w = landEdge(x) - shoreLine(x);
@@ -130,40 +130,40 @@ export function beachY(x: number, z: number, ground: number, water: number): num
 }
 
 /** Four blocks of flats round courts that open toward the sea, with streets between them. */
-export const COURTS: readonly R4[] = [603.6, 630.2, 656.8, 683.4].map((x) => ({ x0: x, x1: x + 21, z0: -44.6, z1: -14.4 }));
+export const COURTS: readonly R4[] = [683.6, 710.2, 736.8, 763.4].map((x) => ({ x0: x, x1: x + 21, z0: -44.6, z1: -14.4 }));
 export const COURT_BAR = 8.4, COURT_WING = 6.6;
 /** The eucalyptus strip, and the empty lot before the power station's fence. */
-export const GUM_STRIP = { x0: 706.4, x1: 716, z0: -44.6, z1: -11.4 } as const;
-export const LOT = { x0: 716, x1: XEM_SITE.x0, z0: -45.4, z1: -11.4 } as const;
+export const GUM_STRIP = { x0: 786.4, x1: 796, z0: -44.6, z1: -11.4 } as const;
+export const LOT = { x0: 796, x1: XEM_SITE.x0, z0: -45.4, z1: -11.4 } as const;
 
 /** Lamps over the pavement by the street, and along the jetty and the promenade. */
 export const FAR_LAMPS: readonly (readonly [number, number])[] = [
-  ...[476, 516, 536, 566, 582, 602, 627.4, 654, 680.6, 707, 729, 748].map((x) => [x, -10.6] as const),
+  ...[556, 596, 616, 646, 662, 682, 707.4, 734, 760.6, 787, 809, 828].map((x) => [x, -10.6] as const),
   ...[-26, -47.6, -62, -79].map((z) => [JETTY_LANE, z] as const),
-  ...[566, 580, 612, 634, 656, 678, 700, 722, 743].map((x) => [x, x < 600 ? -56.9 : -53.4] as const),
+  ...[646, 660, 692, 714, 736, 758, 780, 802, 823].map((x) => [x, x < 680 ? -56.9 : -53.4] as const),
 ];
 /** Trees: planes along the pavement, tamarisks on the jetty and in the park, eucalyptus on their strip. */
 export const JETTY_TREES: readonly number[] = [-22.4, -30, -36.8, -43.6, -51.2, -58, -65.6, -72.6];
-export const PARK_TREES: readonly (readonly [number, number])[] = Array.from({ length: 26 }, (_, i) => [609 + i * 4.6 + ((i * 7) % 5) * 0.5, -56.4 - ((i * 13) % 7) * 0.95] as const).filter(([x]) => x < 728);
-export const GUM_TREES: readonly (readonly [number, number])[] = Array.from({ length: 11 }, (_, i) => [708.6 + (i % 2) * 4.6, -14 - i * 2.8] as const);
-export const FAR_DRINK = { x: 640, z: -54.2 } as const, FAR_BOWL = { x: 622, z: -53.9 } as const;
+export const PARK_TREES: readonly (readonly [number, number])[] = Array.from({ length: 26 }, (_, i) => [689 + i * 4.6 + ((i * 7) % 5) * 0.5, -56.4 - ((i * 13) % 7) * 0.95] as const).filter(([x]) => x < 808);
+export const GUM_TREES: readonly (readonly [number, number])[] = Array.from({ length: 11 }, (_, i) => [788.6 + (i % 2) * 4.6, -14 - i * 2.8] as const);
+export const FAR_DRINK = { x: 720, z: -54.2 } as const, FAR_BOWL = { x: 702, z: -53.9 } as const;
 
 /** Where people stroll: along the street, down the jetty and back, along the promenade, by the sea, and through the hall. */
 export const FAR_PATHS: readonly [number, number][][] = [
-  [[440, -11.2], [472, -9.8], [499, -14.9 + 5.2], [520, -9.6], [556, -9.8], [586, -9.7]],
-  [[483, -14], [482.2, -40], [482.3, -70], [484.4, -78], [484, -50], [484, -16]],
-  [[599, -9.7], [650, -9.6], [700, -9.7], [742, -9.6], [790, -9.5]],
-  [[606, -49.4], [650, -50.2], [700, -49.6], [746, -49.6], [753, -50]],
-  [[728, -48.6], [690, -48.8], [640, -48.6], [608, -48.8]],
-  [[752, -57.6], [780, -52], [803, -51.4], [826, -51.4], [848, -57.6], [853, -62], [852, -72], [803, -78], [756, -76], [752, -64]],
-  [[803, -9.4], [803, -16], [803, -30], [786.6, -44], [769, -46], [753, -46], [753, -30]],
-  [[472, 47.8], [510, 47.9], [545, 47.6]], [[560, 41], [520, 40.8], [474, 41]],
+  [[520, -11.2], [552, -9.8], [579, -14.9 + 5.2], [600, -9.6], [636, -9.8], [666, -9.7]],
+  [[563, -14], [562.2, -40], [562.3, -70], [564.4, -78], [564, -50], [564, -16]],
+  [[679, -9.7], [730, -9.6], [780, -9.7], [822, -9.6], [870, -9.5]],
+  [[686, -49.4], [730, -50.2], [780, -49.6], [826, -49.6], [833, -50]],
+  [[808, -48.6], [770, -48.8], [720, -48.6], [688, -48.8]],
+  [[832, -57.6], [860, -52], [883, -51.4], [906, -51.4], [928, -57.6], [933, -62], [932, -72], [883, -78], [836, -76], [832, -64]],
+  [[883, -9.4], [883, -16], [883, -30], [866.6, -44], [849, -46], [833, -46], [833, -30]],
+  [[552, 47.8], [590, 47.9], [625, 47.6]], [[640, 41], [600, 40.8], [554, 41]],
 ];
 
 // ---- Where one can walk ------------------------------------------------------------------
 const M = 0.4;
 const OPEN: readonly R4[] = [
-  { x0: 467, x1: FAR.x1 - M, z0: FAR_QUAY + M, z1: FAR.z1 - M },
+  { x0: 547, x1: FAR.x1 - M, z0: FAR_QUAY + M, z1: FAR.z1 - M },
   { x0: JETTY.x0 + M, x1: JETTY.x1 - M, z0: JETTY.z0 + M, z1: FAR_QUAY + 1 },
   { x0: YARD2.x0 + M, x1: YARD2.x1 + 1, z0: YARD2.z0 + M, z1: FAR_QUAY + 1 },
   { x0: PIER2.x0 + M, x1: PIER2.x1 - M, z0: PIER2.z0 + M, z1: PIER2.z1 + 1 },
@@ -171,9 +171,9 @@ const OPEN: readonly R4[] = [
   { x0: YARD2.x1, x1: FAR.x1 - M, z0: -104, z1: FAR_QUAY + 1 },
 ];
 /** Carrer de la Indústria between Gorg and the foot of the bridge. */
-export const FAR_INDUSTRIA = { x0: 467, x1: 574, z0: 39.2, z1: 49.6 } as const;
+export const FAR_INDUSTRIA = { x0: 547, x1: 654, z0: 39.2, z1: 49.6 } as const;
 /** Is this out past the port, or past Gorg's end of Carrer de la Indústria? `y` is how high the feet are above the ground. */
-export const inFarCoast = (x: number, z: number, y = 0): boolean => (z < 4 || (y > 1.2 && x > 545 && z < 14) ? x > FAR.x0 - 0.4 && z > -106 && (z > -93 || x > 530) : z < 66 && (x > 469 || (x > FAR.x0 - 0.6 && z > FAR_INDUSTRIA.z0 && z < FAR_INDUSTRIA.z1)));
+export const inFarCoast = (x: number, z: number, y = 0): boolean => (z < 4 || (y > 1.2 && x > 625 && z < 14) ? x > FAR.x0 - 0.4 && z > -106 && (z > -93 || x > 610) : z < 66 && (x > 549 || (x > FAR.x0 - 0.6 && z > FAR_INDUSTRIA.z0 && z < FAR_INDUSTRIA.z1)));
 /** The nearest spot a walker can stand on. */
 export function clampFarCoast(x: number, z: number, y = 0): { x: number; z: number } {
   const b = onBridge(x, z), up = z > 4 || (y > 1.2 && b.d < LINK.half + 1);

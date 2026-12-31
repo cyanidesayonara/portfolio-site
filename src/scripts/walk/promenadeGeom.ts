@@ -71,14 +71,21 @@ export const PROM_BOARDWALK_TREES: readonly PromTree[] = [
   { x: 320.4, z: -18.1, kind: 'tree' },
   { x: 328.4, z: -17.3, kind: 'palm' },
   { x: 332.2, z: -18.0, kind: 'tree' },
+  { x: 344.8, z: -17.5, kind: 'palm' },
+  { x: 353.6, z: -18.1, kind: 'tree' },
+  { x: 368.6, z: -17.6, kind: 'tree' },
+  { x: 377.2, z: -18.2, kind: 'palm' },
+  { x: 392.8, z: -17.5, kind: 'tree' },
+  { x: 401.6, z: -18.0, kind: 'tree' },
+  { x: 411.2, z: -17.4, kind: 'palm' },
 ];
 
 /**
  * Beach ramps that extend onto the dry sand via slatted timber walkways (passarel·les).
- * Skips the ramp at x -184 (its own walkway), and x 340.
+ * Skips the ramp at x -184 (its own walkway), and x 420.
  */
 export const DUCKBOARD_RAMPS: readonly number[] = [
-  -152, -120, -64, -40, -23, 6, 16.5, 38.5, 48, 64, 112, 136, 160, 184, 208, 240, 264, 288, 314,
+  -152, -120, -64, -40, -23, 6, 16.5, 38.5, 48, 64, 112, 136, 160, 184, 208, 240, 264, 288, 314, 340, 364, 388,
 ];
 
 export const DUCKBOARD_Z0 = -23.4;

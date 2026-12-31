@@ -148,7 +148,7 @@ export function outOfVehicle(v: Pick<TownCar, 'x' | 'z' | 'dx' | 'dz' | 'half' |
 /** Out of reach of somebody up in the street, or up there while they are down here. */
 const apart = (p: P, x: number, z: number, dz: number) => Math.abs((p.y ?? 0) + trafficDrop(x, z, dz)) > 1.4;
 /** One on the bridge past the port, the other in the street under it. */
-const overOrUnder = (a: TownCar, b: TownCar) => a.x > 540 && b.x > 540 && Math.abs(trafficDrop(a.x, a.z, a.dz) - trafficDrop(b.x, b.z, b.dz)) > 3;
+const overOrUnder = (a: TownCar, b: TownCar) => a.x > 620 && b.x > 620 && Math.abs(trafficDrop(a.x, a.z, a.dz) - trafficDrop(b.x, b.z, b.dz)) > 3;
 
 const BRAKE = 9, PULL_AWAY = 2.8;
 

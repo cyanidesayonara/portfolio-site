@@ -47,7 +47,7 @@ const EDGE_TREE_X = -221.4, EDGE_TREES = [48, 62, 76, 90, 104, 118, 132, 146, 16
 /** How far each end runs on: past the fog's far distance from the last spot a player can stand. */
 const OUT = 290;
 /** Past Gorg the coast is part of the walk as far as the chimneys (farCoastGeom.ts); inland of the tracks only its first stretch is. */
-const FAR_LAND = { x: 600, z: 66 } as const;
+const FAR_LAND = { x: 680, z: 66 } as const;
 const COLORS = [0xe3d6bd, 0xd9c7a6, 0xe8e2d4, 0xcdbf9f, 0xd8b48a, 0xdcd8cc];
 
 /** World z of the streets that run on past Sant Adrià, pavements and all. */
@@ -66,14 +66,14 @@ function road() {
 export function makeTownEdge(env: EdgeEnv): District {
   const west = env.side === 'west', s = west ? -1 : 1, Y = env.groundY;
   // The paving inside the map ends at `near`; everything here starts there and runs outward.
-  const near = west ? -204 : 480, end = west ? env.railEnd - OUT : FAR_HAZE;
+  const near = west ? -204 : 560, end = west ? env.railEnd - OUT : FAR_HAZE;
   const span = (a: number, b: number): [number, number] => [Math.min(a, b), Math.max(a, b)];
   const root = new THREE.Group();
   const d: District = {
     id: `edge-${env.side}`,
     label: west ? 'Montgat' : 'Sant Adrià',
     // Starts well inside the map, so it is up before the end of the street comes into view.
-    bounds: west ? { x0: end, x1: -140, z0: -60, z1: 330 } : { x0: 400, x1: end, z0: -114, z1: 330 },
+    bounds: west ? { x0: end, x1: -140, z0: -60, z1: 330 } : { x0: 480, x1: end, z0: -114, z1: 330 },
     root, floor: () => Y, surface: () => 'paving',
     built: false, baked: false, state: 'standin',
     build: () => build(),
@@ -108,10 +108,10 @@ export function makeTownEdge(env: EdgeEnv): District {
       flat(FAR_LAND.x, end, 14, 37, Y - 0.02, road(), 6);
     }
     // Beside the inland districts, whose own ground starts further in on the west side.
-    const inland = west ? -228 : 480;
+    const inland = west ? -228 : 560;
     flat(inland, end, 37, 330, Y - 0.02, road(), 6);
     // Under the last meters of the inland districts' paving, whose edges do not quite meet this.
-    if (!west) flat(466, 480, 14, 330, Y - 0.05, env.paving, env.pavingTile);
+    if (!west) flat(546, 560, 14, 330, Y - 0.05, env.paving, env.pavingTile);
     if (west) {
       // The street at the edge of town: its road, and a wide pavement under trees on the far side.
       flat(near, inland, 37, 174, Y, env.paving, env.pavingTile);
@@ -173,12 +173,12 @@ export function makeTownEdge(env: EdgeEnv): District {
 
     // ---- Blocks: a front row over the road, then row behind row, with streets between ----
     const blocks: FarBlock[] = [], faces = ['-z', '+z', west ? '+x' : '-x'];
-    const first = west ? -233 : 496;
+    const first = west ? -233 : 576;
     for (let row = 0, z = west ? 38 : 16; z < 318; row++, z += 34) {
       // Out here the streets are plain, so each row is broken at its own places.
       let x = first + s * (row % 2 ? 0 : 3);
       if (!west && z < FAR_LAND.z) x = FAR_LAND.x + 2 + (row % 2) * 6; // where one can walk, its own houses stand
-      const last = west ? near - OUT + 40 : z < 130 ? end - 40 : 830;
+      const last = west ? near - OUT + 40 : z < 130 ? end - 40 : 910;
       while ((last - x) * s > 0) {
         const w = 15 + r() * 13, floors = 3 + Math.floor(r() * (row === 0 ? 4 : 6)), deep = 15 + r() * 5;
         // The avenue and the two smaller streets run on between rows, which stand back to their pavements.
@@ -194,7 +194,7 @@ export function makeTownEdge(env: EdgeEnv): District {
     if (!west) {
       layAvenue(root, env.ground, Y, near, AVENUE_X1, AVENUE_Z, [], [], near);
       layTramway({ Y, root, dx: RONDA_DX, dz: RONDA_DZ, ground: env.ground, pave: env.paving, tile: env.pavingTile }, near - RONDA_DX, AVENUE_X1 - RONDA_DX);
-      for (const id of ['magica', 'sea'] as const) layStreet(root, Y, streetWorld(ARM_LINES[id]), (x) => x > 479);
+      for (const id of ['magica', 'sea'] as const) layStreet(root, Y, streetWorld(ARM_LINES[id]), (x) => x > 559);
       joinRoads(root);
     }
     yield;

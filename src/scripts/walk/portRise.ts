@@ -79,8 +79,8 @@ export function buildPortRise(root: THREE.Object3D, boxes: Omit<BoxCollider, 'di
     const s = big + r() * 0.75, o = put(g, new THREE.Mesh(rock, stones[Math.floor(r() * 3)]), x + (r() - 0.5) * 0.7, y - Y + s * 0.42, z + (r() - 0.5) * 0.7);
     o.scale.set(s * 1.2, s, s); o.rotation.set(r() * 3, r() * 3, r() * 3); o.castShadow = o.receiveShadow = true;
   };
-  for (let x = 335; x < 357.6; x += 1.5) for (let k = 0; k < 3; k++) heap(x + (k % 2) * 0.6, Math.min(-45.2, -43.2 - (x - 333.4) * 0.16) - 1.1 - k * 1.45, [-1.05, -1.45, -1.9][k]);
-  boxes.push({ x0: 342, x1: 358, z0: -50.4, z1: -45.8, top: Y + 1.1, kind: 'rocks' }, { x0: 333, x1: 342, z0: -49.6, z1: -45, top: Y + 0.8, kind: 'rocks' });
+  for (let x = 415; x < 437.6; x += 1.5) for (let k = 0; k < 3; k++) heap(x + (k % 2) * 0.6, Math.min(-45.2, -43.2 - (x - 413.4) * 0.16) - 1.1 - k * 1.45, [-1.05, -1.45, -1.9][k]);
+  boxes.push({ x0: 422, x1: 438, z0: -50.4, z1: -45.8, top: Y + 1.1, kind: 'rocks' }, { x0: 413, x1: 422, z0: -49.6, z1: -45, top: Y + 0.8, kind: 'rocks' });
   for (let z: number = SPIT.a[1]; z >= SPIT.b[1]; z -= 1.45) {
     const { x, w } = spitAt(z), n = Math.max(3, Math.round((w * 2) / 1.4)), bed = Math.max(env.sand(z), -1.9);
     // Highest down the middle, lower at both sides and toward its head.

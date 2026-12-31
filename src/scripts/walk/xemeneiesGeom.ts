@@ -12,13 +12,13 @@ export const XEM_SCALE = 0.55;
 const m = (real: number) => Math.round(real * XEM_SCALE * 10) / 10;
 
 /** The turbine hall: its outside, how high, and how thick its walls. */
-export const XEM_HALL = { x0: 756, x1: 850, z0: -67, z1: -48.2, h: m(23.6), wall: 0.9 } as const;
+export const XEM_HALL = { x0: 836, x1: 930, z0: -67, z1: -48.2, h: m(23.6), wall: 0.9 } as const;
 /** Six bays with a joint between them. */
 export const XEM_BAYS = 6;
 export const XEM_BAY = (XEM_HALL.x1 - XEM_HALL.x0) / XEM_BAYS;
 
 /** The towers: middle of each, half their width along the row and half their depth across it, and how high the bodies are. */
-export const XEM_TOWERS: readonly number[] = [770.4, 803, 835.6];
+export const XEM_TOWERS: readonly number[] = [850.4, 883, 915.6];
 export const XEM_BODY = { z: -32.6, w: 7.7, d: 11.4, h: m(83.6), /** Where the rounded shells begin, either side of the middle. */ flat: 4.8, /** Half the slot between the two shells. */ slot: 2.7 } as const;
 /** The slot through each tower: the side toward the sea holds the old pipes, the other is open from end to end. */
 export const XEM_PASS = { z0: XEM_BODY.z + 0.3, z1: XEM_BODY.z + XEM_BODY.slot, h: 15.6 } as const;
@@ -34,13 +34,13 @@ export const XEM_BEACONS: readonly number[] = [m(200) + 0.3, m(177) + 1.2, m(130
 /** Doorways one can walk in by, in the hall's long walls (x) and its two ends (z). */
 export const XEM_DOORS = {
   sea: [XEM_HALL.x0 + XEM_BAY * 1.5, XEM_HALL.x0 + XEM_BAY * 4.5].map((x) => ({ x0: x - 3, x1: x + 3 })),
-  land: [786.7, 819.3].map((x) => ({ x0: x - 2.4, x1: x + 2.4 })),
+  land: [866.7, 899.3].map((x) => ({ x0: x - 2.4, x1: x + 2.4 })),
   ends: { z0: -61.6, z1: -53.6 },
   h: 6.4, endH: 8.6,
 } as const;
 
 /** The fenced ground of the power station; the gates in its fence are on the side of town and by the sea. */
-export const XEM_SITE = { x0: 748, x1: 858, z0: -84, z1: -10.6 } as const;
+export const XEM_SITE = { x0: 828, x1: 938, z0: -84, z1: -10.6 } as const;
 
 export interface XemBox { x0: number; x1: number; z0: number; z1: number; top: number }
 /** What stops a walker: the hall's walls but for the doorways, its columns, and the towers but for the slot. */

@@ -22,9 +22,7 @@ export const PV_GAPS = [{ x0: 276, x1: 278, z0: 196, z1: 206 }] as const;
 export const PV_CROSS = [{ x0: 276, x1: 309, z0: 60, z1: 66 }, { x0: 276, x1: 309, z0: 104, z1: 110 }] as const;
 /** Carrer de la República Argentina from the square on to the avenue. */
 export const PV_NORD = { x0: 309, x1: 317, z0: 196, z1: 219 } as const;
-/** Carrer de Ponent, from La Rambla up to the avenue. Its far pavement is in Gorg's, Rambla del Gorg's and Palau i Parc's bounds; it is open to them outside `walls`. */
-export const PV_PONENT = { x0: 341.5, x1: 354, z0: 34, z1: 219, walls: [106, 196] } as const;
-/** Carrer de la Indústria, Carrer del Progrés and Carrer d'Alfons XII, on from Carrer de la República Argentina to Carrer de Ponent. */
+/** Carrer de la Indústria, Carrer del Progrés and Carrer d'Alfons XII, on from Carrer de la República Argentina to Carrer del General Weyler (cotonificiGeom.ts). */
 export const PV_EAST = [{ x0: 317, x1: 341.5, z0: 60, z1: 66 }, { x0: 317, x1: 341.5, z0: 104, z1: 110 }, { x0: 317, x1: 341.5, z0: 150, z1: 156 }] as const;
 /** The bare half of the square, and the garden half. */
 export const PV_COURT = { x0: 298, x1: 310.6, z0: 165, z1: 186 } as const;
@@ -47,9 +45,8 @@ const OPEN = [
   ...PV_EAST.map((c) => ({ x0: c.x0 - 1, x1: c.x1 + 1, z0: c.z0 + M, z1: c.z1 - M })),
   // Alfons XII along the open side of the square.
   { x0: PV_STREET.x0 + M, x1: PV_SQUARE.x1 - M, z0: PV_EAST[2].z0 + M, z1: PV_SQUARE.z0 + 1 },
-  { x0: PV_PONENT.x0 + M, x1: PV_PONENT.x1 - M, z0: MOUTH, z1: PV_PONENT.z1 },
 ] as const;
-const SHAPES = [{ ...PV_STREET, z0: MOUTH }, PV_SQUARE, PV_NOVA, PV_PLACA, ...PV_CROSS, PV_NORD, ...PV_EAST, { x0: PV_PONENT.x0, x1: PV_PONENT.x1, z0: MOUTH, z1: PV_PONENT.z1 }] as const;
+const SHAPES = [{ ...PV_STREET, z0: MOUTH }, PV_SQUARE, PV_NOVA, PV_PLACA, ...PV_CROSS, PV_NORD, ...PV_EAST] as const;
 
 /** Is (x, z) in the walkable streets or square (with the clamp margin)? */
 export const inPepVentura = (x: number, z: number) =>
@@ -57,7 +54,7 @@ export const inPepVentura = (x: number, z: number) =>
 
 /** Keep a walker in the streets or the square: the nearest open spot. */
 export function clampPepVentura(x: number, z: number): { x: number; z: number } {
-  const mouth = x > (PV_STREET.x1 + PV_PONENT.x0) / 2 ? PV_PONENT : PV_STREET, sx = Math.max(mouth.x0 + M, Math.min(mouth.x1 - M, x));
+  const sx = Math.max(PV_STREET.x0 + M, Math.min(PV_STREET.x1 - M, x));
   // Past the wall beside the street's mouth: back out of it, not round the corner into the street.
   if (z < MOUTH + 1 && Math.abs(sx - x) > z - MOUTH) return { x, z: MOUTH };
   let best = { x, z }, d = Infinity;
