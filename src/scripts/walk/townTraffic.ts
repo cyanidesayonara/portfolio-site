@@ -6,7 +6,7 @@
 */
 import { CIRCUITS, JUNCTIONS, ZEBRAS, trafficDrop, type Rect } from './townRoadsGeom.ts';
 import { AVENUE_HALF, AVENUE_Z, ROUNDABOUT, type Pt } from './avenueGeom.ts';
-import { RONDA_DX, RONDA_DZ } from './marinaOffset.ts';
+import { AVENUE_DZ, RONDA_DX } from './marinaOffset.ts';
 
 /** Somebody about, and how high their feet are, if they are not simply in the street. */
 type P = { x: number; z: number; y?: number };
@@ -43,7 +43,7 @@ interface Way {
   zebras: readonly { i: number; s0: number; s1: number }[];
 }
 
-const STEP = 0.5, C = { x: ROUNDABOUT.x + RONDA_DX, z: ROUNDABOUT.z + RONDA_DZ };
+const STEP = 0.5, C = { x: ROUNDABOUT.x + RONDA_DX, z: ROUNDABOUT.z + AVENUE_DZ };
 const inRect = (r: Rect, x: number, z: number) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1;
 /** The stretches of a way inside `r`; two with only a step between them count as one. */
 function inside(pts: readonly Pt[], at: readonly number[], r: Rect): [number, number][] {
@@ -118,7 +118,7 @@ const clash = (() => {
     for (let s = a.s0; s <= a.s1; s += 0.6) {
       const u = wayAt(a.way, s);
       // Side by side they pass closer than when one of them is turning.
-      for (let t = b.s0; t <= b.s1; t += 0.6) { const v = wayAt(b.way, t); if (Math.hypot(u.x - v.x, u.z - v.z) < (Math.abs(u.dx * v.dx + u.dz * v.dz) > 0.98 ? 2.3 : 3.2)) return true; }
+      for (let t = b.s0; t <= b.s1; t += 0.6) { const v = wayAt(b.way, t); if (Math.hypot(u.x - v.x, u.z - v.z) < (Math.abs(u.dx * v.dx + u.dz * v.dz) > 0.98 ? 2.3 : 3.5)) return true; }
     }
     return false;
   };

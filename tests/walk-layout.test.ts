@@ -195,7 +195,8 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     assert.equal(zone('gorgCanal').x1, zone('marinaCanal').x1);
     assert.equal(b('gorg').x0, b('marina').x0 - 6);
     assert.equal(b('gorgnord').z0, b('gorg').z1, 'Rambla del Gorg sits north of Gorg');
-    assert.equal(b('ronda').z0, b('gorgnord').z1, 'and Ronda north of it');
+    assert.equal(b('tarradellas').z0, b('gorgnord').z1, 'then the avenue and Plaça del President Tarradellas');
+    assert.equal(b('ronda').z0, b('tarradellas').z1, 'and the Palau and its park beyond Avinguda d\'Alfons XIII');
   });
 
   it('closes the gap between La Fàbrica and Gorg with El Progrés, Pep Ventura and Plaça del Cotonifici', () => {
@@ -211,25 +212,27 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     assert.equal(b('progres').x1, b('cotonifici').x0);
     assert.equal(b('cotonifici').z1, b('cervantes').z0);
     assert.equal(b('cervantes').z1, b('c31').z0);
+    assert.equal(b('cervantes').z1, b('ponentdalt').z0);
+    assert.deepEqual([b('ponentdalt').x0, b('ponentdalt').x1], [b('c31').x1, b('tarradellas').x0]);
     for (const id of ['cotonifici', 'cervantes']) assert.deepEqual([b(id).x0, b(id).x1], [COT.x0, b('gorg').x0], id);
     for (const [k, s] of Object.entries(COT_STREETS)) assert.deepEqual(zones[`cot${k[0].toUpperCase()}${k.slice(1)}`], { ...s }, k);
     assert.deepEqual([zones.cotSquare, zones.cotPassage, zones.cotYard, zones.cotCourt, zones.cotPlot], [COT_SQUARE, COT_PASSAGE, BRICK_YARD, SCHOOL_COURT, DRY_PLOT].map((r) => ({ ...r })));
   });
 
-  it('paves Gorg right up to Rambla del Gorg, and the rambla right up to Ronda', () => {
+  it('paves Gorg right up to Rambla del Gorg, and the rambla right up to the avenue', () => {
     assert.equal(zone('gorgGround').z1, b('gorg').z1);
     assert.equal(zone('gorgGround').z1, b('gorgnord').z0);
     assert.equal(zone('gorgLink').z1, zone('rondaGround').z0);
     assert.deepEqual({ ...GN_STREET }, (({ x0, x1, z0, z1 }) => ({ x0, x1, z0, z1 }))(zone('gorgRambla')));
     assert.deepEqual({ ...GN_SQUARE }, (({ x0, x1, z0, z1 }) => ({ x0, x1, z0, z1 }))(zone('gorgSquare')));
     assert.deepEqual({ ...GN_LINK }, (({ x0, x1, z0, z1 }) => ({ x0, x1, z0, z1 }))(zone('gorgLink')));
-    // Up the rambla into the square, and on to Ronda through the link.
-    assert.ok(inGorgNord(488, 120) && inGorgNord(470, 170) && inGorgNord(488, 194) && !inGorgNord(450, 120));
-    assert.deepEqual(clampGorgNord(470, 191.5), { x: GN_LINK.x0 + 0.4, z: 191.5 });
-    assert.deepEqual(clampGorgNord(466, 189.9), { x: 466, z: GN_SQUARE.z1 - 0.4 });
-    assert.deepEqual(clampGorgNord(470, 151.6), { x: 470, z: GN_SQUARE.z0 }, 'held at the square edge, not snapped into the rambla');
+    // Up the rambla into the square, and on to the avenue through the link.
+    assert.ok(inGorgNord(488, 120) && inGorgNord(470, 194) && inGorgNord(488, 218) && !inGorgNord(450, 120));
+    assert.deepEqual(clampGorgNord(470, 215.5), { x: GN_LINK.x0 + 0.4, z: 215.5 });
+    assert.deepEqual(clampGorgNord(466, 213.9), { x: 466, z: GN_SQUARE.z1 - 0.4 });
+    assert.deepEqual(clampGorgNord(470, 175.6), { x: 470, z: GN_SQUARE.z0 }, 'held at the square edge, not snapped into the rambla');
     // Brushing the side of a street or link by the square: back into it, never a leap to the square.
-    assert.deepEqual(clampGorgNord(476.3, 190.9), { x: GN_LINK.x0 + 0.4, z: 190.9 });
+    assert.deepEqual(clampGorgNord(476.3, 214.9), { x: GN_LINK.x0 + 0.4, z: 214.9 });
     assert.deepEqual(clampGorgNord(476.3, 151.2), { x: GN_STREET.x0 + 0.4, z: 151.2 });
   });
 
@@ -281,9 +284,9 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     const metros = (layout as unknown as { metros: (Rect & { id: string })[] }).metros;
     const plaza = metros.find((m) => m.id === 'plaza')!, pv = metros.find((m) => m.id === 'progres')!;
     const gorg = metros.find((m) => m.id === 'gorg')!;
-    // Entrances on OpenStreetMap, in the walk's scale: La Creu, Plaça Països Catalans, Antoni Bori.
+    // Entrances on OpenStreetMap, in the walk's scale: La Creu and Plaça Països Catalans. Gorg's is where the ICGC map names it, by the roundabout.
     // La Creu's goes with its square, which stands farther along to leave room for Carrer de Francesc Layret.
-    for (const [m, x, zz, r] of [[plaza, 49 + 51, 185, 22], [pv, 322, 194, 6], [gorg, 490, 182, 20]] as const) {
+    for (const [m, x, zz, r] of [[plaza, 49 + 51, 185, 22], [pv, 322, 194, 6], [gorg, 482, 225, 20]] as const) {
       assert.ok(Math.hypot((m.x0 + m.x1) / 2 - x, (m.z0 + m.z1) / 2 - zz) < r, `metro ${m.id}`);
     }
     assert.ok(gorg.x0 > GN_SQUARE.x0 && gorg.x1 < GN_SQUARE.x1 && gorg.z0 > GN_SQUARE.z0 && gorg.z1 < GN_SQUARE.z1, 'Gorg inside its square');

@@ -1,15 +1,15 @@
 /*
-  The roadway of Avinguda d'Alfons XIII, and of the two smaller streets that meet it:
+  The roadway of Avinguda d'Alfons XIII, which is Avinguda del Marquès de Mont-roig from Pep Ventura on, and of the two smaller streets that meet it:
   asphalt between two low curbs, with its painted lines. The
-  districts it runs through each lay their own length (blocksDistrict.ts, ronda.ts, townEdges.ts).
+  districts it runs through each lay their own length (blocksDistrict.ts, tarradellas.ts, ronda.ts, townEdges.ts).
 */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { M, box } from './models';
 import { asphaltTextures } from './textures';
 import { put, type GroundFn } from './civicKit';
-import { AVENUE_HALF, CROSSINGS, ROAD, ROUNDABOUT, STREET_HALF, offsetLine, onRoad, type Pt } from './avenueGeom';
-import { RONDA_DX, RONDA_DZ } from './marinaOffset';
+import { ALFONS, AVENUE_HALF, CROSSINGS, ROAD, ROUNDABOUT, STREET_HALF, offsetLine, onRoad, type Pt } from './avenueGeom';
+import { AVENUE_DZ, RONDA_DX } from './marinaOffset';
 import { TRAM_STRIP } from './tramGeom';
 
 let mat: THREE.MeshStandardMaterial | undefined, paint: THREE.MeshStandardMaterial | undefined;
@@ -62,8 +62,8 @@ export function joinRoads(root: THREE.Object3D) {
   }
 }
 
-/** Lay the street from x0 to x1 about `z`; no lines or curbs inside `gaps` (the roundabout, the crossings), no seaward curb inside `mouths`, and from `tramFrom` on nothing in the middle, which the tram has (tramStop.ts). */
-export function layAvenue(root: THREE.Object3D, ground: GroundFn, Y: number, x0: number, x1: number, z: number, gaps: readonly (readonly [number, number])[] = [], mouths: readonly (readonly [number, number])[] = [], tramFrom = Infinity) {
+/** Lay the street from x0 to x1 about `z`; no lines or curbs inside `gaps` (the roundabout, the crossings), no seaward curb inside `mouths` and no inland one inside `back`, and from `tramFrom` on nothing in the middle, which the tram has (tramStop.ts). */
+export function layAvenue(root: THREE.Object3D, ground: GroundFn, Y: number, x0: number, x1: number, z: number, gaps: readonly (readonly [number, number])[] = [], mouths: readonly (readonly [number, number])[] = [], tramFrom = Infinity, back: readonly (readonly [number, number])[] = []) {
   const half = TRAM_STRIP.z1 - ROAD.z, split = Math.min(x1, Math.max(x0, tramFrom));
   for (const [a, b, z0, z1] of [[x0, split, -AVENUE_HALF, AVENUE_HALF], [split, x1, -AVENUE_HALF, -half], [split, x1, half, AVENUE_HALF]]) {
     if (b - a < 0.01) continue;
@@ -81,7 +81,7 @@ export function layAvenue(root: THREE.Object3D, ground: GroundFn, Y: number, x0:
     if (a < x1) runs.push([a, x1]);
     return runs;
   };
-  for (const s of [-1, 1]) for (const [p, q] of between(s < 0 ? [...gaps, ...mouths] : gaps)) put(root, flat(box(q - p, 0.1, 0.22, curb)), (p + q) / 2, Y + 0.04, z + s * (AVENUE_HALF + 0.05));
+  for (const s of [-1, 1]) for (const [p, q] of between([...gaps, ...(s < 0 ? mouths : back)])) put(root, flat(box(q - p, 0.1, 0.22, curb)), (p + q) / 2, Y + 0.04, z + s * (AVENUE_HALF + 0.05));
   for (const [p, to] of between(gaps)) {
     const q = Math.min(to, tramFrom - 1);
     if (q <= p) continue;
@@ -96,9 +96,9 @@ export function layAvenue(root: THREE.Object3D, ground: GroundFn, Y: number, x0:
 
 /**
   One of the two smaller streets (ARM_LINES), as far as `inside` says: asphalt, curbs and a dashed
-  middle line. `line` is in the frame of `root`, which is `dx`, `dz` from Ronda's local one.
+  middle line. `line` is in the frame of `root`, which is `dx`, `dz` from the avenue's local one.
 */
-export function layStreet(root: THREE.Object3D, Y: number, line: readonly Pt[], inside: (x: number, z: number) => boolean, dx = RONDA_DX, dz = RONDA_DZ) {
+export function layStreet(root: THREE.Object3D, Y: number, line: readonly Pt[], inside: (x: number, z: number) => boolean, dx = RONDA_DX, dz = AVENUE_DZ) {
   const L = offsetLine(line, STREET_HALF), R = offsetLine(line, -STREET_HALF), L2 = offsetLine(line, STREET_HALF + 0.2), R2 = offsetLine(line, -STREET_HALF - 0.2);
   /** A strip between two lines over the stretches where `keep` holds. */
   const strip = (a: readonly Pt[], b: readonly Pt[], ya: number, yb: number, keep: (i: number) => boolean) => {
@@ -120,7 +120,7 @@ export function layStreet(root: THREE.Object3D, Y: number, line: readonly Pt[], 
   // The roadway starts under the roundabout's own asphalt; its curbs and line start clear of it.
   const clear = (i: number) => {
     const x = line[i][0] - dx, z = line[i][1] - dz;
-    return here(i) && !onRoad(x, z) && Math.hypot(x - ROUNDABOUT.x, z - ROUNDABOUT.z) > 15.3 && !(x < -140 && z > 128.8 && z < 134)
+    return here(i) && !onRoad(x, z) && Math.hypot(x - ROUNDABOUT.x, z - ROUNDABOUT.z) > 15.3 && !(x < -140 && z > 128.8 && z < 134) && Math.abs(z + AVENUE_DZ - ALFONS.z) > ALFONS.half
       && !CROSSINGS.some((c) => x > c.x0 - 0.4 && x < c.x1 + 0.4 && z > c.z0 - 0.4 && z < c.z1 + 0.4);
   };
   const road = new THREE.Mesh(strip(L, R, Y + 0.012, Y + 0.012, here), avenueAsphalt());

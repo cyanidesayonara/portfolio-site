@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { AVENUE_HALF, AVENUE_Z, ROUNDABOUT, onStreet } from '../src/scripts/walk/avenueGeom.ts';
 import { COAST_HALF, COAST_WORLD } from '../src/scripts/walk/coastGeom.ts';
 import { linkLift, onFarRoad } from '../src/scripts/walk/farCoastGeom.ts';
-import { RONDA_DX, RONDA_DZ } from '../src/scripts/walk/marinaOffset.ts';
+import { RONDA_DX, AVENUE_DZ } from '../src/scripts/walk/marinaOffset.ts';
 import { PARKED, onPompeuRoad } from '../src/scripts/walk/pompeuGeom.ts';
 import { CUT, onPujolRoad } from '../src/scripts/walk/pujolGeom.ts';
 import { BEACH_POSTS, BEND_PALMS, CAR_PARK, PARKED_BY_BEACH, SEA_ROAD, SIDES, roadAt, roadDrop } from '../src/scripts/walk/seaRoadGeom.ts';
@@ -23,7 +23,7 @@ const near = (line: readonly (readonly [number, number])[], x: number, z: number
 }));
 /** Is (x, z) on some roadway, half a car's width inside it? */
 const onRoadway = (x: number, z: number) => onTownRoad(x, z, -0.4) || onFarRoad(x, z, -0.4) || onPompeuRoad(x, z) || onPujolRoad(x, z)
-  || (Math.abs(z - AVENUE_Z) < AVENUE_HALF - 0.6 && x > 40.4) || onStreet(x - RONDA_DX, z - RONDA_DZ, -0.6)
+  || (Math.abs(z - AVENUE_Z) < AVENUE_HALF - 0.6 && x > 40.4) || onStreet(x - RONDA_DX, z - AVENUE_DZ, -0.6)
   || near(VILA_ROAD, x, z) < VILA_ROAD_HALF - 0.4 || (x > 16 && x < 44 && z > 156.8 && z < 163.2) || (z > 21 && z < 30.5 && x < -200)
   || (x > 85.9 && x < CAR_PARK.x1 && z > CAR_PARK.z0 && z < 2.6)
   || HARBOR_ROADS.some((r) => x > r.x0 - 0.4 && x < r.x1 + 0.4 && z > r.z0 + 0.4 && z < r.z1 - 0.4) || near(COAST_WORLD, x, z) < COAST_HALF - 0.6 || Math.hypot(x - HARBOR_END.x, z - HARBOR_END.z) < HARBOR_END.out - 0.9 || Math.abs(roadAt(x, z)?.lat ?? 9) < SEA_ROAD.half - 0.7;
@@ -38,7 +38,7 @@ test('every circuit is a closed way on the roads, clear of the houses and of wha
       for (const [px, pz] of BEACH_POSTS) assert.ok(Math.hypot(px - x, pz - z) > 1.1, `${at}: a post`);
       for (const [px, pz] of BEND_PALMS) assert.ok(Math.hypot(px - x, pz - z) > 2.2, `${at}: a palm`);
       for (const [px, pz] of PARKED_BY_BEACH) assert.ok(Math.abs(px - x) > 1.75 || Math.abs(pz - z) > 2.9, `${at}: a car by the beach`);
-      assert.ok(Math.hypot(x - ROUNDABOUT.x - RONDA_DX, z - ROUNDABOUT.z - RONDA_DZ) > ROUNDABOUT.island + 1.4, `${at} clips the island`);
+      assert.ok(Math.hypot(x - ROUNDABOUT.x - RONDA_DX, z - ROUNDABOUT.z - AVENUE_DZ) > ROUNDABOUT.island + 1.4, `${at} clips the island`);
     }
     // Only out in the haze does a way start again somewhere else.
     c.legs.forEach((l, i) => {

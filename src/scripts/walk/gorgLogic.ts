@@ -4,7 +4,7 @@
   - CartRushState: Runaway shopping carts along the Galeria del Canal esplanade
   Kept free of Three.js imports so node --test can drive both directly.
 */
-import { RONDA_DZ } from './marinaOffset.ts';
+import { AVENUE_DZ } from './marinaOffset.ts';
 import { TRAM } from './tramGeom.ts';
 
 export interface TramLayout {
@@ -17,8 +17,8 @@ export interface TramLayout {
   away: number;
 }
 
-/** In Gorg's frame, which is Ronda's but for `RONDA_DZ`. */
-export const V1_TRAM_LAYOUT: TramLayout = { z: TRAM.z + RONDA_DZ, x0: TRAM.x0, x1: TRAM.x1, stopX: TRAM.stopX, wait: 9, away: 6 };
+/** In Gorg's frame, which is the avenue's but for `AVENUE_DZ`. */
+export const V1_TRAM_LAYOUT: TramLayout = { z: TRAM.z + AVENUE_DZ, x0: TRAM.x0, x1: TRAM.x1, stopX: TRAM.stopX, wait: 9, away: 6 };
 
 export interface TramStepEvents {
   arrived: boolean;

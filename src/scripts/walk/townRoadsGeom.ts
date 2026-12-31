@@ -3,16 +3,17 @@
   Pep Ventura are one-way, one lane each: Guifré and Indústria run toward Barcelona (+x); Progrés, Alfons
   XII and Francesc Macià run back; Conquista runs down to La Rambla, where one street leads back along the front of the houses to the avenue; the others that cross them run
   inland. Carrer de Ponent, both ways, is where they end on the Barcelona side; Carrer de la Indústria
-  leads on from it over the canal in Gorg (Santtu's note). They all come out on Plaça de Pompeu Fabra's ring or on Avinguda d'Alfons XIII. Carrer de
+  leads on from it over the canal in Gorg (Santtu's note). They all come out on Plaça de Pompeu Fabra's ring or on the avenue. Beyond it Avinguda d'Alfons XIII goes by the Palau
+  from Carrer de Ponent, and Carrer de Josep Maria de Sagarra leads up to it. Carrer de
   Francesc Layret runs on past the town hall to Carrer de Sant Pau, up it to Avinguda del President
   Companys, and out of town by the coast road, so every street a car can drive into leads on somewhere.
   World coordinates, and free of three.js so node --test can read them.
 */
-import { AVENUE_HALF, AVENUE_Z, CROSSINGS, STREET_HALF, offsetLine, roundWay, smoothLine, type ArmId, type Pt } from './avenueGeom.ts';
+import { ALFONS, AVENUE_HALF, AVENUE_X1, AVENUE_Z, CROSSINGS, STREET_HALF, offsetLine, roundWay, smoothLine, type ArmId, type Pt } from './avenueGeom.ts';
 import { HARBOR_ROAD, HARBOR_ZEBRA, MARINA_GROUND_Y, PORT_STREET, TURNAROUND, harborStepY } from './marinaGeom.ts';
 import { COAST_BACK, COAST_HALF, COAST_OUT, COAST_WORLD, COAST_ZEBRA } from './coastGeom.ts';
 import { COAST_ROUND, FAR_HAZE, LINK_DOWN, LINK_UP, LOOP, FAR_ZEBRA, MARISTANY_Z, ROUND_BACK, farLane, linkLift } from './farCoastGeom.ts';
-import { MARINA_DX, RONDA_DX, RONDA_DZ } from './marinaOffset.ts';
+import { AVENUE_DZ, MARINA_DX, RONDA_DX } from './marinaOffset.ts';
 import { POMPEU_ZEBRAS, RING, RING_HALF, SPURS } from './pompeuGeom.ts';
 import { LANE_UP, PUJOL_DOWN, PUJOL_ROAD, PUJOL_UP, PUJOL_ZEBRAS, SIDE_LANE } from './pujolGeom.ts';
 import { BEACH_ZEBRA, SEA_DOWN, SEA_LANE, SEA_ROAD, SEA_UP, roadDrop } from './seaRoadGeom.ts';
@@ -24,7 +25,7 @@ export interface Road extends Rect { along: 'x' | 'z'; row?: 1 | -1; cars?: read
 
 const down = (x: number, z0: number, z1: number, half: number, row?: 1 | -1, cars?: readonly number[]): Road => ({ x0: x - half, x1: x + half, z0, z1, along: 'z', row, cars });
 const cross = (z: number, x0: number, x1: number, half = 1.6): Road => ({ x0, x1, z0: z - half, z1: z + half, along: 'x' });
-const A0 = AVENUE_Z - AVENUE_HALF;
+const A0 = AVENUE_Z - AVENUE_HALF, A1 = AVENUE_Z + AVENUE_HALF;
 
 /** The street between La Rambla and the houses on its Barcelona side, and the line La Rambla's palms stand in beside it. */
 export const FRONT_STREET = { z: 30.8, x0: SIDE_LANE.x0, palms: 27.6 } as const;
@@ -36,9 +37,12 @@ export const PONENT = { x: 427.6, half: STREET_HALF } as const;
 export const TRACK_LANE = { z: 18.85, half: 1.55 } as const;
 /** Carrer de la Indústria from Carrer de Ponent over the canal to the bridge over the tracks (farCoastGeom.ts). */
 export const CANAL_STREET = { z: 44.4, half: STREET_HALF, end: 652 } as const;
-/** More zebras: over the lane by the stairs, over Carrer de Ponent where La Rambla crosses it, and on Carrer de la Indústria by the canal. */
+/** Carrer de Josep Maria de Sagarra, one way from the avenue up to Avinguda d'Alfons XIII. */
+export const SAGARRA = { x: 530, half: 1.6 } as const;
+/** More zebras: over Avinguda d'Alfons XIII to the Palau and the park, over the lane by the stairs, over Carrer de Ponent where La Rambla crosses it, and on Carrer de la Indústria by the canal. */
 export const STREET_ZEBRAS: readonly { x: number; z: number; half: number; along: 'x' | 'z' }[] = [
   { x: 320.2, z: TRACK_LANE.z, half: TRACK_LANE.half, along: 'x' }, { x: 338.6, z: TRACK_LANE.z, half: TRACK_LANE.half, along: 'x' },
+  { x: 457, z: ALFONS.z, half: ALFONS.half, along: 'x' }, { x: 516, z: ALFONS.z, half: ALFONS.half, along: 'x' },
   { x: PONENT.x, z: 27, half: PONENT.half, along: 'z' },
   { x: 469, z: CANAL_STREET.z, half: CANAL_STREET.half, along: 'x' }, { x: 514, z: CANAL_STREET.z, half: CANAL_STREET.half, along: 'x' },
 ];
@@ -77,7 +81,15 @@ export const MONTGAT_ROADS: readonly Road[] = [
   down(EDGE_ROAD.x, 30.5, 180, EDGE_ROAD.half),
   cross(COMPANYS_ROAD.z, -219, -118.4, COMPANYS_ROAD.half),
 ];
-export const TOWN_ROADS: readonly Road[] = [...CENTER_ROADS, ...MONTGAT_ROADS];
+/** Inland of the avenue: Carrer de Ponent and Sagarra up to Avinguda d'Alfons XIII, and that one from Ponent into the haze. */
+export const INLAND_ROADS: readonly Road[] = [
+  down(PONENT.x, A1, ALFONS.z + ALFONS.half, PONENT.half),
+  down(SAGARRA.x, A1, ALFONS.z + ALFONS.half, SAGARRA.half),
+  cross(ALFONS.z, PONENT.x - PONENT.half, AVENUE_X1, ALFONS.half),
+];
+export const TOWN_ROADS: readonly Road[] = [...CENTER_ROADS, ...MONTGAT_ROADS, ...INLAND_ROADS];
+/** Where the avenue's inland curb is open for them. */
+export const AVENUE_BACK_MOUTHS: readonly (readonly [number, number])[] = INLAND_ROADS.filter((r) => r.along === 'z').map((r) => [r.x0, r.x1] as const);
 /** Parked cars along them: middle, turn and paint. */
 export const ROAD_CARS: readonly { x: number; z: number; ry: number; paint: number }[] = TOWN_ROADS.flatMap((r, k) => (r.cars ?? []).map((z, i) => (
   { x: (r.x0 + r.x1) / 2 + r.row! * 1.5, z, ry: r.row! > 0 ? Math.PI / 2 : -Math.PI / 2, paint: i * (3 + (k % 3)) + k }
@@ -110,6 +122,8 @@ const OPEN: readonly Rect[] = [
   { x0: 113 + M, x1: 123 - M, z0: 102, z1: 150 }, { x0: 145 + M, x1: 151 - M, z0: 104 + M, z1: 150 },
   { x0: 61, x1: 177, z0: 123 + M, z1: 129 - M }, { x0: 113 + M, x1: 177, z0: 104 + M, z1: 110 - M },
   { x0: 39 + M, x1: 434, z0: 217 + M, z1: 239 - M },
+  // Carrer de Ponent, on inland.
+  { x0: 421.5 + M, x1: 434, z0: 236, z1: 242 },
   // Mouth of Carrer de Sant Josep i de Rosés off Avinguda d'en Martí Pujol.
   { x0: 38.6, x1: 42, z0: 228.9, z1: 237.1 },
   ...[[39, 54], [77, 83], [111, 125], [162, 176], [196, 203], [212.5, 219.5], [253, 260], [309, 317], [341.5, 348.5], [373.8, 380.8], [421.5, 432]].map(([x0, x1]) => ({ x0: x0 + M, x1: x1 - M, z0: 215, z1: 220 })),
@@ -147,7 +161,7 @@ const ring = (a: Pt, b: Pt): Pt[] => { const i = nearest(ROUND, a), j = nearest(
 /** Straight runs between corners, the corners rounded. */
 const way = (pts: readonly Pt[], round = 2.5): Pt[] => smoothLine(pts, round);
 /** Through the roundabout by the Palau. */
-const round = (from: ArmId, i: number, to: ArmId, o: number): Pt[] => roundWay(from, i, to, o).map(([x, z]) => [x + RONDA_DX, z + RONDA_DZ] as Pt);
+const round = (from: ArmId, i: number, to: ArmId, o: number): Pt[] => roundWay(from, i, to, o).map(([x, z]) => [x + RONDA_DX, z + AVENUE_DZ] as Pt);
 
 /** Lanes of the avenue: the two toward Montgat and the two toward Barcelona. */
 const W1 = AVENUE_Z - 4.8, W0 = AVENUE_Z - 1.6, E0 = AVENUE_Z + 1.6, E1 = AVENUE_Z + 4.8;
@@ -155,6 +169,8 @@ const W1 = AVENUE_Z - 4.8, W0 = AVENUE_Z - 1.6, E0 = AVENUE_Z + 1.6, E1 = AVENUE
 const CONQ = 198.5, SAG = 217, THIRD = 257.5, RAV = 117;
 /** Carrer de Ponent's lanes, inland and toward the sea, and Carrer de la Indústria's over the canal, toward Barcelona and back. */
 const PON_UP = PONENT.x - STREET_HALF / 2, PON_DOWN = PONENT.x + STREET_HALF / 2, CAN_OUT = CANAL_STREET.z + STREET_HALF / 2, CAN_IN = CANAL_STREET.z - STREET_HALF / 2;
+/** Avinguda d'Alfons XIII's lanes, in from Barcelona and out. */
+const ALF_IN = ALFONS.z - ALFONS.half / 2, ALF_OUT = ALFONS.z + ALFONS.half / 2;
 /** Halfway along Carrer de la Creu, and the spot on the ring's lane nearest to `p`. */
 const CREU: Pt = [100, 163.8], onRing = (p: Pt): Pt => ROUND[nearest(ROUND, p)];
 /** Down Avinguda d'en Martí Pujol from the ring, and up to it. */
@@ -229,11 +245,20 @@ export const CIRCUITS: readonly Circuit[] = [
   { id: 'ponent', cars: 3, legs: [join(round('barcelona', 1, 'montgat', 1).filter(([x]) => x > 436), way([[436, W1], [PON_DOWN, W1], [PON_DOWN, CAN_OUT], [640, CAN_OUT]]), linkOut)] },
   { id: 'canal', cars: 3, legs: [join(linkIn, way([[640, CAN_IN], [PON_UP, CAN_IN], [PON_UP, W1], [CONQ, W1], [CONQ, 63], [PON_DOWN, 63], [PON_DOWN, CAN_OUT], [640, CAN_OUT]]), linkOut)] },
   { id: 'pont', cars: 3, legs: [loop(way([[550, CAN_OUT], [640, CAN_OUT]]), linkRound, way([[640, CAN_IN], [PON_UP, CAN_IN], [PON_UP, W1], [CONQ, W1], [CONQ, 63], [PON_DOWN, 63], [PON_DOWN, CAN_OUT], [550, CAN_OUT]]))] },
+  // In along Avinguda d'Alfons XIII, down Carrer de Ponent over the avenue and out by the bridge; the other way round; and round the houses by the Palau.
+  { id: 'claris', cars: 2, legs: [
+    join(way([[AVENUE_X1, ALF_IN], [PON_DOWN, ALF_IN], [PON_DOWN, CAN_OUT], [640, CAN_OUT]]), linkOut),
+    join(linkIn, way([[640, CAN_IN], [PON_UP, CAN_IN], [PON_UP, ALF_OUT], [AVENUE_X1, ALF_OUT]])),
+  ] },
+  { id: 'sagarra', cars: 2, legs: [loop(
+    way([[500, ALF_IN], [PON_DOWN, ALF_IN], [PON_DOWN, E1], [440, E1]]), round('montgat', 1, 'barcelona', 1).filter(([x]) => x > 440 && x < 520),
+    way([[520, AVENUE_Z + 5.3], [SAGARRA.x, AVENUE_Z + 5.3], [SAGARRA.x, ALF_IN], [500, ALF_IN]]),
+  )] },
   { id: 'macia', cars: 2, legs: [loop(way([...toGuifre, [THIRD, 126], [THIRD, 191.3], [163.4, 191.3], onRing([158, 186])], 2.4), ring([157.6, 185], CORNER))] },
   { id: 'montgat', cars: 2, legs: [way([[HAZE, 27], [EDGE_ROAD.x + 1.5, 27], [EDGE_ROAD.x + 1.5, 175.5], [-166, 175.5], [-166, 80], [-122, 80], [-122, 178.5], [EDGE_ROAD.x - 1.5, 178.5], [EDGE_ROAD.x - 1.5, 24], [HAZE, 24]], 2.6)] },
   { id: 'prim', cars: 1, legs: [loop(way([[-140, 80], [-122, 80], [-122, 178.5], [-166, 178.5], [-166, 80], [-140, 80]], 2.6))] },
   // By the Palau: up from the sea, up to Màgica and out toward Barcelona, from one haze into the next.
-  { id: 'palau', cars: 3, legs: [round('sea', 0, 'magica', 0), round('magica', 0, 'barcelona', 1), roundWay('barcelona', 1, 'sea', 0).map(([x, z]) => [x + RONDA_DX, z + RONDA_DZ] as Pt)] },
+  { id: 'palau', cars: 3, legs: [round('sea', 0, 'magica', 0), round('magica', 0, 'barcelona', 1), roundWay('barcelona', 1, 'sea', 0).map(([x, z]) => [x + RONDA_DX, z + AVENUE_DZ] as Pt)] },
   { id: 'magica', cars: 3, legs: [
     round('barcelona', 0, 'magica', 0),
     join(round('magica', 0, 'montgat', 0).filter(([x]) => x > 300), way([[299, W0], [51.1, W0], ...toClave], 2.8), ring([61, 196.4], CORNER), upAvenue, [[299, E1]], round('montgat', 1, 'magica', 0).filter(([x]) => x > 300)),
@@ -252,7 +277,7 @@ export const ZEBRAS: readonly (Rect & { along: 'x' | 'z'; pad: number })[] = [
   // Along the pavement over the street that comes up from the cove.
   { x0: LOOP.x1 - STREET_HALF, x1: LOOP.x1 + STREET_HALF, z0: FAR_ZEBRA - 1.2, z1: FAR_ZEBRA + 1.2, along: 'z', pad: 0.9 },
   { x0: MARINA_DX + HARBOR_ROAD.x0, x1: MARINA_DX + HARBOR_ROAD.x1, z0: HARBOR_ZEBRA.z - 1.2, z1: HARBOR_ZEBRA.z + 1.2, along: 'z', pad: 0.9 },
-  ...CROSSINGS.map((c) => ({ x0: c.x0 + RONDA_DX, x1: c.x1 + RONDA_DX, z0: c.z0 + RONDA_DZ, z1: c.z1 + RONDA_DZ, along: c.along, pad: 1.1 })),
+  ...CROSSINGS.map((c) => ({ x0: c.x0 + RONDA_DX, x1: c.x1 + RONDA_DX, z0: c.z0 + AVENUE_DZ, z1: c.z1 + AVENUE_DZ, along: c.along, pad: 1.1 })),
   ...AVENUE_ZEBRAS.map((c) => ({ ...c, pad: 0.9 })),
   ...STREET_ZEBRAS.map((c) => (c.along === 'x' ? { x0: c.x - 1.4, x1: c.x + 1.4, z0: c.z - c.half, z1: c.z + c.half } : { x0: c.x - c.half, x1: c.x + c.half, z0: c.z - 1.4, z1: c.z + 1.4 })).map((r, i) => ({ ...r, along: STREET_ZEBRAS[i].along, pad: 0.7 })),
   ...FRONT_ZEBRAS.map((x) => ({ x0: x - 1.4, x1: x + 1.4, z0: FRONT_STREET.z - 1.6, z1: FRONT_STREET.z + 1.6, along: 'x' as const, pad: 0.7 })),
@@ -266,14 +291,16 @@ export const JUNCTIONS: readonly Rect[] = [
   { x0: 39.5, x1: 58.5, z0: 158.8, z1: 169 }, { x0: 48.5, x1: 58, z0: 191.5, z1: 201.5 }, { x0: 155, x1: 167.5, z0: 183.5, z1: 203.5 },
   { x0: 110.5, x1: 121, z0: 160.5, z1: 169 }, { x0: 141.5, x1: 152, z0: 164.5, z1: 173.5 },
   { x0: 145.4, x1: 150.8, z0: 121.8, z1: 130.2 }, { x0: 145.4, x1: 151.4, z0: 148.8, z1: 157.2 },
-  // Avinguda d'Alfons XIII, as far as the roundabout and the street up from the sea.
+  // The avenue, as far as the roundabout and the street up from the sea.
   { x0: 48.5, x1: 58, z0: 216.5, z1: 228 }, { x0: 162.5, x1: 176, z0: 213.4, z1: 231.5 }, { x0: 212.8, x1: 221.4, z0: 216.5, z1: 226 }, { x0: 253.2, x1: 262, z0: 216.5, z1: 226 },
-  { x0: 460.4, x1: 492, z0: 214.6, z1: 243.4 }, { x0: 492.4, x1: 502.5, z0: 216.6, z1: 226.6 },
+  { x0: 460.4, x1: 492, z0: 214.6, z1: 243.4 }, { x0: 505.4, x1: 516, z0: 216.6, z1: 226.6 },
+  // Avinguda d'Alfons XIII at Carrer de Ponent, Carrer de Pau Claris and Sagarra.
+  { x0: 423, x1: 433, z0: 278, z1: 287.4 }, { x0: 471.4, x1: 480.6, z0: 277.8, z1: 288.2 }, { x0: 526.4, x1: 533, z0: 278.4, z1: 287.4 },
   ...GRID,
   ...[WEYLER, CERV].flatMap((x) => [63, 107, 153].map((z) => ({ x0: x - 3.4, x1: x + 3.4, z0: z - 4, z1: z + 4 })).concat({ x0: x - 4.4, x1: x + 4.4, z0: 216.5, z1: 226 })),
   // Carrer de la República Argentina at Carrer de la Indústria, and Carrer de Ponent's corners.
   { x0: 309.8, x1: 316.2, z0: 59.4, z1: 66 },
-  ...[63, 107, 153].map((z) => ({ x0: 423.4, x1: 431.6, z0: z - 4.4, z1: z + 4.4 })), { x0: 423.4, x1: 433, z0: 39, z1: 50 }, { x0: 423.4, x1: 432.4, z0: 216.4, z1: 226 },
+  ...[63, 107, 153].map((z) => ({ x0: 423.4, x1: 431.6, z0: z - 4.4, z1: z + 4.4 })), { x0: 423.4, x1: 433, z0: 39, z1: 50 }, { x0: 422.4, x1: 433, z0: 216.4, z1: 239 },
   // The port's roundabout, and where the street from the bridge comes out.
   { x0: COAST_ROUND.x - 8.4, x1: COAST_ROUND.x + 8.4, z0: COAST_ROUND.z - 7, z1: COAST_ROUND.z + 7 }, { x0: LOOP.x1 - 6.5, x1: LOOP.x1 + 6.5, z0: MARISTANY_Z - 5, z1: MARISTANY_Z + 3 },
   // Montgat side.
@@ -281,7 +308,7 @@ export const JUNCTIONS: readonly Rect[] = [
   // Where the lane beside the cut comes back to the avenue.
   { x0: 44, x1: 57.2, z0: 86, z1: 104 },
   // Where the two directions come close: the turn in the car park by the beach, and two bends.
-  { x0: 83, x1: 99.5, z0: -11, z1: 3.6 }, { x0: 303, x1: 351, z0: -2, z1: 3.2 }, { x0: 460, x1: 472, z0: -94, z1: -79 }, { x0: 463, x1: 476.5, z0: -4.6, z1: 4 }, { x0: 473.4, x1: 483.4, z0: 277, z1: 288.6 }, { x0: 507, x1: 517, z0: 110, z1: 121 },
+  { x0: 83, x1: 99.5, z0: -11, z1: 3.6 }, { x0: 303, x1: 351, z0: -2, z1: 3.2 }, { x0: 460, x1: 472, z0: -94, z1: -79 }, { x0: 463, x1: 476.5, z0: -4.6, z1: 4 }, { x0: 473.4, x1: 483.4, z0: 330, z1: 341.6 }, { x0: 507, x1: 517, z0: 110, z1: 121 },
   // Nobody's way crosses here: the game shuts it while the bottles roll down Carrer de Sant Pau (`SANT_PAU`).
   { x0: -128, x1: -118, z0: 77, z1: 84 },
 ];

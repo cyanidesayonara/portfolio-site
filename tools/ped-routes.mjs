@@ -29,7 +29,10 @@ function route([part, parts, check]) {
     const missing = () => L.districts.some((d) => !d.built && d.build && gap(d.bounds, x, z) < 20);
     if (!missing()) return;
     w.teleport(x, z);
+    // Build what is round the spot to the end, however slow the machine: a half-built district has no colliders yet.
+    for (const _ of w.streamer.warm(x, z));
     for (let i = 0; i < 40 && missing(); i++) w.tick(10);
+    if (missing()) throw new Error(`not built round ${x}, ${z}`);
   };
   const push = (x, z, r) => { const p = { x, z }; w.collide(p, r, L.floor(x, z, 0.5)); return Math.hypot(p.x - x, p.z - z); };
   const free = (x, z, r = R) => push(x, z, r) < 0.01;

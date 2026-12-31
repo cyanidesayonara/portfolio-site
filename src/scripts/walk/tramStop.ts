@@ -1,7 +1,7 @@
 /*
-  The tram's line down the middle of Avinguda d'Alfons XIII and its stop beside the roundabout: grass
+  The tram's line down the middle of Avinguda del Marquès de Mont-roig and its stop beside the roundabout: grass
   round the rails, a platform with a shelter and a ticket machine, the buffer stop and the overhead
-  wire. Positions: tramGeom.ts, in Ronda's local frame; the tram itself is in gorgLife.ts.
+  wire. Positions: tramGeom.ts, in the avenue's local frame; the tram itself is in gorgLife.ts.
 */
 import * as THREE from 'three';
 import { M, box, cyl, rod, shadowed, makeBench } from './models';

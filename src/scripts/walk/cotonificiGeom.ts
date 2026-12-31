@@ -24,7 +24,7 @@ export const COT_STREETS = {
   alfons: { x0: 341.5, x1: 421.5, z0: 150, z1: 156 },
 } as const satisfies Record<string, Rect>;
 /** Carrer de Ponent, from La Rambla up to the avenue. Its far pavement is in Gorg's, Rambla del Gorg's and Palau i Parc's bounds; it is open to them outside `walls`. */
-export const PONENT_WALK = { x0: 421.5, x1: 434, z0: 34, z1: 219, walls: [106, 196] } as const;
+export const PONENT_WALK = { x0: 421.5, x1: 434, z0: 34, z1: 219, walls: [106, 206] } as const;
 /** Plaça del Cotonifici. */
 export const COT_SQUARE = { x0: 393.5, x1: 411, z0: 66, z1: 104 } as const;
 /** The yard between the brick flats, open toward La Rambla. */
@@ -46,9 +46,9 @@ export const COT_TREES: readonly Spot[] = [
 ];
 /** Benches (x, z, turn): under the row, looking over the square, and two back to back with the tall flats. */
 export const COT_BENCHES: readonly (readonly [number, number, number])[] = [
-  [396.9, 71.2, -Math.PI / 2], [396.9, 80.6, -Math.PI / 2], [396.9, 90, -Math.PI / 2], [396.9, 99.4, -Math.PI / 2],
-  [410.2, 75, Math.PI / 2], [410.2, 94, Math.PI / 2],
-  [358.3, 42, -Math.PI / 2], [364, 47, Math.PI / 2],
+  [396.9, 71.2, Math.PI / 2], [396.9, 80.6, Math.PI / 2], [396.9, 90, Math.PI / 2], [396.9, 99.4, Math.PI / 2],
+  [410.2, 75, -Math.PI / 2], [410.2, 94, -Math.PI / 2],
+  [358.3, 42, Math.PI / 2], [364, 47, -Math.PI / 2],
 ];
 export const YARD_TREES: readonly Spot[] = [[361.2, 39], [361.2, 47.6]];
 /** Street trees on Progrés and Alfons XII, against the houses on the sunny side. */

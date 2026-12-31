@@ -60,7 +60,7 @@ const MAP_PLACES: (Ref & { color: string; label: string; kind: 'place' | 'threat
   { district: 'gorg', poi: 'canal', color: '#1fc9b7', label: 'Canal', kind: 'place' },
   { district: 'gorg', poi: 'galeria', color: '#ffb020', label: 'Galeria', kind: 'place' },
   { district: 'ronda', poi: 'palau', color: '#d9d79a', label: "Palau d'Esports", kind: 'place' },
-  { district: 'ronda', poi: 'tram', color: '#5eea8c', label: 'Tramvia', kind: 'place' },
+  { district: 'tarradellas', poi: 'tram', color: '#5eea8c', label: 'Tramvia', kind: 'place' },
   { district: 'gorg', poi: 'pipica5', color: '#8bcb3c', label: 'Pipicà', kind: 'place' },
   { at: shiftX(CARTS_MAP_POS, GORG_DX), color: '#ff6b5a', label: 'Carts', kind: 'threat' },
   { at: shiftX({ x: KICK_GOAL.x - 6, z: (KICK_GOAL.z0 + KICK_GOAL.z1) / 2 }, MARINA_DX), color: '#5eea8c', label: 'Kickabout', kind: 'place' },

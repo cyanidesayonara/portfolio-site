@@ -1,7 +1,7 @@
 /*
-  The tram on Avinguda d'Alfons XIII: its line comes in from Barcelona down the middle of the avenue
-  and ends at the stop beside the roundabout by the Palau, after what Santtu drew on the ICGC aerial
-  (2026-12-27). One lane of cars passes on each side. Free of three.js, in Ronda's local frame like avenueGeom.ts.
+  The tram on Avinguda del Marquès de Mont-roig: its line comes in from Barcelona down the middle of the avenue
+  and ends at the stop beside the roundabout, after what Santtu drew on the ICGC aerial
+  (2026-12-27). One lane of cars passes on each side. Free of three.js, in the avenue's local frame like avenueGeom.ts.
 */
 import { AVENUE_X1, CROSSINGS, ROAD } from './avenueGeom.ts';
 import { RONDA_DX } from './marinaOffset.ts';

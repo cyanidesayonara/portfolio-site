@@ -47,9 +47,9 @@ import { HILL, hillFloor, inHillPipica, makeChurchLandmark, makeHillDistrict } f
 import { CIUTAT_DRINK, CIUTAT_LAMPS, clampCiutatRomana, inCiutatRomana } from './ciutatRomanaGeom';
 import { MARINA, makeMarinaDistrict, marinaFloor } from './marina';
 import { GORG, inGorgPipica, makeGorgDistrict } from './gorg';
-import { RONDA, inRondaPipica, makeRondaDistrict } from './ronda';
+import { RONDA, makeRondaDistrict } from './ronda';
 import { MARINA_CLAMP } from './marinaGeom';
-import { GORG_DX, RONDA_DZ } from './marinaOffset';
+import { GORG_DX } from './marinaOffset';
 import { SANTPAU, inSantPauPipica, makeSantPauDistrict } from './santpau';
 import { PATI, PATI_STATUE, PATI_CROSSING, PATI_GROUND_Y, RAILWAY_WIRE, DOG_PARKS, lawnColumns, lawnY, patiFloor, onPatiSteel, onPatiSpan, patiWaypoint } from './patiDeVelaGeom';
 import { buildPontVermell } from './pontVermell';
@@ -83,7 +83,6 @@ import { WEST_RAMBLA_PALMS } from './ramblaHeritageGeom';
 import { buildLeapfrog, buildRamblaPergolas, buildRocaIPiMonument } from './ramblaHeritage';
 import { HILL_DX } from './hillOffset';
 import { GORG_CLAMP } from './gorgGeom';
-import { RONDA_CLAMP } from './rondaGeom';
 import { FABRICA, inFabricaPipica, makeFabricaDistrict } from './fabrica';
 import { FABRICA_BOUNDS, RAMBLA_EAST, clampFabrica } from './fabricaGeom';
 import { drawSelfieMural } from './streetArt';
@@ -125,7 +124,8 @@ import { makeArcade, makeCatBed, GAMES as ARCADE_GAMES, CAT_SCREEN } from './arc
 import { makeRadioStation, RADIO_STATION } from './radioStation';
 import { buildMontgatExtras } from './montgatLandmarks';
 import { MONTGAT_PED_PATH } from './montgatLandmarksGeom';
-import { TARRADELLAS_FOUNTAIN } from './rondaLandmarksGeom';
+import { makeTarradellasDistricts } from './tarradellas';
+import { INLAND_Z, PONENT_DALT_LAMPS, TAR_FOUNTAIN, TAR_LAMPS, TAR_PATHS, clampInland, inInland, inTarPipica } from './tarradellasGeom';
 import { buildKiteHouse } from './murals';
 import pedRoutes from './data/ped-routes.json';
 import { EXCAVATOR_ROUNDS, makeExcavator } from './yardProps';
@@ -3198,7 +3198,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   root.add(gorg.root);
   bowls.push({ ...GORG.bowl });
   fountains.push({ ...GORG.drink });
-  // Palau i Parc (ronda.ts): streams in north of Canal i Galeria.
+  // Palau i Parc (ronda.ts): streams in inland of Avinguda d'Alfons XIII.
   const rondaGlass = makeLanternPost().glass;
   lampGlass.push(rondaGlass);
   for (const [x, z] of RONDA.lamps) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 4.4, z));
@@ -3213,7 +3213,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   districts.push(ronda);
   root.add(ronda.root);
   bowls.push({ ...RONDA.bowl });
-  fountains.push({ ...RONDA.drink }, { x: TARRADELLAS_FOUNTAIN.x + GORG_DX, z: TARRADELLAS_FOUNTAIN.z + RONDA_DZ });
+  fountains.push({ ...RONDA.drink }, { x: TAR_FOUNTAIN[0], z: TAR_FOUNTAIN[1] });
   // La Fàbrica (fabrica.ts): streams in past the Rambla's +x end.
   const fabricaGlass = makeLanternPost().glass;
   lampGlass.push(fabricaGlass);
@@ -3240,7 +3240,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   districts.push(progres);
   root.add(progres.root);
   // Rambla del Gorg (gorgNord.ts): from the gap in Gorg's north fence up to the Gorg metro square
-  // and on to Palau i Parc, in the band Ronda freed when it moved inland (RONDA_DZ).
+  // on the avenue.
   const gnGlass = makeLanternPost().glass;
   lampGlass.push(gnGlass);
   const gorgNord = makeGorgNordDistrict({
@@ -3289,6 +3289,17 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   for (const d of makeCotonificiDistricts({
     groundY: GROUND_Y, grid, layout: layoutById.get('cotonifici')!, ground, newInstancer: () => new Instancer(), r: rng(1341), mats: blocksMats,
   }, layoutById.get('cervantes')!, cotGlass)) {
+    districts.push(d);
+    root.add(d.root);
+  }
+  // Plaça del President Tarradellas (tarradellas.ts), between the avenue and the Palau, on its own random numbers too.
+  const tarGlass = makeLanternPost().glass;
+  lampGlass.push(tarGlass);
+  for (const [x, z] of [...TAR_LAMPS, ...PONENT_DALT_LAMPS]) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 4.4, z));
+  for (const d of makeTarradellasDistricts({
+    groundY: GROUND_Y, grid, layout: layoutById.get('tarradellas')!, ground, newInstancer: () => new Instancer(), r: rng(1389), mats: blocksMats,
+    lampGlass: tarGlass, sand: sandMat, conc: concMat, concTile: conc.tileMeters,
+  }, layoutById.get('ponentdalt')!)) {
     districts.push(d);
     root.add(d.root);
   }
@@ -3365,7 +3376,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     x > P.x0 && x < P.x1 && z > P.z0 && z < P.z1 ? 0
       : inHillPipica(x, z) ? 1
       : inGorgPipica(x, z) ? 2
-      : inRondaPipica(x, z) ? 3
+      : inTarPipica(x, z) ? 3
       : inFabricaPipica(x, z) ? 4
       : inSantPauPipica(x, z) ? 5
       : -1
@@ -3430,7 +3441,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       p.x = c.x; p.z = c.z;
       return;
     }
-    // Carrer de Ponent, whose far pavement is in Gorg's, Rambla del Gorg's and Palau i Parc's bounds.
+    // Carrer de Ponent, whose far pavement is in Gorg's and Rambla del Gorg's bounds.
     if (p.x > PONENT_WALK.x0 && p.x < PONENT_WALK.x1 && p.z > PONENT_WALK.z0 && p.z < PONENT_WALK.z1) {
       const [w0, w1] = PONENT_WALK.walls;
       if (p.x > 431 && (p.z < w0 || p.z > w1)) return;
@@ -3444,19 +3455,19 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       p.z = Math.max(GORG_CLAMP.z0, Math.min(GORG_CLAMP.z1, p.z));
       return;
     }
-    // Rambla del Gorg, between Gorg and Ronda: up the rambla to the metro square and on. The
+    // Rambla del Gorg, between Gorg and the avenue: up the rambla to the metro square and on. The
     // whole band is handled here (blocks and Gorg's fence keep walkers to the rambla anyway).
-    if (p.x > GORG.minX - 0.4 && p.z > GORG_CLAMP.enterZ1 && p.z <= RONDA_CLAMP.enterZ0 + RONDA_DZ + 2) {
+    if (p.x > GORG.minX - 0.4 && p.z > GORG_CLAMP.enterZ1 && p.z <= INLAND_Z) {
       const c = clampGorgNord(p.x, p.z);
       // Over Gorg's far edge beside the rambla: straight back when that is nearer than its mouth.
       if (p.z < GORG_CLAMP.enterZ1 + 1.5 && Math.abs(c.x - p.x) > p.z - GORG_CLAMP.enterZ1) { p.z = GORG_CLAMP.enterZ1; return; }
       p.x = c.x; p.z = c.z;
       return;
     }
-    // Palau i Parc, inland of Rambla del Gorg (its frame is shifted inland by RONDA_DZ).
-    if (p.x > RONDA.minX - 0.4 && p.z > RONDA_CLAMP.enterZ0 + RONDA_DZ && p.z <= RONDA_CLAMP.enterZ1 + RONDA_DZ) {
-      p.x = Math.max(RONDA_CLAMP.x0 + GORG_DX, Math.min(RONDA_CLAMP.x1 + GORG_DX, p.x));
-      p.z = Math.max(RONDA_CLAMP.z0 + RONDA_DZ, Math.min(RONDA_CLAMP.z1 + RONDA_DZ, p.z));
+    // Plaça del President Tarradellas, Avinguda d'Alfons XIII and Palau i Parc.
+    if (inInland(p.x, p.z)) {
+      const c = clampInland(p.x, p.z);
+      p.x = c.x; p.z = c.z;
       return;
     }
     // El Progrés, between La Fàbrica and Pep Ventura.
@@ -3564,6 +3575,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     ...MARINA.pedPaths,
     ...GORG.pedPaths,
     ...RONDA.pedPaths,
+    ...TAR_PATHS,
     ...FABRICA.pedPaths,
     ...SANTPAU.pedPaths,
     ...PEP_VENTURA.pedPaths,
