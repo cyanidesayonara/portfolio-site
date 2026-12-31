@@ -9,7 +9,7 @@ import { collapseRig } from './bake';
 import { makeSkateboard } from './props';
 // Runs in Ronda's local frame (game3d.ts passes localFrame views): local anchors and predicates.
 import { RONDA_LOCAL as RONDA } from './ronda';
-import { RONDA_GROUND_Y } from './rondaGeom';
+import { RONDA_GROUND_Y, TO_AVENUE } from './rondaGeom';
 import { CROSSING, CROSSINGS } from './avenueGeom';
 import { RONDA_DX, RONDA_DZ } from './marinaOffset';
 import {
@@ -42,11 +42,15 @@ export interface RondaLayout {
   floorY?: (x: number, z: number) => number;
 }
 
+/** One of the avenue's zebras in the park's frame, which everything here is in. */
+const zebra = (c: Rect): Rect => ({ x0: c.x0, x1: c.x1, z0: c.z0 - TO_AVENUE, z1: c.z1 - TO_AVENUE });
+const TRAM_ZEBRA = zebra(CROSSINGS[1]);
+
 export const V1_RONDA_LAYOUT: RondaLayout = {
   groundY: RONDA_GROUND_Y,
-  viewRadius: 115,
+  viewRadius: 125,
   center: RONDA.center,
-  crossing: CROSSING,
+  crossing: zebra(CROSSING),
   pipica: RONDA.pipica,
   parkBounds: { x0: -184, x1: -120, z0: 150, z1: 192 },
   skater: RONDA.skater,
@@ -135,7 +139,7 @@ export function createRondaLife(ctx: RondaCtx) {
   const VIEW = L.viewRadius;
   const surfY = L.floorY ?? (() => Y);
   const inRect = (r: Rect, x: number, z: number) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
-  const onCrossing = (x: number, z: number) => inRect(L.crossing, x, z) || inRect(CROSSINGS[1], x, z);
+  const onCrossing = (x: number, z: number) => inRect(L.crossing, x, z) || inRect(TRAM_ZEBRA, x, z);
   const inPipica = (x: number, z: number) =>
     x > L.pipica.x0 && x < L.pipica.x1 && z > L.pipica.z0 && z < L.pipica.z1;
   const { scene, hud, audio, dog } = ctx;

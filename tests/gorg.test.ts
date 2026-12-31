@@ -15,7 +15,7 @@ import {
 } from '../src/scripts/walk/gorgGeom.ts';
 import { CANAL_STREET } from '../src/scripts/walk/townRoadsGeom.ts';
 import { CIRCUITS } from '../src/scripts/walk/townRoadsGeom.ts';
-import { RONDA_DX, RONDA_DZ } from '../src/scripts/walk/marinaOffset.ts';
+import { RONDA_DX, AVENUE_DZ } from '../src/scripts/walk/marinaOffset.ts';
 import { ROUNDABOUT } from '../src/scripts/walk/avenueGeom.ts';
 import { TRAM, TRAM_CROSSING, TRAM_PLATFORM, TRAM_SHELTER, TRAM_STRIP } from '../src/scripts/walk/tramGeom.ts';
 import { TramState, CartRushState, CART_LANES } from '../src/scripts/walk/gorgLogic.ts';
@@ -91,7 +91,7 @@ describe('Gorg TramState & CartRushState', () => {
     assert.ok(TRAM.z - 1.2 > TRAM_STRIP.z0 && TRAM.z + 1.2 < TRAM_PLATFORM.z0 + 0.01 && TRAM_SHELTER.z0 - TRAM_PLATFORM.z0 > 0.9, 'room on the platform');
     // No car drives on the strip.
     for (const c of CIRCUITS) for (const leg of c.legs) for (const [wx, wz] of leg) {
-      const x = wx - RONDA_DX, z = wz - RONDA_DZ;
+      const x = wx - RONDA_DX, z = wz - AVENUE_DZ;
       assert.ok(x < TRAM_STRIP.x0 || z < TRAM_STRIP.z0 - 1.2 || z > TRAM_STRIP.z1 + 1.2, `${c.id} at ${x.toFixed(1)}, ${z.toFixed(1)}`);
     }
 

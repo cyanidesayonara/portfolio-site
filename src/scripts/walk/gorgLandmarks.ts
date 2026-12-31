@@ -1,7 +1,7 @@
 /*
   Three.js builders for Gorg Canal and Rambla del Gorg upgrades:
   - Cast-iron canal quay bollards, red/white lifebuoy stations and low floating boat pontoons.
-  - Baked pale-granite tree curbs for Gorg's paved trees and all 24 Rambla del Gorg / Gorg
+  - Baked pale-granite tree curbs for Gorg's paved trees and all the Rambla del Gorg / Gorg
     Metro square trees, plus twin timber-and-steel shade pergolas and an interchange totem.
 */
 import * as THREE from 'three';
@@ -110,7 +110,7 @@ export function buildGorgCanalExtras(root: THREE.Group, ctx: GorgLandmarkCtx): v
 }
 
 /**
- * Adds baked pale-granite tree curbs for all 24 Rambla del Gorg and Gorg Metro square
+ * Adds baked pale-granite tree curbs for all the Rambla del Gorg and Gorg Metro square
  * plane trees, twin architectural shade pergolas over the square's side benches, and a
  * Gorg Metro L2/L10 + TRAM interchange civic totem (`gorgNord.ts`, world coordinates).
  */
@@ -169,7 +169,7 @@ export function buildGorgNordCivicExtras(root: THREE.Group, ctx: GorgLandmarkCtx
   g.add(totemBase);
   addCircle(mx, mz, 0.42, Y + 2.45, 'pole', true, true);
 
-  // ---- Baked pale-granite tree curbs for all 24 Rambla del Gorg + Gorg Square trees ----
+  // ---- Baked pale-granite tree curbs for all the Rambla del Gorg + Gorg Square trees ----
   for (const [tx, tz] of GORG_NORD_TREES) {
     const earth = box(1.36, 0.02, 1.36, earthM);
     earth.position.set(tx, 0.01, tz);

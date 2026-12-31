@@ -58,7 +58,7 @@ Each round is one or more pull requests, and each leaves the whole map walkable.
 3. **Mercat Torner (done).** Moved to La Conquista (`x 229..253, z 163..187`, middle `241, 175`, facing seaward over its Plaça Nova forecourt on Carrer d'Alfons XII, just west of the unnamed street at `x 253..260`).
 4. **Port, canal, Gorg, Palau, Màgica.** In two parts:
    - **Along the coast (done).** The second cut is at x 341.5, just past Pep Ventura's last houses, and everything past it went 80 m toward Barcelona (90 m was the estimate; 80 puts Carrer de Ponent, the Palau and the port within 6 m of the rule). Carrer del General Weyler, Carrer de Cervantes and Plaça del Cotonifici fill the gap (`cotonificiGeom.ts`), with the old factory and apartments along the promenade.
-   - **Inland.** Gorg and the Palau go about 50 m inland.
+   - **Inland (done).** The Palau, its park and Màgica went 53 m inland, which puts the Palau within 8 m of the rule. Rambla del Gorg grew by 24 m, so that the metro square stands on the avenue with the stairs 18 m from where the map names the station. The avenue stayed where it was and became Avinguda del Marquès de Mont-roig there. Plaça del President Tarradellas, houses and Avinguda d'Alfons XIII fill the ground up to the Palau (`tarradellasGeom.ts`).
 5. **Montgat side.** Can Solei goes about 100 m the other way, with the Rambla and Sant Pau i Prim stretching to match.
 
 The C-31 follows, about 45 m further inland. The map ends up about 830 m long instead of about 600.

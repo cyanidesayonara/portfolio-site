@@ -9,12 +9,11 @@ import { roadLines } from './avenue';
 import { bakeSteps } from './bake';
 import { makeBlocksDistrict, type BlocksEnv } from './blocksDistrict';
 import { makeHoop } from './canalParts';
-import { addBikeHoops, addTreeCurb, evenShadows, put, sauloMat } from './civicKit';
+import { addBikeHoops, evenShadows, put, sauloMat } from './civicKit';
 import { grassTufts } from './foliage';
-import type { BoxCollider, CircleCollider } from './level';
-import { makeBench, makeBin, makeFountain, makeHeras, makePlaneTree } from './models';
+import { makeBin, makeFountain, makeHeras } from './models';
 import { court } from './placaGas';
-import { makeCoastalTree, makeLanternPost } from './props';
+import { streetKit } from './streetKit';
 import { layRoads } from './streetRoads';
 import { concreteTexture } from './textures';
 import type { District } from './world';
@@ -38,49 +37,7 @@ function redFloor() {
 
 export function makeCotonificiDistricts(env: BlocksEnv, inland: BlocksEnv['layout'], lampGlass: THREE.MeshStandardMaterial): District[] {
   const { grid, groundY: Y } = env;
-  const kit = (district: string) => ({
-    groundY: Y,
-    addBox: (b: Omit<BoxCollider, 'district'>) => grid.addBox({ ...b, district }),
-    addCircle: (x: number, z: number, r: number, top: number, kind: string, canPee: boolean, canWhirl: boolean) => {
-      const c: CircleCollider = { x, z, r, top, kind, canPee, canWhirl, marked: false, district };
-      if (canWhirl || kind === 'tree') c.obstacle = { x, z, r, kind: 'pole' };
-      else if (['bench', 'fountain'].includes(kind)) c.obstacle = { x, z, r, kind: 'furniture' };
-      grid.addCircle(c);
-    },
-  });
-  type Kit = ReturnType<typeof kit>;
-  type Spots = readonly (readonly [number, number])[];
-  const lamps = function* (g: THREE.Object3D, spots: Spots, k: Kit) {
-    for (const [x, z] of spots) {
-      const lamp = makeLanternPost();
-      lamp.group.traverse((o) => { const m = o as THREE.Mesh; if (m.material === lamp.glass) m.material = lampGlass; });
-      put(g, lamp.group, x, 0, z);
-      k.addCircle(x, z, lamp.radius, Y + 9, 'lamp', true, true);
-      k.addCircle(x, z, lamp.foot.r, Y + lamp.foot.h, 'lampFoot', false, false);
-      yield;
-    }
-  };
-  const planes = function* (g: THREE.Object3D, spots: Spots, seed: number, k: Kit, curb = false) {
-    for (const [i, [x, z]] of spots.entries()) {
-      if (curb) addTreeCurb(g, x, z);
-      const t = makePlaneTree(seed + i);
-      put(g, t.group, x, 0, z, (seed + i) * 1.7);
-      k.addCircle(x, z, t.radius, Y + 5, 'tree', true, false);
-      yield;
-    }
-  };
-  const bench = (g: THREE.Object3D, x: number, z: number, ry: number, k: Kit) => {
-    put(g, makeBench(), x, 0, z, ry);
-    const side = Math.abs(Math.sin(ry)) > 0.5, a = side ? 0.35 : 0.95, b = side ? 0.95 : 0.35;
-    k.addBox({ x0: x - a, x1: x + a, z0: z - b, z1: z + b, top: Y + 0.5, kind: 'bench' });
-  };
-  const streetTrees = function* (g: THREE.Object3D, spots: Spots, seed: number, k: Kit) {
-    for (const [i, [x, z]] of spots.entries()) {
-      put(g, makeCoastalTree(seed + i).group, x, 0, z);
-      k.addCircle(x, z, 0.5, Y + 4.6, 'tree', true, false);
-      yield;
-    }
-  };
+  const kit = (district: string) => streetKit(grid, Y, lampGlass, district);
 
   const lower = makeBlocksDistrict({
     ...env,
@@ -94,8 +51,8 @@ export function makeCotonificiDistricts(env: BlocksEnv, inland: BlocksEnv['layou
         f.userData.baked = true;
         root.add(f);
       }
-      yield* planes(g, [...COT_TREES, ...YARD_TREES], 1500, k, true);
-      for (const [x, z, ry] of COT_BENCHES) bench(g, x, z, ry, k);
+      yield* k.planes(g, [...COT_TREES, ...YARD_TREES], 1500, true);
+      for (const [x, z, ry] of COT_BENCHES) k.bench(g, x, z, ry);
       put(g, makeFountain(), 401.6, 0, 101.2);
       k.addCircle(401.6, 101.2, 0.25, Y + 1.1, 'fountain', true, false);
       addBikeHoops(g, 404, 67.4, 4, k);
@@ -132,11 +89,11 @@ export function makeCotonificiDistricts(env: BlocksEnv, inland: BlocksEnv['layou
       yield;
 
       // ---- Trees along Progrés and Carrer de Ponent, and the Rambla's stretch by the tracks ----
-      yield* streetTrees(g, COT_STREET_TREES.filter(([, z]) => z < SEAM), 1530, k);
-      yield* planes(g, PONENT_TREES.filter(([, z]) => z < SEAM), 1600, k);
-      yield* planes(g, COT_STRIP_TREES, 1640, k, true);
-      for (const x of COT_STRIP_BENCHES) bench(g, x, 24, 0, k);
-      yield* lamps(g, [...COT_LAMPS.filter(([, z]) => z < SEAM), ...COT_STRIP_LAMPS], k);
+      yield* k.streetTrees(g, COT_STREET_TREES.filter(([, z]) => z < SEAM), 1530);
+      yield* k.planes(g, PONENT_TREES.filter(([, z]) => z < SEAM), 1600);
+      yield* k.planes(g, COT_STRIP_TREES, 1640, true);
+      for (const x of COT_STRIP_BENCHES) k.bench(g, x, 24, 0);
+      yield* k.lamps(g, [...COT_LAMPS.filter(([, z]) => z < SEAM), ...COT_STRIP_LAMPS]);
       evenShadows(g);
       yield* bakeSteps(g, 0, 40);
       g.position.y = Y;
@@ -150,9 +107,9 @@ export function makeCotonificiDistricts(env: BlocksEnv, inland: BlocksEnv['layou
     *extra(root) {
       const k = kit(inland.id), g = new THREE.Group();
       yield* layRoads(root, { ...env, addBox: k.addBox }, { x0: COT.x0, x1: COT.x1, z0: SEAM, z1: 256 });
-      yield* streetTrees(g, COT_STREET_TREES.filter(([, z]) => z > SEAM), 1540, k);
-      yield* planes(g, PONENT_TREES.filter(([, z]) => z > SEAM), 1620, k);
-      yield* lamps(g, COT_LAMPS.filter(([, z]) => z > SEAM), k);
+      yield* k.streetTrees(g, COT_STREET_TREES.filter(([, z]) => z > SEAM), 1540);
+      yield* k.planes(g, PONENT_TREES.filter(([, z]) => z > SEAM), 1620);
+      yield* k.lamps(g, COT_LAMPS.filter(([, z]) => z > SEAM));
       evenShadows(g);
       yield* bakeSteps(g, 0, 40);
       g.position.y = Y;

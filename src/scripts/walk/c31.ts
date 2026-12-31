@@ -1,10 +1,10 @@
 /*
   Roadmap Phase D: the inland edge of the town.
 
-  - The C-31 (district `c31`, x -228..352, z 256..290): the motorway runs in a sunken trench
+  - The C-31 (district `c31`, x -228..394, z 256..290): the motorway runs in a sunken trench
     behind Parc de Can Solei, Dalt de la Vila and Pep Ventura, with grass verges, railings, traffic and tunnel
     portals at both ends (beyond them it goes on under cover and off the map).
-  - Màgica (district `magica`, x 352..468, z 284..324): the big shopping center beyond Ronda i
+  - Màgica (district `magica`, x 432..548, z 337..381): the big shopping center beyond Palau i
     Parc at the bottom right of the map, with its name in big letters. A made-up name, like
     every business in the game (AGENTS.md rule 6). Beside it stands an orange dome like half a basketball.
 
@@ -49,12 +49,12 @@ function getC31GrassMat() {
 }
 
 /** The motorway's trench (open between the portals) and its lanes. */
-export const C31 = { x0: -228, x1: 432, z0: 264, z1: 278, floorY: -4, lanes: [266.6, 269.6, 272.4, 275.4] as const };
+export const C31 = { x0: -228, x1: 394, z0: 264, z1: 278, floorY: -4, lanes: [266.6, 269.6, 272.4, 275.4] as const };
 /** The shopping center building. */
-export const MAGICA = { x0: 442, x1: 520, z0: 296, z1: 322, height: 15 };
+export const MAGICA = { x0: 442, x1: 520, z0: 349, z1: 375, height: 15 };
 
 /** The orange dome beside it, faceted and seamed like a basketball. */
-export const DOME = { x: 534, z: 303, r: 8.6 };
+export const DOME = { x: 534, z: 356, r: 8.6 };
 
 function makeBallDome(r: number) {
   const g = new THREE.Group(), seam = M(0xf6dcb8, 0.7), low = r * 0.16;
@@ -188,9 +188,9 @@ export function makeMagicaDistrict(env: Omit<BlocksEnv, 'extra'>): District {
       const B = MAGICA;
       const white = M(0xeceae4, 0.7), red = M(0xd8342c, 0.6), conc = M(0xb9b4aa, 0.9);
       // The forecourt toward Palau i Parc, and the ground around the building.
-      root.add(env.ground(432, 560, 284, 328, Y + 0.002, env.mats.panot, env.mats.panotTile));
+      root.add(env.ground(432, 560, 337, 383, Y + 0.002, env.mats.panot, env.mats.panotTile));
       // The street up from the roundabout turns before its doors.
-      layStreet(root, Y, streetWorld(ARM_LINES.magica), (x, z) => z >= 283.5 && x <= 560);
+      layStreet(root, Y, streetWorld(ARM_LINES.magica), (x, z) => z >= 336.5 && x <= 560);
       // The building: a long white box with a glazed front, a red entrance volume and a cinema block.
       const body = box(B.x1 - B.x0, B.height, B.z1 - B.z0, white);
       body.position.set((B.x0 + B.x1) / 2, Y + B.height / 2, (B.z0 + B.z1) / 2);
@@ -215,7 +215,7 @@ export function makeMagicaDistrict(env: Omit<BlocksEnv, 'extra'>): District {
       yield;
       // The basketball dome next door, on its red paving.
       const court = new THREE.Mesh(new THREE.PlaneGeometry(37, 36).rotateX(-Math.PI / 2), M(0xc97a6c, 0.94));
-      court.position.set(540.5, Y + 0.012, 306);
+      court.position.set(540.5, Y + 0.012, 359);
       court.receiveShadow = true;
       root.add(court);
       const dome = makeBallDome(DOME.r);
@@ -225,7 +225,7 @@ export function makeMagicaDistrict(env: Omit<BlocksEnv, 'extra'>): District {
       // Palms in planters along the forecourt.
       for (let i = 0; i < 6; i++) {
         const palm = makePottedPalm(900 + i);
-        palm.position.set(452 + i * 11, Y, 291);
+        palm.position.set(452 + i * 11, Y, 344);
         root.add(palm);
       }
     },

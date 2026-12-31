@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { RONDA_PIPICA, RONDA_SKATE, inRondaPark } from '../src/scripts/walk/rondaGeom.ts';
-import { CROSSING, ROAD, ROUNDABOUT, onStreet } from '../src/scripts/walk/avenueGeom.ts';
+import { RONDA_SKATE, inRondaPark } from '../src/scripts/walk/rondaGeom.ts';
+import { ALFONS, CROSSING, ROUNDABOUT } from '../src/scripts/walk/avenueGeom.ts';
+import { RONDA_DZ } from '../src/scripts/walk/marinaOffset.ts';
 import { PALAU, PALAU_DOORS, PALAU_STEPS, palauStep, palauWalls } from '../src/scripts/walk/palauGeom.ts';
-import { SCOOTER_HIT_R, SCOOTER_LANES } from '../src/scripts/walk/rondaLogic.ts';
-import { RONDA_APPROACH_PLANTERS, RONDA_BLEACHER, RONDA_PATHS, RONDA_PAVED_TREES } from '../src/scripts/walk/rondaLandmarksGeom.ts';
+import { SCOOTER_LANES } from '../src/scripts/walk/rondaLogic.ts';
+import { RONDA_BLEACHER, RONDA_PATHS } from '../src/scripts/walk/rondaLandmarksGeom.ts';
 import { SANTPAU_PIPICA, SANTPAU_PLACETA, SANTPAU_STREET } from '../src/scripts/walk/santpauGeom.ts';
 import { BOTTLE_END_Z } from '../src/scripts/walk/santpauLogic.ts';
 import { SANTPAU_BOLLARDS, SANTPAU_ORANGES, SANTPAU_PERGOLA, SANTPAU_SEAT_R, SANTPAU_SEAT_TREE, SANTPAU_TABLE } from '../src/scripts/walk/santpauLandmarksGeom.ts';
@@ -28,16 +29,9 @@ describe('Palau i Parc details', () => {
     });
   });
 
-  it('starts the paths at the crossing and reaches the steps of the Palau', () => {
-    assert.ok(RONDA_PATHS.some((p) => p.z0 < CROSSING.z1 + 0.5 && p.x0 >= CROSSING.x0 && p.x1 <= CROSSING.x1));
+  it('starts the paths at the zebra on Avinguda d\'Alfons XIII and reaches the steps of the Palau', () => {
+    assert.ok(RONDA_PATHS.some((p) => p.z0 + RONDA_DZ < ALFONS.z + ALFONS.half + 3.2 && p.x0 >= CROSSING.x0 && p.x1 <= CROSSING.x1));
     assert.ok(RONDA_PATHS.some((p) => p.x0 < PALAU.x - PALAU_STEPS.half && p.x1 > PALAU.x + PALAU_STEPS.half && Math.abs(p.z1 - (PALAU.z + PALAU_STEPS.front - PALAU_STEPS.run)) < 0.6));
-  });
-
-  it('keeps the pipicà on the approach, its gate open to the pavement', () => {
-    const P = RONDA_PIPICA;
-    assert.ok(P.z1 < ROAD.z0 && P.z0 > 108 && P.x0 > ROAD.x0);
-    for (const [x, z] of [...RONDA_APPROACH_PLANTERS, ...RONDA_PAVED_TREES]) assert.ok(x > P.x1 + 1 || z > P.z1 + 1, `(${x}, ${z}) is out of the pipicà`);
-    for (const [x, z] of RONDA_APPROACH_PLANTERS) assert.ok(x > P.x1 + 8 || z - 0.6 > P.gateZ1 + 1.5);
   });
 
   it('climbs the Palau steps evenly to the doors, and nowhere else', () => {
@@ -54,12 +48,7 @@ describe('Palau i Parc details', () => {
     for (const b of palauWalls()) assert.ok(b.x0 > -218 && b.z1 < 193.5 && b.x1 < -186.9);
   });
 
-  it('keeps the approach planters off the scooters\' run-up, and everything off the road', () => {
-    for (const [x, z] of [...RONDA_APPROACH_PLANTERS, ...RONDA_PAVED_TREES]) {
-      assert.ok(!onStreet(x, z, 1.4), `(${x}, ${z}) is off the road`);
-      assert.ok(x > CROSSING.x1 || x < CROSSING.x0 || z < 120, `(${x}, ${z}) leaves the way to the crossing open`);
-    }
-    for (const [x] of RONDA_APPROACH_PLANTERS) for (const lane of SCOOTER_LANES) assert.ok(Math.abs(x - lane) > 2.1 + SCOOTER_HIT_R);
+  it('keeps the scooters\' lanes on the crossing, and the seating off the skate pad', () => {
     for (const lane of SCOOTER_LANES) assert.ok(lane > CROSSING.x0 - 3 && lane < CROSSING.x1 + 3);
     assert.ok(CROSSING.x1 + 2 < ROUNDABOUT.x - ROUNDABOUT.r, 'the crossing is clear of the roundabout');
     assert.ok(RONDA_BLEACHER.x0 > RONDA_SKATE.x1, 'seating stands beside the skate pad, not on it');

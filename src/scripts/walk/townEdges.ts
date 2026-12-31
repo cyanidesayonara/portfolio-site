@@ -13,9 +13,9 @@ import { asphaltTextures, rng } from './textures';
 import { bakeSteps } from './bake';
 import { makeFarBlocks, type FarBlock } from './farBlocks';
 import { layTramway } from './tramStop';
-import { RONDA_DX, RONDA_DZ } from './marinaOffset';
-import { joinRoads, layAvenue, layStreet } from './avenue';
-import { ARM_LINES, AVENUE_WIDTH, AVENUE_X1, AVENUE_Z, streetWorld } from './avenueGeom';
+import { AVENUE_DZ, RONDA_DX } from './marinaOffset';
+import { layAvenue, layStreet } from './avenue';
+import { ALFONS, ARM_LINES, AVENUE_WIDTH, AVENUE_X1, AVENUE_Z, streetWorld } from './avenueGeom';
 import { layRoads } from './streetRoads';
 import { FAR, FAR_HAZE, FAR_QUAY, MARISTANY_Z, beachY, landEdge } from './farCoastGeom';
 import { layCoastRoad } from './coastStreet';
@@ -51,7 +51,7 @@ const FAR_LAND = { x: 680, z: 66 } as const;
 const COLORS = [0xe3d6bd, 0xd9c7a6, 0xe8e2d4, 0xcdbf9f, 0xd8b48a, 0xdcd8cc];
 
 /** World z of the streets that run on past Sant Adrià, pavements and all. */
-const STREETS = [[39.2, 49.6], [107.7, 117.7], [AVENUE_Z - AVENUE_WIDTH / 2, AVENUE_Z + AVENUE_WIDTH / 2], [280.5, 292]] as const;
+const STREETS = [[39.2, 49.6], [107.7, 117.7], [AVENUE_Z - AVENUE_WIDTH / 2, AVENUE_Z + AVENUE_WIDTH / 2], [ALFONS.z - 8, ALFONS.z + 6], [333.5, 345]] as const;
 
 let asphalt: THREE.MeshStandardMaterial | undefined;
 function road() {
@@ -73,7 +73,7 @@ export function makeTownEdge(env: EdgeEnv): District {
     id: `edge-${env.side}`,
     label: west ? 'Montgat' : 'Sant Adrià',
     // Starts well inside the map, so it is up before the end of the street comes into view.
-    bounds: west ? { x0: end, x1: -140, z0: -60, z1: 330 } : { x0: 480, x1: end, z0: -114, z1: 330 },
+    bounds: west ? { x0: end, x1: -140, z0: -60, z1: 330 } : { x0: 480, x1: end, z0: -114, z1: 383 },
     root, floor: () => Y, surface: () => 'paving',
     built: false, baked: false, state: 'standin',
     build: () => build(),
@@ -109,9 +109,9 @@ export function makeTownEdge(env: EdgeEnv): District {
     }
     // Beside the inland districts, whose own ground starts further in on the west side.
     const inland = west ? -228 : 560;
-    flat(inland, end, 37, 330, Y - 0.02, road(), 6);
+    flat(inland, end, 37, west ? 330 : 383, Y - 0.02, road(), 6);
     // Under the last meters of the inland districts' paving, whose edges do not quite meet this.
-    if (!west) flat(546, 560, 14, 330, Y - 0.05, env.paving, env.pavingTile);
+    if (!west) flat(546, 560, 14, 383, Y - 0.05, env.paving, env.pavingTile);
     if (west) {
       // The street at the edge of town: its road, and a wide pavement under trees on the far side.
       flat(near, inland, 37, 174, Y, env.paving, env.pavingTile);
@@ -174,7 +174,7 @@ export function makeTownEdge(env: EdgeEnv): District {
     // ---- Blocks: a front row over the road, then row behind row, with streets between ----
     const blocks: FarBlock[] = [], faces = ['-z', '+z', west ? '+x' : '-x'];
     const first = west ? -233 : 576;
-    for (let row = 0, z = west ? 38 : 16; z < 318; row++, z += 34) {
+    for (let row = 0, z = west ? 38 : 16; z < (west ? 318 : 371); row++, z += 34) {
       // Out here the streets are plain, so each row is broken at its own places.
       let x = first + s * (row % 2 ? 0 : 3);
       if (!west && z < FAR_LAND.z) x = FAR_LAND.x + 2 + (row % 2) * 6; // where one can walk, its own houses stand
@@ -193,9 +193,9 @@ export function makeTownEdge(env: EdgeEnv): District {
     yield;
     if (!west) {
       layAvenue(root, env.ground, Y, near, AVENUE_X1, AVENUE_Z, [], [], near);
-      layTramway({ Y, root, dx: RONDA_DX, dz: RONDA_DZ, ground: env.ground, pave: env.paving, tile: env.pavingTile }, near - RONDA_DX, AVENUE_X1 - RONDA_DX);
+      layTramway({ Y, root, dx: RONDA_DX, dz: AVENUE_DZ, ground: env.ground, pave: env.paving, tile: env.pavingTile }, near - RONDA_DX, AVENUE_X1 - RONDA_DX);
       for (const id of ['magica', 'sea'] as const) layStreet(root, Y, streetWorld(ARM_LINES[id]), (x) => x > 559);
-      joinRoads(root);
+      yield* layRoads(root, { groundY: Y, ground: env.ground, addBox: () => {} }, { x0: near, x1: AVENUE_X1, z0: ALFONS.z - 8, z1: ALFONS.z + 8 });
     }
     yield;
 

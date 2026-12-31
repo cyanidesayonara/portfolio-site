@@ -18,9 +18,10 @@ export const MARINA_DX = 652;
  */
 export const GORG_DX = MARINA_DX;
 export const RONDA_DX = MARINA_DX;
+/** The avenue, its roundabout and the tram (avenueGeom.ts, tramGeom.ts): world z = local z + AVENUE_DZ. */
+export const AVENUE_DZ = 88;
 /**
- * Palau i Parc sits further inland than its frame: world z = local z +
- * RONDA_DZ. Moving it inland (roadmap Phase C) freed the band north of Gorg for Rambla del
- * Gorg and the Gorg metro square, on the same inland line as the other stations.
+ * Palau i Parc sits further inland still: world z = local z + RONDA_DZ. Between it and the avenue are
+ * Plaça del President Tarradellas and Avinguda d'Alfons XIII (tarradellasGeom.ts).
  */
-export const RONDA_DZ = 88;
+export const RONDA_DZ = 141;

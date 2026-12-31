@@ -5,13 +5,13 @@
 */
 import * as THREE from 'three';
 import { avenueAsphalt, joinRoads, layCrossing, roadLines } from './avenue';
-import { AVENUE_HALF, AVENUE_Z } from './avenueGeom';
+import { AVENUE_HALF, AVENUE_Z, STREET_HALF } from './avenueGeom';
 import { bakeSteps } from './bake';
 import { put, type GroundFn } from './civicKit';
 import type { BoxCollider } from './level';
 import { M, box } from './models';
 import { SIDE_LANE } from './pujolGeom';
-import { AVENUE_ZEBRAS, FRONT_STREET, FRONT_ZEBRAS, ROAD_CARS, STREET_ZEBRAS, TOWN_ROADS, type Rect } from './townRoadsGeom';
+import { AVENUE_ZEBRAS, FRONT_STREET, FRONT_ZEBRAS, ROAD_CARS, STREET_ZEBRAS, TOWN_ROADS, type Rect, type Road } from './townRoadsGeom';
 import { makeCar } from './vehicles';
 
 /** The stretches of `a`..`b` outside every hole. */
@@ -23,7 +23,9 @@ function between(a: number, b: number, holes: readonly (readonly [number, number
   return out;
 }
 /** Every road that takes a curb away, those that lay themselves included: the avenue, the square's streets, the lane beside the cut. */
-const ALL: readonly Rect[] = [...TOWN_ROADS, { ...SIDE_LANE, z1: 40 }, { x0: 40, x1: 560, z0: AVENUE_Z - AVENUE_HALF, z1: AVENUE_Z + AVENUE_HALF }, { x0: 60, x1: 176, z0: 159.9, z1: 170 }];
+/** Carrer de Pau Claris (avenueGeom.ts) between the roundabout and Màgica: Avinguda d'Alfons XIII stops at its curbs. */
+const CLARIS: Road = { x0: 476 - STREET_HALF, x1: 476 + STREET_HALF, z0: 244, z1: 337, along: 'z' };
+const ALL: readonly Rect[] = [...TOWN_ROADS, CLARIS, { ...SIDE_LANE, z1: 40 }, { x0: 40, x1: 560, z0: AVENUE_Z - AVENUE_HALF, z1: AVENUE_Z + AVENUE_HALF }, { x0: 60, x1: 176, z0: 159.9, z1: 170 }];
 
 export interface RoadsEnv { groundY: number; ground: GroundFn; addBox: (b: Omit<BoxCollider, 'district'>) => void }
 

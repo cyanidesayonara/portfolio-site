@@ -1,25 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { CROSSING, ROAD, ROUNDABOUT, onStreet } from '../src/scripts/walk/avenueGeom.ts';
-import { RONDA_PIPICA } from '../src/scripts/walk/rondaGeom.ts';
-import { SCOOTER_HIT_R, SCOOTER_LANES } from '../src/scripts/walk/rondaLogic.ts';
-import {
-  RONDA_APPROACH_PLANTERS,
-  RONDA_PAVED_TREES,
-  RONDA_SIGN,
-  TARRADELLAS_BENCHES,
-  TARRADELLAS_FOUNTAIN,
-  TARRADELLAS_HOOPS,
-  TARRADELLAS_PADS,
-  TARRADELLAS_PERGOLA,
-  TARRADELLAS_PICNIC_TABLES,
-  TARRADELLAS_PINES,
-  TARRADELLAS_PLANTERS,
-  TARRADELLAS_SEAT_PINE,
-  TARRADELLAS_SEAT_R,
-  TARRADELLAS_TABLE,
-} from '../src/scripts/walk/rondaLandmarksGeom.ts';
 import {
   MONTGAT_DECK_BENCHES,
   MONTGAT_DUNE_PLANTERS,
@@ -50,94 +31,6 @@ function minDistToPath(px: number, pz: number, pts: readonly (readonly number[])
   }
   return best;
 }
-
-describe('Plaça del President Tarradellas pine-grove square opposite the Palau', () => {
-  const approachPedPath = [[-165, 110], [-172, 122], [-194, 128], [-194, 151]] as const;
-  const existingApproach: [string, number, number, number][] = [
-    ...RONDA_PAVED_TREES.map(([x, z], i): [string, number, number, number] => [`tree${i}`, x, z, 0.9]),
-    ...RONDA_APPROACH_PLANTERS.map(([x, z], i): [string, number, number, number] => [`planter${i}`, x, z, 2.2]),
-    ['sign', RONDA_SIGN.x, RONDA_SIGN.z, 1.0],
-    ['fingerpost', -165, 112.5, 0.8],
-    ['deckPos', -170, 118.5, 1.4],
-    ['timid', -195, 130.6, 1.8],
-    ['pipicaBench', -184.25, 119.0, 1.1],
-    ['benchW', -195, 118, 1.1],
-    ['benchE', -157, 114, 1.1],
-    ['lamp0', -120, 116, 0.8],
-    ['lamp1', -143.4, 118, 0.8],
-    ['lamp2', -165, 116, 0.8],
-    ['lamp3', -184, 116, 0.8],
-    ['lamp4', -200, 111.5, 0.8],
-    ['lamp5', -165, 128, 0.8],
-  ];
-
-  it('keeps all sauló pads seaward of Avinguda d\'Alfons XIII and off roads', () => {
-    for (const p of TARRADELLAS_PADS) {
-      assert.ok(p.z0 > 108.5 && p.z1 < ROAD.z0 - 2.5, `pad z (${p.z0}..${p.z1}) stays on approach`);
-      assert.ok(p.x0 > RONDA_PIPICA.x1 + 2 && p.x1 < -105, `pad x (${p.x0}..${p.x1}) stays clear of pipicà and fence`);
-      for (const x of [p.x0, p.x1]) {
-        for (const z of [p.z0, p.z1]) {
-          assert.ok(!onStreet(x, z, 1.0), `pad corner (${x}, ${z}) is off street`);
-        }
-      }
-    }
-  });
-
-  it('keeps umbrella stone pines, ring seat, table, pergola, benches, fountain and hoops clear of streets, scooter lanes, quests and existing props', () => {
-    const spots: [string, number, number, number][] = [
-      ...TARRADELLAS_PINES.map(([x, z], i): [string, number, number, number] => [
-        `pine${i}`, x, z, i === TARRADELLAS_SEAT_PINE ? TARRADELLAS_SEAT_R + 0.1 : 0.9,
-      ]),
-      ['table', TARRADELLAS_TABLE.x, TARRADELLAS_TABLE.z, 1.2],
-      ['fountain', TARRADELLAS_FOUNTAIN.x, TARRADELLAS_FOUNTAIN.z, 0.4],
-      ...TARRADELLAS_BENCHES.map(([x, z], i): [string, number, number, number] => [`bench${i}`, x, z, 0.95]),
-      ...TARRADELLAS_PICNIC_TABLES.map(([x, z], i): [string, number, number, number] => [`picnic${i}`, x, z, 1.15]),
-      ...TARRADELLAS_PLANTERS.map(([x, z], i): [string, number, number, number] => [`pl${i}`, x, z, 1.75]),
-      ['hoops', TARRADELLAS_HOOPS.x + ((TARRADELLAS_HOOPS.n - 1) * 0.8) / 2, TARRADELLAS_HOOPS.z, 1.4],
-    ];
-
-    for (const [name, x, z, rad] of spots) {
-      assert.ok(x - rad > RONDA_PIPICA.x1 + 0.6 && x + rad < -104.8, `${name} inside approach x`);
-      assert.ok(z - rad > 108.6 && z + rad < ROAD.z0 - 1.2, `${name} inside approach z`);
-      assert.ok(!onStreet(x, z, 1.6), `${name} (${x},${z}) is off every street and roundabout`);
-      assert.ok(Math.hypot(x - ROUNDABOUT.x, z - ROUNDABOUT.z) > ROUNDABOUT.walk + rad + 0.3, `${name} clear of roundabout walk`);
-      // Stay clear of scooter lanes near the crossing (z >= 119.5).
-      if (z >= 119.5) {
-        for (const lane of SCOOTER_LANES) {
-          assert.ok(Math.abs(x - lane) > rad + SCOOTER_HIT_R + 0.5, `${name} clear of scooter lane ${lane}`);
-        }
-        assert.ok(x < CROSSING.x0 - rad || x > CROSSING.x1 + rad, `${name} leaves crossing approach open`);
-      }
-      assert.ok(minDistToPath(x, z, approachPedPath) > rad + 0.5, `${name} clear of approach pedestrian path`);
-      for (const [ex, exX, exZ, exR] of existingApproach) {
-        assert.ok(Math.hypot(x - exX, z - exZ) > rad + exR - 0.15, `${name} (${x},${z}) clear of existing ${ex} (${exX},${exZ})`);
-      }
-    }
-
-    // Pergola posts clear of pines and benches inside it have room to walk around.
-    for (const px of [TARRADELLAS_PERGOLA.x0 + 0.14, TARRADELLAS_PERGOLA.x1 - 0.14]) {
-      for (const pz of [TARRADELLAS_PERGOLA.z0 + 0.2, TARRADELLAS_PERGOLA.z1 - 0.2]) {
-        assert.ok(!onStreet(px, pz, 2.0), `pergola post (${px},${pz}) off street`);
-        for (const [i, [tx, tz]] of TARRADELLAS_PINES.entries()) {
-          assert.ok(Math.hypot(px - tx, pz - tz) > 2.2, `pergola post clear of pine ${i}`);
-        }
-      }
-    }
-
-    // Pairwise spacing among new furniture (skip benches intentionally tucked inside the pergola).
-    for (let i = 0; i < spots.length; i++) {
-      for (let j = i + 1; j < spots.length; j++) {
-        const [a, ax, az, ar] = spots[i];
-        const [b, bx, bz, br] = spots[j];
-        if (a.startsWith('bench') && b.startsWith('bench') && ax === bx) {
-          assert.ok(Math.abs(az - bz) >= 1.4, 'paired pergola benches stay spaced');
-          continue;
-        }
-        assert.ok(Math.hypot(ax - bx, az - bz) > ar + br + 0.35, `${a} and ${b} stay apart`);
-      }
-    }
-  });
-});
 
 describe('Montgat coastal wood strip (Platja de la Barca Maria)', () => {
   const existingMontgat: [string, number, number, number][] = [

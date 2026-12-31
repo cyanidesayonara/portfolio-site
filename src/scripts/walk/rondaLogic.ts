@@ -1,15 +1,16 @@
 /*
   Pure runtime state for Phase 8 (Ronda / Parc): ScooterRushState, runaway delivery scooters over the
-  crossing of Avinguda d'Alfons XIII. Kept free of Three.js imports so node --test can drive it directly.
+  zebra on Avinguda del Marquès de Mont-roig, in the park's frame. Kept free of Three.js imports so node --test can drive it directly.
   The traffic there is the town's (townTraffic.ts).
 */
 import { CROSSING } from './avenueGeom.ts';
+import { TO_AVENUE } from './rondaGeom.ts';
 
 export const SCOOTER_LANES = [-201, -195, -189] as const;
-export const SCOOTER_START_Z = 128.5;
-export const SCOOTER_END_Z = 152.5;
-export const SCOOTER_SAFE_SOUTH_Z = 126.5;
-export const SCOOTER_SAFE_NORTH_Z = 154.5;
+export const SCOOTER_START_Z = 128.5 - TO_AVENUE;
+export const SCOOTER_END_Z = 152.5 - TO_AVENUE;
+export const SCOOTER_SAFE_SOUTH_Z = 126.5 - TO_AVENUE;
+export const SCOOTER_SAFE_NORTH_Z = 154.5 - TO_AVENUE;
 export const SCOOTER_SAFE_WEST_X = -210.0;
 export const SCOOTER_SAFE_EAST_X = -180.0;
 export const SCOOTER_HIT_R = 1.05;
@@ -54,10 +55,10 @@ export const V1_SCOOTER_RUSH_LAYOUT: ScooterRushLayout = {
   safeNorthZ: SCOOTER_SAFE_NORTH_Z,
   safeWestX: SCOOTER_SAFE_WEST_X,
   safeEastX: SCOOTER_SAFE_EAST_X,
-  trigger: { x0: CROSSING.x0 - 7, x1: CROSSING.x1 + 7, z0: 121, z1: 136 },
-  bark: { x0: CROSSING.x0 - 9, x1: CROSSING.x1 + 9, z0: 118, z1: 150 },
-  beaconSouth: { x: -195, z: 126.0 },
-  beaconNorth: { x: -195, z: 154.0 },
+  trigger: { x0: CROSSING.x0 - 7, x1: CROSSING.x1 + 7, z0: 121 - TO_AVENUE, z1: 136 - TO_AVENUE },
+  bark: { x0: CROSSING.x0 - 9, x1: CROSSING.x1 + 9, z0: 118 - TO_AVENUE, z1: 150 - TO_AVENUE },
+  beaconSouth: { x: -195, z: 126 - TO_AVENUE },
+  beaconNorth: { x: -195, z: 154 - TO_AVENUE },
 };
 
 /** Runaway delivery scooters charging inland over the crossing. */

@@ -29,7 +29,7 @@ import {
   GORG_CANAL, GORG_COURT, GORG_GALLERY,
   GORG_PIPICA, GORG_WATER_Y, gorgFloor as gorgFloorLocal, gorgSurface as gorgSurfaceLocal, inGorgPipica as inGorgPipicaLocal, onGorgBridge as onGorgBridgeLocal,
 } from './gorgGeom';
-import { GORG_DX, RONDA_DZ, shiftX } from './marinaOffset';
+import { AVENUE_DZ, GORG_DX, shiftX } from './marinaOffset';
 import { TRAM_SHELTER } from './tramGeom';
 import { buildGorgCanalExtras } from './gorgLandmarks';
 
@@ -66,7 +66,7 @@ export const GORG_LOCAL = {
   ballPos: { x: -135.0, z: 64.0 },
   hoopPos: { x: GORG_COURT.hoopX, z: GORG_COURT.hoopZ },
   // Under the shelter of the tram stop up on the avenue, which counts as Gorg's (tramGeom.ts).
-  commuter: { x: -147.4, z: TRAM_SHELTER.z0 + 0.7 + RONDA_DZ },
+  commuter: { x: -147.4, z: TRAM_SHELTER.z0 + 0.7 + AVENUE_DZ },
   lamps: [
     [-112, 16.0], [-134, 16.0], [-158, 16.0], [-182, 16.0], [-206, 16.0],
     [-160, 41.1], [-179.4, 41.1], [-206, 41.1], [-130, 47.7], [-187.0, 47.7],
