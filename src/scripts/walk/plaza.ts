@@ -393,7 +393,8 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   place(makeKiosk(0x2a5aa8), K.x, Y, K.z, Math.PI / 2);
   addBox({ x0: K.x - 0.9, x1: K.x + 0.9, z0: K.z - 1.3, z1: K.z + 1.3, top: Y + 2.8, kind: 'kiosk' });
   for (const [x, z] of PLAZA.tables) {
-    const chairRy = r() * 3;
+    // By its place, not by r(): a district is built again on every visit, and the chairs must not turn into someone's way.
+    const chairRy = (x + z) * 0.7;
     place(makeCafeSet(0xf4f1ea), x, Y, z, chairRy);
     addCircle(x, z, 0.5, Y + 0.8, 'table', false, false);
     for (const [cx, cz] of cafeChairs(x, z, chairRy)) addCircle(cx, cz, 0.24, Y + 0.87, 'chair', false, false);

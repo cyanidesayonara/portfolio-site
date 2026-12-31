@@ -3160,7 +3160,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   for (const [x, z] of MARINA.lamps) lampSpots.push(new THREE.Vector3(x, marinaFloor(x, z) + 4.4, z));
   for (const [x, z] of MARINA.streetLamps) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 6.5, z - 1));
   const marina = makeMarinaDistrict({
-    groundY: GROUND_Y, grid, layout: layoutById.get('marina')!, ground, newInstancer: () => new Instancer(), r,
+    groundY: GROUND_Y, grid, layout: layoutById.get('marina')!, ground, newInstancer: () => new Instancer(),
     mats: {
       conc: concMat, concTile: conc.tileMeters, panot: panotMat, panotTile: panot.tileMeters,
       deck: deckMat, sand: sandMat, water: canalMat,
