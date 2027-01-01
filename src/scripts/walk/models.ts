@@ -12,9 +12,9 @@ import { collapseRig, vcMaterial } from './bake';
 import { addBody } from './solid';
 import { fallMix } from './fall';
 import type { HumanId } from './humanChoice';
-import { FaceMotion, HUMAN_FACES, faceFor, setShape } from './faces';
-import { surfaceGeometry } from './bodyGeometry';
-import { HEAD_Y, SHOULDER, SKATE_LIFT, hairFlow, BIND_ARM, BIND_LEG, FACE_FROM, PARTS, PART_SURFACE, hasBody, humanBody, keepBody, packFace, specKey, type BodySpec, type HairStyle, type HumanBody } from './humans';
+import { FaceMotion, HUMAN_FACES, faceFor, headFor, setShape } from './faces';
+import { MOVES, REF_SPAN } from './people';
+import { HEAD_Y, SHOULDER, SKATE_LIFT, hairFlow, BIND_ARM, BIND_LEG, PARTS, PART_SURFACE, forgetBody, hasBody, humanBody, keepBody, packFace, specKey, type BodySpec, type HairStyle, type HumanBody } from './humans';
 import { PLAIN_FIGURE, boneShape, dressFor, fact, figureFor, oneOf, packPrint, shapeMatrix, type BoneKind, type Figure, type Outfit } from './wardrobe';
 import { buildAnimal, type AnimalLook, type AnimalModel } from './animals';
 import { canopyGeometry, foliageMaterial, frondGeometry } from './foliage';
@@ -242,46 +242,59 @@ const CHEER_TIME = 1.6;
 const FINE_PX = 240, COARSE_PX = 200;
 /** Below this height on screen (CSS px), what people hold and wear is no longer drawn. */
 const DETAIL_PX = 40;
-const personShapes = new Map<string, THREE.BufferGeometry>();
 
-/** The shared shape for a build and clothes, without colors. */
-function personShape(spec: BodySpec, fine: boolean) {
-  const key = specKey(spec, fine);
-  let g = personShapes.get(key);
-  if (!g) {
-    const b = humanBody(spec, fine);
-    g = surfaceGeometry(b);
-    const uv = new Float32Array(b.part.length * 2);
-    for (let i = 0; i < b.part.length; i++) uv[i * 2] = PART_SURFACE[b.part[i]];
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    g.userData.part = b.part;
-    personShapes.set(key, g);
+type Shape = Pick<HumanBody, 'part' | 'ref' | 'sky' | 'position'> & { geometry: THREE.BufferGeometry };
+/** From afar nobody can tell one head from another, so there people of the same build in the same kind of clothes share a shape. */
+const farShapes = new Map<string, Shape>();
+function shapeOf(spec: BodySpec, fine: boolean): Shape {
+  if (!fine) spec = { ...spec, head: undefined };
+  const key = specKey(spec, fine), known = farShapes.get(key);
+  if (known) return known;
+  const b = humanBody(spec, fine), n = b.part.length, g = new THREE.BufferGeometry();
+  // The numbers are as small as they can be: 50 bytes a point from afar, 62 near.
+  const normal = new Int16Array(n * 4), joints = Uint8Array.from(b.skinIndex), weights = new Uint8Array(n * 4), ref = new Int16Array(n * 4);
+  for (let i = 0; i < n * 4; i += 4) {
+    const v = (i / 4) * 3;
+    for (let c = 0; c < 3; c++) { normal[i + c] = b.normal[v + c] * 32767; ref[i + c] = Math.max(-1, Math.min(1, b.ref[i + c] / REF_SPAN)) * 32767; }
+    ref[i + 3] = b.ref[i + 3] * 32767;
+    let left = 255, big = 0;
+    for (let c = 0; c < 4; c++) { left -= weights[i + c] = Math.round(b.skinWeight[i + c] * 255); if (b.skinWeight[i + c] > b.skinWeight[i + big]) big = c; }
+    weights[i + big] += left;
   }
-  return g;
+  g.setAttribute('position', new THREE.BufferAttribute(b.position, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(normal, 4, true));
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(joints, 4));
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(weights, 4, true));
+  g.setIndex(b.index);
+  g.setAttribute('chRef', new THREE.BufferAttribute(ref, 4, true));
+  // Nobody sees a blink from afar either.
+  if (fine) MOVES.forEach((m, i) => g.setAttribute(`ch${m[0].toUpperCase()}${m.slice(1)}`, new THREE.BufferAttribute(b.moves[i], 4)));
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 1.25);
+  forgetBody(key);
+  const shape: Shape = { part: b.part, ref: b.ref, sky: b.sky, position: b.position, geometry: g };
+  if (!fine) farShapes.set(key, shape);
+  return shape;
 }
 
-/** That shape in one person's colors (indexed by PARTS). */
+/** Somebody's body, in their own colors (indexed by PARTS). */
 function personGeometry(spec: BodySpec, fine: boolean, palette: THREE.Color[], face: number, prints: readonly [number, number]) {
-  const shape = personShape(spec, fine), part = shape.userData.part as Uint8Array;
-  const g = new THREE.BufferGeometry();
-  for (const [k, a] of Object.entries(shape.attributes)) g.setAttribute(k, a as THREE.BufferAttribute);
-  g.setIndex(shape.index);
-  const col = new Uint16Array(part.length * 3);
-  for (let i = 0; i < part.length; i++) {
-    const c = palette[part[i]];
-    col[i * 3] = c.r * 65535; col[i * 3 + 1] = c.g * 65535; col[i * 3 + 2] = c.b * 65535;
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
-  const uv = (shape.attributes.uv.array as Float32Array).slice(), pos = shape.attributes.position.array;
-  const flow = hairFlow(spec.hair);
-  for (let i = 0; i < part.length; i++) {
-    if (part[i] === PARTS.skin && pos[i * 3 + 1] > FACE_FROM) uv[i * 2 + 1] = face;
+  const b = shapeOf(spec, fine), part = b.part, n = part.length, g = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(b.geometry.attributes)) g.setAttribute(name, a);
+  g.setIndex(b.geometry.index);
+  g.boundingSphere = b.geometry.boundingSphere;
+  const col = new Uint16Array(n * 3), uv = new Float32Array(n * 2), flow = hairFlow(spec.hair);
+  for (let i = 0; i < n; i++) {
+    const c = palette[part[i]], lit = b.sky[i], shade = lit >= 1 ? 1 : 0.16 + 0.84 * lit;
+    // Where little light gets in, what does has been through skin: it is red.
+    col[i * 3] = c.r * 65535 * shade ** 0.72; col[i * 3 + 1] = c.g * 65535 * shade ** 1.05; col[i * 3 + 2] = c.b * 65535 * shade ** 1.1;
+    uv[i * 2] = PART_SURFACE[part[i]];
+    if (part[i] === PARTS.skin || part[i] === PARTS.eye) uv[i * 2 + 1] = b.ref[i * 4 + 1] > -0.9 ? face : 0;
     else if (part[i] === PARTS.hair) uv[i * 2 + 1] = flow;
     else if (part[i] === PARTS.top) uv[i * 2 + 1] = prints[0];
     else if (part[i] === PARTS.trousers) uv[i * 2 + 1] = prints[1];
   }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 1.25);
   return g;
 }
 
@@ -291,14 +304,13 @@ const asked = new Set<string>();
 export function setBodyWorker(w: Worker | null) {
   shaper = w;
   if (!w) return;
-  w.onmessage = (e: MessageEvent<{ key: string; body: HumanBody }>) => keepBody(e.data.key, e.data.body);
+  w.onmessage = (e: MessageEvent<{ key: string; body: HumanBody }>) => { asked.delete(e.data.key); keepBody(e.data.key, e.data.body); };
   // Without the worker, bodies are shaped here, one at a time.
   w.onerror = () => { shaper = null; };
 }
 let fineAt = 0;
 function fineReady(spec: BodySpec) {
   const key = specKey(spec, true);
-  if (personShapes.has(key)) return true;
   if (shaper) {
     if (hasBody(key)) return true;
     if (!asked.has(key)) { asked.add(key); shaper.postMessage({ key, spec }); }
@@ -420,8 +432,11 @@ export function makePerson(asked: PersonLook): PersonModel {
   palette[PARTS.hat] = new THREE.Color(look.hatColor ?? wear.hatColor ?? 0x2b2b30);
   palette[PARTS.pack] = new THREE.Color(wear.packColor ?? 0x2b2b30);
   palette[PARTS.metal] = new THREE.Color(0x8d939c);
+  palette[PARTS.eye] = new THREE.Color(0xffffff);
+  palette[PARTS.teeth] = new THREE.Color(0xd8cfbf);
   const prints = [packPrint(...(wear.topPrint ?? ['plain', 0] as const)), packPrint(...(wear.legPrint ?? ['plain', 0] as const))] as const;
   const hat = look.hatKind ?? wear.hat;
+  const shape = isHuman ? HUMAN_FACES[look === HUMAN_LOOKS.him ? 'him' : 'her'] : faceFor(who, build, look.hair ?? 0x6b4026, style === 'bald');
   const spec: BodySpec = {
     build,
     shorts: wear.legs ? wear.legs === 'shorts' : !!look.shorts,
@@ -431,7 +446,7 @@ export function makePerson(asked: PersonLook): PersonModel {
     ...(wear.cut === 'tank' || wear.cut === 'hoodie' ? { cut: wear.cut } : {}),
     ...(hat ? { hat } : {}), ...(wear.pack ? { pack: wear.pack } : {}), ...(look.skates ? { skates: look.skates } : {}),
     ...(look.swim ? { swim: (look.top + (look.trousers ?? 0)) % 2 ? 'one' as const : 'two' as const, shorts: true, longSleeves: false } : {}),
-    square: !isHuman && (look.top ^ (look.skin ?? 0)) % 3 === 0,
+    head: headFor(shape, isHuman ? 7 : who, build, look.skin ?? 0xf2c49e, look.hair ?? 0x6b4026, !['short', 'bald'].includes(style)),
   };
   const packed = packFace(look.hair ?? 0x6b4026, ((look.skin ?? 0xffffff) >> 16) < 0xd0 ? (look.top >> 3) % 3 : (look.top >> 3) + (look.hair ?? 0), spec.build, style === 'bald');
   // Bound with the arms and legs held out, the way the body is built.
@@ -453,7 +468,6 @@ export function makePerson(asked: PersonLook): PersonModel {
   const chest = boneShape(figure, 'torso'), seat = boneShape(figure, 'hips');
   arms.forEach((a, i) => { a.position.z = (i ? 1 : -1) * SHOULDER * (1 + (chest.z - 1) * 0.85); });
   legs.forEach((l, i) => { l.position.z = (i ? 1 : -1) * 0.09 * (1 + (seat.z - 1) * 0.8); });
-  const shape = isHuman ? HUMAN_FACES[look === HUMAN_LOOKS.him ? 'him' : 'her'] : faceFor(who, spec.build, look.hair ?? 0x6b4026, style === 'bald');
   setShape(shapeA, shapeB, shape);
   const odd = (k: number) => (isHuman ? 0 : Math.sin(who * k));
   // A child's head is large for the body.
@@ -471,7 +485,7 @@ export function makePerson(asked: PersonLook): PersonModel {
   group.userData.detail = (px: number) => {
     const isFine = body.geometry === lods.fine;
     if (!isFine && px > FINE_PX && fineReady(spec)) body.geometry = lod(true);
-    else if (isFine && px < COARSE_PX) body.geometry = lod(false);
+    else if (isFine && px < COARSE_PX) { body.geometry = lod(false); lods.fine!.dispose(); delete lods.fine; }
     const want = px > DETAIL_PX;
     if (want !== details) details = want;
     return details;

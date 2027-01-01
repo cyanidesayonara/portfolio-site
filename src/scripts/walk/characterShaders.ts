@@ -21,6 +21,7 @@ import * as THREE from 'three';
 import { SURFACES } from './surfaces.ts';
 import { BIND_ARM, BIND_LEG, HEAD_Y, SHOULDER } from './humans.ts';
 import { FACE_BONES } from './faces.ts';
+import { EYE, MOVE_SCALE, REF_SPAN } from './people.ts';
 export { SURFACES };
 export type Surface = keyof typeof SURFACES;
 
@@ -42,13 +43,15 @@ float chNoise(vec3 x) {
 `;
 
 /**
-  A person's face, drawn over the smooth head of humans.ts in its own coordinates (meters from
-  the head joint at rest: x forward, y up, z sideways). `vChF` is packFace() of humans.ts.
+  A person's face, drawn on the head of people.ts. `p` is where a point is on the one head all
+  others are bent from (meters from the head joint: x forward, y up, z sideways), so a brow is a
+  brow on everybody. Lids, lips and nostrils are real; here they get their color. `vChF` is
+  packFace() of humans.ts.
 */
 const FACE = /* glsl */ `
 const vec3 chIris[5] = vec3[5](vec3(0.09, 0.036, 0.014), vec3(0.055, 0.022, 0.01), vec3(0.14, 0.07, 0.022), vec3(0.1, 0.12, 0.05), vec3(0.09, 0.15, 0.2));
 float chH = 0.0;
-void chFace(vec3 p, float foot, inout vec3 skin, inout float rough, inout float scatter) {
+void chFace(vec3 p, float red, float lash, float foot, inout vec3 skin, inout float rough, inout float scatter) {
   float code = floor(vChF - 0.5), kind = mod(code, 30.0), rgb = floor(code / 30.0);
   float bald = mod(kind, 2.0), build = mod(floor(kind / 2.0), 3.0);
   int iris = int(floor(kind / 6.0));
@@ -62,9 +65,9 @@ void chFace(vec3 p, float foot, inout vec3 skin, inout float rough, inout float 
   vec2 ch = (vec2(az, y) - vec2(0.043, 0.036)) / vec2(0.024, 0.019);
   vec2 no = (vec2(az, y) - vec2(0.0, 0.046)) / vec2(0.014, 0.013);
   skin *= mix(vec3(1.0), vec3(1.03, 0.86, 0.83), front * (0.55 * exp(-dot(ch, ch)) + 0.22 * exp(-dot(no, no))));
-  float jawEyes = vChB0.x, lipsFull = vChB1.x, mouthWide = vChB1.y, age = vChB2.x * 0.5 + 0.5;
+  float age = vChB2.x * 0.5 + 0.5;
   int trim = int((vChB2.y + 1.0) * 31.5 + 0.5);
-  float blink = clamp(vChM.x, 0.0, 1.0), smile = vChM.y, part = clamp(vChM.z, 0.0, 1.0);
+  float smile = vChM.y, part = clamp(vChM.z, 0.0, 1.0);
   float close = 1.0 - smoothstep(0.0012, 0.0035, foot);
   float shadow = man * front * smoothstep(0.03, 0.008, y + 0.12 * az) * smoothstep(-0.075, -0.045, y);
   skin = mix(skin, skin * vec3(0.8, 0.79, 0.8), shadow * (trim == 1 ? 1.0 : 0.45) * (1.0 - 0.5 * age));
@@ -74,47 +77,14 @@ void chFace(vec3 p, float foot, inout vec3 skin, inout float rough, inout float 
   skin *= mix(vec3(1.0), vec3(0.97, 0.92, 0.89) * (0.94 + 0.12 * chNoise(p * 130.0)), age * front);
 
   if (front > 0.0) {
-    // ---- Eyes ----
-    float big = 1.1 + 0.1 * kid + 0.05 * fem + 0.09 * jawEyes;
-    float u = (az - 0.0315) / (0.0148 * big);
-    float v = y - 0.0755 - (0.0011 + 0.0011 * vChB0.y) * u;
-    float arch = max(0.0, 1.0 - u * u);
-    float up = 0.0062 * big * pow(arch, 0.75) * (1.0 - 0.12 * u), lo = -0.0045 * big * arch * (1.0 - 0.45 * max(0.0, smile));
-    float rest = up;
-    up = mix(up * (1.0 - 0.14 * age), lo + 0.0002, blink);
-    float open = min(up - v, v - lo);
-    // The socket falls into a little shade, and the upper lid folds.
-    vec2 so = vec2(u * 0.72, (v - 0.003) / 0.0125);
-    skin *= mix(vec3(1.0), vec3(0.84, 0.77, 0.75), front * exp(-dot(so, so) * 1.4));
-    float inEye = smoothstep(1.25, 0.95, abs(u));
-    skin *= 1.0 - 0.3 * inEye * smoothstep(0.0011 + aa, 0.0, abs(v - rest - 0.0034 - 0.001 * arch));
-    // Lids stand proud of the eye, with a crease above.
-    chH += inEye * (0.0011 * smoothstep(0.0032, 0.0, v - up) * step(up, v) + 0.0008 * smoothstep(0.003, 0.0, lo - v) * step(v, lo) - 0.0007 * smoothstep(0.0014, 0.0, abs(v - rest - 0.0034 - 0.001 * arch)));
-    float bag = exp(-pow((v + 0.0125 * big) / 0.0022, 2.0) - pow(u * 0.95, 4.0));
-    skin *= 1.0 - 0.17 * age * bag;
+    // ---- Lids: a fold above, a darker rim where the lashes grow, and tired skin below ----
+    float u = (az - 0.0325) / 0.0165;
+    float v = y - 0.0755 - 0.0009 * u;
+    skin *= mix(vec3(1.0), vec3(0.9, 0.8, 0.77), exp(-dot(vec2(u * 0.8, (v - 0.002) / 0.011), vec2(u * 0.8, (v - 0.002) / 0.011))));
+    float bag = exp(-pow((v + 0.0145) / 0.0026, 2.0) - pow(u * 0.95, 4.0));
+    skin *= 1.0 - 0.15 * age * bag;
     chH -= 0.0008 * age * bag;
-    skin *= 1.0 - 0.14 * inEye * smoothstep(0.0014 + aa, 0.0, abs(v - lo + 0.0008));
-    float eye = smoothstep(-aa, aa, open) * step(abs(u), 1.0);
-    float sg = p.z < 0.0 ? -1.0 : 1.0;
-    vec2 look = vec2(-vChG.x * 0.0046, vChG.y * 0.0026);
-    vec2 e = vec2(p.z - sg * 0.0313 - look.x, v - 0.0008 - look.y);
-    float r = length(e), R = 0.0062 * big;
-    vec3 ball = vec3(0.68, 0.63, 0.59) * (1.0 - 0.25 * u * u);
-    ball = mix(ball, vec3(0.5, 0.2, 0.17), smoothstep(-0.8, -1.0, u) * 0.6);
-    vec3 ring = chIris[iris] * (0.75 + 0.7 * smoothstep(0.0, R, r) * smoothstep(0.003, -0.003, e.y));
-    ring *= mix(1.0, 0.35, smoothstep(R * 0.74, R, r));
-    ball = mix(ball, ring, smoothstep(aa, -aa, r - R));
-    ball = mix(ball, vec3(0.004), smoothstep(aa, -aa, r - R * 0.42));
-    ball *= mix(0.42, 1.0, smoothstep(0.0, 0.0032, up - v));
-    vec2 gl = vec2(p.z - sg * 0.0313 - look.x * 0.7 - 0.0018, v - 0.0028 - look.y * 0.7);
-    ball += vec3(0.75) * smoothstep(0.0009 + aa, 0.0007 - aa * 0.4, length(gl));
-    skin = mix(skin, ball, eye);
-    rough = mix(rough, 0.12, eye);
-    scatter *= 1.0 - eye;
-    // Lashes: a soft dark line that thickens outward.
-    float lash = (0.0007 + 0.0007 * fem) * (0.7 + 0.5 * smoothstep(-0.6, 0.9, u));
-    float line = smoothstep(lash + aa, lash - aa, abs(v - up - lash * 0.5)) * smoothstep(1.1, 0.96, abs(u));
-    skin = mix(skin, vec3(0.018, 0.012, 0.01), line * (0.55 + 0.26 * fem));
+    skin = mix(skin, vec3(0.02, 0.012, 0.01), smoothstep(0.3, 0.75, lash) * (0.62 + 0.3 * fem) * (0.75 + 0.25 * smoothstep(-0.8, 0.6, u)));
 
     // ---- Brows: short strokes that thin out toward the temple ----
     float t = (az - 0.0145) / 0.037;
@@ -143,42 +113,29 @@ void chFace(vec3 p, float foot, inout vec3 skin, inout float rough, inout float 
       skin *= 1.0 - 0.13 * lines;
       chH -= 0.00045 * lines;
     }
-    float w = az / ((0.0225 + 0.0012 * man - 0.003 * kid) * (1.0 + 0.1 * mouthWide + 0.13 * smile));
-    float a2 = max(0.0, 1.0 - w * w);
-    float m = y - 0.0002 - (0.0022 + 0.0052 * smile) * w * w + 0.0014 * smile;
-    float full = 1.0 + 0.32 * lipsFull;
-    float top = (0.0044 + 0.0012 * fem) * full * a2 - 0.0011 * exp(-az * az / 0.000012), bot = -(0.0058 + 0.0014 * fem) * full * pow(a2, 0.8) - 0.002 * part * a2;
-    float lips = smoothstep(-0.0009 - aa, 0.0007 + aa, min(top - m, m - bot)) * step(w, 1.0);
-    vec3 lipCol = base * mix(vec3(0.88, 0.62, 0.58), vec3(0.84, 0.47, 0.45), fem);
-    if (trim == 5) lipCol = mix(lipCol, vec3(0.42, 0.05, 0.07), 0.62);
-    chH += 0.0013 * lips * smoothstep(0.0, 0.0022, min(top - m, m - bot));
-    lipCol *= m > 0.0 ? 0.86 : 1.0 + 0.1 * smoothstep(-0.001, -0.004, m);
-    skin = mix(skin, lipCol, lips * (trim == 5 ? 0.92 : 0.62 + 0.2 * fem));
-    rough = mix(rough, 0.4, lips);
-    skin *= 1.0 - 0.6 * smoothstep(0.0007 + aa, 0.0, abs(m)) * smoothstep(1.08, 0.85, w);
-    // Parted lips: teeth above, dark below.
-    float gap = 0.0042 * part * a2, inside = smoothstep(-aa, aa, min(-m, m + gap)) * step(w, 1.0) * step(0.02, part);
-    vec3 within = mix(vec3(0.07, 0.016, 0.016), vec3(0.62, 0.58, 0.52), smoothstep(-0.0021 - aa, -0.0019 + aa, m) * smoothstep(0.95, 0.75, w));
-    skin = mix(skin, within, inside);
-    chH -= 0.0012 * inside;
+    float w = az / 0.0215, a2 = max(0.0, 1.0 - w * w), m = y;
+    float lips = smoothstep(0.34, 0.62, red);
+    vec3 lipCol = base * mix(vec3(0.84, 0.6, 0.56), vec3(0.84, 0.5, 0.48), fem);
+    if (trim == 5) lipCol = mix(lipCol, vec3(0.4, 0.05, 0.07), 0.6);
+    lipCol *= 0.94 + 0.12 * mix(0.5, chNoise(vec3(p.z * 900.0, y * 160.0, 2.0)), close);
+    skin = mix(skin, lipCol, lips * (trim == 5 ? 0.92 : 0.66 + 0.16 * fem));
+    rough = mix(rough, trim == 5 ? 0.34 : 0.42, lips);
+    skin *= 1.0 - 0.4 * smoothstep(0.0007 + aa, 0.0, abs(m)) * smoothstep(1.02, 0.85, w) * (1.0 - part);
+    // Little light gets past the lips.
+    skin *= 1.0 - 0.8 * smoothstep(0.094, 0.086, p.x + 0.012 * w * w) * smoothstep(0.016, 0.013, abs(y)) * smoothstep(0.98, 0.9, w);
     // A beard grows round the mouth, not over it.
     if (trim >= 2 && trim <= 4) {
       float grain = mix(0.55, chNoise(vec3(p.z * 520.0, y * 110.0, p.x * 520.0)), close), ragged = (grain - 0.5) * 0.006;
       float tash = smoothstep(0.004, 0.009, m + ragged + 0.004 * (1.0 - a2)) * smoothstep(0.0285, 0.023, y + 0.28 * az + ragged) * smoothstep(0.034, 0.027, az + ragged);
       float chin = smoothstep(-0.003, -0.008, m + ragged) * smoothstep(-0.07, -0.05, y) * smoothstep(1.12, 0.86, length(vec2(az / 0.031, (y + 0.017) / 0.036)) + ragged * 14.0);
       float side = smoothstep(0.012, 0.024, az + ragged) * smoothstep(0.0, -0.006, m - 0.6 * max(0.0, az - 0.022)) * smoothstep(0.01 + 0.55 * max(0.0, az - 0.03), 0.002 + 0.55 * max(0.0, az - 0.03), y + ragged) * smoothstep(-0.075, -0.055, y);
-      float grown = trim == 2 ? tash : trim == 3 ? max(tash, chin) : max(max(tash, max(chin, smoothstep(-0.018, -0.026, y) * smoothstep(-0.085, -0.06, y))), side);
+      float grown = trim == 2 ? tash : trim == 3 ? max(tash, chin) : max(max(tash, max(chin, smoothstep(-0.018, -0.026, y) * smoothstep(-0.064, -0.05, y))), side);
       grown *= front * (1.0 - lips);
       skin = mix(skin, hair * (0.55 + 0.6 * grain), grown * 0.93);
       rough = mix(rough, 0.75, grown);
       scatter *= 1.0 - grown;
       chH += grown * (0.0012 + 0.0012 * grain);
     }
-    // Shade under the lower lip, and the nostrils.
-    vec2 ul = vec2(az / 0.014, (m + 0.0105) / 0.0032);
-    skin *= 1.0 - 0.13 * exp(-dot(ul, ul));
-    vec2 ns = vec2((az - 0.0068) / 0.003, (y - 0.0362) / 0.0017);
-    skin *= 1.0 - 0.32 * exp(-dot(ns, ns)) * smoothstep(0.08, 0.09, p.x);
   }
 
   // The rest of a full beard, back along the jaw and up in front of the ear.
@@ -188,8 +145,10 @@ void chFace(vec3 p, float foot, inout vec3 skin, inout float rough, inout float 
     float side = smoothstep(line + 0.008, line, y + ragged) * smoothstep(-0.08, -0.06, y + 0.5 * min(0.0, p.x));
     // In front of the ear: narrow under the hair, widening down to the jaw.
     float burn = 0.025 + 0.03 * smoothstep(0.075, -0.005, y);
-    side = max(side, smoothstep(burn + 0.006, burn - 0.006, p.x + ragged * 1.6) * smoothstep(0.125, 0.09, y)) * smoothstep(-0.02, -0.01, p.x + ragged) * smoothstep(-0.08, -0.06, y);
-    side *= mix(smoothstep(-0.056, -0.044, y), 1.0, front);
+    side = max(side, smoothstep(burn + 0.006, burn - 0.006, p.x + ragged * 1.6) * smoothstep(0.125, 0.09, y)) * smoothstep(-0.02, -0.01, p.x + ragged);
+    // It ends under the jaw, which climbs toward the ear, and does not grow on the ear.
+    float jaw = -0.054 + 0.62 * max(0.0, 0.05 - p.x);
+    side *= smoothstep(jaw - 0.006, jaw + 0.006, y + ragged) * max(smoothstep(0.0785, 0.0755, az), smoothstep(0.018, 0.024, p.x));
     skin = mix(skin, hair * (0.55 + 0.6 * grain), side * (1.0 - 0.07 / (1.0 - 0.93 * front))); // only what the front has not covered: two coats would be darker
     rough = mix(rough, 0.75, side);
     scatter *= 1.0 - side;
@@ -200,13 +159,37 @@ void chFace(vec3 p, float foot, inout vec3 skin, inout float rough, inout float 
   // ---- Hairline: strands growing out of the skin, just past the edge of the hair itself ----
   if (bald < 0.5) {
     float around = atan(az, p.x + 0.012);
-    float edge = 0.169 - 0.07 * smoothstep(0.5, 1.2, around) - 0.11 * smoothstep(1.6, 2.2, around);
+    float edge = 0.161 - 0.07 * smoothstep(0.5, 1.2, around) - 0.11 * smoothstep(1.6, 2.2, around);
     float n = chNoise(vec3(p.z * 420.0, y * 60.0, p.x * 420.0)) * 0.7 + 0.3 * chNoise(p * 90.0);
     float grown = smoothstep(-0.008, 0.003, y - edge + (n - 0.5) * 0.009);
     skin = mix(skin, hair * 0.8, grown * 0.92);
     rough = mix(rough, 0.7, grown);
     scatter *= 1.0 - grown;
   }
+}
+`;
+
+/** An eyeball, `p` as for a face. */
+const EYEBALL = /* glsl */ `
+void chEye(vec3 p, float foot, inout vec3 col) {
+  float kind = mod(floor(vChF - 0.5), 30.0), aa = foot * 0.75 + 0.00015;
+  int iris = int(floor(kind / 6.0));
+  float s = p.z < 0.0 ? -1.0 : 1.0;
+  vec2 e = vec2(p.z - s * ${EYE.z}, p.y - ${EYE.y}) - vec2(-vChG.x * 0.0058, vChG.y * 0.0034);
+  float r = length(e), R = 0.0071;
+  col = vec3(0.66, 0.61, 0.57);
+  // Pinker in the corners, and never white to the edge.
+  float side = abs(p.z - s * ${EYE.z}) / 0.0165;
+  col *= mix(vec3(1.0), vec3(0.86, 0.62, 0.56), smoothstep(0.55, 1.0, side));
+  float spokes = chNoise(vec3(atan(e.y, e.x) * 9.0, r * 500.0, 4.0 + s));
+  vec3 ring = chIris[iris] * (0.7 + 0.5 * spokes) * (0.8 + 0.7 * smoothstep(0.003, -0.004, e.y));
+  ring *= mix(1.0, 0.3, smoothstep(R * 0.72, R, r));
+  col = mix(col, ring, smoothstep(aa, -aa, r - R));
+  col = mix(col, vec3(0.003), smoothstep(aa, -aa, r - R * 0.4));
+  // In the shade of the upper lid.
+  col *= mix(0.35, 1.0, smoothstep(0.0075, 0.0025, p.y - ${EYE.y}));
+  // The catch of light that makes an eye look alive.
+  col += vec3(0.7) * smoothstep(0.0011 + aa, 0.0008 - aa * 0.4, length(e - vec2(0.0022, 0.0026)));
 }
 `;
 
@@ -310,51 +293,46 @@ void chPrint(vec3 p, float foot, inout vec3 col, inout float rough) {
 }
 `;
 
+/** How cloth creases (m), in the coordinates of PRINT: where it bends, where it is pulled and where it piles up. */
+const FOLDS = /* glsl */ `
+float chRidge(vec3 p) { float n = 2.0 * chNoise(p) - 1.0; n = 1.0 - n * n; return n * n * n; }
+float chFolds(vec3 p) {
+  float s = p.z < 0.0 ? -1.0 : 1.0, az = abs(p.z), bow = chNoise(p * 7.0 + 3.0) * 1.4;
+  if (floor(vChF - 0.5) - floor(floor(vChF - 0.5) / 32.0) * 32.0 > 19.5) {
+    float seat = exp(-pow((p.y - 0.83) / 0.07, 2.0)), knee = exp(-pow((p.y - 0.47) / 0.075, 2.0)), foot = smoothstep(0.27, 0.1, p.y);
+    float across = chRidge(vec3(p.x * 8.0 + bow, p.y * 27.0 + az * 16.0 + p.x * 9.0 + bow, s * 3.0 + p.z * 7.0)), down = chRidge(vec3(p.x * 19.0, p.y * 3.5 + bow, p.z * 19.0));
+    return across * (0.0012 + 0.0042 * seat + 0.0038 * knee + 0.0044 * foot) + down * 0.0016;
+  }
+  float dy = p.y - 1.5, dz = az - ${SHOULDER.toFixed(3)}, along = -dy * ${Math.cos(BIND_ARM).toFixed(5)} + dz * ${Math.sin(BIND_ARM).toFixed(5)};
+  float sleeve = smoothstep(0.155, 0.185, az - max(0.0, 1.33 - p.y) * 0.35) * step(0.95, p.y);
+  float rings = chRidge(vec3(p.x * 9.0 + bow, along * 25.0 + p.x * 12.0, s * 4.0 + bow)) * (0.0012 + 0.0042 * exp(-pow((along - 0.33) / 0.07, 2.0)) + 0.0026 * smoothstep(0.43, 0.54, along) + 0.002 * smoothstep(0.1, 0.0, along));
+  float fall = chRidge(vec3(p.x * 15.0 + bow * 0.5, p.y * 3.2, p.z * 15.0)) * 0.0044 * smoothstep(1.34, 1.0, p.y);
+  float pull = chRidge(vec3(p.y * 22.0 - az * 20.0 + bow, az * 6.0, p.x * 6.0)) * 0.0034 * smoothstep(0.16, 0.03, length(vec2(p.y - 1.36, az - 0.15)));
+  float slump = chRidge(vec3(p.x * 6.0 + bow, p.y * 24.0 + bow, p.z * 6.0)) * 0.0024 * exp(-pow((p.y - 1.06) / 0.07, 2.0));
+  return mix(fall + pull + slump, rings, sleeve);
+}
+`;
+
 /** The person's own face (faces.ts), the same at every vertex. */
 const FACE_VARYINGS = /* glsl */ `
 flat varying vec2 vChA0; flat varying vec2 vChA1; flat varying vec2 vChA2;
 flat varying vec2 vChB0; flat varying vec2 vChB1; flat varying vec2 vChB2;
 flat varying vec3 vChM; flat varying vec3 vChG;
+varying vec4 vChR; varying float vChL;
 `;
 
-/** Bends the shared head into someone's own: jaw, length, cheeks, nose, brow, and the jaw dropping. */
-const WARP = /* glsl */ `
+/** Blinks, smiles and talk: where each moves a point is in its attributes (people.ts). */
+const MOVE = /* glsl */ `
+attribute vec4 chRef; attribute vec4 chBlink; attribute vec4 chSmile; attribute vec4 chOpen;
 vec2 chPair(float v) { float n = floor(v * 1024.0 + 0.5), b = floor(n / 64.0); return vec2(n - b * 64.0, b) / 31.5 - 1.0; }
-vec3 chWarp(vec3 p) {
-  float s = p.z < 0.0 ? -1.0 : 1.0, az = abs(p.z);
-  vec3 d = vec3(0.0);
-  float low = smoothstep(0.055, -0.005, p.y) * smoothstep(-0.085, -0.05, p.y) * smoothstep(-0.035, 0.02, p.x);
-  d.z += p.z * 0.13 * vChA0.x * low;
-  d.y -= 0.0075 * vChA0.y * low * smoothstep(0.03, -0.02, p.y) + 0.0085 * vChM.z * low * smoothstep(0.002, -0.014, p.y);
-  vec3 c = (vec3(p.x, p.y, az) - vec3(0.045, 0.02, 0.045)) / vec3(0.035, 0.03, 0.026);
-  float cheek = exp(-dot(c, c));
-  d += vec3(0.002, 0.0, s * 0.0062) * vChA1.x * cheek;
-  c = (vec3(p.x, p.y, az) - vec3(0.075, 0.036, 0.038)) / vec3(0.03, 0.017, 0.017);
-  d += vec3(0.0024, 0.0022, s * 0.0018) * max(0.0, vChM.y) * exp(-dot(c, c));
-  float fore = smoothstep(0.065, 0.095, p.x), ny = (p.y - 0.047) / 0.021, nz = az / 0.017;
-  float nose = exp(-ny * ny - nz * nz) * fore;
-  d += vec3(0.0075 * vChA1.y, -0.003 * vChA1.y, p.z * 0.34 * vChA2.x) * nose;
-  ny = (p.y - 0.07) / 0.012; nz = az / 0.012;
-  d.x += 0.0032 * vChA1.y * exp(-ny * ny - nz * nz) * smoothstep(0.05, 0.08, p.x);
-  ny = (p.y - 0.101) / 0.011; nz = (az - 0.028) / 0.024;
-  d.x += (0.0026 * vChA2.y + 0.0008) * exp(-ny * ny - nz * nz) * smoothstep(0.03, 0.06, p.x);
-  // A full beard (trim 4, as in chFace) fills the hollow between the jaw and the chin.
-  if (abs((vChB2.y + 1.0) * 31.5 - 4.0) < 0.5) {
-    nz = (p.x - 0.038) / 0.017;
-    d.z += s * 0.0065 * exp(-nz * nz) * smoothstep(0.022, -0.006, p.y) * smoothstep(-0.062, -0.04, p.y) * smoothstep(0.012, 0.03, az);
-  }
-  // Eyes sit back a little under the brow.
-  ny = (p.y - 0.077) / 0.011; nz = (az - 0.031) / 0.015;
-  d.x -= 0.0022 * exp(-ny * ny - nz * nz) * smoothstep(0.03, 0.06, p.x);
-  return d;
-}
 `;
-const WARP_USE = /* glsl */ `
+const MOVE_USE = /* glsl */ `
 vec3 chMoved = vec3(0.0);
 vChA0 = vChA1 = vChA2 = vChB0 = vChB1 = vChB2 = vec2(0.0);
 vChM = vChG = vec3(0.0);
+vChR = vec4(chRef.xyz * ${REF_SPAN}, chRef.w); vChL = chBlink.w / 127.0;
 #ifdef USE_SKINNING
-if (uv.y > 0.5 && uv.x < 1.5 && position.y > ${(HEAD_Y - 0.11).toFixed(4)}) {
+if (uv.y > 0.5 && (uv.x < 1.5 || uv.x > 5.5)) {
   // How far each spare bone has moved from the head joint, in the head's own space.
   mat4 chB = getBoneMatrix(2.0);
   mat3 chInv = inverse(mat3(chB));
@@ -364,22 +342,19 @@ if (uv.y > 0.5 && uv.x < 1.5 && position.y > ${(HEAD_Y - 0.11).toFixed(4)}) {
   vChG = chInv * (getBoneMatrix(${FACE_BONES.gaze}.0) * chO - chB * chO).xyz;
   vChA0 = chPair(a.x); vChA1 = chPair(a.y); vChA2 = chPair(a.z);
   vChB0 = chPair(b.x); vChB1 = chPair(b.y); vChB2 = chPair(b.z);
-  vec3 p = position - vec3(0.0, ${HEAD_Y}, 0.0);
-  chMoved = chWarp(p);
-  if (p.x > -0.04 && p.y < 0.13) {
-    vec3 t = normalize(cross(objectNormal, abs(objectNormal.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), u = cross(objectNormal, t);
-    vec3 q = t * 0.004 + chWarp(p + t * 0.004) - chMoved, r = u * 0.004 + chWarp(p + u * 0.004) - chMoved;
-    objectNormal = normalize(cross(q, r));
-  }
+  chMoved = (chBlink.xyz * clamp(vChM.x, 0.0, 1.0) + chSmile.xyz * (0.1 + vChM.y * 0.75) + chOpen.xyz * clamp(vChM.z, 0.0, 1.0)) * ${MOVE_SCALE.toExponential(6)};
 }
 #endif
 `;
 /** Lids, lips and lines catch the light: the height chFace() wrote, as a change of normal. */
 const RELIEF = /* glsl */ `
-if (vChS < 1.5 && vChF > 0.5) {
+if (vChS < 2.5 && vChF > 0.5) {
   vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition);
   float size = max(length(q0), length(q1));
-  vec2 dh = clamp(vec2(dFdx(chH), dFdy(chH)), -0.4 * size, 0.4 * size) * (1.0 - smoothstep(0.00045, 0.0012, size));
+  vec2 dh = vec2(dFdx(chH), dFdy(chH));
+  // Lines of a face go first with distance, creases in cloth much later.
+  if (vChS < 1.5) dh = clamp(dh, -0.4 * size, 0.4 * size) * (1.0 - smoothstep(0.00045, 0.0012, size));
+  else dh = clamp(dh, -0.9 * size, 0.9 * size) * (1.0 - smoothstep(0.0018, 0.005, size));
   vec3 r0 = cross(q1, normal), r1 = cross(normal, q0);
   float det = dot(q0, r0);
   normal = normalize(abs(det) * normal - sign(det) * (dh.x * r0 + dh.y * r1));
@@ -393,8 +368,8 @@ const HAIR_FROM = (p: string, face: string) => `${p} - vec3(0.0, ${HEAD_Y}, 0.0)
 export function patchCharacter(mat: THREE.MeshStandardMaterial) {
   mat.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying float vChS;\nflat varying float vChF;\nvarying vec3 vChP;\nvarying vec3 vChRun;\n${FACE_VARYINGS}\n${WARP}`)
-      .replace('#include <skinbase_vertex>', `#include <skinbase_vertex>\n${WARP_USE}`)
+      .replace('#include <common>', `#include <common>\nvarying float vChS;\nflat varying float vChF;\nvarying vec3 vChP;\nvarying vec3 vChRun;\n${FACE_VARYINGS}\n${MOVE}`)
+      .replace('#include <skinbase_vertex>', `#include <skinbase_vertex>\n${MOVE_USE}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += chMoved;\nvChS = uv.x;\nvChF = uv.y;\nvChP = position;
       // The way hair runs here, on screen: worked out per vertex, since per pixel it shows every triangle.
       vChRun = ${HAIR_FROM('position', 'uv.y')};
@@ -406,7 +381,7 @@ export function patchCharacter(mat: THREE.MeshStandardMaterial) {
       #endif
       vChRun = normalMatrix * vChRun;`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying float vChS;\nflat varying float vChF;\nvarying vec3 vChP;\nvarying vec3 vChRun;\n${FACE_VARYINGS}\n${NOISE}${FACE}${PRINT}`)
+      .replace('#include <common>', `#include <common>\nvarying float vChS;\nflat varying float vChF;\nvarying vec3 vChP;\nvarying vec3 vChRun;\n${FACE_VARYINGS}\n${NOISE}${FACE}${EYEBALL}${PRINT}${FOLDS}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${RELIEF}`)
       .replace(
         '#include <color_fragment>',
@@ -427,10 +402,15 @@ export function patchCharacter(mat: THREE.MeshStandardMaterial) {
             diffuseColor.rgb *= 0.96 + 0.06 * chNoise(p * 60.0);
             chRough = 0.52;
             chScatter = 1.0;
-            if (vChF > 0.5) chFace(p - vec3(0.0, ${HEAD_Y}, 0.0), foot, diffuseColor.rgb, chRough, chScatter);
+            if (vChF > 0.5) chFace(vChR.xyz, vChR.w, vChL, foot, diffuseColor.rgb, chRough, chScatter);
           } else if (chS == 2) {
             // Cloth: a print, faint folds and weave, matte, a soft sheen at grazing angles.
             if (vChF > 0.5) chPrint(p, foot, diffuseColor.rgb, chRough);
+            if (vChF > 0.5) {
+              chH = chFolds(p);
+              // The bottom of a crease is darker.
+              diffuseColor.rgb *= 0.86 + 0.14 * smoothstep(0.0, 0.0022, chH);
+            }
             float folds = chNoise(p * vec3(9.0, 22.0, 9.0));
             float weave = mix(0.5, chNoise(p * 420.0), 1.0 - smoothstep(0.0015, 0.004, foot));
             diffuseColor.rgb *= 0.9 + 0.12 * folds + 0.05 * (weave - 0.5);
@@ -438,16 +418,19 @@ export function patchCharacter(mat: THREE.MeshStandardMaterial) {
             chSheen = 0.5;
             chSheenCol = diffuseColor.rgb * 0.8 + 0.1;
           } else if (chS == 3) {
-            // Hair: fine strands with lighter and darker ones among them.
+            // Hair: strands, darker in the gaps between locks, and dull the way washed hair is.
             vec2 dir = normalize(vChF > 1.5 ? chHp.zy : chHp.zx + 1e-5);
             float close = 1.0 - smoothstep(0.0008, 0.003, foot), mid = 1.0 - smoothstep(0.002, 0.008, foot);
-            float strand = mix(0.5, chNoise(vec3(dir * 95.0, chAlong * 14.0)), close);
+            float hair1 = mix(0.5, chNoise(vec3(dir * 230.0, chAlong * 16.0)), close);
+            float strand = mix(0.5, chNoise(vec3(dir * 95.0, chAlong * 11.0)), close);
             float ribbon = mix(0.5, chNoise(vec3(dir * 24.0, chAlong * 6.0) + 7.0), mid);
-            diffuseColor.rgb *= 0.62 + 0.42 * strand + 0.4 * ribbon;
-            chRough = 0.72;
-            chShift = (strand - 0.5) * 0.3 + (ribbon - 0.5) * 0.22;
-            chSheen = 0.25;
-            chSheenCol = diffuseColor.rgb * 0.7 + 0.05;
+            diffuseColor.rgb *= (0.5 + 0.3 * strand + 0.55 * ribbon) * (0.78 + 0.44 * hair1);
+            // The sun lifts the color of the ends.
+            diffuseColor.rgb *= mix(vec3(0.92), vec3(1.12, 1.06, 0.98), smoothstep(0.03, 0.22, chAlong));
+            chRough = 0.94;
+            chShift = (strand - 0.5) * 0.5 + (ribbon - 0.5) * 0.35 + (hair1 - 0.5) * 0.3;
+            chSheen = 0.3;
+            chSheenCol = diffuseColor.rgb;
           } else if (chS == 4) {
             // Fur: strands along the body, breaking up the highlight.
             float fine = 1.0 - smoothstep(0.002, 0.006, foot);
@@ -461,6 +444,7 @@ export function patchCharacter(mat: THREE.MeshStandardMaterial) {
             chRough = 0.42;
           } else if (chS == 6) {
             chRough = 0.06;
+            if (vChF > 0.5) { chEye(vChR.xyz, foot, diffuseColor.rgb); chRough = 0.16; }
           }
         }`,
       )
@@ -490,12 +474,12 @@ export function patchCharacter(mat: THREE.MeshStandardMaterial) {
               float a = dot(normalize(along + normal * (chShift - 0.08)), half3), b = dot(normalize(along + normal * (chShift + 0.14)), half3);
               // How much sun gets here, shadows included.
               float sun = min(1.0, dot(reflectedLight.directDiffuse, vec3(PI)) / max(dot(diffuseColor.rgb * lit, vec3(1.0)), 1e-4));
-              reflectedLight.directSpecular += lit * sun * (0.045 * pow(max(0.0, 1.0 - a * a), 45.0) + diffuseColor.rgb * 0.32 * pow(max(0.0, 1.0 - b * b), 12.0));
+              reflectedLight.directSpecular += lit * sun * (0.008 * pow(max(0.0, 1.0 - a * a), 30.0) + diffuseColor.rgb * 0.13 * pow(max(0.0, 1.0 - b * b), 8.0));
             }
           }
           #endif
         }`,
       );
   };
-  mat.customProgramCacheKey = () => 'character6';
+  mat.customProgramCacheKey = () => 'character7';
 }

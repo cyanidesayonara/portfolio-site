@@ -47,6 +47,8 @@ import { makeTrain, VEHICLE_GLASS } from './vehicles';
 import { CHURCH_GLASS } from './church';
 import { buildLevelSteps, runSliced, LEVEL_STEPS, PIPICA, WATER_Y, RAMBLA_Y, GROUND_Y, TRAIN_Y, TRAIN_Z, type Level, type PedPoint } from './level';
 import { Streamer, type District, freeTree } from './world';
+import peopleUrl from './data/people.bin?url';
+import { loadPeople, unpackPeople } from './people';
 import {
   makeDog, makeTofu, makePerson, setBodyWorker, makeBike, makeSweeper, makeBird, makeBone, makeBall, makeFruitCrate, SAFETY_FLAG_MAT,
   makeFishingRod, blobShadow, MILLIE, HUMAN_LOOKS, NPC_TOPS, NPC_HAIRS, NPC_SKINS, M, sphere, setAttention, placeInMouth,
@@ -216,6 +218,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const walktest = searchParams.has('walktest');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const transit = createTransitOverlay(host, { viaTrain, viaMetro, night: skySys.getMode() === 'night', reduced: reducedMotion, walktest });
+  const peopleFile = fetch(peopleUrl).then((r) => { if (!r.ok) throw new Error(`people.bin: ${r.status}`); return r.arrayBuffer(); }).then(unpackPeople);
   const buildT0 = performance.now();
   let stepsDone = 0;
   // Longest single step (the page can't respond during one): what to split next.
@@ -234,6 +237,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       yield r.value;
     }
   };
+  const people = await peopleFile;
+  loadPeople(people);
   const level: Level = await runSliced(counted(buildLevelSteps(scene, { coriolisTex, boothScreens: boothScreens.textures })), () => {
     transit.setProgress(Math.min(70, (stepsDone / LEVEL_STEPS) * 70));
   }, 14);
@@ -292,7 +297,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const dogShadow = blobShadow(0.45);
   scene.add(dogShadow);
   try {
-    setBodyWorker(new Worker(new URL('./humans.worker.ts', import.meta.url), { type: 'module' }));
+    const worker = new Worker(new URL('./humans.worker.ts', import.meta.url), { type: 'module' });
+    worker.postMessage({ people });
+    setBodyWorker(worker);
   } catch { setBodyWorker(null); }
   // Either human, built the first time they are picked; `humanM` is the one out for the walk.
   let humanId = loadHuman();

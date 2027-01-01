@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildSurface, reach2, type Prim, type Surface } from '../src/scripts/walk/bodyMesh.ts';
+import { loadTestPeople } from './people.ts';
 import { BIND_ARM, SHOULDER, JOINTS, PARTS, PART_SURFACE, humanBody, packFace, type BodySpec } from '../src/scripts/walk/humans.ts';
 
 /** Enclosed volume: positive when the faces look outward. */
@@ -35,6 +36,8 @@ describe('bodies from capsules', () => {
     assert.ok(Math.abs(Math.sin(r.first) * 0.3 + Math.sin(r.second) * 0.25 + 0.4) < 1e-6);
   });
 });
+
+loadTestPeople();
 
 describe('people', () => {
   const specs: BodySpec[] = [
