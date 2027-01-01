@@ -960,7 +960,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     beachers.add(collapseRig(p.group));
   }
   const arcadeLife = createArcadeLife(scene, { x: level.arcade.x, y: level.arcade.y, z: level.arcade.front, parts: level.arcade.parts });
-  const boothLife = createBoothLife(scene, { booths: level.booths, parts: level.boothParts, radio: { ...level.dopepod, z: level.dopepod.z - 1.35 } });
+  const boothLife = createBoothLife(scene, { booths: level.booths, parts: level.boothParts });
   for (const f of level.fishers) {
     const p = makePerson({ top: pickOne([0x667a5c, 0x4c6185, 0x6b5a48]), hair: 0x8a8a8a, hairStyle: pickOne(['short', 'bald']), prop: 'rod' });
     loungers.push({ p, pose: 'fish' });
@@ -1284,7 +1284,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     }
   };
   const arcadeTofu = new ArcadeTofu({
-    model: boothTofuM, sim: catSim, screen: level.catScreen, home: level.boothTofuAnchor, floorY: GROUND_Y + 0.05,
+    model: boothTofuM, sim: catSim, screen: level.catScreen, home: level.boothTofuAnchor, floorY: GROUND_Y + 0.018,
     onSwat: (caught) => {
       const near = Math.hypot(dog.x - arcadeTofu.x, dog.z - arcadeTofu.z);
       if (caught && near < 8) hud.say('booth-tofu', 'Gotcha!', 1.1, 'win');
@@ -2574,7 +2574,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       coriolis.renderToCanvas(cCtx, 4, 1);
       coriolisTex.needsUpdate = true;
     }
-    // Podcasts fade with the distance from the radio station. iOS ignores volume, so past earshot they stop.
+    // Podcasts fade with the distance from dopepod's booth. iOS ignores volume, so past earshot they stop.
     const podDist = Math.hypot(dog.x - level.dopepod.x, dog.z - level.dopepod.z);
     if (podcast.status !== 'stopped') {
       if (podDist > 34) podcast.stop();
@@ -2587,7 +2587,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     level.dopepod.beacon.emissiveIntensity = skyMode === 'night' || skyMode === 'sunset'
       ? 0.45 + 1.25 * Math.max(0, Math.sin(time * 2.4))
       : 0.35;
-    // Live idling UIs and 2D mirror across the boardwalk pavilions and Rambla radio station.
+    // Live idling UIs and 2D mirror across the boardwalk pavilions.
     stemmaBarkPulse = Math.max(0, stemmaBarkPulse - dt * 2.2);
     const activeBoothId = panels.catFocus || Math.hypot(dog.x - level.catScreen.viewX, dog.z - level.catScreen.viewZ) < 16
       ? 'eat-prey-nap'

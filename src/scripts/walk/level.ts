@@ -128,10 +128,10 @@ import {
 } from './models';
 import { brick } from './brickwork';
 import { makePlatformKit, makeStationHouse, STATION } from './stationHouse';
-import { makeArcade, makeCatBed, type ArcadeParts } from './arcade';
+import { makeArcade, type ArcadeParts } from './arcade';
 import { BOOTH, makeBooth, type BoothParts } from './boothHouses';
-import { GAMES as ARCADE_GAMES, CAT_SCREEN, CLAW, FIXTURES, footprint, HALL, PRIZES } from './arcadeGames';
-import { makeRadioStation, RADIO_STATION } from './radioStation';
+import { GAMES as ARCADE_GAMES, CAT_SCREEN, FIXTURES, footprint, HALL, PRIZES } from './arcadeGames';
+import { RADIO_STATION } from './radioStationGeom';
 import { buildMontgatExtras } from './montgatLandmarks';
 import { MONTGAT_PED_PATH } from './montgatLandmarksGeom';
 import { makeTarradellasDistricts } from './tarradellas';
@@ -1432,7 +1432,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const ramblaNorthOpen = (x: number) =>
     Math.abs(x) < 5 || (x > -172 && x < -116) || (x > 106 && x < 130) || (x > 205 && x < 221);
   const ramblaSouthOpen = (x: number) =>
-    Math.abs(x) < 6 || (x > -17.5 && x < -6) || (x > 36 && x < 58) || (x > 213 && x < 233);
+    Math.abs(x) < 6 || (x > 36 && x < 58) || (x > 213 && x < 233);
   /** Where an underpass's steps leave no room for what is `w` meters to either side. */
   const inSteps = (x: number, w: number) => UNDERPASSES.some((u) => Math.abs(x - u.x) < u.half + 0.3 + w);
   /** The station, its forecourt, and the hole over the road to the beach. */
@@ -1742,13 +1742,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // Fingerposts at both ends of the underpass: the way to the projects, the beach and town.
   const W_ = Math.PI, E_ = 0, SEA = -Math.PI / 2, LAND = Math.PI / 2;
   place(makeFingerpost([
-    { title: 'Games & Audio', sub: 'Leash · stemma · Cat', color: '#ffb020', angle: W_ },
+    { title: 'Games & Audio', sub: 'Arcade · stemma · dopepod', color: '#ffb020', angle: W_ },
     { title: 'More & Pipicà', sub: 'Coriolis · About · Blog · How', color: '#1fc9b7', angle: E_ },
     { title: 'Platja', sub: 'Beach · old pier', color: '#3d73c7', angle: SEA },
   ]), -4.3, GROUND_Y, -3.4);
   addCircle(-4.3, -3.4, 0.12, GROUND_Y + 3.5, 'pole', true, true);
   place(makeFingerpost([
-    { title: 'dopepod', sub: 'Radio · Podcasts', color: '#d94ca6', angle: W_ },
     { title: 'Platja', sub: 'Projects · beach', color: '#ffb020', angle: SEA + 0.75 }, // into the underpass
     { title: 'Estació', sub: 'Rodalies', color: '#e5302a', angle: E_ },
     { title: 'Carrer del Mar', sub: 'Centre', color: '#2a5aa8', angle: LAND - 0.7 },
@@ -1915,13 +1914,13 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   {
     const sb = seafrontBuilder;
     const pot = 0x8f623d, iron = 0x2f3644;
-    for (const px of [-7.5, 6.5, -53.75, -77.75]) {
+    for (const px of [6.5, -53.75, -77.75]) {
       const pz = -12.6;
       sb.addBox(px - 0.55, GROUND_Y, pz - 0.55, px + 0.55, GROUND_Y + 0.54, pz + 0.55, pot);
       place(makeShrub(Math.round(px), 0.56, 0.42), px, GROUND_Y + 0.86, pz);
       boxes.push({ x0: px - 0.58, x1: px + 0.58, z0: pz - 0.58, z1: pz + 0.58, top: GROUND_Y + 1.05, kind: 'planter' });
     }
-    for (const bx of [-5.6, 4.6]) {
+    for (const bx of [4.6]) {
       const bz = -12.6;
       sb.addBox(bx - 0.85, GROUND_Y + 0.42, bz - 0.22, bx + 0.85, GROUND_Y + 0.50, bz + 0.22, pot);
       sb.addBox(bx - 0.72, GROUND_Y, bz - 0.18, bx - 0.60, GROUND_Y + 0.42, bz + 0.18, iron);
@@ -2201,7 +2200,6 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     const nook = arcade.x + CAT_SCREEN.x + CAT_SCREEN.w / 2 + 0.25;
     solid(ax0, nook, z0, arcadeLine + CAT_SCREEN.z + 0.1, tall);
     solid(nook, ax1, z0, arcadeLine + 0.07, tall);
-    solid(arcade.x + CLAW.x - 0.65, arcade.x + CLAW.x + 0.65, arcadeLine, arcadeLine + 0.13, tall);
     for (const f of FIXTURES) { const p = footprint(f); solid(arcade.x + p.x0, arcade.x + p.x1, z1 + p.z0, z1 + p.z1, GROUND_Y + f.top, f.table ? 'table' : 'kiosk'); }
     solid(arcade.x + PRIZES.x0, arcade.x + PRIZES.x1, z1 + PRIZES.z0, z1 + PRIZES.z1, GROUND_Y + 2.7);
     for (const x of HALL.posts) addCircle(arcade.x + x, z1, 0.08, high, 'post', true, true);
@@ -2281,36 +2279,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const column = { x: -40.1, z: -8.6 };
   place(makePosterColumn(), column.x, GROUND_Y, column.z, -0.45);
   addCircle(column.x, column.z, 0.62, GROUND_Y + 3.4, 'pole', true, false);
-  // Eat Prey Nap: low straw-yellow play cushion outside for booth Tofu.
   const catX = gameX('eat-prey-nap');
-  place(makeCatBed(), catX, GROUND_Y + 0.02, arcadeLine + CAT_SCREEN.z + 0.85);
-  // dopepod: small radio station with a studio window on La Rambla (radioStation.ts).
-  const ramblaLayout = SEAFRONT_LAYOUT.districts.find((d) => d.id === 'rambla')!;
-  const podPav = ramblaLayout.pavilions.find((p) => p.id === 'dopepod')!;
-  const radio = makeRadioStation(opts.boothScreens?.dopepod);
-  place(radio.group, podPav.x, GROUND_Y, podPav.z1);
-  boxes.push({
-    x0: podPav.x - podPav.w / 2,
-    x1: podPav.x + podPav.w / 2,
-    z0: podPav.z0,
-    z1: podPav.z1,
-    top: GROUND_Y + RADIO_STATION.height,
-    kind: 'building',
-  });
-  for (const sx of [-(podPav.w / 2 - 0.14), podPav.w / 2 - 0.14]) {
-    addCircle(podPav.x + sx, podPav.z1 + RADIO_STATION.canopy - 0.14, 0.06, GROUND_Y + RADIO_STATION.height, 'post', true, true);
-  }
-  toppleSpecs.push({ id: `pot-${toppleSpecs.length}`, kind: 'pot', x: podPav.x - podPav.w / 2 - 0.55, y: GROUND_Y, z: podPav.z1 - 0.1, ry: 0.7, color: 0xd94ca6 });
-  stops0.push({
-    id: podPav.id,
-    label: podPav.title,
-    kind: podPav.sub,
-    href: podPav.href,
-    color: podPav.color,
-    x: podPav.x,
-    z: podPav.z1 + 1.35,
-    r: 3.0,
-  });
   // Coriolis: the LED wall on the pavilion's front, facing the promenade.
   const cor = pavilions.find((p) => p.id === 'coriolis')!;
   const wallX = cor.x, wallY = GROUND_Y + 2.3, wallZ = PZ1 + 0.05;
@@ -2321,7 +2290,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   screen.position.set(wallX, wallY, wallZ + 0.24);
   root.add(screen);
   // stemma: four live level bars in the window and speakers by the door.
-  const stem = pavilions.find((p) => p.id === 'stemma')!;
+  const stem = pavilions.find((p) => p.id === 'stemma')!, pod = pavilions.find((p) => p.id === 'dopepod')!;
   const stemmaBars: THREE.Mesh[] = [];
   const barCols = [0xe5487a, 0xffb020, 0x1fc9b7, 0x8bcb3c];
   for (let i = 0; i < 4; i++) {
@@ -3533,8 +3502,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
 
   // The light inside the arcade and the booths.
   const hallLights = [-3.6, 3.6].map((x) => new THREE.Vector3(arcade.x + x, GROUND_Y + 4.3, (arcade.z0 + arcade.z1) / 2));
-  // One more in front of the radio station, under its canopy.
-  hallLights.push(...roomLights, new THREE.Vector3(podPav.x, GROUND_Y + 3.3, podPav.z1 + 1.1));
+  hallLights.push(...roomLights);
   lampSpots.push(...hallLights);
   const haloPos = new Float32Array(lampSpots.length * 3);
   for (let i = 0; i < lampSpots.length; i++) {
@@ -3618,17 +3586,15 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     arcade: { x: arcade.x, y: GROUND_Y, z: (arcade.z0 + arcade.z1) / 2, front: arcade.z1, parts: arcadeParts, update: updateArcade, games: new Set(ARCADE_GAMES.map((game) => game.id)) },
     leash: { x: gameX('leash'), z: arcadeLine + 1.2 },
     catScreen: { x: catX, y: GROUND_Y + CAT_SCREEN.y, z: arcadeLine + CAT_SCREEN.z + 0.09, w: CAT_SCREEN.w, h: CAT_SCREEN.h, mesh: catScreenMesh, viewX: catX, viewZ: arcadeLine + 2.0 },
-    boothTofuAnchor: { x: catX, z: arcadeLine + CAT_SCREEN.z + 0.85 },
+    boothTofuAnchor: { x: catX - 0.95, z: arcadeLine + CAT_SCREEN.z + 0.6 },
     dopepod: {
-      x: podPav.x,
-      z: podPav.z1 + 1.35,
-      screenX: podPav.x + RADIO_STATION.screen.x,
+      x: pod.x,
+      z: PZ1 + 1.35,
+      screenX: pod.x + RADIO_STATION.screen.x,
       screenY: GROUND_Y + RADIO_STATION.screen.y,
-      screenZ: podPav.z1 + RADIO_STATION.screen.z,
-      onAir: radio.onAirMat,
-      beacon: radio.beaconMat,
-      needle: radio.needle,
-      waves: radio.waves,
+      screenZ: PZ1 + RADIO_STATION.screen.z,
+      onAir: boothParts.onAir!,
+      beacon: boothParts.beacon!,
     },
     stemmaBars,
     boothParts,

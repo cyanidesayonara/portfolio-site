@@ -514,23 +514,22 @@ export class DopepodSim {
     const W = this.canvas.width;
     const H = this.canvas.height;
     const small = H < 130;
-    const accent = player.accent;
+    // dopepod's own look: teal on cream.
+    const accent = '#00c0a8', deep = '#00796a', ink = '#14201e';
     const playing = player.status === 'playing';
     const snap = (v: number) => (this.pixelMode ? Math.round(v / 2) * 2 : v);
     const body = (weight: number, px: number) => {
       c.font = `${weight} ${px}px 'Inter', system-ui, sans-serif`;
     };
 
-    c.fillStyle = '#0f162b';
+    c.fillStyle = '#fffaf0';
     c.fillRect(0, 0, W, H);
 
     // Header bar
     const headH = small ? 18 : 24;
-    c.fillStyle = '#182447';
-    c.fillRect(0, 0, W, headH);
     c.fillStyle = accent;
-    c.fillRect(0, headH - 2, W, 2);
-    c.fillStyle = '#f4f1ea';
+    c.fillRect(0, 0, W, headH);
+    c.fillStyle = ink;
     c.font = `800 10px 'Bricolage Grotesque', system-ui, sans-serif`;
     c.textAlign = 'left';
     c.textBaseline = 'middle';
@@ -538,15 +537,15 @@ export class DopepodSim {
     const failed = player.feed === 'failed' || player.status === 'error';
     const busy = player.feed === 'loading' || player.status === 'loading';
     const stat = failed ? labels.error : busy ? labels.loading : playing ? labels.playing : player.status === 'paused' ? labels.paused : labels.idle;
-    c.fillStyle = failed ? '#ff8a7a' : playing ? '#5eea8c' : '#96a2c4';
+    c.fillStyle = failed ? '#7c1420' : ink;
     c.textAlign = 'right';
     body(700, small ? 8 : 9);
     c.fillText(this.fit(stat.toUpperCase(), W - 70), W - 8, headH / 2 - 1);
     if (player.active && !small) {
       const pulse = 0.55 + 0.45 * Math.sin(this.time * 6);
-      c.fillStyle = playing ? `rgba(217, 76, 166, ${0.7 + pulse * 0.3})` : 'rgba(217, 76, 166, 0.45)';
+      c.fillStyle = playing ? `rgba(216, 52, 63, ${0.7 + pulse * 0.3})` : 'rgba(216, 52, 63, 0.5)';
       c.fillRect(W - 58, 4, 48, 14);
-      c.fillStyle = '#0b1430';
+      c.fillStyle = '#fffaf0';
       c.textAlign = 'center';
       body(800, 7.5);
       c.fillText('ON AIR', W - 34, 11);
@@ -563,7 +562,7 @@ export class DopepodSim {
       c.drawImage(cover, artX, artY, artS, artS);
     }
     if (!cover || playing) {
-      c.fillStyle = cover ? accent : 'rgba(11, 20, 48, 0.3)';
+      c.fillStyle = cover ? accent : 'rgba(20, 32, 30, 0.75)';
       const bw = Math.floor(artS / 7);
       for (let k = 0; k < 5; k++) {
         const h = artS * (0.16 + Math.abs(Math.sin(k * 1.4 + (playing ? this.time * 5 : 0.4))) * (cover ? 0.26 : 0.5));
@@ -575,7 +574,7 @@ export class DopepodSim {
     const tw = W - tx - 8;
     const { show, episode } = player;
     if (!show || !episode) {
-      c.fillStyle = '#f4f1ea';
+      c.fillStyle = ink;
       body(700, small ? 9 : 11);
       const words = (failed ? labels.feedFailed : player.feed === 'loading' ? labels.loading : labels.hint).split(' ');
       const lines: string[] = [];
@@ -590,13 +589,13 @@ export class DopepodSim {
       return;
     }
 
-    c.fillStyle = accent;
+    c.fillStyle = deep;
     body(700, small ? 8 : 9);
     c.fillText(this.fit(show.title.toUpperCase(), tw), tx, artY + 6);
-    c.fillStyle = '#f4f1ea';
+    c.fillStyle = ink;
     c.font = `800 ${small ? 10 : 12}px 'Bricolage Grotesque', system-ui, sans-serif`;
     c.fillText(this.fit(episode.title, tw), tx, artY + (small ? 19 : 22));
-    c.fillStyle = '#9aa6c8';
+    c.fillStyle = '#4d5f5b';
     body(600, small ? 8 : 9);
     const d = player.duration;
     const clock = d ? `${fmtTime(player.time)} / ${fmtTime(d)}` : fmtTime(player.time);
@@ -604,7 +603,7 @@ export class DopepodSim {
 
     // Scrubber bar
     const sy = artY + (small ? 38 : 49);
-    c.fillStyle = '#243461';
+    c.fillStyle = '#cfe6df';
     c.fillRect(tx, sy, tw, small ? 3 : 5);
     c.fillStyle = accent;
     c.fillRect(tx, sy, Math.round(tw * player.progress), small ? 3 : 5);
@@ -618,13 +617,13 @@ export class DopepodSim {
       const y = artY + artS + (small ? 4 : 12) + i * rowH;
       const active = idx === player.epIdx;
       const bh = rowH - (small ? 1 : 3);
-      c.fillStyle = active ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.03)';
+      c.fillStyle = active ? 'rgba(0, 192, 168, 0.2)' : 'rgba(20, 32, 30, 0.05)';
       c.fillRect(8, y, W - 16, bh);
       if (active) {
         c.fillStyle = accent;
         c.fillRect(8, y, 3, bh);
       }
-      c.fillStyle = active ? '#f4f1ea' : '#9aa6c8';
+      c.fillStyle = active ? ink : '#4d5f5b';
       body(active ? 700 : 500, small ? 7 : 9);
       const len = item.duration ? fmtTime(item.duration) : '';
       c.fillText(this.fit(`${idx + 1}. ${item.title}`, W - 68), 15, y + bh / 2);

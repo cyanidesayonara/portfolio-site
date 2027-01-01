@@ -1,12 +1,13 @@
 /*
   What stands round the arcade besides the games one can open (arcade.ts): racers, a dance floor,
-  hoops, moles to hit, pinball, claw machines and the three tables in the middle. All of it is
+  hoops, moles to hit, pinball, a photo booth, toys in balls and the three tables in the middle. All of it is
   scenery; arcadeLife.ts plays on it. Every machine is built round (0, floor, front), its front to
   +z, as the cabinets are. The tables are built round their middle, their long side along x.
 */
 import * as THREE from 'three';
 import { M, box, cyl, sphere } from './models';
 import { paintTexture } from './textures';
+import { CABINET, CAPSULES } from './arcadeGames';
 
 const INK = 0x141a2c, STEEL = () => M(0xb9bec7, 0.35, 0.7);
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -139,6 +140,75 @@ export function makePinball(title: string, color: string) {
   for (const s of [-1, 1]) put(box(0.03, 0.06, 1.25, STEEL()), s * (W / 2), 1.0, -0.64, 0.09);
   put(box(W + 0.06, 0.66, 0.2, body), 0, 1.45, -1.2);
   put(signboard(W - 0.02, 0.56, title, color, '#fff3d8'), 0, 1.46, -1.095);
+  return g;
+}
+
+/** A photo booth: a stool behind half a curtain, and the strips it takes on the outside. */
+export function makePhotoBooth() {
+  const g = new THREE.Group(), put = into(g), W = 1.7, D = 0.95, teal = M(0x1fa5a0, 0.45), cream = M(0xf2e7cf, 0.6), dark = M(INK, 0.5);
+  put(box(W, 0.1, D, dark), 0, 0.05, -D / 2); put(box(W, 2.0, 0.05, cream), 0, 1.05, -D + 0.03);
+  for (const s of [-1, 1]) put(box(0.05, 2.0, D, teal), s * (W / 2 - 0.025), 1.05, -D / 2);
+  put(box(0.72, 2.0, D - 0.06, teal), W / 2 - 0.36, 1.05, -D / 2);
+  put(box(W, 0.3, D, teal), 0, 2.15, -D / 2); put(signboard(W - 0.08, 0.27, 'FOTOS', '#e5487a', '#fff3d8'), 0, 2.15, 0.008);
+  put(cyl(0.16, 0.16, 0.05, M(0xd9403a, 0.5), 20), -0.36, 0.52, -0.5); put(cyl(0.03, 0.03, 0.42, STEEL(), 10), -0.36, 0.3, -0.5);
+  // The curtain hangs in folds to knee height.
+  const red = M(0xc23a5e, 0.85); put(cyl(0.012, 0.012, 0.92, STEEL(), 8), -0.37, 1.97, -0.05, 0, 0, Math.PI / 2);
+  for (let i = 0; i < 9; i++) put(cyl(0.042, 0.05, 1.22, red, 10), -0.78 + i * 0.062, 1.34, -0.05);
+  put(picture(0.5, 1.12, (c, w, h) => {
+    c.fillStyle = '#fff6e4'; c.fillRect(0, 0, w, h);
+    const grounds = ['#7fd0ff', '#ffc552', '#f7a3bd', '#9fdc9a'];
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 4; i++) {
+      const x = w * (0.08 + k * 0.45), y = h * (0.03 + i * 0.24), q = w * 0.39; c.fillStyle = grounds[(i + k * 2) % 4]; c.fillRect(x, y, q, h * 0.22);
+      // A dog, and somebody next to it.
+      const lean = ((i * 7 + k * 3) % 3 - 1) * q * 0.06, dog = (i + k) % 2 === 0; c.fillStyle = dog ? '#2b2f3a' : '#e0ac7e'; c.beginPath(); c.arc(x + q * 0.5 + lean, y + h * 0.115, q * 0.27, 0, 7); c.fill();
+      if (dog) { c.beginPath(); c.ellipse(x + q * 0.24 + lean, y + h * 0.1, q * 0.1, q * 0.2, 0.3, 0, 7); c.ellipse(x + q * 0.76 + lean, y + h * 0.1, q * 0.1, q * 0.2, -0.3, 0, 7); c.fill(); c.fillStyle = '#e5487a'; c.fillRect(x + q * 0.45 + lean, y + h * 0.145, q * 0.12, q * 0.16); }
+      else { c.fillStyle = '#4a2f1e'; c.beginPath(); c.arc(x + q * 0.5 + lean, y + h * 0.1, q * 0.29, Math.PI, 0); c.fill(); }
+      c.fillStyle = dog ? '#f4f1ea' : '#2a1710'; for (const e of [-1, 1]) { c.beginPath(); c.arc(x + q * (0.5 + e * 0.1) + lean, y + h * 0.105, q * 0.035, 0, 7); c.fill(); }
+    }
+  }, 200), W / 2 - 0.36, 1.25, 0.006);
+  return g;
+}
+
+/** Three machines on one stand, each with a globe of toys in colored balls and a crank. */
+export function makeCapsules() {
+  const g = new THREE.Group(), put = into(g), colors = [0xffb020, 0xd9403a, 0x3d73c7], balls = [0xe5487a, 0x1fc9b7, 0xffb020, 0xf4f1ea, 0x8bcb3c, 0x8f7bff];
+  const shell = new THREE.MeshStandardMaterial({ color: 0xe8f6ff, roughness: 0.05, transparent: true, opacity: 0.22, depthWrite: false });
+  put(box(1.3, 0.08, 0.5, M(INK, 0.5)), 0, 0.62, -0.25);
+  for (const x of [-0.58, 0.58]) for (const z of [-0.05, -0.45]) put(box(0.05, 0.6, 0.05, STEEL()), x, 0.3, z);
+  colors.forEach((c, i) => {
+    const x = (i - 1) * 0.4, paint = M(c, 0.35);
+    put(box(0.34, 0.46, 0.36, paint), x, 0.89, -0.22); put(cyl(0.15, 0.17, 0.05, paint, 20), x, 1.14, -0.22); put(cyl(0.05, 0.13, 0.07, paint, 20), x, 1.53, -0.22);
+    put(sphere(0.2, shell, 24, 16), x, 1.33, -0.22);
+    for (let k = 0; k < 16; k++) { const a = k * 2.4, d = 0.13 * Math.sqrt(((k * 5) % 11) / 11); put(sphere(0.04, M(balls[(k + i) % 6], 0.35), 10, 8), x + Math.cos(a) * d, 1.2 + 0.055 * Math.floor(k / 6), -0.22 + Math.sin(a) * d); }
+    put(cyl(0.055, 0.055, 0.02, STEEL(), 18), x, CAPSULES.crank.y, -0.03, Math.PI / 2); put(box(0.1, 0.028, 0.04, STEEL()), x, CAPSULES.crank.y, 0, 0, 0, 0.4 + i);
+    put(box(0.13, 0.11, 0.03, M(INK, 0.4)), x, 0.77, -0.035);
+  });
+  return g;
+}
+
+/** A cabinet that has not been opened yet: a dust sheet over it, tied with rope, and a tag. */
+export function makeCovered(color: number) {
+  const g = new THREE.Group(), put = into(g), N = 132, ROWS = 30, at: number[] = [], index: number[] = [], H = 2.62;
+  // Rings of cloth. In front it runs from the lip over the screen out to the deck, and hangs from there; the folds grow on the way down.
+  const BACK = -0.93, front = (y: number) => (y > 2.3 ? -0.1 - 0.12 * ((y - 2.3) / 0.34) ** 3 : y > 1.1 ? -0.1 + 0.2 * ((2.3 - y) / 1.2) ** 1.4 : 0.1 + 0.03 * ((1.1 - y) / 1.1));
+  for (let j = 0; j <= ROWS; j++) {
+    const v = j / ROWS, y = H * (1 - v) + 0.02, tied = Math.exp(-(((y - 0.8) / 0.1) ** 2)), loose = (0.006 + 0.05 * v * v) * (1 - tied * 0.75), zf = front(y) - 0.05 * tied, hd = (zf - BACK) / 2, cz = (zf + BACK) / 2, hw = CABINET / 2 - 0.06 - 0.03 * tied - 0.1 * Math.max(0, (y - 2.45) / 0.2) ** 3;
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), k = (Math.abs(c) ** 6 + Math.abs(s) ** 6) ** (-1 / 6), f = loose * (Math.sin(a * 13 + color) + 0.7 * Math.sin(a * 21 + 1.7 + v * 1.3) - 0.5);
+      // The hem does not hang level.
+      at.push(c * k * (hw + f * 0.7), Math.max(0.015, y + (j === ROWS ? 0.05 * Math.max(0, Math.sin(a * 3 + color)) : 0)), cz + s * k * (hd + f));
+    }
+  }
+  const top = at.length / 3; at.push(0, H + 0.05, -0.52);
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; index.push(a, a + 1, b, b, a + 1, b + 1); }
+  for (let i = 0; i < N; i++) index.push(i, top, i + 1);
+  const cloth = new THREE.BufferGeometry(); cloth.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); cloth.setIndex(index); cloth.computeVertexNormals();
+  put(new THREE.Mesh(cloth, new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide })));
+  const rope = M(0xa8814f, 0.9), loop: THREE.Vector3[] = [];
+  for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), k = (Math.abs(c) ** 5 + Math.abs(s) ** 5) ** -0.2; loop.push(V(c * k * (CABINET / 2 - 0.075), 0.8 - 0.03 * Math.cos(a * 2), -0.425 + s * k * 0.51)); }
+  put(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(loop, true), 90, 0.014, 6, true), rope));
+  const tag = put(picture(0.62, 0.3, (c, w, h) => { c.fillStyle = '#fff3d8'; c.fillRect(0, 0, w, h); c.strokeStyle = '#d9403a'; c.lineWidth = 6; c.strokeRect(9, 9, w - 18, h - 18); shout(c, 'AVIAT', w / 2, h * 0.54, h * 0.5, '#ffb020'); }), 0.05, 1.86, 0.0, -0.13, 0, -0.06);
+  (tag.material as THREE.MeshBasicMaterial).side = THREE.DoubleSide;
   return g;
 }
 

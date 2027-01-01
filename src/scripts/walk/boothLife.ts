@@ -16,7 +16,6 @@ const NEAR = 38, FAR = 65;
 interface Ctx {
   booths: { id: string; x: number; y: number; z: number }[];
   parts: BoothParts;
-  radio: { x: number; z: number; needle: THREE.Object3D; waves: THREE.MeshBasicMaterial[] };
 }
 
 /** Big headphones, on somebody's ears. */
@@ -29,7 +28,7 @@ function headphones(p: PersonModel, color: number) {
   p.head.add(g);
 }
 
-export function createBoothLife(scene: THREE.Scene, { booths, parts, radio }: Ctx) {
+export function createBoothLife(scene: THREE.Scene, { booths, parts }: Ctx) {
   const at = (id: string) => booths.find((b) => b.id === id)!, F = BOOTH.floor + 0.02;
   const places = booths.map((b) => ({ id: b.id, x: b.x, z: b.z, cast: castOf(scene, { ...b, y: b.y + F }) }));
   const cast = (id: string) => places.find((q) => q.id === id)!.cast;
@@ -111,9 +110,9 @@ export function createBoothLife(scene: THREE.Scene, { booths, parts, radio }: Ct
   }
 
   // ---- On the radio: two hosts in headphones.
-  const studio = castOf(scene, { x: radio.x, y: booths[0].y + 0.3, z: radio.z });
+  const studio = cast('dopepod');
   RADIO_STATION.hosts.forEach((h, i) => {
-    const me = studio.add(h.x, h.z, OUT + h.turn, i ? { height: 0.96, top: 0xffb020, trousers: 0x2a2f3d, hair: 0x1a1a1a, hairStyle: 'short', casual: true } : { height: 0.95, top: 0x1fc9b7, trousers: 0x3d4f6c, hair: 0x7a3a1e, hairStyle: 'long', build: 'f', casual: true }, 'sit', {}, (p) => headphones(p, i ? 0x1fc9b7 : 0xd94ca6));
+    const me = studio.add(h.x, h.z, OUT + h.turn, i ? { height: 0.96, top: 0xffb020, trousers: 0x2a2f3d, hair: 0x1a1a1a, hairStyle: 'short', casual: true } : { height: 0.95, top: 0xe5487a, trousers: 0x3d4f6c, hair: 0x7a3a1e, hairStyle: 'long', build: 'f', casual: true }, 'sit', { y: 0.06 }, (p) => headphones(p, i ? 0xfaf3e4 : 0x00bfa5));
     me.play = (t) => {
       // They take turns, and whoever talks uses their hands.
       const talks = Math.floor(t / 4.5) % 2 === i, g = talks ? Math.sin(t * 3.1) * 0.05 : 0, s = Math.sin(me.ry), c = Math.cos(me.ry);
@@ -124,18 +123,13 @@ export function createBoothLife(scene: THREE.Scene, { booths, parts, radio }: Ct
     };
   });
   let talking = false;
-  const pink = new THREE.Color(0xff7cc4), faint = new THREE.Color(0x6a3a5c);
-  const needle0 = radio.needle.position.x;
 
   return {
     update(time: number, dog: { x: number; z: number }, on: { music: boolean; podcast: boolean }) {
       talking = on.podcast;
       for (const q of places) q.cast.update(time, Math.hypot(q.x - dog.x, q.z - dog.z), NEAR, FAR);
-      const far = Math.hypot(radio.x - dog.x, radio.z - dog.z);
-      studio.update(time, far, NEAR, FAR);
-      // The needle looks for a station, and stays when one is on; the waves run out from the mast.
-      radio.needle.position.x += ((on.podcast ? 0.62 : 1.45 * Math.sin(time * 0.22)) + needle0 - radio.needle.position.x) * 0.04;
-      radio.waves.forEach((m, i) => m.color.copy(faint).lerp(pink, on.podcast ? Math.max(0.1, Math.sin(time * 5 - i * 1.1)) : 0.35 + 0.15 * Math.sin(time * 1.2 - i)));
+      // The loudspeakers pump while a podcast plays.
+      parts.cones?.forEach((m, i) => { m.scale.z = on.podcast ? 1 + 0.9 * Math.abs(Math.sin(time * 9 + i * 0.4) * Math.sin(time * 2.3)) : 1; });
       if (parts.record) parts.record.rotation.z = -time * (on.music ? 3.2 : 0.5);
       parts.aurora?.forEach((m, i) => { m.offset.x = (time * (0.012 + i * 0.005) * (i % 2 ? -1 : 1)) % 1; });
       parts.steam?.forEach((m, i) => { const u = (time * 0.35 + i * 0.37) % 1; m.scale.set(1 + 0.25 * Math.sin(time * 1.1 + i), 0.75 + 0.45 * u, 1); ((m as THREE.Mesh).material as THREE.MeshStandardMaterial).opacity = 0.6 * Math.sin(Math.PI * u); });

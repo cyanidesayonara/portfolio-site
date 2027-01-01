@@ -17,7 +17,7 @@ links:
   - label: Deja una propina en Ko-fi
     href: https://ko-fi.com/santtunykanen
 order: 10
-color: magenta
+color: turquoise
 ---
 
 Un reproductor de podcasts que nació como aplicación web en Django, pasó a ser una app móvil con un backend completo y hoy es un sitio estático sin servidor que mantener.

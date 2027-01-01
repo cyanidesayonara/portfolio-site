@@ -1,12 +1,12 @@
 /*
   Who is at the arcade, and what they play: a kid in a racer, another on the dance floor, two at
-  air hockey, two at the futbolín, a couple of teens round the pool table, somebody at the claw
-  machine and a clerk at the prizes. The games run as a function of the time, so nothing has to
+  air hockey, two at the futbolín, a couple of teens round the pool table, somebody at the
+  toys in balls and a clerk at the prizes. The games run as a function of the time, so nothing has to
   be kept: hands follow the puck, the bars and the wheel. Only played with the dog about.
 */
 import * as THREE from 'three';
 import { castOf } from './cast';
-import { CLAW, HALL, PRIZES, fixture } from './arcadeGames';
+import { CAPSULES, HALL, PRIZES, fixture } from './arcadeGames';
 import { FUTBOL, HOCKEY, makeCue, RACER } from './arcadeMachines';
 import type { ArcadeParts } from './arcade';
 
@@ -31,11 +31,13 @@ export function createArcadeLife(scene: THREE.Scene, hall: { x: number; z: numbe
   const { parts } = hall, cast = castOf(scene, { ...hall, y: hall.y + 0.02 }), { add, grip, own, players } = cast;
   const AWAY = Math.PI / 2, kid = { height: 0.7, shorts: true } as const;
 
-  // At the claw machine, one hand on the stick and the other over the button.
+  // At the toys in balls, one hand on the crank.
   {
-    const me = add(CLAW.x + CLAW.player.x, HALL.line + CLAW.player.z, AWAY, { top: 0x8fb3c9, hairStyle: 'ponytail', build: 'f', casual: true, height: 0.97 }, 'stand');
-    const spot = (o: { x: number; y: number; z: number }, up: number, th: [number, number, number], close: number) => grip(me, CLAW.x + o.x, o.y + up, HALL.line + o.z, ...th, close, own());
-    me.reach = [spot(CLAW.button, 0.05, [1, 0, -0.3], 0.3), spot(CLAW.stick, 0, [-0.2, 1, -0.25], 0.9)];
+    const f = fixture('capsules'), { crank } = CAPSULES, x = f.x - crank.z, z = f.z + crank.x, me = add(f.x - 0.46, z + 0.2, 0, { top: 0x8fb3c9, hairStyle: 'ponytail', build: 'f', casual: true, height: 0.97 }, 'stand');
+    me.play = (t) => {
+      const a = 1.1 * Math.max(-0.2, Math.sin(t * 1.7));
+      me.p.take(0, grip(me, x, crank.y, z, 0, Math.cos(a), -Math.sin(a), 0.8)); me.p.head.rotation.z -= 0.25; me.p.torso.rotation.z -= 0.1;
+    };
   }
   // In the first racer, hands on the wheel.
   {

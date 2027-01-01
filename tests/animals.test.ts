@@ -43,4 +43,14 @@ describe('animals', () => {
     }
     assert.ok(run({ rest: 2 }, 60).hi < stand.hi, 'lying is lower than standing');
   });
+
+  it('a cat stays on its feet while it stalks, stretches, washes and stands up against something', () => {
+    const a = buildAnimal(LOOKS.tofu, parts);
+    let t = 0;
+    const run = (s: object, n: number) => { for (let i = 0; i < n; i++) a.animate((t += 1 / 60), { speed: 0, wag: 0.2, ...s }); return { ...extent(a.group), body: a.body.getWorldPosition(new THREE.Vector3()).y }; };
+    const stand = run({}, 60), stalk = run({ crouch: 1 }, 60), stretch = run({ stretch: 1 }, 60), wash = run({ rest: 1, wash: true, look: 0.1 }, 120), rear = run({ rear: 1 }, 60);
+    for (const [pose, e] of Object.entries({ stalk, stretch, wash, rear })) assert.ok(e.lo > -0.045 && e.lo < 0.03, `${pose}: lowest point at ${e.lo.toFixed(3)}`);
+    assert.ok(stalk.body < stand.body - 0.05, 'she does not get down to stalk');
+    assert.ok(rear.hi > stand.hi + 0.05, 'she does not stand up');
+  });
 });

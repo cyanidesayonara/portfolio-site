@@ -1,7 +1,7 @@
 /*
   The houses of the projects along the promenade, each built as what it stands for: a music shop
-  (stemma), an LED gallery (Coriolis), a café (About), a newsstand under an open book (Blog) and a
-  workshop with a crane (How I build). The arcade is in arcade.ts and dopepod in radioStation.ts.
+  (stemma), a radio studio (dopepod), an LED gallery (Coriolis), a café (About), a newsstand under an
+  open book (Blog) and a workshop with a crane (How I build). The arcade is in arcade.ts.
   Each is built round (0, floor, front): +z faces the promenade, and a room is seen through the
   front; who works there is in boothLife.ts. What moves is handed back in `parts`.
 */
@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { M, box, cyl, sphere, rod, shadowed } from './models';
 import { paintTexture } from './textures';
 import { lettering } from './arcade';
+import { RADIO_STATION } from './radioStationGeom';
 
 export const BOOTH = { h: 3.9, depth: 7, room: 3.1, floor: 0.22, post: 2.1 } as const;
 /** Solid things that stand out from a front, from its middle. */
@@ -19,6 +20,10 @@ export interface BoothParts {
   steam?: THREE.Object3D[];
   jib?: THREE.Object3D;
   arm?: THREE.Object3D[];
+  /** dopepod: the cones of the loudspeakers, the ON AIR lamp and the light on the mast. */
+  cones?: THREE.Object3D[];
+  onAir?: THREE.MeshStandardMaterial;
+  beacon?: THREE.MeshStandardMaterial;
 }
 export interface BuiltBooth { group: THREE.Group; juts: Jut[]; parts: BoothParts }
 
@@ -382,6 +387,103 @@ function workshop(w: number, tex?: THREE.Texture): BuiltBooth {
   return { group: shadowed(g), juts: [], parts: { jib, arm } };
 }
 
+// ---------- dopepod: the radio studio ----------
+/** dopepod's own colors: teal on cream with thin teal outlines, and ink for the letters. */
+const POD = { teal: '#00c0a8', cream: '#fffaf0', ink: '#14201e' };
+/** Its square letters, drawn with a pen: each in a box 0.8 by 0.8 from (x, y), the stems standing out of that by 0.36. Put every box at one height: the bowls are what has to line up. */
+function podLetter(g: CanvasRenderingContext2D, ch: string, x: number, y: number, k: number) {
+  const P = (u: number, v: number) => [x + u * k, y + v * k] as const, r = 0.17 * k;
+  g.lineWidth = 0.17 * k; g.lineCap = 'butt'; g.lineJoin = 'round'; g.beginPath();
+  if (ch === 'e') { g.moveTo(...P(0.78, 0.8)); g.arcTo(...P(0, 0.8), ...P(0, 0), r); g.arcTo(...P(0, 0), ...P(0.8, 0), r); g.arcTo(...P(0.8, 0), ...P(0.8, 0.42), r); g.lineTo(...P(0.8, 0.42)); g.lineTo(...P(0.04, 0.42)); }
+  else { g.roundRect(...P(0, 0), 0.8 * k, 0.8 * k, r); if (ch === 'd') { g.moveTo(...P(0.8, -0.36)); g.lineTo(...P(0.8, 0.7)); } if (ch === 'p') { g.moveTo(...P(0, 0.1)); g.lineTo(...P(0, 1.16)); } }
+  g.stroke();
+}
+/** A round dial between two square buttons, as the site has for its categories: here the front of a loudspeaker. */
+function podDial(g: CanvasRenderingContext2D, cx: number, cy: number, r: number, line: number) {
+  g.strokeStyle = POD.teal; g.lineWidth = line;
+  g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
+  const b = r * 0.54;
+  for (const s of [-1, 1]) {
+    const y = cy + s * (r + b * 0.9);
+    g.strokeStyle = POD.teal; g.lineWidth = line; g.beginPath(); g.roundRect(cx - b / 2, y - b / 2, b, b, b * 0.1); g.stroke();
+    g.strokeStyle = POD.ink; g.lineWidth = line * 0.8; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(cx - b * 0.17, y - s * b * 0.08); g.lineTo(cx, y + s * b * 0.1); g.lineTo(cx + b * 0.17, y - s * b * 0.08); g.stroke();
+  }
+}
+
+function radioStudio(w: number, tex?: THREE.Texture): BuiltBooth {
+  const { g, put } = frame(), { h: H, floor: F, room, depth } = BOOTH, { window: win, screen: scr, desk, speakers, door: doorX } = RADIO_STATION;
+  const cream = M(0xfaf3e4, 0.75), teal = M(0x00bfa5, 0.45), deep = M(0x0c8f7e, 0.5), ink = M(0x1b2625, 0.5), oak = M(0xb98d62, 0.7);
+  const hole: Hole = { ...win };
+  shell(put, w, [hole], cream, M(0xf0e8d6, 0.8), 0xd9ccb2, 0xa57c55);
+  sash(put, hole, teal, [-1.95, 0.45]);
+  door(put, doorX, teal);
+  put(box(4.9, 0.09, 0.3, M(0xe6dcc6, 0.8)), (win.x0 + win.x1) / 2, win.y0 - 0.06, 0.05);
+  // A thin teal line round the whole front, as round every panel of the site.
+  const L = 0.045, x1 = w / 2 - 0.16, y0 = F + 0.14, y1 = H - 0.16;
+  for (const s of [-1, 1]) put(box(L, y1 - y0, 0.03, teal), s * x1, (y0 + y1) / 2, 0.01);
+  for (const [a, b] of [[-x1, doorX - 0.7], [doorX + 0.7, x1]]) put(box(b - a, L, 0.03, teal), (a + b) / 2, y0, 0.01);
+  put(box(x1 * 2 + L, L, 0.03, teal), 0, y1, 0.01);
+  // The loudspeakers.
+  const cones: THREE.Object3D[] = [];
+  for (const x of speakers.x) {
+    const r = speakers.r, face = picture(r * 2.2, r * 4.3, (c, W, h) => { c.clearRect(0, 0, W, h); podDial(c, W / 2, h / 2, (W / 2.2) * 0.94, W * 0.022); }, 320);
+    (face.material as THREE.MeshStandardMaterial).transparent = true; put(face, x, speakers.y, 0.012);
+    const mesh = cyl(r * 0.84, r * 0.84, 0.03, ink, 40); put(mesh, x, speakers.y, 0.02, Math.PI / 2);
+    const cone = new THREE.Group(), cup = new THREE.Mesh(new THREE.ConeGeometry(r * 0.66, 0.1, 36, 1, true), new THREE.MeshStandardMaterial({ color: 0x31403e, roughness: 0.6, side: THREE.DoubleSide }));
+    cup.rotation.x = -Math.PI / 2; cup.position.z = 0.02;
+    const cap = sphere(r * 0.2, teal, 18, 12); cap.scale.z = 0.5; cap.position.z = 0.01;
+    cone.add(cup, cap); cone.userData.dynamic = true; put(cone, x, speakers.y, 0.05); cones.push(cone);
+    for (const q of [0.68, 0.84]) put(new THREE.Mesh(new THREE.TorusGeometry(r * q, 0.014, 6, 44), teal), x, speakers.y, 0.045);
+  }
+  // A flat roof with a teal edge, and the name on it in seven small tiles.
+  put(box(w + 0.6, 0.2, depth + 2.2, cream), 0, H + 0.1, -depth / 2 + 1.1);
+  put(box(w + 0.64, 0.3, 0.06, teal), 0, H + 0.08, 2.23);
+  for (const s of [-1, 1]) put(box(0.06, 0.3, depth + 2.2, teal), s * (w / 2 + 0.3), H + 0.08, -depth / 2 + 1.1);
+  put(box(w + 0.36, 0.02, 2.0, M(0xe9dcc0, 0.8)), 0, H - 0.01, 1.1);
+  posts(put, w, H, deep);
+  const TILE = 0.84, GAP = 0.13, rail = 7 * (TILE + GAP);
+  for (const y of [0.24, 0.24 + TILE + 0.12]) put(box(rail + 0.1, 0.045, 0.05, ink), 0, H + y, 1.9);
+  for (const s of [-1, 0, 1]) put(cyl(0.025, 0.025, TILE + 0.16, ink, 8), s * (rail / 2), H + 0.24 + TILE / 2, 1.88);
+  [...'dopepod'].forEach((ch, i) => {
+    const x = (i - 3) * (TILE + GAP), y = H + 0.3 + TILE / 2, sign = picture(TILE, TILE, (c, W) => { c.fillStyle = POD.teal; c.fillRect(0, 0, W, W); c.strokeStyle = POD.ink; const k = W * 0.44; podLetter(c, ch, W / 2 - 0.4 * k, W / 2 - 0.4 * k, k); }, 160, true);
+    put(box(TILE, TILE, 0.09, teal), x, y, 1.93); put(sign, x, y, 1.98);
+  });
+  // A thin mast at the back.
+  const mx = -3.9, mz = -4.6; put(box(0.34, 0.1, 0.34, ink), mx, H + 0.24, mz); put(cyl(0.018, 0.035, 1.9, steel(), 8), mx, H + 1.2, mz);
+  for (const [y, l, a] of [[1.5, 0.8, 0.5], [1.85, 0.55, -0.6]]) put(cyl(0.01, 0.01, l, steel(), 6), mx, H + y, mz, 0, a, Math.PI / 2);
+  const beacon = new THREE.MeshStandardMaterial({ color: 0x00c0a8, emissive: 0x00e0c0, emissiveIntensity: 0.6, roughness: 0.3 }), lamp = sphere(0.05, beacon, 10, 8); lamp.userData.dynamic = true; put(lamp, mx, H + 2.17, mz);
+  // ON AIR, over the window.
+  const cx = (win.x0 + win.x1) / 2, sign = picture(0.98, 0.26, (c, W, h) => { c.fillStyle = '#d8343f'; c.fillRect(0, 0, W, h); c.fillStyle = '#fff7f2'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 ${h * 0.66}px system-ui, sans-serif`; c.fillText('ON AIR', W / 2, h * 0.54); }, 256);
+  const onAir = sign.material as THREE.MeshStandardMaterial; onAir.emissive.set(0xff5a5a); onAir.emissiveMap = onAir.map; onAir.emissiveIntensity = 0.5; sign.userData.dynamic = true;
+  put(box(1.08, 0.36, 0.12, ink), cx, 3.35, 0.07); put(sign, cx, 3.35, 0.135);
+
+  // ---- The studio: oak slats, the live screen, the desk with two microphones.
+  for (let i = 0; i < 9; i++) for (const s of [-1, 1]) put(box(0.07, 2.7, 0.05, oak), scr.x + s * (1.55 + i * 0.14), 1.75, -room + 0.07);
+  for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) put(box(0.4, 0.4, 0.05, (i + k) % 2 ? teal : deep), 2.6 + i * 0.44, 1.1 + k * 0.44, -room + 0.07);
+  put(box(scr.w + 0.16, scr.h + 0.16, 0.06, ink), scr.x, scr.y, scr.z - 0.035);
+  if (tex) put(new THREE.Mesh(new THREE.PlaneGeometry(scr.w, scr.h), new THREE.MeshBasicMaterial({ map: tex })), scr.x, scr.y, scr.z).name = 'booth-dopepod';
+  const { x: DX, y: DY, z: DZ } = desk;
+  put(box(desk.w, 0.07, desk.d, oak), DX, DY, DZ); for (const s of [-1, 1]) put(box(0.1, DY - F, desk.d - 0.14, cream), DX + s * (desk.w / 2 - 0.12), (DY + F) / 2, DZ);
+  // Its front is a panel with a thin line round it.
+  put(box(desk.w - 0.3, 0.6, 0.05, cream), DX, 0.6, DZ + 0.42);
+  for (const s of [-1, 1]) { put(box(desk.w - 0.44, 0.025, 0.02, teal), DX, 0.6 + s * 0.24, DZ + 0.45); put(box(0.025, 0.5, 0.02, teal), DX + s * (desk.w / 2 - 0.22), 0.6, DZ + 0.45); }
+  put(box(1.05, 0.12, 0.5, ink), DX, DY + 0.09, DZ + 0.02); put(box(1.0, 0.03, 0.46, M(0x35433f, 0.45, 0.3)), DX, DY + 0.16, DZ + 0.02, 0.14);
+  for (let i = 0; i < 9; i++) { const x = DX - 0.42 + i * 0.105; put(box(0.03, 0.03, 0.05, i % 3 ? M(0xfaf3e4, 0.4) : teal), x, DY + 0.18, DZ + 0.1 - ((i * 5) % 4) * 0.04); put(cyl(0.013, 0.013, 0.03, M(0xffb020, 0.4), 8), x, DY + 0.2, DZ - 0.12); }
+  for (const s of [-1, 1]) {
+    const bx = DX + s * 0.78, bz = DZ - 0.3, a = V(bx, DY + 0.06, bz), b = V(bx - s * 0.04, DY + 0.5, bz + 0.04), c = V(DX + s * 0.98, DY + 0.4, DZ - 0.42);
+    put(cyl(0.05, 0.06, 0.05, ink, 12), bx, DY + 0.06, bz); g.add(rod(a, b, 0.012, ink, 6), rod(b, c, 0.011, ink, 6));
+    put(cyl(0.032, 0.03, 0.13, M(0x2c3634, 0.4, 0.5), 12), c.x, c.y - 0.06, c.z, 0, 0, s * 0.5); put(sphere(0.05, teal, 14, 10), c.x + s * 0.035, c.y - 0.13, c.z - 0.01);
+  }
+  put(cyl(0.04, 0.034, 0.1, teal, 14), DX - 1.2, DY + 0.085, DZ + 0.24); put(cyl(0.04, 0.034, 0.1, M(0xfaf3e4, 0.4), 14), DX + 1.16, DY + 0.085, DZ + 0.16);
+  // A swivel chair for each of the hosts.
+  for (const h of RADIO_STATION.hosts) {
+    put(cyl(0.26, 0.26, 0.04, ink, 14), h.x, F + 0.04, h.z); put(cyl(0.035, 0.04, 0.44, steel(), 8), h.x, 0.5, h.z);
+    const seat = new THREE.Group(), cushion = box(0.48, 0.09, 0.48, teal), back = box(0.46, 0.56, 0.07, teal);
+    cushion.position.y = 0.74; back.position.set(0, 1.08, -0.25); seat.add(cushion, back); put(seat, h.x, 0, h.z, 0, h.turn);
+  }
+  return { group: shadowed(g), juts: [], parts: { cones, onAir, beacon } };
+}
+
 /** What is painted on the back of each, toward the beach: big flat shapes, so it reads from the water. */
 const MURALS: Record<string, [ground: string, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void]> = {
   // A song as a sound wave, in the colors of its four stems.
@@ -401,6 +503,16 @@ const MURALS: Record<string, [ground: string, draw: (g: CanvasRenderingContext2D
       for (let k = 0; k < 40; k++) { const q = (u: number) => [w / 2 + Math.cos(a + u * 1.9) * far * u * 1.5, h / 2 + Math.sin(a + u * 1.9) * far * u] as const; g.strokeStyle = colors[i % 5]; g.globalAlpha = 0.15 + 0.85 * (k / 40); g.lineWidth = h * (0.006 + 0.022 * (k / 40)); g.beginPath(); g.moveTo(...q(0.12 + k / 46)); g.lineTo(...q(0.12 + (k + 1) / 46)); g.stroke(); }
     }
     g.globalAlpha = 1;
+  }],
+  // The name in its tiles, between two dials.
+  dopepod: [POD.cream, (g, w, h) => {
+    const t = h * 0.27, gap = t * 0.16, all = 7 * t + 6 * gap;
+    for (const s of [-1, 1]) podDial(g, w / 2 + s * w * 0.41, h / 2, h * 0.19, h * 0.014);
+    [...'dopepod'].forEach((ch, i) => {
+      const x = w / 2 - all / 2 + i * (t + gap), y = h / 2 - t / 2, k = t * 0.44; g.fillStyle = POD.teal; g.beginPath(); g.roundRect(x, y, t, t, t * 0.1); g.fill();
+      g.strokeStyle = POD.ink; podLetter(g, ch, x + t / 2 - 0.4 * k, y + t / 2 - 0.4 * k, k);
+    });
+    g.strokeStyle = POD.teal; g.lineWidth = h * 0.014; g.strokeRect(h * 0.05, h * 0.06, w - h * 0.1, h * 0.88);
   }],
   // Cups, and the rings they leave.
   about: ['#f2eadc', (g, w, h) => {
@@ -438,7 +550,7 @@ const MURALS: Record<string, [ground: string, draw: (g: CanvasRenderingContext2D
 };
 
 export function makeBooth(id: string, w: number, tex?: THREE.Texture): BuiltBooth {
-  const b = id === 'stemma' ? musicShop(w, tex) : id === 'coriolis' ? ledGallery(w) : id === 'about' ? cafe(w, tex) : id === 'blog' ? newsstand(w, tex) : workshop(w, tex);
+  const b = id === 'stemma' ? musicShop(w, tex) : id === 'coriolis' ? ledGallery(w) : id === 'about' ? cafe(w, tex) : id === 'blog' ? newsstand(w, tex) : id === 'dopepod' ? radioStudio(w, tex) : workshop(w, tex);
   const [ground, draw] = MURALS[id] ?? MURALS.how, mural = picture(w - 0.3, 3.1, (g, pw, ph) => { g.fillStyle = ground; g.fillRect(0, 0, pw, ph); draw(g, pw, ph); }, 768);
   mural.rotation.y = Math.PI; mural.position.set(0, 1.95, -BOOTH.depth - 0.02); b.group.add(mural);
   return b;

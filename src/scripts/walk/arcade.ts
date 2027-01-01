@@ -7,8 +7,8 @@
 import * as THREE from 'three';
 import { M, box, cyl, sphere, shadowed } from './models';
 import { paintTexture } from './textures';
-import { CAT_SCREEN, CLAW, FIXTURES, GAMES, HALL, PRIZES, type ArcadeGame } from './arcadeGames';
-import { makeBigTop, makeDancer, makeFutbolin, makeHockey, makeHoops, makeMoles, makePinball, makePool, makeRacer } from './arcadeMachines';
+import { CABINET, CAT_SCREEN, FIXTURES, GAMES, HALL, PRIZES, RESERVED, type ArcadeGame } from './arcadeGames';
+import { makeBigTop, makeDancer, makeFutbolin, makeHockey, makeHoops, makeMoles, makePinball, makePool, makeRacer, makeCapsules, makeCovered, makePhotoBooth } from './arcadeMachines';
 
 /** An upright cabinet's side, front to the right: kick plate, control deck, screen, marquee. */
 const SIDE: [number, number][] = [[-0.95, 0], [-0.1, 0], [-0.1, 0.95], [0.06, 1.05], [0.06, 1.16], [-0.3, 1.27], [-0.42, 2.32], [-0.1, 2.42], [-0.1, 2.86], [-0.95, 2.86]];
@@ -225,6 +225,8 @@ function upright(game: ArcadeGame, live: Record<string, THREE.Texture>) {
   const hat = topper(game.art);
   hat.position.set(0, 2.895, -0.42);
   g.add(hat);
+  // Made 1.756 wide with its painted sides, and brought down to what stands seven in a row.
+  g.scale.setScalar(CABINET / 1.756);
   return { group: g, screen };
 }
 
@@ -248,48 +250,6 @@ function floorTablet(game: ArcadeGame, live: Record<string, THREE.Texture>) {
     ear.rotation.z = -s * 0.16;
   }
   return { group: g, screen };
-}
-
-/** A claw machine full of plush balls and bones. */
-function clawMachine() {
-  const g = new THREE.Group(), W = 1.3, D = 1.0;
-  const pink = M(0xe5487a, 0.42), steel = M(0xb9bec7, 0.35, 0.7);
-  const put = (o: THREE.Mesh, x: number, y: number, z: number) => { o.position.set(x, y, z); g.add(o); return o; };
-  put(box(W, 0.95, D, pink), 0, 0.475, -0.6);
-  put(box(W, 0.5, D, pink), 0, 2.6, -0.6);
-  const name = lettering('PESCA-HO', W - 0.1, 0.36, '#fff1d6', '#e5487a', 260);
-  name.position.set(0, 2.6, -0.085);
-  g.add(name);
-  for (const x of [-W / 2 + 0.03, W / 2 - 0.03]) for (const z of [-0.13, -1.07]) put(box(0.06, 1.45, 0.06, steel), x, 1.65, z);
-  put(box(W - 0.1, 1.42, 0.03, M(0xfff1d6, 0.8)), 0, 1.65, -1.05);
-  // Inside the glass, and piled toward the back.
-  const toys = [0xffb020, 0x1fc9b7, 0xf4f1ea, 0x8bcb3c, 0x3d73c7, 0xe5487a];
-  for (let i = 0; i < 34; i++) {
-    const a = (i * 0.618) % 1, b = (i * 0.414) % 1, r = 0.075 + 0.014 * ((i * 7) % 3), plush = M(toys[i % 6], 0.95);
-    const x = (a - 0.5) * 0.96, y = 1.0 + 0.24 * ((i * 0.27) % 1), z = -0.27 - b * 0.66;
-    put(sphere(r, plush, 10, 8), x, y, z);
-    // Every other one is a little bear, or as good as.
-    if (i % 2) for (const s of [-1, 1]) put(sphere(r * 0.42, plush, 7, 5), x + s * r * 0.68, y + r * 0.78, z);
-  }
-  put(cyl(0.012, 0.012, 0.5, steel, 6), 0.12, 2.12, -0.55);
-  for (let i = 0; i < 3; i++) { const f = put(box(0.03, 0.22, 0.03, steel), 0.12 + Math.cos(i * 2.1) * 0.07, 1.8, -0.55 + Math.sin(i * 2.1) * 0.07); f.rotation.set(Math.sin(i * 2.1) * 0.4, 0, -Math.cos(i * 2.1) * 0.4); }
-  put(box(0.42, 0.3, 0.03, M(0x141a2c, 0.5)), -0.34, 0.42, -0.09);
-  put(box(0.62, 0.06, 0.22, M(0x232c46, 0.4)), 0.22, 0.93, 0);
-  put(cyl(0.012, 0.012, 0.1, steel, 8), CLAW.stick.x, 1.0, CLAW.stick.z);
-  put(sphere(0.045, M(0xffb020, 0.3), 12, 10), CLAW.stick.x, CLAW.stick.y, CLAW.stick.z);
-  put(cyl(0.035, 0.038, 0.03, M(0x1fc9b7, 0.3), 12), CLAW.button.x, 0.97, CLAW.button.z);
-  return g;
-}
-
-/** A round bed with a fat rim, for Tofu. */
-export function makeCatBed() {
-  const g = new THREE.Group();
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.085, 12, 28).rotateX(-Math.PI / 2).scale(1, 0.85, 1), M(0xcdb08c, 0.95));
-  rim.position.y = 0.07;
-  const pad = cyl(0.31, 0.31, 0.05, M(0xc4604a, 0.95), 28);
-  pad.position.y = 0.025;
-  g.add(rim, pad);
-  return shadowed(g, true, true);
 }
 
 /** The end walls' painting, one letter to a pixel. */
@@ -482,7 +442,7 @@ export function makeArcade(live: Record<string, THREE.Texture>, skirt: number) {
     put(made.group, game.x, 0, LINE + (game.wide ? CAT_SCREEN.z : 0));
     if (game.wide) catScreen = made.screen;
   }
-  put(clawMachine(), CLAW.x, 0, LINE);
+  RESERVED.forEach((x, i) => put(makeCovered(i ? 0xb7c6da : 0xe6d8bd), x, 0, LINE));
   // The rest of it, for show.
   const parts: Partial<ArcadeParts> & { racers: ArcadeParts['racers'] } = { racers: [] };
   for (const f of FIXTURES) {
@@ -492,7 +452,8 @@ export function makeArcade(live: Record<string, THREE.Texture>, skirt: number) {
     else if (f.kind === 'moles') { const r = makeMoles(); parts.moles = r.moles; o = r.group; }
     else if (f.kind === 'hockey') { parts.hockey = makeHockey(); o = parts.hockey.group; }
     else if (f.kind === 'futbolin') { parts.futbolin = makeFutbolin(); o = parts.futbolin.group; }
-    else if (f.kind === 'claw') o = clawMachine();
+    else if (f.kind === 'photo') o = makePhotoBooth();
+    else if (f.kind === 'capsules') o = makeCapsules();
     else if (f.kind === 'hoops') o = makeHoops();
     else if (f.kind === 'pinball') o = f.id === 'pinball-1' ? makePinball('GAVINES', '#3d73c7') : makePinball('PILOTA', '#bd4733');
     else if (f.kind === 'change') o = changeMachine();

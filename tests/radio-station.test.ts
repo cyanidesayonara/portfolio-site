@@ -1,59 +1,47 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { RADIO_STATION } from '../src/scripts/walk/radioStationGeom.ts';
+import { RADIO_STATION as R } from '../src/scripts/walk/radioStationGeom.ts';
 
 interface Pav { id: string; x: number; w: number; z0: number; z1: number }
-interface Dist { id: string; bounds: { x0: number; x1: number; z0: number; z1: number }; pavilions?: Pav[] }
-
 const layout = JSON.parse(readFileSync(new URL('../src/scripts/walk/data/seafront.json', import.meta.url), 'utf8')) as {
-  districts: Dist[];
+  ramps: number[];
+  districts: { id: string; pavilions?: Pav[] }[];
 };
 
-describe('dopepod Rambla radio station placement', () => {
-  const seafront = layout.districts.find((d) => d.id === 'seafront')!;
-  const rambla = layout.districts.find((d) => d.id === 'rambla')!;
-  const pod = rambla.pavilions?.find((p) => p.id === 'dopepod');
+describe('the booths along the promenade', () => {
+  const row = layout.districts.find((d) => d.id === 'seafront')!.pavilions!;
 
-  it('lives in the rambla district and no longer on the boardwalk', () => {
-    assert.ok(pod, 'expected dopepod pavilion in rambla district');
-    assert.equal(seafront.pavilions?.some((p) => p.id === 'dopepod'), false);
-    assert.ok(Math.abs(pod.w - RADIO_STATION.width) < 1e-6);
-    assert.ok(Math.abs((pod.z1 - pod.z0) - RADIO_STATION.depth) < 1e-6);
+  it('has every pavilion of the town, dopepod too, in one line', () => {
+    for (const d of layout.districts) if (d.id !== 'seafront') assert.equal(d.pavilions?.length ?? 0, 0, `${d.id} has a pavilion of its own`);
+    assert.deepEqual(row.map((p) => p.id).sort(), ['about', 'arcade', 'blog', 'coriolis', 'dopepod', 'how', 'stemma']);
+    for (const p of row) if (p.id !== 'arcade') assert.deepEqual([p.z0, p.z1], [-19.4, -12.4], `${p.id} is out of line`);
   });
 
-  it('clears the railway fence, underpass, terraces and Rambla pedestrian line', () => {
-    assert.ok(pod);
-    const x0 = pod.x - pod.w / 2;
-    const x1 = pod.x + pod.w / 2;
-    // South of the railway fence verge (z = 14.2) and north of the underpass parapet (x = -3.3).
-    assert.ok(pod.z0 >= 14.4, `too close to railway fence: z0=${pod.z0}`);
-    assert.ok(x1 < -5.5, `too close to underpass: x1=${x1}`);
-    // Clear of the café terrace at tx = -18, table extending to x = -17.2.
-    assert.ok(x0 > -16.5, `too close to west terrace: x0=${x0}`);
-    // Clear of the diagonal Rambla pedestrian path [-6, 23.4] -> [-30, 18.6] across its full width.
-    for (const x of [x0, pod.x, x1]) {
-      const pathZ = 23.4 - ((x - -6) / (-30 - -6)) * (23.4 - 18.6);
-      assert.ok(pathZ - pod.z1 > 2.0, `pedestrian path at x=${x} (z=${pathZ.toFixed(2)}) too close to z1=${pod.z1}`);
+  it('leaves a way through between neighbors, and the ramps to the beach open', () => {
+    const line = [...row].sort((a, b) => a.x - b.x);
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1], b = line[i];
+      assert.ok(b.x - b.w / 2 - (a.x + a.w / 2) >= 1.5, `no way through between ${a.id} and ${b.id}`);
     }
+    for (const p of row) for (const rx of layout.ramps) assert.ok(Math.abs(rx - p.x) >= p.w / 2 + 1.5, `${p.id} stands on the ramp at ${rx}`);
+  });
+});
+
+describe("dopepod's studio", () => {
+  const pod = layout.districts.flatMap((d) => d.pavilions ?? []).find((p) => p.id === 'dopepod')!;
+
+  it('fits its front: loudspeaker, window, door and loudspeaker', () => {
+    const [a, b] = R.speakers.x, r = R.speakers.r * 1.04, edge = pod.w / 2 - 0.2, door = 0.72;
+    assert.ok(a - r > -edge && a + r < R.window.x0 && R.window.x1 < R.door - door && R.door + door < b - r && b + r < edge);
   });
 
-  it('keeps the live studio wall screen strictly inside the studio footprint', () => {
-    const s = RADIO_STATION.screen;
-    assert.ok(s.x - s.w / 2 > -RADIO_STATION.width / 2);
-    assert.ok(s.x + s.w / 2 < RADIO_STATION.width / 2);
-    assert.ok(s.z < -0.5 && s.z > -RADIO_STATION.depth + 0.5);
-  });
-
-  it('does not overlap any other pavilion in seafront.json', () => {
-    const all = layout.districts.flatMap((d) => d.pavilions ?? []);
-    for (let i = 0; i < all.length; i++) {
-      for (let j = i + 1; j < all.length; j++) {
-        const a = all[i], b = all[j];
-        const overlapX = a.x - a.w / 2 < b.x + b.w / 2 && a.x + a.w / 2 > b.x - b.w / 2;
-        const overlapZ = a.z0 < b.z1 && a.z1 > b.z0;
-        assert.ok(!(overlapX && overlapZ), `pavilions ${a.id} and ${b.id} overlap`);
-      }
+  it('shows its live screen, desk and hosts through the window', () => {
+    const { x0, x1 } = R.window, { x, w, z } = R.screen;
+    assert.ok(x - w / 2 > x0 && x + w / 2 < x1 && z > -3.1);
+    for (const h of R.hosts) {
+      assert.ok(h.x > x0 && h.x < x1);
+      assert.ok(h.z < R.desk.z - R.desk.d / 2 - 0.2 && h.z > z + 0.5, 'a chair is in the desk or the wall');
     }
   });
 });

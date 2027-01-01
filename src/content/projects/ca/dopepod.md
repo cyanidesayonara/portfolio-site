@@ -17,7 +17,7 @@ links:
   - label: Deixa una propina a Ko-fi
     href: https://ko-fi.com/santtunykanen
 order: 10
-color: magenta
+color: turquoise
 ---
 
 Un reproductor de pòdcasts que va néixer com a aplicació web en Django, va esdevenir una app mòbil amb un backend complet i avui és un lloc estàtic sense cap servidor per mantenir.
