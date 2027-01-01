@@ -20,6 +20,7 @@ import { buildAnimal, type AnimalLook, type AnimalModel } from './animals';
 import { canopyGeometry, foliageMaterial, frondGeometry } from './foliage';
 import { flagShadow, fliesInWind } from './flagWind';
 import { trackPersonShadows } from './personShadows';
+import { inView } from './inView';
 
 // ---- Shared materials & primitives -------------------------------------------------
 const matCache = new Map<string, THREE.MeshStandardMaterial>();
@@ -676,7 +677,11 @@ export function makePerson(asked: PersonLook): PersonModel {
   };
 
   const solid = addBody(group, { x0: 0, x1: 0, r: 0.2, top: 1.75, polite: true });
+  let posed = '';
   const animate: PersonModel['animate'] = (t, s) => {
+    // Out of view they keep the pose they had; the player's own hand holds the leash, so that one always moves.
+    if (!isHuman && s.pose === posed && !inView(group)) return;
+    posed = s.pose;
     const rawDt = t - lastT;
     const dtA = Number.isFinite(lastT) ? Math.max(0, Math.min(0.1, rawDt)) : 0;
     lastT = t;

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { holdAt, makePerson, NPC_SKINS, type Hold, type PersonModel, type Pose, type Reach } from './models';
 import { collapseRig } from './bake';
+import { inView } from './inView';
 
 export interface Player {
   p: PersonModel;
@@ -49,7 +50,7 @@ export function castOf(scene: THREE.Scene, from: { x: number; y: number; z: numb
       const every = d < 12 ? 1 : d < 24 ? 2 : 3;
       players.forEach((q, i) => {
         q.p.group.visible = d < far;
-        if (d > near || (frame + i) % every) return;
+        if (d > near || (frame + i) % every || !inView(q.p.group)) return;
         q.p.animate(time, { speed: q.speed, pose: q.pose, reach: q.reach, busy: !!q.play });
         q.play?.(time, q);
       });

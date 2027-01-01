@@ -31,6 +31,7 @@ import { shutIn, wayOut } from './pocket';
 import { Trail, alongLeash, clearLine, wayRound } from './trail';
 import { createBoothPanels } from './boothPanels';
 import { createArcadeLife } from './arcadeLife';
+import { lookFrom } from './inView';
 import { createBoothLife } from './boothLife';
 import { ArcadeTofu } from './arcadeTofu';
 import { TelegraphPool, FeelState, inRing } from './telegraph';
@@ -2569,6 +2570,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       else if (level.grid.circlesNear(dog.x, dog.z, 1.2).some((c) => c.obstacle && Math.hypot(c.x - dog.x, c.z - dog.z) < 1.1)) { audio.sniff(); dogNoiseT = 4; }
     }
 
+    lookFrom(camera);
     // Coriolis texture, only when nearby or focused.
     if (coriolis.tick(time * 1000) && (panels.coriolisFocus || Math.abs(camPos.z - level.coriolis.z) < 45)) {
       coriolis.renderToCanvas(cCtx, 4, 1);
