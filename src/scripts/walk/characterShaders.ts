@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import { SURFACES } from './surfaces.ts';
 import { BIND_ARM, BIND_LEG, HEAD_Y, SHOULDER } from './humans.ts';
 import { FACE_BONES } from './faces.ts';
-import { EYE, MOVE_SCALE, REF_SPAN } from './people.ts';
+import { EYE, GRIP_SCALE, MOVE_SCALE, REF_SPAN } from './people.ts';
 export { SURFACES };
 export type Surface = keyof typeof SURFACES;
 
@@ -121,8 +121,6 @@ void chFace(vec3 p, float red, float lash, float foot, inout vec3 skin, inout fl
     skin = mix(skin, lipCol, lips * (trim == 5 ? 0.92 : 0.66 + 0.16 * fem));
     rough = mix(rough, trim == 5 ? 0.34 : 0.42, lips);
     skin *= 1.0 - 0.4 * smoothstep(0.0007 + aa, 0.0, abs(m)) * smoothstep(1.02, 0.85, w) * (1.0 - part);
-    // Little light gets past the lips.
-    skin *= 1.0 - 0.8 * smoothstep(0.094, 0.086, p.x + 0.012 * w * w) * smoothstep(0.016, 0.013, abs(y)) * smoothstep(0.98, 0.9, w);
     // A beard grows round the mouth, not over it.
     if (trim >= 2 && trim <= 4) {
       float grain = mix(0.55, chNoise(vec3(p.z * 520.0, y * 110.0, p.x * 520.0)), close), ragged = (grain - 0.5) * 0.006;
@@ -332,6 +330,11 @@ vChA0 = vChA1 = vChA2 = vChB0 = vChB1 = vChB2 = vec2(0.0);
 vChM = vChG = vec3(0.0);
 vChR = vec4(chRef.xyz * ${REF_SPAN}, chRef.w); vChL = chBlink.w / 127.0;
 #ifdef USE_SKINNING
+// A hand closes as far as the scale of the mood bone says (x left, y right).
+if (abs(chSmile.w) > 60.0) {
+  mat3 chH = inverse(mat3(getBoneMatrix(2.0))) * mat3(getBoneMatrix(${FACE_BONES.mood}.0));
+  chMoved = chSmile.xyz * (length(chSmile.w < 0.0 ? chH[0] : chH[1]) - 1.0) * ${GRIP_SCALE.toExponential(6)};
+}
 if (uv.y > 0.5 && (uv.x < 1.5 || uv.x > 5.5)) {
   // How far each spare bone has moved from the head joint, in the head's own space.
   mat4 chB = getBoneMatrix(2.0);
@@ -481,5 +484,5 @@ export function patchCharacter(mat: THREE.MeshStandardMaterial) {
         }`,
       );
   };
-  mat.customProgramCacheKey = () => 'character7';
+  mat.customProgramCacheKey = () => 'character8';
 }

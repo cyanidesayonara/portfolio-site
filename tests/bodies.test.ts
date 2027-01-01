@@ -46,12 +46,12 @@ describe('people', () => {
     { build: 'k', shorts: true, longSleeves: false, hair: 'long' },
   ];
   for (const spec of specs) it(`builds a sound body (${spec.build}, ${spec.hair})`, () => {
-    const b = humanBody(spec, false), joints = Object.keys(JOINTS).length, n = b.position.length / 3;
+    const b = humanBody(spec, false), joints = new Set<number>(Object.values(JOINTS)), n = b.position.length / 3;
     assert.ok(volume(b) > 0);
     assert.ok(weightsAddUp(b));
     assert.equal(b.part.length, n);
     assert.ok(b.position.every(Number.isFinite) && b.normal.every(Number.isFinite));
-    assert.ok(b.skinIndex.every((j) => j < joints));
+    assert.ok(b.skinIndex.every((j) => joints.has(j)));
     assert.ok(b.index.every((i) => i < n));
     assert.ok(b.part.every((p) => PART_SURFACE[p] !== undefined));
     let lo = 9, hi = -9;

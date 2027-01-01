@@ -87,11 +87,13 @@ for (const [bone, list] of Object.entries(weights)) { const [g, s] = groupOf(bon
 /** Arm and leg directions of the pose the walk's people are built in. `s` is -1 on the left. */
 const armDir = (s) => [0, -Math.cos(BIND_ARM), s * Math.sin(BIND_ARM)], legDir = (s) => [0, -Math.cos(BIND_LEG), s * Math.sin(BIND_LEG)];
 const WRIST = 0.575;
+/** How far each joint of a closed hand bends: round a bar, the thumb over the fingers from the other side. */
+const FIST = { finger: [1.15, 1.45, 0.85], thumb: [0.55, 0.75, 0.55] };
 /** From the source's axes (x to the left, z forward) to the walk's (x forward, left is -z). */
 const swap = ([x, y, z]) => [z, y, -x];
 
 /** Takes points of one person of the source to the walk's pose and size (meters). */
-function conform(key, cast = CAST[key]) {
+function conform(key, cast = CAST[key], fist = false) {
   const p = mix(cast), at = (b, e) => swap(jointOf(p, b, e));
   let [lo, hi] = [1e9, -1e9];
   for (let i = 0; i < 13380; i++) { lo = Math.min(lo, p[i * 3 + 1]); hi = Math.max(hi, p[i * 3 + 1]); }
@@ -121,7 +123,7 @@ function conform(key, cast = CAST[key]) {
     maps.set(`hand.${L}`, hand);
     // Relaxed fingers: each joint bends a little toward the palm, the little finger most.
     for (let f = 1; f <= 5; f++) {
-      const bends = f === 1 ? [0.2, 0.3, 0.3] : [0.3 + f * 0.05, 0.46 + f * 0.04, 0.3 + f * 0.02];
+      const bends = fist ? (f === 1 ? FIST.thumb : FIST.finger) : f === 1 ? [0.2, 0.3, 0.3] : [0.3 + f * 0.05, 0.46 + f * 0.04, 0.3 + f * 0.02];
       let chainTo = [];
       for (let q = 1; q <= 3; q++) {
         const root = hand(at(`finger${f}-${q}.${L}`));
@@ -131,7 +133,7 @@ function conform(key, cast = CAST[key]) {
         const fan = f === 1 ? 0 : (3.2 - f) * 0.1;
         maps.set(`finger${f}-${q}.${L}`, (v) => {
           let w = hand(v);
-          for (let c = chain.length - 1; c >= 0; c--) w = add(chain[c][0], turn(sub(w, chain[c][0]), f === 1 ? unit([0.55, 0, 0.8 * -s]) : X, (f === 1 ? -0.6 : 1) * s * chain[c][1]));
+          for (let c = chain.length - 1; c >= 0; c--) w = add(chain[c][0], fist && f === 1 ? turn(sub(w, chain[c][0]), dir, -s * chain[c][1]) : turn(sub(w, chain[c][0]), f === 1 ? unit([0.55, 0, 0.8 * -s]) : X, (f === 1 ? -0.6 : 1) * s * chain[c][1]));
           const r0 = chain[0][0];
           return add(r0, turn(sub(w, r0), unit(cross(dir, X)), fan));
         });
@@ -370,7 +372,8 @@ const halves = (list) => {
   for (const v of list) if (twin[v] < 0 || !row.has(twin[v])) { row.set(v, kept.length); kept.push(v); } else row.set(v, row.get(twin[v]) | MIRROR);
   return { kept, table: Uint16Array.from(list, (v) => row.get(v)) };
 };
-const half = new Map([[order, halves(order)], [heads, halves(heads)]]);
+const hands = order.filter((v) => handish(v) > 0.02);
+const half = new Map([[order, halves(order)], [heads, halves(heads)], [hands, halves(hands)]]);
 const pack = (d, list, Kind, top) => { const all = half.get(list).kept.flatMap((v) => [d[v * 3], d[v * 3 + 1], d[v * 3 + 2]]), scale = all.reduce((m, q) => Math.max(m, Math.abs(q)), 0) / top || 1; return { at: put(Kind.from(all, (q) => Math.round(q / scale))), scale }; };
 
 const OURS = { hips: [J.hips], torso: [J.torso], head: [J.head], neck: [J.torso, J.head] };
@@ -382,7 +385,11 @@ order.forEach((v, i) => {
     if (OURS[n]) for (const b of OURS[n]) give(b, k / OURS[n].length);
     else if (n === 'shoulder') { give(J.torso, k * 0.5); give(L ? J.armL : J.armR, k * 0.5); }
     else if (n === 'upper') give(L ? J.armL : J.armR, k);
-    else if (/^(fore|wrist|hand|finger)/.test(n)) give(L ? J.foreL : J.foreR, k);
+    else if (/^(fore|wrist|hand|finger)/.test(n)) {
+      // The forearm turns more the nearer it is to the wrist.
+      const s0 = L ? -1 : 1, p = body.m.slice(v * 3, v * 3 + 3), w1 = /^(hand|finger)/.test(n) ? 1 : smooth(0.43, WRIST, dot(sub(p, [0, 1.5, s0 * SHOULDER]), armDir(s0)));
+      give(L ? J.foreL : J.foreR, k * (1 - w1)); give(L ? J.wristL : J.wristR, k * w1);
+    }
     else if (n === 'thigh') give(L ? J.legL : J.legR, k);
     else if (n === 'shin') give(L ? J.kneeL : J.kneeR, k);
     else give(L ? J.footL : J.footR, k);
@@ -394,7 +401,8 @@ order.forEach((v, i) => {
 
 const header = {
   points: N, coarseHead, coarseAll, fineHead,
-  rows: { all: put(half.get(order).table), heads: put(half.get(heads).table) },
+  rows: { all: put(half.get(order).table), heads: put(half.get(heads).table), hands: put(half.get(hands).table) },
+  hands: { at: put(Uint16Array.from(hands, (v) => place[v])), count: hands.length },
   base: Object.fromEntries(Object.keys(body).map((k) => [k, pack(body[k], order, Int16Array, 32767)])),
   ref: pack(ref.map((v, i) => (i % 3 === 1 ? v - HEAD_Y : v)), heads, Int16Array, 32767),
   shapes: {}, moves: {},
@@ -407,6 +415,16 @@ const rooted = (d) => d.map((v, i) => v * smooth(-0.125, -0.05, ref[Math.floor(i
 for (const [name, s] of Object.entries(SHAPES)) {
   header.shapes[name] = Array.isArray(s) ? pack(rooted(even(change('m', s))), heads, Int8Array, 127)
     : Object.fromEntries(Object.entries(s.cast).map(([k, cast]) => { const a = even(conform(k, cast)(mix(cast))); return [k, pack(rooted(a.map((v, i) => v - body[k][i])), heads, Int8Array, 127)]; }));
+}
+{
+  const closed = conform('m', CAST.m, true)(mix(CAST.m));
+  header.grip = pack(even(closed.map((v, i) => v - body.m[i])), hands, Int8Array, 127);
+  // The middle of the closed hand, where a bar runs: how far below the wrist, and how far to the palm's side.
+  const ring = hands.filter((v) => /^finger[2-5]/.test([...share[v]].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '') && body.m[v * 3 + 2] > 0), dir = armDir(1), palm = [0, Math.sin(BIND_ARM), Math.cos(BIND_ARM)].map((q) => -q);
+  const from = add([0, 1.5, SHOULDER], mul(dir, WRIST)), at = ring.map((v) => sub([closed[v * 3], closed[v * 3 + 1], closed[v * 3 + 2]], from));
+  const middle = (axis) => { const q = at.map((p) => dot(p, axis)).sort((a, b) => a - b); return (q[Math.floor(q.length * 0.04)] + q[Math.floor(q.length * 0.96)]) / 2; };
+  header.hold = [middle([1, 0, 0]), middle(dir), middle(palm)];
+  console.log('the middle of a fist, from the wrist', header.hold.map((q) => q.toFixed(3)).join(' '));
 }
 for (const [name, s] of Object.entries(MOVES)) header.moves[name] = pack(even(change('m', s)), heads, Int8Array, 127);
 const index = (name, list) => { header.index[name] = { at: put(Uint16Array.from(list, (v) => place[v])), count: list.length }; };

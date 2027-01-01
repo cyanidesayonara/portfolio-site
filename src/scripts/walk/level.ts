@@ -2971,10 +2971,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   place(makeMonkeyStatue(), monkeyPos.x, GROUND_Y, monkeyPos.z, Math.PI / 2);
   boxes.push({ x0: monkeyPos.x - 0.4, x1: monkeyPos.x + 0.4, z0: monkeyPos.z - 0.85, z1: monkeyPos.z + 0.85, top: GROUND_Y + 0.5, kind: 'statue' });
   const ringMid = (PIER.ring.rIn + PIER.ring.rOut) / 2;
+  // Each by the rail, casting out over it.
   const fishers = [
-    { x: PIER.x1 - 0.5, z: -70, ry: Math.PI },
-    { x: PIER.x0 + 0.5, z: -96, ry: 0 },
-    { x: PIER_X + ringMid + 1.4, z: PIER.ring.cz - 1.5, ry: Math.PI },
+    { x: PIER.x1 - 0.5, z: -70, ry: 0 },
+    { x: PIER.x0 + 0.5, z: -96, ry: Math.PI },
+    { x: PIER_X + ringMid + 1.4, z: PIER.ring.cz - 1.5, ry: 0 },
   ];
 
   yield 'Horizon: the Tres Xemeneies to the southwest, the Serralada inland';

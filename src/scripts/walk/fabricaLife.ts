@@ -5,7 +5,7 @@
   down the avenue.
 */
 import * as THREE from 'three';
-import { makePerson, makeDog, M, box, cyl, sphere, shadowed, placeInMouth, type MouthPose } from './models';
+import { holdAt, makePerson, makeDog, M, box, cyl, sphere, shadowed, placeInMouth, type MouthPose, type Reach } from './models';
 import { collapseRig } from './bake';
 import { FABRICA } from './fabrica';
 import { FABRICA_GROUND_Y, clampFabrica } from './fabricaGeom';
@@ -87,6 +87,8 @@ const angLerp = (a: number, b: number, t: number) => {
   return a + d * t;
 };
 
+/** The top ends of the hand truck's two rails, as its worker holds them. */
+const RAILS: Reach = [holdAt(0.47, 1.08, -0.22, [-0.34, 0.94, 0]), holdAt(0.47, 1.08, 0.22, [-0.34, 0.94, 0])];
 /** A green wheelie recycling container that tumbles end over end. */
 /**
  * A delivery worker in a hi-vis vest running a hand truck stacked with crates down the avenue
@@ -391,13 +393,13 @@ export function createFabricaLife(ctx: FabricaCtx) {
           bm.visible = true;
           bm.position.set(b.x, Y, L.bins.startZ);
           bm.rotation.set(0, Math.sin(time * 3 + i) * 0.1, 0);
-          trolleys[i].worker.animate(time, { speed: 0, pose: 'stand' });
+          trolleys[i].worker.animate(time, { speed: 0, pose: 'walk', reach: RAILS });
         } else if (b.active && !b.passed) {
           ctx.telegraphs.lane(b.x, b.z, b.x, L.bins.endZ + 2, Y + 0.05, 1.6, 0.9, 0xff3b2f);
           bm.visible = true;
           bm.position.set(b.x, Y, b.z);
           bm.rotation.set(0, 0, 0);
-          trolleys[i].worker.animate(time, { speed: b.speed, pose: 'walk' });
+          trolleys[i].worker.animate(time, { speed: b.speed, pose: 'walk', reach: RAILS });
         } else {
           bm.visible = false;
         }

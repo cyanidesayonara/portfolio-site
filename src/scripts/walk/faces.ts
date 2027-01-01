@@ -123,7 +123,7 @@ export class FaceMotion {
     this.blinkT += c.dt / 0.19;
     const lids = this.blinkT < 1 ? Math.sin(this.blinkT * Math.PI) : 0;
     // The upper lid follows the eyes down.
-    this.blink = c.asleep ? ease(this.blink, 1, 3) : Math.max(lids, Math.min(1, Math.max(0, -this.pitch) * 0.42));
+    this.blink = c.asleep ? ease(this.blink, 1, 3) : Math.max(lids, Math.min(1, Math.max(0, -this.pitch) * 0.16));
     this.dart.t -= c.dt;
     if (this.dart.t <= 0) { this.dart = { x: (this.rnd() - 0.5) * 0.3, y: (this.rnd() - 0.5) * 0.16, t: 0.5 + this.rnd() * 2.2 }; }
     this.yaw = ease(this.yaw, Math.max(-1, Math.min(1, c.yaw * 1.6 + this.dart.x)), 26);

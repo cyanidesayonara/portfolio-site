@@ -6,7 +6,7 @@
 */
 import { addBody } from './solid';
 import * as THREE from 'three';
-import { makePerson, makeDog, M, box, cyl, sphere, shadowed, placeInMouth, type MouthPose } from './models';
+import { holdAt, makePerson, makeDog, M, box, cyl, sphere, shadowed, placeInMouth, type MouthPose, type Reach } from './models';
 import { makeTram } from './vehicles';
 import { collapseRig } from './bake';
 // Runs in Gorg's local frame (game3d.ts passes localFrame views): local anchors and predicates.
@@ -89,6 +89,8 @@ const angLerp = (a: number, b: number, t: number) => {
 };
 
 /** One shopping trolley (handle at +z), nested into a train by makeTrolleyTrain. */
+/** The last trolley's bar, as the worker behind holds it. */
+const BAR: Reach = [holdAt(0.44, 0.96, -0.2, [0, 0, 1]), holdAt(0.44, 0.96, 0.2, [0, 0, -1])];
 function makeCart() {
   const g = new THREE.Group();
   const wire = M(0xc8d0da, 0.3, 0.78);
@@ -432,13 +434,13 @@ export function createGorgLife(ctx: GorgCtx) {
           cm.visible = true;
           cm.position.set(st.x, Y, L.carts.startZ);
           cm.rotation.y = Math.sin(time * 3 + i) * 0.03;
-          trains[i].worker.animate(time, { speed: 0, pose: 'stand' });
+          trains[i].worker.animate(time, { speed: 0, pose: 'walk', reach: BAR });
         } else if (st.active && !st.passed) {
           ctx.telegraphs.lane(st.x, st.z, st.x, L.carts.endZ + 0.5, Y + 0.05, 1.8, 0.92, 0xff3b2f);
           cm.visible = true;
           cm.position.set(st.x, Y, st.z);
           cm.rotation.y = Math.sin(time * 6 + i) * 0.02;
-          trains[i].worker.animate(time, { speed: st.speed ?? 5, pose: 'walk' });
+          trains[i].worker.animate(time, { speed: st.speed ?? 5, pose: 'walk', reach: BAR });
         } else {
           cm.visible = false;
         }

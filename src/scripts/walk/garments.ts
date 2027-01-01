@@ -45,9 +45,11 @@ export function refreshNormals(s: Surface): Surface {
 /** Something worn on the skin. */
 export function cutFrom(body: Body, fine: boolean, { region, gap, over, fall, meet = -9, ease = 0, hem = 0.008 }: Cut): Surface {
   const { index: tris, skinIndex: si, skinWeight: sw } = meshOf(fine), P = body.position, N = body.normal, points = P.length / 3;
+  // From afar the triangles are larger, so a round of easing goes farther and the border must be wider.
+  if (!fine) ease = Math.ceil(ease / 5);
   const d = new Float32Array(points).fill(Number.NaN);
   // ---- The skin under it, and a border of skin beyond so the edge eases with the rest ----
-  const edge = ease ? 0.05 : 0.02, place = new Int32Array(points).fill(-1), from: number[] = [], idx: number[] = [];
+  const edge = (ease ? 0.05 : 0.02) * (fine ? 1 : 2), place = new Int32Array(points).fill(-1), from: number[] = [], idx: number[] = [];
   for (let i = 0; i < tris.length; i += 3) {
     let near = false;
     for (let c = 0; c < 3; c++) { const v = tris[i + c]; if (Number.isNaN(d[v])) d[v] = region(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); if (d[v] < edge) near = true; }
@@ -99,13 +101,22 @@ export function cutFrom(body: Body, fine: boolean, { region, gap, over, fall, me
 export function clip(whole: Surface, region: Region, hem: number | Region = 0, under: Float32Array = whole.normal): Surface {
   const q = whole.position, idx = whole.index, n = q.length / 3, e = new Float32Array(n);
   for (let i = 0; i < n; i++) e[i] = region(q[i * 3], q[i * 3 + 1], q[i * 3 + 2]);
+  // Where along an edge the border runs. Found by halving, since a neckline curves within one triangle.
+  const cross = (a: number, b: number) => {
+    let from = 0, to = 1;
+    for (let n = 0; n < 7; n++) { const t = (from + to) / 2, k = region(q[a * 3] + (q[b * 3] - q[a * 3]) * t, q[a * 3 + 1] + (q[b * 3 + 1] - q[a * 3 + 1]) * t, q[a * 3 + 2] + (q[b * 3 + 2] - q[a * 3 + 2]) * t); if (k < 0 === e[a] < 0) from = t; else to = t; }
+    return (from + to) / 2;
+  };
   const position: number[] = [], skinIndex: number[] = [], skinWeight: number[] = [], index: number[] = [], made = new Map<number, number>(), border: [number, number][] = [], out1: number[] = [];
   const point = (a: number, b: number, t: number) => {
     const key = a === b ? a : n + a * n + b, known = made.get(key);
     if (known !== undefined) return known;
-    const near = (t < 0.5 ? a : b) * 4;
     for (let c = 0; c < 3; c++) { position.push(q[a * 3 + c] + (q[b * 3 + c] - q[a * 3 + c]) * t); out1.push(under[a * 3 + c] + (under[b * 3 + c] - under[a * 3 + c]) * t); }
-    for (let c = 0; c < 4; c++) { skinIndex.push(whole.skinIndex[near + c]); skinWeight.push(whole.skinWeight[near + c]); }
+    // Held by what holds both ends, so an edge bends with the cloth it was cut from.
+    const w = new Map<number, number>();
+    for (const [v, k] of a === b ? [[a, 1]] : [[a, 1 - t], [b, t]]) for (let c = 0; c < 4; c++) { const bone = whole.skinIndex[v * 4 + c], q = whole.skinWeight[v * 4 + c] * k; if (q) w.set(bone, (w.get(bone) ?? 0) + q); }
+    const best = [...w].sort((p, r) => r[1] - p[1]).slice(0, 4), sum = best.reduce((p, r) => p + r[1], 0) || 1;
+    for (let c = 0; c < 4; c++) { skinIndex.push(best[c]?.[0] ?? 0); skinWeight.push((best[c]?.[1] ?? 0) / sum); }
     made.set(key, position.length / 3 - 1);
     return position.length / 3 - 1;
   };
@@ -118,7 +129,7 @@ export function clip(whole: Surface, region: Region, hem: number | Region = 0, u
       const a = t[c], b = t[(c + 1) % 3];
       if (ins[c]) poly.push(point(a, a, 0));
       if (ins[c] !== ins[(c + 1) % 3]) {
-        const lo = Math.min(a, b), hi = Math.max(a, b), at = point(lo, hi, e[lo] / (e[lo] - e[hi]));
+        const lo = Math.min(a, b), hi = Math.max(a, b), at = point(lo, hi, cross(lo, hi));
         if (ins[c]) leave = at; else back = at;
         poly.push(at);
       }
@@ -249,7 +260,7 @@ export function holdWith(s: Surface, bones: readonly number[], hold: Hold, y0: n
 export interface Hang { top: number; hem: number; bones: readonly number[]; fine: boolean; /** How much it stands off at the hem (m). */ flare: number }
 /** The part of a shirt below the waist: rings out at `fall`, held by `hold`. */
 export function hang(fall: (x: number, y: number, z: number) => number, hold: Hold, { top, hem, bones, fine, flare }: Hang): Surface {
-  const A = fine ? 64 : 24, D = fine ? 11 : 4, position: number[] = [], index: number[] = [], inside: number[] = [], skinIndex: number[] = [], skinWeight: number[] = [];
+  const A = fine ? 64 : 24, D = fine ? 11 : 5, position: number[] = [], index: number[] = [], inside: number[] = [], skinIndex: number[] = [], skinWeight: number[] = [];
   for (let j = 0; j <= D + 1; j++) for (let i = 0; i < A; i++) {
     const lip = j > D, a = (i / A) * Math.PI * 2, y = top + (hem - top) * (Math.min(j, D) / D), c = Math.cos(a), s = Math.sin(a);
     // It starts just under the cloth above and comes out from it, so no gap shows.

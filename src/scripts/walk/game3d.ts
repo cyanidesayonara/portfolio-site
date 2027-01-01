@@ -51,7 +51,7 @@ import peopleUrl from './data/people.bin?url';
 import { loadPeople, unpackPeople } from './people';
 import {
   makeDog, makeTofu, makePerson, setBodyWorker, makeBike, makeSweeper, makeBird, makeBone, makeBall, makeFruitCrate, SAFETY_FLAG_MAT,
-  makeFishingRod, blobShadow, MILLIE, HUMAN_LOOKS, NPC_TOPS, NPC_HAIRS, NPC_SKINS, M, sphere, setAttention, placeInMouth,
+  blobShadow, MILLIE, HUMAN_LOOKS, NPC_TOPS, NPC_HAIRS, NPC_SKINS, M, sphere, setAttention, placeInMouth,
   type DogModel, type PersonModel, type Pose, type BikeStyle, type MouthPose,
 } from './models';
 import { makeDevil } from './props';
@@ -85,7 +85,7 @@ import { createMontgatLife, MONTGAT_QUESTS, type MontgatItem } from './montgatLi
 import { createFarCoastLife, type FarCoastItem } from './farCoastLife';
 import { FAR_QUESTS } from './farCoastLogic';
 import { createDimoniBoss } from './dimoniBoss';
-import { createTabalers } from './tabalers';
+import { createTabalers, playDrum, wearDrum } from './tabalers';
 import { buildFurgoneta } from './furgoneta';
 import { FURGONETA_WORD_TIME } from './furgonetaGeom';
 import { createToppleSystem } from './topple';
@@ -830,10 +830,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const correfocRing = { active: false, x: 0, z: 0, t: 0, dur: 1.4, cd: 1.0, singed: false };
   const drummers = [0, 1].map((i) => {
     const p = makePerson({ top: 0x8a2f2c, trousers: 0x2a1a1a, hair: 0x1a1010, hairStyle: 'short', prop: 'none' });
-    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.5, 14), M(0xc9a26b, 0.6));
-    drum.rotation.z = Math.PI / 2;
-    drum.position.set(0.3, 1.0, 0);
-    p.group.add(drum);
+    wearDrum(p, 0xc9a26b);
     p.group.position.set(level.correfoc.x0 + 4, GROUND_Y, level.correfoc.z - 1 + i * 2.4);
     p.group.rotation.y = Math.PI;
     scene.add(collapseRig(p.group));
@@ -961,14 +958,11 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     beachers.add(collapseRig(p.group));
   }
   for (const f of level.fishers) {
-    const p = makePerson({ top: pickOne([0x667a5c, 0x4c6185, 0x6b5a48]), hair: 0x8a8a8a, hairStyle: pickOne(['short', 'bald']), prop: 'none' });
+    const p = makePerson({ top: pickOne([0x667a5c, 0x4c6185, 0x6b5a48]), hair: 0x8a8a8a, hairStyle: pickOne(['short', 'bald']), prop: 'rod' });
     loungers.push({ p, pose: 'fish' });
     p.animate(0, { speed: 0, pose: 'fish' });
     p.group.position.set(f.x, level.floor(f.x, f.z, 3), f.z);
     p.group.rotation.y = f.ry;
-    const rodM = makeFishingRod();
-    rodM.position.set(0.3, 1.0, 0);
-    p.group.add(rodM);
     scene.add(collapseRig(p.group));
   }
   bakeStatic(statics);
@@ -3215,7 +3209,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     }
     drummers.forEach((d, i) => {
       d.animate(time, { speed: 0, pose: 'stand' });
-      d.arms.forEach((a, k) => { a.rotation.z = 1.2 + Math.sin(time * 14 + k * Math.PI + i) * 0.4; });
+      playDrum(d, (time * 2.3 + i * 0.5) % 1);
     });
     // Birds.
     for (const b of birds) {
@@ -3493,7 +3487,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     rope.visible = !offLeash && dogM.group.visible && humanM.group.visible;
     if (rope.visible) {
       dogM.collarAnchor.getWorldPosition(collarPos);
-      humanM.hand.getWorldPosition(handPos);
+      humanM.palms[0].getWorldPosition(handPos);
       const N = leash.N;
       const slack = clamp(1 - leash.stretch, 0, 1);
       // Ease the sag in and out rather than popping it over the last 5% of stretch.

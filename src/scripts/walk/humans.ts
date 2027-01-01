@@ -41,8 +41,8 @@ export const PARTS = { skin: 0, top: 1, trousers: 2, hair: 3, shoe: 4, sole: 5, 
 /** The surface each part shades as (characterShaders.ts), by PARTS id. */
 export const PART_SURFACE: number[] = [SURFACES.skin, SURFACES.cloth, SURFACES.cloth, SURFACES.hair, SURFACES.leather, SURFACES.plain, SURFACES.cloth, SURFACES.skin, SURFACES.cloth, SURFACES.cloth, SURFACES.leather, SURFACES.eye, SURFACES.leather];
 
-/** Joint order for the skeleton. */
-export const JOINTS = { hips: 0, torso: 1, head: 2, legL: 3, kneeL: 4, footL: 5, legR: 6, kneeR: 7, footR: 8, armL: 9, foreL: 10, armR: 11, foreR: 12, hairTie: 13 } as const;
+/** Joint order for the skeleton. Between the hair's and the wrists' come the four of the face (faces.ts). */
+export const JOINTS = { hips: 0, torso: 1, head: 2, legL: 3, kneeL: 4, footL: 5, legR: 6, kneeR: 7, footR: 8, armL: 9, foreL: 10, armR: 11, foreR: 12, hairTie: 13, wristL: 18, wristR: 19 } as const;
 /** How far the arms and legs are held out while the body is built (radians, about x). */
 export const BIND_ARM = 0.55;
 export const BIND_LEG = 0.1;
@@ -468,11 +468,11 @@ function shirtPiece(b: BodySpec['build'], cut: Cut, tucked: boolean, fine: boole
     fall: (x, y, z) => { const l = along(x, y, z); return l.down > 0.05 && l.off < 0.1 ? 0 : fall(x, y, z); },
     // Sleeves end in a deep fold, so nobody looks up them.
     hem: (x, y, z) => 0.006 + 0.008 * smooth(0.1, 0.2, along(x, y, z).down),
-    meet: WAIST + 0.05, ease: cut === 'tank' ? 5 : 14,
+    meet: WAIST + (fine ? 0.05 : 0.1), ease: cut === 'tank' ? 5 : 14,
   }), bones, hold, 1.16, 1.06);
   const low = tucked ? 0.925 : cut === 'hoodie' ? 0.84 : f ? 0.87 : 0.85;
   const end = SLEEVE[cut], up: Region = (x, y, z) => (Math.abs(z) < 0.2 ? 1 : end - 0.08 - along(x, y, z).down);
-  const out: Out = [{ s: cut === 'tank' ? s : lining(s, up), part: () => PARTS.top }, { s: hang(fall, hold, { top: WAIST + 0.035, hem: low, bones, fine, flare: tucked ? 0 : 0.012 }), part: () => PARTS.top }];
+  const out: Out = [{ s: cut === 'tank' ? s : lining(s, up), part: () => PARTS.top }, { s: hang(fall, hold, { top: WAIST + (fine ? 0.035 : 0.085), hem: low, bones, fine, flare: tucked ? 0 : 0.012 }), part: () => PARTS.top }];
   if (!hood && cut !== 'tank') {
     // A ribbed band round the neck.
     const neck = neckline(b);
@@ -683,6 +683,8 @@ function swimPiece(b: BodySpec['build'], cut: 'one' | 'two', fine: boolean): Out
     // Trunks, a little loose at the leg.
     const cloth = [...[-1, 1].map((side) => prim(side < 0 ? J.legL : J.legR, leg(side, 0, 0.1), leg(side, 0.004, 0.34), 0.085, 0.088, 0.03))];
     const region: Region = (x, y, z) => {
+      // Not the hands, which hang out there at the same height.
+      if (Math.abs(z) > 0.3) return 1;
       let d = y - 0.985;
       for (const side of [-1, 1]) if (z * side >= 0) d = Math.max(d, alongLimb(legPivot(side), side, BIND_LEG, x, y, z).down - 0.24);
       return d;

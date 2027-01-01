@@ -7,7 +7,7 @@
 */
 import * as THREE from 'three';
 import { collapseRig } from './bake';
-import { M, NPC_HAIRS, NPC_SKINS, NPC_TOPS, box, cyl, makePerson, rod, sphere, type PersonLook, type PersonModel, type Reach } from './models';
+import { M, NPC_HAIRS, NPC_SKINS, NPC_TOPS, box, cyl, holdAt, makePerson, rod, sphere, type Hold, type PersonLook, type PersonModel, type Reach } from './models';
 import { addBody } from './solid';
 import { strideAt } from './gait';
 import { oneOf, fact } from './wardrobe';
@@ -91,7 +91,7 @@ export function withPram(m: PersonModel, seed = 0): PersonModel {
   g.add(net);
   if (fact(seed, 5) < 0.6) { const bag = box(0.1, 0.26, 0.3, M(oneOf(FABRICS, fact(seed, 6)), 0.9)); bag.position.set(0.48, 0.83, 0); g.add(bag); }
   const roll = rolling(m, g, wheels, 0.11);
-  const k = 1 / m.group.scale.y, reach: Reach = [V(0.345 * k, 1.03 * k, -0.15), V(0.345 * k, 1.03 * k, 0.15)];
+  const k = 1 / m.group.scale.y, reach: Reach = [holdAt(0.37 * k, k, -0.15, [0, 0, 1]), holdAt(0.37 * k, k, 0.15, [0, 0, -1])];
   addBody(g, { x0: 0.5, x1: 1.25, r: 0.26, top: 1.0, polite: true });
   return { ...m, animate: (t: number, s: State) => { roll(t, s.speed); m.animate(t, { ...s, pose: s.pose === 'stand' ? 'walk' : s.pose, reach }); } };
 }
@@ -100,7 +100,7 @@ export function withPram(m: PersonModel, seed = 0): PersonModel {
 export function withTrolley(m: PersonModel, kind: 'shopping' | 'suitcase', seed = 0): PersonModel {
   const g = new THREE.Group(), frame = M(0x8d939c, 0.4, 0.5), dark = M(0x26272b, 0.85), wheels: THREE.Object3D[] = [];
   const color = oneOf(kind === 'shopping' ? [0x8a2f3a, 0x2f4a6b, 0x3f6b5c, 0x5a4a6b] : [0x2b2b30, 0x1f5a5a, 0xb8452f, 0xc7bda8], fact(seed, 1)), cloth = M(color, kind === 'shopping' ? 0.92 : 0.45);
-  const r = kind === 'shopping' ? 0.085 : 0.035, high = 0.92;
+  const r = kind === 'shopping' ? 0.085 : 0.035, high = 1.0, held = 0.87 * m.group.scale.y;
   // Built upright over its wheels, then leaned toward the hand.
   for (const s of [-1, 1]) {
     const w = wheel(r, 0.035, dark, frame);
@@ -125,13 +125,13 @@ export function withTrolley(m: PersonModel, kind: 'shopping' | 'suitcase', seed 
   } else for (const y of [0.25, 0.42, 0.59]) { const rib = box(0.252, 0.014, 0.372, M(new THREE.Color(color).multiplyScalar(0.8).getHex(), 0.5)); rib.position.set(0.13, y, 0); g.add(rib); }
   // It stands turned round: what was its front trails behind.
   const lean = new THREE.Group();
-  const k = 1 / m.group.scale.y, hand = V(-0.12 * k, 0.74 * k, 0.3);
-  const tilt = Math.acos(Math.min(1, 0.74 / (high + 0.06)));
+  const k = 1 / m.group.scale.y, hand = holdAt(-0.13 * k, held * k, 0.29, [0, 0, -1]);
+  const tilt = Math.acos(Math.min(1, held / (high + 0.06)));
   g.rotation.set(0, Math.PI, 0);
   const tip = new THREE.Group();
   tip.add(g);
   tip.rotation.z = -tilt;
-  tip.position.set(-0.12 - Math.sin(tilt) * (high + 0.06), 0, 0.3 / k);
+  tip.position.set(-0.12 - Math.sin(tilt) * (high + 0.06), 0, 0.29 / k);
   lean.add(tip);
   const roll = rolling(m, lean, wheels, r);
   const reach: Reach = [null, hand];
@@ -146,7 +146,7 @@ export function withStick(m: PersonModel): PersonModel {
   g.userData.dynamic = true;
   g.scale.setScalar(1 / m.group.scale.y);
   m.group.add(g);
-  const k = 1 / m.group.scale.y, hand = V(0.2, 0.86 * k, 0.3), reach: Reach = [null, hand];
+  const k = 1 / m.group.scale.y, hand = holdAt(0.2, 0.855 * k, 0.3, [1, 0, 0]), reach: Reach = [null, hand];
   let last = Number.NaN, ph = 0, amp = 0;
   return {
     ...m,
@@ -159,7 +159,7 @@ export function withStick(m: PersonModel): PersonModel {
       const down = ph < 0.62, u = down ? ph / 0.62 : (ph - 0.62) / 0.38, reachX = (down ? 0.5 - u : u - 0.5) * 2;
       const span = Math.min(0.34, s.speed * 0.3) * amp, lift = down ? 0 : Math.sin(Math.PI * u) * 0.06 * amp;
       const foot = 0.22 + reachX * span, top = 0.18 + reachX * span * 0.45;
-      hand.set(top, 0.87 * k + lift, 0.3);
+      hand.set(top, 0.855 * k + lift, 0.3);
       g.position.set(foot, lift, 0.3);
       g.rotation.z = Math.atan2(foot - top, 0.86);
       m.animate(t, { ...s, pose: s.pose === 'stand' ? 'walk' : s.pose, reach });
@@ -167,19 +167,22 @@ export function withStick(m: PersonModel): PersonModel {
   };
 }
 
+/** What each of two people who walk hand in hand holds. */
+export interface Joined { a: Hold; b: Hold }
+export const joined = (): Joined => ({ a: holdAt(0, 0, 0, [1, 0, 0], 0.72), b: holdAt(0, 0, 0, [1, 0.25, 0], 0.72) });
 const at = new THREE.Vector3();
 /**
   Two people side by side with their hands joined: call after placing both groups, before animating.
   Returns what each passes on as `reach`. `a` walks to the right of `b`.
 */
-export function joinHands(a: PersonModel, b: PersonModel, t: number, speed: number, out: { a: THREE.Vector3; b: THREE.Vector3 }): { a: Reach; b: Reach } {
+export function joinHands(a: PersonModel, b: PersonModel, t: number, speed: number, out: Joined): { a: Reach; b: Reach } {
   const ha = a.group.scale.y, hb = b.group.scale.y;
   // As high as the shorter one's hand hangs, or as the taller one's reaches down.
   const y = Math.max(Math.min(ha, hb) * 0.87, Math.max(ha, hb) * 0.84), swing = Math.sin(t * 2.9) * Math.min(0.09, speed * 0.09);
   at.addVectors(a.group.position, b.group.position).multiplyScalar(0.5);
-  const near = (m: PersonModel, o: THREE.Vector3, side: number) => {
+  const near = (m: PersonModel, o: Hold, side: number) => {
     const k = 1 / m.group.scale.y, r = m.group.rotation.y, dx = at.x - m.group.position.x, dz = at.z - m.group.position.z;
-    o.set((dx * Math.cos(r) - dz * Math.sin(r) + swing) * k, Math.min(1.32, y * k + Math.abs(swing) * 0.15), (dx * Math.sin(r) + dz * Math.cos(r) + side * 0.016) * k);
+    o.set((dx * Math.cos(r) - dz * Math.sin(r) + swing) * k, Math.min(1.32, y * k + Math.abs(swing) * 0.15), (dx * Math.sin(r) + dz * Math.cos(r) + side * 0.012) * k);
     return o;
   };
   return { a: [near(a, out.a, 1), null], b: [null, near(b, out.b, -1)] };
@@ -187,7 +190,7 @@ export function joinHands(a: PersonModel, b: PersonModel, t: number, speed: numb
 
 /** Two people walking as one: a couple, or a parent with a child. Moved and animated like a single person. */
 export function asPair(a: PersonModel, b: PersonModel, gap = 0.6): PersonModel {
-  const group = new THREE.Group(), out = { a: V(0, 0, 0), b: V(0, 0, 0) };
+  const group = new THREE.Group(), out = joined();
   a.group.position.set(0, 0, gap / 2);
   b.group.position.set(0, 0, -gap / 2);
   group.add(a.group, b.group);

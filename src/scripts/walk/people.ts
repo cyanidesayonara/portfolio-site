@@ -6,7 +6,7 @@
 
   - where the point is on the one head the face is painted on, whoever's head this is;
   - how red the lips are there, and whether lashes grow there;
-  - where it goes in a blink, a smile and with the mouth open.
+  - where it goes in a blink, a smile and with the mouth open, or when the hand closes.
 
   Three.js math only, so the worker and the tests can import it.
 */
@@ -23,7 +23,10 @@ export interface Skin extends Surface {
   kind: Uint8Array;
   /** Where each point is on the painted head (m, from the head joint), and the red of the lips. */
   ref: Float32Array;
-  /** Where each goes in a blink, a smile and talk, in MOVE_SCALE, and the lashes beside the blink. */
+  /**
+    Where each goes in a blink, a smile and talk, in MOVE_SCALE, and the lashes beside the blink. On a
+    hand the smile's place says where it goes as the hand closes, in GRIP_SCALE, and whose: -127 left, 127 right.
+  */
   moves: Int8Array[];
   /** How much of the sky each point sees, 0 to 1. */
   sky: Float32Array;
@@ -33,7 +36,8 @@ interface Packed { at: number; scale: number }
 interface Header {
   points: number; coarseHead: number; coarseAll: number; fineHead: number;
   /** Only one side of everything is kept: the row each point is in, and MIRROR if that is its twin across the body. */
-  rows: { all: number; heads: number };
+  rows: { all: number; heads: number; hands: number };
+  hands: { at: number; count: number }; grip: Packed; hold: V3;
   base: Record<Build, Packed>; ref: Packed;
   shapes: Record<string, Packed | Partial<Record<Build, Packed>>>;
   moves: Record<(typeof MOVES)[number], Packed>;
@@ -51,6 +55,8 @@ interface Store {
   headTris: Uint16Array;
   /** As packed, both sides. */
   ref: Int16Array; moved: Int8Array[];
+  /** By point: its place in `closed`, or -1. */
+  handAt: Int16Array; closed: Int8Array;
 }
 let store: Store | null = null;
 const MIRROR = 0x8000;
@@ -65,6 +71,11 @@ const room = (buf: ArrayBuffer, at: number, n: number, bytes: number) => Math.mi
 export const peopleLoaded = () => store !== null;
 /** What is left of a packed move times this is meters. The same for all three, so the shader needs one number. */
 export const MOVE_SCALE = 0.02 / 127;
+/** What is left of a packed closing hand times this is meters. */
+export const GRIP_SCALE = 0.12 / 127;
+/** The middle of a closed hand, where a bar runs: from the wrist, toward the thumb, down the hand and to the palm's side (m). */
+export const HOLD: V3 = [-0.01, 0.094, 0.025];
+export const holdOfStore = () => opened().h.hold;
 /** What the painted head's coordinates are packed against (m). */
 export const REF_SPAN = 0.25;
 /** Where the painted head's eyes are (z to either side) and how big. */
@@ -78,12 +89,14 @@ export function loadPeople(buf: ArrayBuffer) {
   const isHead = (v: number) => v < h.coarseHead || (v >= h.coarseAll && v < h.fineHead);
   const all = [...list(buf, at, h.index.fine)], tris: number[] = [];
   for (let i = 0; i < all.length; i += 3) if (isHead(all[i]) || isHead(all[i + 1]) || isHead(all[i + 2])) tris.push(all[i], all[i + 1], all[i + 2]);
-  const whole = <T extends Int16Array | Int8Array>(q: Packed, out: T, bytes: number): T => {
-    const from = at + q.at, n = room(buf, from, heads.length, bytes), d = bytes === 2 ? new Int16Array(buf, from, n) : new Int8Array(buf, from, n);
-    unfold(buf, at + h.rows.heads, heads.length, (i, row, side) => { out[i * 3] = d[row]; out[i * 3 + 1] = d[row + 1]; out[i * 3 + 2] = d[row + 2] * side; });
+  const hands = list(buf, at, h.hands), handAt = new Int16Array(h.points).fill(-1);
+  hands.forEach((v, i) => { handAt[v] = i; });
+  const whole = <T extends Int16Array | Int8Array>(q: Packed, out: T, bytes: number, points = heads.length, rows = h.rows.heads): T => {
+    const from = at + q.at, n = room(buf, from, points, bytes), d = bytes === 2 ? new Int16Array(buf, from, n) : new Int8Array(buf, from, n);
+    unfold(buf, at + rows, points, (i, row, side) => { out[i * 3] = d[row]; out[i * 3 + 1] = d[row + 1]; out[i * 3 + 2] = d[row + 2] * side; });
     return out;
   };
-  store = { h, buf, at, heads, base: {}, ref: whole(h.ref, new Int16Array(heads.length * 3), 2), moved: MOVES.map((m) => whole(h.moves[m], new Int8Array(heads.length * 3), 1)), headTris: Uint16Array.from([...tris, ...list(buf, at, h.index.eyes), ...list(buf, at, h.index.teeth)]) };
+  store = { h, buf, at, heads, base: {}, ref: whole(h.ref, new Int16Array(heads.length * 3), 2), moved: MOVES.map((m) => whole(h.moves[m], new Int8Array(heads.length * 3), 1)), handAt, closed: whole(h.grip, new Int8Array(hands.length * 3), 1, hands.length, h.rows.hands), headTris: Uint16Array.from([...tris, ...list(buf, at, h.index.eyes), ...list(buf, at, h.index.teeth)]) };
 }
 /** From the file as it is served, packed with gzip. */
 export async function unpackPeople(file: ArrayBuffer): Promise<ArrayBuffer> {
@@ -170,7 +183,15 @@ function gather(body: Body, order: number[], index: number[]): Skin {
     for (let c = 0; c < 3; c++) { out.position[i * 3 + c] = body.position[v * 3 + c]; out.normal[i * 3 + c] = body.normal[v * 3 + c]; }
     for (let c = 0; c < 4; c++) { out.skinIndex[i * 4 + c] = si[v * 4 + c]; out.skinWeight[i * 4 + c] = sw[v * 4 + c] / 255; }
     out.kind[i] = kinds[v]; out.sky[i] = skies[v] / 255;
-    if (head < 0) { out.ref[i * 4 + 1] = -1; continue; }
+    if (head < 0) {
+      out.ref[i * 4 + 1] = -1;
+      const q = s0.handAt[v];
+      if (q >= 0) {
+        for (let c = 0; c < 3; c++) out.moves[1][i * 4 + c] = Math.max(-127, Math.min(127, Math.round((s0.closed[q * 3 + c] * h.grip.scale) / GRIP_SCALE)));
+        out.moves[1][i * 4 + 3] = body.position[v * 3 + 2] < 0 ? -127 : 127;
+      }
+      continue;
+    }
     for (let c = 0; c < 3; c++) {
       out.ref[i * 4 + c] = refs[head * 3 + c] * h.ref.scale;
       for (let m = 0; m < 3; m++) out.moves[m][i * 4 + c] = Math.max(-127, Math.min(127, Math.round(moved[m][head * 3 + c] * by[m])));

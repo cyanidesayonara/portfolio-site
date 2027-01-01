@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadTestPeople } from './people.ts';
-import { bodyOf, EYE, KIND, MOVE_SCALE, refit, skinSurface, skullOf, type Build } from '../src/scripts/walk/people.ts';
+import { bodyOf, EYE, GRIP_SCALE, HOLD, holdOfStore, KIND, MOVE_SCALE, refit, skinSurface, skullOf, type Build } from '../src/scripts/walk/people.ts';
 import { HEAD_Y, humanBody, JOINTS, PARTS, type BodySpec } from '../src/scripts/walk/humans.ts';
 import { faceFor, headFor } from '../src/scripts/walk/faces.ts';
 
@@ -115,7 +115,7 @@ describe('clothes', () => {
       const b = humanBody({ ...base, build, cut: 'tank' }, true);
       for (let i = 0; i < b.part.length; i++) if (b.part[i] === PARTS.top) for (let c = 0; c < 4; c++) {
         const j = b.skinIndex[i * 4 + c];
-        if (j === JOINTS.foreL || j === JOINTS.foreR) assert.ok(b.skinWeight[i * 4 + c] < 0.01, `${build}: cloth on a forearm`);
+        if (([JOINTS.foreL, JOINTS.foreR, JOINTS.wristL, JOINTS.wristR] as number[]).includes(j)) assert.ok(b.skinWeight[i * 4 + c] < 0.01, `${build}: cloth on a forearm`);
       }
     }
   });
@@ -126,5 +126,27 @@ describe('clothes', () => {
       assert.ok(near < 35000, `${build} ${JSON.stringify(o)}: ${near} up close`);
       assert.ok(far < 8000, `${build} ${JSON.stringify(o)}: ${far} from afar`);
     }
+  });
+
+  it('close a hand without moving anything else, left and right alike, round where a bar runs', () => {
+
+    const s = skinSurface(bodyOf('m', {}), true, () => false), at = { left: [] as number[], right: [] as number[] };
+    let moved = 0;
+    for (let i = 0; i < s.kind.length; i++) {
+      const whose = s.ref[i * 4 + 1] > -0.9 ? 0 : s.moves[1][i * 4 + 3];
+      if (!whose) continue;
+      assert.equal(Math.abs(whose), 127);
+      assert.equal(whose < 0, s.position[i * 3 + 2] < 0);
+      const far = Math.hypot(s.moves[1][i * 4], s.moves[1][i * 4 + 1], s.moves[1][i * 4 + 2]) * GRIP_SCALE;
+      if (far < 0.002) continue;
+      moved++;
+      (whose < 0 ? at.left : at.right).push(far);
+      // Nothing above the wrist.
+      assert.ok(s.position[i * 3 + 1] < 1.03, `a point at ${s.position[i * 3 + 1]} moves`);
+    }
+    assert.ok(moved > 400, `${moved} points move`);
+    assert.equal(at.left.length, at.right.length);
+    assert.ok(Math.max(...at.left) > 0.06 && Math.max(...at.left) < 0.12);
+    holdOfStore().forEach((q, c) => assert.ok(Math.abs(q - HOLD[c]) < 0.0015, 'HOLD is what the tool measured'));
   });
 });

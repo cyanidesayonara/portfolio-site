@@ -6,7 +6,7 @@
   and correfoc devils.
 */
 import * as THREE from 'three';
-import { M, box, cyl, rod, sphere, shadowed, makeCafeSet, makePerson, type PersonModel } from './models';
+import { M, box, cyl, rod, sphere, shadowed, makeCafeSet, holdAt, makePerson, type PersonModel } from './models';
 import { rng, signTexture, palmTrunkTexture, brickTextures } from './textures';
 import { maskToRects } from './letterBlocks';
 import { foliageMaterial, frondGeometry, makeShrub } from './foliage';
@@ -292,10 +292,13 @@ export function makeDevil(): { person: PersonModel; spark: THREE.Object3D } {
   const spark = new THREE.Object3D();
   spark.position.y = 1.45;
   fork.add(spark);
-  fork.position.set(0, -0.25, 0);
-  fork.rotation.z = -0.4;
-  (person.arms[1].getObjectByName('fore') as THREE.Group).add(fork);
-  return { person, spark };
+  // It runs through the fist, out past the thumb, and is carried upright.
+  fork.position.x = -0.5;
+  fork.rotation.z = -Math.PI / 2;
+  person.palms[1].add(fork);
+  person.closed[1] = 1;
+  const carry = holdAt(0.3, 1.12, 0.27, [0.22, 1, 0.1]), animate = person.animate, reach = [null, carry] as const;
+  return { person: { ...person, animate: (t, s) => { carry.y = 1.12 + Math.sin(t * 5.2) * 0.03; animate(t, { reach, ...s }); } }, spark };
 }
 
 /**

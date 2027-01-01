@@ -13,7 +13,7 @@ import { addBody } from './solid';
 import { fallMix } from './fall';
 import type { HumanId } from './humanChoice';
 import { FaceMotion, HUMAN_FACES, faceFor, headFor, setShape } from './faces';
-import { MOVES, REF_SPAN } from './people';
+import { HOLD, MOVES, REF_SPAN } from './people';
 import { HEAD_Y, SHOULDER, SKATE_LIFT, hairFlow, BIND_ARM, BIND_LEG, PARTS, PART_SURFACE, forgetBody, hasBody, humanBody, keepBody, packFace, specKey, type BodySpec, type HairStyle, type HumanBody } from './humans';
 import { PLAIN_FIGURE, boneShape, dressFor, fact, figureFor, oneOf, packPrint, shapeMatrix, type BoneKind, type Figure, type Outfit } from './wardrobe';
 import { buildAnimal, type AnimalLook, type AnimalModel } from './animals';
@@ -160,7 +160,7 @@ export interface PersonLook {
   hat?: boolean;
   shoes?: number;
   height?: number;
-  prop?: 'phone' | 'coffee' | 'bag' | 'none';
+  prop?: 'phone' | 'coffee' | 'bag' | 'rod' | 'none';
   shorts?: boolean;
   /** Holds a dog's leash in the left hand (the left arm stays forward instead of swinging). */
   leash?: boolean;
@@ -206,8 +206,14 @@ export const NPC_SKINS = [0xf2c49e, 0xe0ac7e, 0xc68a5e, 0x8d5a3b, 0xf5d2b5, 0xe8
 
 export type Pose = 'skate' | 'walk' | 'phone' | 'selfie' | 'sit' | 'whirl' | 'stumble' | 'ride' | 'fish' | 'lie' | 'stand' | 'scoot' | 'swim' | 'yank' | 'fall' | 'glide';
 
-/** Where each hand (left, right) is kept while walking or skating: a point of the person's own space (x ahead, y up, z to their right), or null to swing free. */
-export type Reach = readonly [THREE.Vector3 | null, THREE.Vector3 | null];
+/**
+  What a hand holds on to: the middle of the fist, in the person's own space (x ahead, y up, z to
+  their right), which way the thumb points along it, and how far the fingers close (1 is a fist).
+*/
+export type Hold = THREE.Vector3 & { thumb: THREE.Vector3; close: number };
+export const holdAt = (x: number, y: number, z: number, thumb: readonly [number, number, number], close = 1): Hold => Object.assign(new THREE.Vector3(x, y, z), { thumb: new THREE.Vector3(...thumb).normalize(), close });
+/** What each hand (left, right) keeps hold of while walking or skating, or null to swing free. */
+export type Reach = readonly [Hold | null, Hold | null];
 
 export interface PersonModel {
   group: THREE.Group;
@@ -216,7 +222,14 @@ export interface PersonModel {
   head: THREE.Group;
   legs: THREE.Group[];
   arms: THREE.Group[];
-  hand: THREE.Object3D; // leash hand (left)
+  /** The middle of each fist (left, right), for what it holds: +x is where the thumb points, -y down the hand. */
+  palms: THREE.Group[];
+  /** How far each hand is closed when it does nothing else. Set by whoever puts something in it. */
+  closed: [number, number];
+  /** Hang something from a hand by a handle that runs along x through its origin. It stays upright. */
+  hang: (i: 0 | 1, thing: THREE.Group) => void;
+  /** After animate(): take hold of something with one hand. */
+  take: (i: 0 | 1, hold: Hold) => void;
   phone: THREE.Mesh | null;
   phoneScreen: THREE.MeshStandardMaterial | null;
   ponytail: THREE.Object3D | null;
@@ -284,7 +297,7 @@ function personGeometry(spec: BodySpec, fine: boolean, palette: THREE.Color[], f
   g.boundingSphere = b.geometry.boundingSphere;
   const col = new Uint16Array(n * 3), uv = new Float32Array(n * 2), flow = hairFlow(spec.hair);
   for (let i = 0; i < n; i++) {
-    const c = palette[part[i]], lit = b.sky[i], shade = lit >= 1 ? 1 : 0.16 + 0.84 * lit;
+    const c = palette[part[i]], lit = b.sky[i], shade = lit >= 1 ? 1 : 0.02 + 0.14 * smoothStep(0, 0.12, lit) + 0.84 * lit;
     // Where little light gets in, what does has been through skin: it is red.
     col[i * 3] = c.r * 65535 * shade ** 0.72; col[i * 3 + 1] = c.g * 65535 * shade ** 1.05; col[i * 3 + 2] = c.b * 65535 * shade ** 1.1;
     uv[i * 2] = PART_SURFACE[part[i]];
@@ -322,6 +335,10 @@ function fineReady(spec: BodySpec) {
   return true;
 }
 
+/** Where a bike's handlebar is, from whoever rides it (makeBike). */
+const BAR = { x: 0.64, y: 1.13 };
+/** From elbow to wrist. */
+const FORE = 0.245;
 /** Length of a bike's cranks. */
 const CRANK = 0.15;
 const smoothStep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -385,7 +402,7 @@ export function makePerson(asked: PersonLook): PersonModel {
   const hips = joint(group, 0, 0.92, 0);
   const torso = joint(hips, 0, 0.08, 0);
   const head = joint(torso, 0, HEAD_Y - 1, 0);
-  const legs: THREE.Group[] = [], knees: THREE.Group[] = [], feet: THREE.Group[] = [], arms: THREE.Group[] = [], fores: THREE.Group[] = [];
+  const legs: THREE.Group[] = [], knees: THREE.Group[] = [], feet: THREE.Group[] = [], arms: THREE.Group[] = [], fores: THREE.Group[] = [], wrists: THREE.Group[] = [], palms: THREE.Group[] = [];
   for (const s of [-1, 1]) {
     const pivot = joint(hips, 0, -0.02, s * 0.09);
     const knee = joint(pivot, 0, -0.44, 0);
@@ -397,8 +414,10 @@ export function makePerson(asked: PersonLook): PersonModel {
     fore.name = 'fore';
     arms.push(shoulder);
     fores.push(fore);
+    const wrist = joint(fore, 0, -FORE, 0);
+    wrists.push(wrist);
+    palms.push(joint(wrist, HOLD[0], -HOLD[1], -s * HOLD[2]));
   }
-  const hand = joint(fores[0], 0, -0.28, 0);
   // When the current 'yank' pose started and was last drawn (its arm snap plays once).
   let yankT0 = 0, yankSeen = Number.NEGATIVE_INFINITY;
   const style = look.hairStyle ?? 'short';
@@ -456,7 +475,7 @@ export function makePerson(asked: PersonLook): PersonModel {
   // Four spare bones on the head carry the face (faces.ts).
   const [mood, gaze, shapeA, shapeB] = [0, 1, 2, 3].map(() => joint(head, 0, 0, 0));
   group.updateMatrixWorld(true);
-  const joints0 = [hips, torso, head, legs[0], knees[0], feet[0], legs[1], knees[1], feet[1], arms[0], fores[0], arms[1], fores[1], hairTie, mood, gaze, shapeA, shapeB];
+  const joints0 = [hips, torso, head, legs[0], knees[0], feet[0], legs[1], knees[1], feet[1], arms[0], fores[0], arms[1], fores[1], hairTie, mood, gaze, shapeA, shapeB, ...wrists];
   const lods: Partial<Record<'fine' | 'coarse', THREE.BufferGeometry>> = {};
   const lod = (fine: boolean) => (lods[fine ? 'fine' : 'coarse'] ??= sashed(personGeometry(spec, fine, palette, packed, prints), look.sash, look.trousers));
   const body = new THREE.SkinnedMesh(lod(false), vcMaterial(THREE.FrontSide, false, false, true));
@@ -495,29 +514,51 @@ export function makePerson(asked: PersonLook): PersonModel {
   /** Its place in the hand, and whether a fall has taken it out. */
   const phoneAt = { on: 0, out: false, pos: new THREE.Vector3(), rot: new THREE.Quaternion(), at: new THREE.Matrix4() };
   let phoneScreen: THREE.MeshStandardMaterial | null = null;
-  let cupHold: THREE.Group | null = null;
-  const propHand = fores[1];
+  const propHand = palms[1], closed: [number, number] = [look.leash ? 1 : 0, 0];
+  /** What hangs from each hand, straight down whatever the arm does. */
+  const hanging: [THREE.Group | null, THREE.Group | null] = [null, null];
+  const hang1 = (i: 0 | 1, thing: THREE.Group) => { thing.userData.dynamic = true; palms[i].add(thing); hanging[i] = thing; closed[i] = 1; };
+  let tackle: THREE.Group | null = null, line: THREE.Object3D | null = null;
   if (look.prop === 'phone') {
     phone = box(0.075, 0.14, 0.012, M(0x292933, 0.4));
     phoneScreen = new THREE.MeshStandardMaterial({ color: 0x0c1220, emissive: 0xccedff, emissiveIntensity: 0.6 });
     const screen = new THREE.Mesh(G('phoneScreen', () => new THREE.PlaneGeometry(0.064, 0.125)), phoneScreen);
     screen.position.z = 0.007;
     phone.add(screen);
-    phone.position.set(0.04, -0.3, -0.02);
-    phone.rotation.set(-0.2, Math.PI / 2, 0.2);
+    // On the fingers, its screen away from the palm, the thumb over its edge.
+    phone.position.set(0.004, 0.006, -0.012);
+    phone.rotation.set(0, Math.PI, -0.5, 'ZYX');
+    closed[1] = 0.42;
     phoneAt.pos.copy(phone.position); phoneAt.rot.copy(phone.quaternion);
     propHand.add(phone);
   } else if (look.prop === 'coffee') {
-    const cup = cyl(0.035, 0.028, 0.1, M(0xf4f1ea, 0.6));
-    // In a joint of its own, so it can be kept level.
-    cupHold = new THREE.Group();
-    cupHold.position.set(0.03, -0.31, 0);
-    cupHold.add(cup);
-    propHand.add(cupHold);
+    // Its lid is on the thumb's side.
+    const cup = cyl(0.036, 0.028, 0.105, M(0xf4f1ea, 0.6), 14), lid = cyl(0.037, 0.038, 0.01, M(0x3a2a22, 0.6), 14), sleeve = cyl(0.0345, 0.0315, 0.045, M(0xb98a5a, 0.9), 14);
+    cup.position.x = 0.012; lid.position.x = 0.068; sleeve.position.x = 0.012;
+    for (const q of [cup, lid, sleeve]) { q.rotation.z = -Math.PI / 2; q.position.z = -0.008; propHand.add(q); }
+    closed[1] = 0.5;
   } else if (look.prop === 'bag') {
-    const bag = box(0.24, 0.26, 0.08, M(0xd9b46a, 0.8));
-    bag.position.set(0, -0.48, 0);
-    propHand.add(bag);
+    // A paper bag by its two cords.
+    const sack = new THREE.Group();
+    const bag = box(0.25, 0.27, 0.1, M(0xd9b46a, 0.85)), cord = M(0xa8854a, 0.9);
+    bag.position.y = -0.245;
+    sack.add(bag);
+    for (const z of [-0.035, 0.035]) sack.add(rod(V(-0.055, -0.115, z), V(-0.03, 0, 0), 0.0035, cord, 5), rod(V(0.055, -0.115, z), V(0.03, 0, 0), 0.0035, cord, 5));
+    sack.add(rod(V(-0.03, 0, 0), V(0.03, 0, 0), 0.006, cord, 5));
+    hang1(1, sack);
+  } else if (look.prop === 'rod') {
+    // A fishing rod, from the butt under the right hand out over the water, with its line.
+    tackle = new THREE.Group();
+    const cork = M(0xb98a5a, 0.9), blank = M(0x1f2a3a, 0.35, 0.3), bend = (d: number) => -0.035 * Math.max(0, d - 0.6) ** 2;
+    tackle.add(rod(V(-0.22, 0, 0), V(0.3, 0, 0), 0.015, cork, 7));
+    for (let d = 0.3; d < 2.9; d += 0.52) tackle.add(rod(V(d, bend(d), 0), V(d + 0.52, bend(d + 0.52), 0), 0.0085 - d * 0.0022, blank, 5));
+    const reel = cyl(0.032, 0.032, 0.05, M(0x8d939c, 0.35, 0.6), 12);
+    reel.position.set(0.1, -0.055, 0); reel.rotation.x = Math.PI / 2;
+    tackle.add(reel, rod(V(0.1, 0, 0), V(0.1, -0.05, 0), 0.006, blank, 5));
+    tackle.userData.dynamic = true;
+    line = rod(V(0, 0, 0), V(0, -4.2, 0), 0.0022, M(0xdfe6ea, 0.5), 3);
+    line.userData.dynamic = true;
+    group.add(tackle, line);
   }
 
   group.scale.setScalar(look.height ?? 1);
@@ -536,7 +577,7 @@ export function makePerson(asked: PersonLook): PersonModel {
   const lf = arms[0].getObjectByName('fore') as THREE.Group;
   const rf = arms[1].getObjectByName('fore') as THREE.Group;
   // Pose changes (and starting or stopping) blend over a short window instead of snapping.
-  const joints: THREE.Object3D[] = [hips, torso, head, ...legs, ...knees, ...feet, ...arms, lf, rf];
+  const joints: THREE.Object3D[] = [hips, torso, head, ...legs, ...knees, ...feet, ...arms, lf, rf, ...wrists];
   const prevRot = joints.map(() => new THREE.Quaternion());
   const prevHips = new THREE.Vector3(0, 0.92, 0);
   const face = new FaceMotion();
@@ -548,7 +589,7 @@ export function makePerson(asked: PersonLook): PersonModel {
   const armAmp = 0.75 + own(3.1) * 0.5, sway = (spec.build === 'f' ? 1.15 : 0.85) + own(5.3) * 0.3, stoop = (own(7.7) - 0.6) * 0.09 - (elder ? 0.05 + own(8.9) * 0.16 : 0);
   const cadence = 0.95 + own(2.3) * 0.1, turnout = 0.08 + own(4.9) * 0.14, sitWay = Math.floor(own(11.3) * 2.999), lieWay = Math.floor(own(9.1) * 3.999);
   // Hands full of something built on by others (a bat, a fork) are not free to fold.
-  const free = () => (look.prop ?? 'none') === 'none' && !leashed && fores.every((f, i) => f.children.length <= (i === 0 ? 1 : 0));
+  const free = () => (look.prop ?? 'none') === 'none' && !leashed && palms.every((p) => p.children.length === 0);
   let headYaw = 0, vs = 0, cycle = Math.random(), armLag = 0, cheerT = 0;
   const leashed = look.leash ?? false;
   const target = new THREE.Vector3(), pole = new THREE.Vector3(), from = new THREE.Vector3(), q = new THREE.Quaternion(), qFoot = new THREE.Quaternion(), e = new THREE.Euler();
@@ -578,18 +619,53 @@ export function makePerson(asked: PersonLook): PersonModel {
     reachWith(arms[i], fores[i], 0.33, 0.29, target, pole.set(ex, ey, ez), 1);
   };
   const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+  const fist = [0, 0], closing = [0, 0];
+  const at = new THREE.Vector3(), along = new THREE.Vector3(), down = new THREE.Vector3(), over = new THREE.Vector3(), toChest = new THREE.Quaternion(), turn = new THREE.Matrix4(), roll = new THREE.Quaternion();
+  /**
+    Close a hand on something: the middle of the fist at (x, y, z) and the thumb pointing along
+    (tx, ty, tz). The hand turns round what it holds until it lies as near to the forearm's line as
+    it can, and half of the turn that is left is the forearm's. `chest`: both are in the chest's space.
+  */
+  const hold = (i: number, x: number, y: number, z: number, tx: number, ty: number, tz: number, close: number, ex = -0.55, ey = -0.8, ez = i ? 0.25 : -0.25, chest = false) => {
+    at.set(x, y, z); along.set(tx, ty, tz).normalize();
+    if (!chest) {
+      q.copy(hips.quaternion).invert(); at.sub(hips.position).applyQuaternion(q).sub(torso.position); along.applyQuaternion(q);
+      q.copy(torso.quaternion).invert(); at.applyQuaternion(q); along.applyQuaternion(q);
+    }
+    const a = arms[i], f = fores[i], w = wrists[i], side = i ? 1 : -1;
+    reachWith(a, f, 0.33, 0.33, target.copy(at).sub(a.position), pole.set(ex, ey, ez), 1);
+    for (let n = 0; n < 3; n++) {
+      down.set(0, -1, 0).applyQuaternion(toChest.copy(a.quaternion).multiply(f.quaternion));
+      down.addScaledVector(along, -down.dot(along));
+      if (down.lengthSq() < 0.01) down.set(0, -1, 0).addScaledVector(along, along.y);
+      down.normalize();
+      // The hand's own axes, as they stand in the chest's space.
+      turn.makeBasis(along, down.negate(), over.crossVectors(along, down));
+      target.copy(at).addScaledVector(along, -HOLD[0]).addScaledVector(down, HOLD[1]).addScaledVector(over, side * HOLD[2]).sub(a.position);
+      reachWith(a, f, 0.33, FORE, target, pole.set(ex, ey, ez), 1);
+    }
+    w.quaternion.copy(toChest.copy(a.quaternion).multiply(f.quaternion).invert()).multiply(q.setFromRotationMatrix(turn));
+    const t = wrapAngle(2 * Math.atan2(w.quaternion.y, w.quaternion.w)) / 2;
+    f.quaternion.multiply(roll.setFromAxisAngle(UP, t));
+    w.quaternion.premultiply(roll.invert());
+    closing[i] = close;
+  };
   /** Hands on something: a pram's bar, another hand. The elbows hang. */
   const keepHands = (to?: Reach) => {
-    if (to) for (const i of [0, 1]) { const p = to[i]; if (p) handAt(i, p.x, p.y, p.z, -0.55, -0.8, i ? 0.25 : -0.25); }
+    if (to) for (const i of [0, 1]) { const p = to[i]; if (p) hold(i, p.x, p.y, p.z, p.thumb.x, p.thumb.y, p.thumb.z, p.close); }
   };
+  /** A hand laid flat on something (a thigh): palm down, thumb in. */
+  const lay = (i: number, x: number, y: number, z: number, ex: number, ey: number, ez: number) => hold(i, x, y, z, 0.45, 0, i ? -1 : 1, 0, ex, ey, ez);
+  /** The phone in front of them, its screen to the face. */
+  const readPhone = (bob: number) => hold(1, 0.27 + figure.belly, 0.36 + bob, 0.08, -0.1, 0.4, 1, closed[1], -0.3, -1, 0.35, true);
   const bump = (x: number) => (x <= 0 || x >= 1 ? 0 : Math.min(1, Math.min(x, 1 - x) * 5));
   /** Now and then lift the cup and drink. */
   const coffee = (t: number, sitting: boolean) => {
     const k0 = bump(((t + seed * 1.7) % 13) / 3), k = k0 * k0 * (3 - 2 * k0);
-    handTo(1, mix(sitting ? 0.3 : 0.26, 0.2, k), mix(0.17, 0.62, k), mix(0.17, 0.06, k), -0.3, -1, mix(0.25, 0.8, k));
+    // Level, and tipped to drink.
+    const tip = 0.95 * k;
+    hold(1, mix(sitting ? 0.34 : 0.3, 0.175, k) + figure.belly * (1 - k), mix(0.17, 0.655, k), mix(0.17, 0.035, k), -Math.sin(tip), Math.cos(tip), 0, 0.5, -0.3, -1, mix(0.25, 0.8, k), true);
     head.rotation.z += 0.12 * k;
-    // Level in the hand, tipped to drink.
-    cupHold?.quaternion.copy(q.copy(hips.quaternion).multiply(torso.quaternion).multiply(arms[1].quaternion).multiply(fores[1].quaternion).invert()).multiply(qFoot.setFromEuler(e.set(0, 0, 0.9 * k, 'XYZ')));
   };
   /** What idle hands do; `way` changes every so often. */
   const rest = (way: number, t: number) => {
@@ -633,6 +709,7 @@ export function makePerson(asked: PersonLook): PersonModel {
     solid.polite = s.pose === 'walk' || s.pose === 'stand' || s.pose === 'phone';
     if (phone) phone.visible = s.pose !== 'swim' && s.pose !== 'lie';
     for (const j of joints) j.rotation.set(0, 0, 0);
+    closing[0] = closed[0]; closing[1] = closed[1];
     hips.position.set(0, 0.92, 0);
     torso.position.y = 0.08;
     const breath = Math.sin(tt * 1.7);
@@ -685,13 +762,10 @@ export function makePerson(asked: PersonLook): PersonModel {
         if (sitWay === 0) { step(0, 0.4, ANKLE, -0.12); step(1, 0.45, ANKLE, 0.13); }
         else if (sitWay === 1) { step(0, 0.63, 0.075, -0.015, 0.3, 0.1); step(1, 0.58, 0.115, 0.045, 0.28, -0.05); }
         else { step(0, 0.27, 0.105, -0.1, -0.55); step(1, 0.47, ANKLE, 0.12, tap, 0.2); }
-        if (look.prop === 'phone') { handTo(0, 0.27, 0.05, -0.1, -0.4, -0.6, -1); arms[1].rotation.set(0.25, 0, 0.5); rf.rotation.set(0, 0, 1.6); }
-        else {
-          handTo(0, 0.27 + fidget * 0.02, 0.035, -0.11, -0.4, -0.4, -1);
-          if (look.prop === 'coffee') coffee(t, true);
-          else if (sitWay === 1) handTo(1, 0.24, 0.045, -0.02, -0.4, -0.4, 1);
-          else handTo(1, 0.29, 0.03, 0.12, -0.4, -0.4, 1);
-        }
+        lay(0, 0.3 + fidget * 0.02, 0.6, -0.12, -0.4, -0.4, -1);
+        if (look.prop === 'phone') readPhone(0);
+        else if (look.prop === 'coffee') coffee(t, true);
+        else lay(1, 0.33, 0.6, 0.12, -0.4, -0.4, 1);
         break;
       }
       case 'ride': {
@@ -704,7 +778,7 @@ export function makePerson(asked: PersonLook): PersonModel {
         for (const i of [0, 1]) {
           const c = a + (i ? Math.PI : 0);
           step(i, 0.13 + Math.cos(c) * CRANK, 0.5 + Math.sin(c) * CRANK, (i ? 1 : -1) * 0.105, -0.2 + Math.cos(c) * 0.18, 0.02);
-          handAt(i, 0.62, 1.16, (i ? 1 : -1) * 0.19, -0.3, -0.8, i ? 0.7 : -0.7);
+          hold(i, BAR.x, BAR.y, (i ? 1 : -1) * 0.185, 0, 0, i ? -1 : 1, 1, -0.3, -0.8, i ? 0.7 : -0.7);
         }
         if (group.userData.crank) (group.userData.crank as THREE.Object3D).rotation.z = a;
         break;
@@ -718,7 +792,7 @@ export function makePerson(asked: PersonLook): PersonModel {
         head.rotation.set(0, 0, 0.2);
         step(0, 0.16, ANKLE, -0.03, 0, 0.05);
         step(1, -0.22, ANKLE + 0.035, 0.04, -0.35, 0.35);
-        for (const i of [0, 1]) handAt(i, 0.41, 0.9, (i ? 1 : -1) * 0.18, -0.5, -0.7, i ? 0.8 : -0.8);
+        for (const i of [0, 1]) hold(i, 0.43, 0.89, (i ? 1 : -1) * 0.17, 0, 0, i ? -1 : 1, 1, -0.5, -0.7, i ? 0.8 : -0.8);
         break;
       }
       case 'skate': {
@@ -769,8 +843,14 @@ export function makePerson(asked: PersonLook): PersonModel {
         const tug = bump(((tt * 0.11) % 1) * 3);
         settle(tt, 1);
         torso.rotation.z += 0.06 * tug - 0.03;
-        handAt(0, 0.36, 1.06 + tug * 0.03, 0, -0.2, -1, -0.7);
-        handAt(1, 0.25 + Math.cos(tt * 7) * 0.02 * tug, 0.97 + Math.sin(tt * 7) * 0.02 * tug, 0.02, -0.4, -0.8, 1);
+        const up = 0.5 + tug * 0.12, cx = Math.cos(up), cy = Math.sin(up);
+        hold(1, 0.2 + figure.belly, 0.99, 0.07, cx, cy, -0.05, 1, -0.4, -0.8, 1);
+        hold(0, 0.2 + figure.belly + cx * 0.24, 0.99 + cy * 0.24, 0.058, cx, cy, -0.05, 1, -0.2, -1, -0.7);
+        if (tackle && line) {
+          tackle.position.set(0.2 + figure.belly, 0.99, 0.07);
+          tackle.rotation.set(0, 0.05, up);
+          line.position.set(2.9, -0.185, 0).applyQuaternion(tackle.quaternion).add(tackle.position);
+        }
         head.rotation.z = 0.04;
         break;
       }
@@ -803,7 +883,7 @@ export function makePerson(asked: PersonLook): PersonModel {
         step(1, -0.26 * stepK * hold, ANKLE + Math.sin(Math.PI * stepK) * 0.09, 0.12, -0.1 * hold, 0.3);
         arms[0].rotation.z = mix(mix(1.3, -0.3, snap), 0.6, back);
         lf.rotation.z = mix(mix(0.1, 1.6, snap), 0.6, back);
-        if (look.prop === 'phone') { arms[1].rotation.set(0.25, 0, 0.45); rf.rotation.z = 1.6; }
+        if (look.prop === 'phone') readPhone(0);
         else { arms[1].rotation.set(-0.35 * hold, 0, -0.4 * hold); rf.rotation.z = 0.25 + 0.4 * hold; }
         break;
       }
@@ -877,8 +957,7 @@ export function makePerson(asked: PersonLook): PersonModel {
           head.rotation.set(0.12 + Math.sin(tt * 0.8) * 0.05, 0, 0.08);
         } else if (look.prop === 'phone' && !s.scared) {
           const bob = Math.sin(tau * 2 * c) * 0.03 * k;
-          arms[1].rotation.set(0.25, 0, 0.45 + bob);
-          rf.rotation.z = 1.6 - bob + Math.sin(tt * 0.6) * 0.04;
+          readPhone(bob * 0.3 + Math.sin(tt * 0.6) * 0.006);
           head.rotation.z = (s.pose === 'phone' ? -0.42 : -0.25) + Math.sin(tt * 0.27) * 0.06;
         } else if (look.prop === 'coffee' && run < 0.5 && !s.scared) {
           coffee(t, false);
@@ -951,6 +1030,9 @@ export function makePerson(asked: PersonLook): PersonModel {
       target.copy(hips.position);
       hips.position.copy(prevHips).lerp(target, k);
     }
+    // Fingers close and open in a moment; the shader reads it off the mood bone.
+    for (const i of [0, 1]) { fist[i] += (closing[i] - fist[i]) * (dtA > 0 ? 1 - Math.exp(-dtA * 12) : 1); mood.scale.setComponent(i, 1 + fist[i]); }
+    for (const i of [0, 1]) hanging[i]?.quaternion.copy(q.copy(hips.quaternion).multiply(torso.quaternion).multiply(arms[i].quaternion).multiply(fores[i].quaternion).multiply(wrists[i].quaternion).invert());
     // In a fall the phone skids out of the hand and lies face up ahead until they grab it.
     if (phone && (phoneAt.on > 0 || phoneAt.out)) {
       phone.position.copy(phoneAt.pos); phone.quaternion.copy(phoneAt.rot);
@@ -1035,7 +1117,9 @@ export function makePerson(asked: PersonLook): PersonModel {
 
   trackPersonShadows(group);
   const model: PersonModel = {
-    group, hips, torso, head, legs, arms, hand, phone, phoneScreen, ponytail, animate,
+    group, hips, torso, head, legs, arms, palms, closed, phone, phoneScreen, ponytail, animate,
+    hang: hang1,
+    take: (i, h) => { hold(i, h.x, h.y, h.z, h.thumb.x, h.thumb.y, h.thumb.z, h.close); fist[i] = h.close; mood.scale.setComponent(i, 1 + h.close); },
     cheer: () => { cheerT = CHEER_TIME; },
     talk: (seconds) => { talkT = Math.max(talkT, seconds); },
     still: () => vMeas < 0.3,
@@ -1467,9 +1551,14 @@ export function makeCafeSet(accent: number) {
     const seat = box(0.4, 0.04, 0.4, M(0x8a8f99, 0.4, 0.6));
     seat.position.y = 0.45;
     chair.add(seat);
-    const back = box(0.04, 0.4, 0.4, M(0x8a8f99, 0.4, 0.6));
-    back.position.set(-0.2, 0.67, 0);
-    chair.add(back);
+    // The table is on the side of -x, so the back is on the other.
+    for (const s of [-1, 1]) chair.add(rod(V(0.18, 0.45, s * 0.18), V(0.23, 0.87, s * 0.17), 0.014, M(0xa6abb3, 0.35, 0.7), 5));
+    for (const [x, y] of [[0.193, 0.58], [0.206, 0.69], [0.219, 0.8]]) {
+      const slat = box(0.016, 0.07, 0.36, M(0x8a8f99, 0.4, 0.6));
+      slat.position.set(x, y, 0);
+      slat.rotation.z = -0.12;
+      chair.add(slat);
+    }
     for (const [x, z] of [[-0.17, -0.17], [-0.17, 0.17], [0.17, -0.17], [0.17, 0.17]]) {
       const l = cyl(0.015, 0.015, 0.45, iron(), 5);
       l.position.set(x, 0.22, z);
@@ -1922,10 +2011,3 @@ export function makeFruitCrate() {
   return { group: g, oranges };
 }
 
-export function makeFishingRod() {
-  const g = new THREE.Group();
-  g.add(rod(V(0, 0, 0), V(2.6, 1.6, 0), 0.015, M(0x2a2f3d, 0.5)));
-  const line = rod(V(2.6, 1.6, 0), V(2.9, -2.6, 0), 0.003, M(0xf4f1ea, 0.5), 3);
-  g.add(line);
-  return g;
-}
