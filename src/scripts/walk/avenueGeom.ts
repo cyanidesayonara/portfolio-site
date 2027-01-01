@@ -62,7 +62,7 @@ const C: Pt = [ROUNDABOUT.x, ROUNDABOUT.z];
 export const ARM_LINES: Readonly<Record<ArmId, readonly Pt[]>> = {
   montgat: smoothLine([C, [-410, 140]], 0),
   barcelona: smoothLine([C, [10, 140]], 0),
-  magica: smoothLine([C, [-176, 250.9], [10, 250.9]], 5),
+  magica: smoothLine([C, [-176, 286.9], [10, 286.9]], 5),
   sea: smoothLine([[-142.5, 140], [-142.5, 24.7], [10, 24.7]], 5),
 };
 /** How far the lanes are from the middle of their arm. Toward Barcelona the tram has the middle of the avenue (tramGeom.ts), and there is one lane each way. */

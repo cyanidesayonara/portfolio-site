@@ -40,7 +40,7 @@ const rockGeo = new THREE.IcosahedronGeometry(1, 0);
 const rocks = () => [M(0xbfb39b, 0.95), M(0xa69a83, 0.95), M(0xd0c6b0, 0.95)];
 
 let stoneMat: THREE.MeshStandardMaterial | undefined;
-function castleStone() {
+export function castleStone() {
   if (!stoneMat) {
     const t = masonryTextures('#cdbb9a');
     stoneMat = new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, roughness: 1 });

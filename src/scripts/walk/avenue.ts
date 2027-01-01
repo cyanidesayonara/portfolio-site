@@ -96,9 +96,10 @@ export function layAvenue(root: THREE.Object3D, ground: GroundFn, Y: number, x0:
 
 /**
   One of the two smaller streets (ARM_LINES), as far as `inside` says: asphalt, curbs and a dashed
-  middle line. `line` is in the frame of `root`, which is `dx`, `dz` from the avenue's local one.
+  middle line. `line` is in the frame of `root`, which is `dx`, `dz` from the avenue's local one. Where `open`
+  says so another street comes in at one side: 1 is the right of the way the line runs.
 */
-export function layStreet(root: THREE.Object3D, Y: number, line: readonly Pt[], inside: (x: number, z: number) => boolean, dx = RONDA_DX, dz = AVENUE_DZ) {
+export function layStreet(root: THREE.Object3D, Y: number, line: readonly Pt[], inside: (x: number, z: number) => boolean, dx = RONDA_DX, dz = AVENUE_DZ, open: (x: number, z: number, side: 1 | -1) => boolean = () => false) {
   const L = offsetLine(line, STREET_HALF), R = offsetLine(line, -STREET_HALF), L2 = offsetLine(line, STREET_HALF + 0.2), R2 = offsetLine(line, -STREET_HALF - 0.2);
   /** A strip between two lines over the stretches where `keep` holds. */
   const strip = (a: readonly Pt[], b: readonly Pt[], ya: number, yb: number, keep: (i: number) => boolean) => {
@@ -123,19 +124,20 @@ export function layStreet(root: THREE.Object3D, Y: number, line: readonly Pt[], 
     return here(i) && !onRoad(x, z) && Math.hypot(x - ROUNDABOUT.x, z - ROUNDABOUT.z) > 15.3 && !(x < -140 && z > 128.8 && z < 134) && Math.abs(z + AVENUE_DZ - ALFONS.z) > ALFONS.half
       && !CROSSINGS.some((c) => x > c.x0 - 0.4 && x < c.x1 + 0.4 && z > c.z0 - 0.4 && z < c.z1 + 0.4);
   };
+  const right = (i: number) => clear(i) && !open(line[i][0], line[i][1], 1), left = (i: number) => clear(i) && !open(line[i][0], line[i][1], -1);
   const road = new THREE.Mesh(strip(L, R, Y + 0.012, Y + 0.012, here), avenueAsphalt());
   road.receiveShadow = true;
   road.userData.baked = true;
   root.add(road);
   const curb = M(0xbdb7aa, 0.9);
-  for (const g of [strip(L2, L, Y + 0.09, Y + 0.09, clear), strip(L, L, Y + 0.09, Y, clear), strip(L2, L2, Y, Y + 0.09, clear),
-    strip(R, R2, Y + 0.09, Y + 0.09, clear), strip(R, R, Y, Y + 0.09, clear), strip(R2, R2, Y + 0.09, Y, clear)]) {
+  for (const g of [strip(L2, L, Y + 0.09, Y + 0.09, right), strip(L, L, Y + 0.09, Y, right), strip(L2, L2, Y, Y + 0.09, right),
+    strip(R, R2, Y + 0.09, Y + 0.09, left), strip(R, R, Y, Y + 0.09, left), strip(R2, R2, Y + 0.09, Y, left)]) {
     const c = new THREE.Mesh(g, curb);
     c.receiveShadow = true;
     root.add(c);
   }
   const lines = roadLines(Y + 0.026);
-  for (let i = 4; i + 3 < line.length; i += 9) if (clear(i - 4) && clear(i + 3)) lines.line(2.2, 0.12, line[i][0], line[i][1], -Math.atan2(line[i + 1][1] - line[i - 1][1], line[i + 1][0] - line[i - 1][0]));
+  for (let i = 4; i + 3 < line.length; i += 9) if ([i - 4, i, i + 3].every((k) => right(k) && left(k))) lines.line(2.2, 0.12, line[i][0], line[i][1], -Math.atan2(line[i + 1][1] - line[i - 1][1], line[i + 1][0] - line[i - 1][0]));
   lines.lay(root);
 }
 

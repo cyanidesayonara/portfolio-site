@@ -22,7 +22,7 @@ export function plateMat(name: string) {
       g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
       g.strokeStyle = '#24498f'; g.lineWidth = 8; g.strokeRect(12, 12, w - 24, h - 24);
       g.fillStyle = '#24498f'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const [, a, of, b] = /^(.*?) (de|del) (.*)$/.exec(name)!;
+      const [, a, of, b] = /^(.*?) (de|del|d'en) (.*)$/.exec(name)!;
       g.font = "600 46px 'Bricolage Grotesque Variable', 'Bricolage Grotesque', Georgia, serif";
       g.fillText(`${a} ${of}`, w / 2, h * 0.33, w - 60);
       g.font = "800 72px 'Bricolage Grotesque Variable', 'Bricolage Grotesque', Georgia, serif";

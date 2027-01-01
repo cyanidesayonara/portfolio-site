@@ -213,7 +213,7 @@ describe('Canal i Galeria, Ronda and Carrer del Progrés (re-orientation step 4)
     assert.equal(b('cotonifici').z1, b('cervantes').z0);
     assert.equal(b('cervantes').z1, b('c31').z0);
     assert.equal(b('cervantes').z1, b('ponentdalt').z0);
-    assert.deepEqual([b('ponentdalt').x0, b('ponentdalt').x1], [b('c31').x1, b('tarradellas').x0]);
+    assert.deepEqual([b('ponentdalt').x0, b('ponentdalt').x1], [b('placabadalona').x1, b('tarradellas').x0]);
     for (const id of ['cotonifici', 'cervantes']) assert.deepEqual([b(id).x0, b(id).x1], [COT.x0, b('gorg').x0], id);
     for (const [k, s] of Object.entries(COT_STREETS)) assert.deepEqual(zones[`cot${k[0].toUpperCase()}${k.slice(1)}`], { ...s }, k);
     assert.deepEqual([zones.cotSquare, zones.cotPassage, zones.cotYard, zones.cotCourt, zones.cotPlot], [COT_SQUARE, COT_PASSAGE, BRICK_YARD, SCHOOL_COURT, DRY_PLOT].map((r) => ({ ...r })));

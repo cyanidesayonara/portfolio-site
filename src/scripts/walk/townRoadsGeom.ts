@@ -17,6 +17,8 @@ import { COAST_ROUND, FAR_HAZE, LINK_DOWN, LINK_UP, LOOP, FAR_ZEBRA, MARISTANY_Z
 import { AVENUE_DZ, MARINA_DX, RONDA_DX } from './marinaOffset.ts';
 import { POMPEU_ZEBRAS, RING, RING_HALF, SPURS } from './pompeuGeom.ts';
 import { LANE_UP, PUJOL_DOWN, PUJOL_ROAD, PUJOL_UP, PUJOL_ZEBRAS, SIDE_LANE } from './pujolGeom.ts';
+import { C31, C31_LINE, inTrench, sideLane } from './c31Geom.ts';
+import { MOUTHS } from './c31SideGeom.ts';
 import { openToEdge } from './montgatSideGeom.ts';
 import { BEACH_ZEBRA, SEA_DOWN, SEA_LANE, SEA_ROAD, SEA_UP, roadDrop } from './seaRoadGeom.ts';
 import { VILA_ROAD } from './vilaGeom.ts';
@@ -49,6 +51,8 @@ export const STREET_ZEBRAS: readonly { x: number; z: number; half: number; along
   { x: PONENT.x, z: 27, half: PONENT.half, along: 'z' },
   // Over Carrer de Sant Bru: to the park, before it from Carrer de Joan Peiró and Carrer de Torrebadal, and by Carrer de Prim.
   ...[-274, -224, -172.5].map((x) => ({ x, z: BRU_Z, half: 3, along: 'x' as const })),
+  // Over the street along the motorway: by the Rambla de Sant Joan, Plaça del Mag Li-Chang and the bridge.
+  ...[236, 275, 351.4].map((x) => ({ x, z: 343, half: STREET_HALF, along: 'x' as const })),
   { x: 469, z: CANAL_STREET.z, half: CANAL_STREET.half, along: 'x' }, { x: 514, z: CANAL_STREET.z, half: CANAL_STREET.half, along: 'x' },
 ];
 /** The middle of Carrer del General Weyler, and the lane beside the parked cars on Carrer de Cervantes. */
@@ -99,9 +103,22 @@ export const INLAND_ROADS: readonly Road[] = [
   down(SAGARRA.x, A1, ALFONS.z + ALFONS.half, SAGARRA.half),
   cross(ALFONS.z, PONENT.x - PONENT.half, AVENUE_X1, ALFONS.half),
 ];
-export const TOWN_ROADS: readonly Road[] = [...CENTER_ROADS, ...MONTGAT_ROADS, ...INLAND_ROADS];
+/** The street along the motorway (c31Geom.ts) where it runs straight, and Carrer de Sant Gonçal, one way from Carrer de Coll i Pujol to Carrer del Canigó. */
+export const SIDE_Z = 343, GONCAL_Z = 283;
+/** Avinguda d'en Martí Pujol inland of Avinguda d'Alfons XIII, and the lanes up and down it. */
+export const PUJOL_TOP = { x: 46.5, half: STREET_HALF, up: 46.5 - STREET_HALF / 2, down: 46.5 + STREET_HALF / 2 } as const;
+/** From the avenue and from Carrer de Sant Gonçal up to the curb of the street along the motorway: Martí Pujol, Coll i Pujol, Miquel Servet, Canigó and Cervantes. */
+export const C31_ROADS: readonly Road[] = [
+  down(PUJOL_TOP.x, A1, 309, PUJOL_TOP.half),
+  down(149.5, GONCAL_Z - 1.6, 334.2, 1.6),
+  down(256.5, A1, SIDE_Z - STREET_HALF, 2.3, -1, [262, 267.6, 273.2, 292, 297.6, 308.8, 314.4, 331]),
+  down(313, A1, SIDE_Z - STREET_HALF, 1.6),
+  down(377.3, A1, SIDE_Z - STREET_HALF, 2.3, 1, [260, 265.6, 276.8, 292, 303.2, 308.8, 325.6]),
+  cross(GONCAL_Z, 147.9, 314.6),
+];
+export const TOWN_ROADS: readonly Road[] = [...CENTER_ROADS, ...MONTGAT_ROADS, ...INLAND_ROADS, ...C31_ROADS];
 /** Where the avenue's inland curb is open for them. */
-export const AVENUE_BACK_MOUTHS: readonly (readonly [number, number])[] = INLAND_ROADS.filter((r) => r.along === 'z').map((r) => [r.x0, r.x1] as const);
+export const AVENUE_BACK_MOUTHS: readonly (readonly [number, number])[] = [...INLAND_ROADS, ...C31_ROADS].filter((r) => r.along === 'z' && r.z0 === A1).map((r) => [r.x0, r.x1] as const);
 /** Parked cars along them: middle, turn and paint. */
 export const ROAD_CARS: readonly { x: number; z: number; ry: number; paint: number }[] = TOWN_ROADS.flatMap((r, k) => (r.cars ?? []).map((z, i) => (
   { x: (r.x0 + r.x1) / 2 + r.row! * 1.5, z, ry: r.row! > 0 ? Math.PI / 2 : -Math.PI / 2, paint: i * (3 + (k % 3)) + k }
@@ -114,8 +131,8 @@ export const HARBOR_ROADS: readonly Rect[] = [
   { x0: MARINA_DX + HARBOR_ROAD.x0, x1: MARINA_DX + HARBOR_ROAD.x1, z0: HARBOR_ROAD.z0, z1: PORT_STREET.z0 },
 ];
 export const HARBOR_END = { x: MARINA_DX + TURNAROUND.x, z: TURNAROUND.z, r: TURNAROUND.r, out: TURNAROUND.out } as const;
-/** How far below the ground a roadway is at (x, z): under the tracks, down at the harbor, or, less than nothing, up on the bridge past the port. `dz` is the way whoever asks drives. */
-export const trafficDrop = (x: number, z: number, dz = 1): number => (x > 625 ? -linkLift(x, z, dz) : x > 460 && x < 473 && z < -26 ? MARINA_GROUND_Y - harborStepY(x - MARINA_DX, z) : roadDrop(x, z));
+/** How far below the ground a roadway is at (x, z): under the tracks, down at the harbor, on the motorway (whose bridges cross it square), or, less than nothing, up on the bridge past the port. `dz` is the way whoever asks drives. */
+export const trafficDrop = (x: number, z: number, dz = 1): number => (Math.abs(dz) < 0.5 && inTrench(x, z) ? C31.drop : x > 625 ? -linkLift(x, z, dz) : x > 460 && x < 473 && z < -26 ? MARINA_GROUND_Y - harborStepY(x - MARINA_DX, z) : roadDrop(x, z));
 
 /** Is (x, z) on one of these roadways, `pad` meters round it included? */
 export const onTownRoad = (x: number, z: number, pad = 0): boolean => TOWN_ROADS.some((r) => x > r.x0 - pad && x < r.x1 + pad && z > r.z0 - pad && z < r.z1 + pad);
@@ -138,6 +155,8 @@ const OPEN: readonly Rect[] = [
   { x0: 421.5 + M, x1: 434, z0: 236, z1: 242 },
   // Mouth of Carrer de Sant Josep i de Rosés off Avinguda d'en Martí Pujol.
   { x0: 38.6, x1: 42, z0: 228.9, z1: 237.1 },
+  // On inland, toward the motorway (c31SideGeom.ts).
+  ...MOUTHS.map(([x0, x1]) => ({ x0: x0 + M, x1: x1 - M, z0: 236, z1: 242 })),
   ...[[39, 54], [77, 83], [111, 125], [162, 176], [196, 203], [212.5, 219.5], [253, 260], [309, 317], [341.5, 348.5], [373.8, 380.8], [421.5, 432]].map(([x0, x1]) => ({ x0: x0 + M, x1: x1 - M, z0: 215, z1: 220 })),
 ];
 export const inTownStreets = (x: number, z: number): boolean => (z > 103.2 && z < 149.2 && x > 69.8 && x < 176.2) || (z > 217 && z < 240 && x > 39 && x < 432.6);
@@ -214,10 +233,17 @@ const toClave: readonly Pt[] = [[51.1, 214], [51.1, 196.6], [60, 196.4]];
 /** By Layret and Sant Pau out of town, past the edge of the haze. */
 const HAZE = -438;
 const outWest: Pt[] = [...way([CORNER, [47.2, 164.4], [42.6, 158.6], [34, 158.6], [22, 158.7]], 3), ...VILA_ROAD.slice(3), ...way([[-46.5, 158.2], [-122, 158.2], [-122, 178.5], [EDGE_ROAD.x - 1.5, 178.5], [EDGE_ROAD.x - 1.5, 24], [HAZE, 24]], 3.4)];
+/** The lanes of the street along the motorway where it runs straight, and where it does not: toward Montgat, or with `to` 1 toward Barcelona. */
+const SIDE_M = SIDE_Z - STREET_HALF / 2, SIDE_B = SIDE_Z + STREET_HALF / 2;
+const sideAt = (x: number, to = 0): number => { const l = sideLane(to ? 'barcelona' : 'montgat', x - 1, x + 1); return l[l.length >> 1][1]; };
+/** One lane of the motorway, `off` meters from its middle. */
+const motorway = (off: number): Pt[] => offsetLine(C31_LINE, off).filter((_, i) => i % 4 === 0);
 const upAvenue: Pt[] = way([CORNER, [41.9, 164.4], [41.9, E1], [70, E1]], 2.6);
 
 export interface Circuit {
   id: string;
+  /** How fast they like to drive, if not as in town. */
+  speed?: number;
   /** A closed way, in stretches: between two of them a car is out in the haze, and comes back somewhere else. */
   legs: readonly (readonly Pt[])[];
   cars: number;
@@ -274,6 +300,17 @@ export const CIRCUITS: readonly Circuit[] = [
   { id: 'gavines', cars: 2, legs: [loop(way([[-190, 175.5], [-122, 175.5], [-122, 181], [-123, 186], [-123, XIRGU_Z], [SEU - 1, XIRGU_Z], [SEU - 1, 175.5], [-190, 175.5]], 2.4))] },
   { id: 'xirgu', cars: 1, legs: [loop(way([[-190, 175.5], [-166, 175.5], [-166, 181], [-165, 186], [-165, XIRGU_Z], [SEU - 1, XIRGU_Z], [SEU - 1, 175.5], [-190, 175.5]], 2.4))] },
   { id: 'prim', cars: 1, legs: [loop(way([[-140, 80], [-122, 80], [-122, 178.5], [-166, 178.5], [-166, 80], [-140, 80]], 2.6))] },
+  // Up to the motorway, along it toward Montgat and down again, by three pairs of streets.
+  { id: 'osca', cars: 2, legs: [loop(way([[300, E1], [CERV, E1], [CERV, SIDE_M], [THIRD, SIDE_M], [THIRD, E1], [300, E1]]))] },
+  { id: 'gassol', cars: 3, legs: [loop(way([[200, E1], [313, E1], [313, SIDE_M], [300, SIDE_M]]), sideLane('montgat', 299.5, 52), way([[51, sideAt(51)], [PUJOL_TOP.down, sideAt(PUJOL_TOP.down)], [PUJOL_TOP.down, E1], [200, E1]]))] },
+  { id: 'goncal', cars: 2, legs: [loop(way([[200, GONCAL_Z], [313, GONCAL_Z], [313, SIDE_M], [300, SIDE_M]]), sideLane('montgat', 299.5, 153), way([[152, sideAt(152)], [149.5, sideAt(149.5)], [149.5, GONCAL_Z], [200, GONCAL_Z]], 2))] },
+  // From Màgica along it and down to the avenue, and out to Barcelona; and back the other way.
+  { id: 'ventura', cars: 3, legs: [
+    join(round('magica', 0, 'barcelona', 1).filter(([, z]) => z > 350.5), way([[476 + 1.45, 350], [476 + 1.45, SIDE_M], [470, SIDE_M]]), sideLane('montgat', 469.5, 52), way([[51, sideAt(51)], [PUJOL_TOP.down, sideAt(PUJOL_TOP.down)], [PUJOL_TOP.down, E1], [299, E1]]), round('montgat', 1, 'barcelona', 1).filter(([x]) => x > 300)),
+    join(round('barcelona', 0, 'montgat', 0).filter(([x]) => x > 300), way([[299, W0], [56, W0], [PUJOL_TOP.up, 236], [PUJOL_TOP.up, sideAt(PUJOL_TOP.up, 1)], [51, sideAt(51, 1)]], 3.4), sideLane('barcelona', 52, 469.5), way([[470, SIDE_B], [476 - 1.45, SIDE_B], [476 - 1.45, 350]]), round('sea', 0, 'magica', 0).filter(([, z]) => z > 350.5)),
+  ] },
+  // The motorway itself, from portal to portal: two lanes each way, on the right.
+  ...[0, 1].map((i): Circuit => ({ id: `c31-${i}`, cars: i ? 4 : 3, buses: i ? 0 : 1, speed: i ? 19 : 15.5, legs: [motorway(C31.lanes[i ? 2 : 3]), [...motorway(C31.lanes[i ? 1 : 0])].reverse()] })),
   // By the Palau: up from the sea, up to Màgica and out toward Barcelona, from one haze into the next.
   { id: 'palau', cars: 3, legs: [round('sea', 0, 'magica', 0), round('magica', 0, 'barcelona', 1), roundWay('barcelona', 1, 'sea', 0).map(([x, z]) => [x + RONDA_DX, z + AVENUE_DZ] as Pt)] },
   { id: 'magica', cars: 3, legs: [
@@ -320,13 +357,17 @@ export const JUNCTIONS: readonly Rect[] = [
   ...[63, 107, 153].map((z) => ({ x0: 423.4, x1: 431.6, z0: z - 4.4, z1: z + 4.4 })), { x0: 423.4, x1: 433, z0: 39, z1: 50 }, { x0: 422.4, x1: 433, z0: 216.4, z1: 239 },
   // The port's roundabout, and where the street from the bridge comes out.
   { x0: COAST_ROUND.x - 8.4, x1: COAST_ROUND.x + 8.4, z0: COAST_ROUND.z - 7, z1: COAST_ROUND.z + 7 }, { x0: LOOP.x1 - 6.5, x1: LOOP.x1 + 6.5, z0: MARISTANY_Z - 5, z1: MARISTANY_Z + 3 },
+  // Up by the motorway: Martí Pujol's top at both ends, Coll i Pujol, Sant Gonçal, Servet, Canigó and Cervantes, and Carrer de Pau Claris.
+  { x0: 39.6, x1: 47.2, z0: 228.2, z1: 241 }, { x0: 42, x1: 56, z0: 305.5, z1: 318.5 }, { x0: 146, x1: 155.6, z0: 334, z1: 343.4 }, { x0: 146, x1: 154.5, z0: 279.6, z1: 288 },
+  ...[THIRD, 313].map((x) => ({ x0: x - 4.6, x1: x + 4.6, z0: 279.4, z1: 287 })), ...[THIRD, 313, CERV].flatMap((x) => [{ x0: x - 4.6, x1: x + 5, z0: 336, z1: 346.6 }, { x0: x - 4, x1: x + 5, z0: 228, z1: 239 }]),
+  { x0: 468.6, x1: 481, z0: 336, z1: 350 },
   // Montgat side.
   { x0: -330, x1: -318.5, z0: 21, z1: 32.5 }, { x0: -329, x1: -317, z0: 171, z1: 181 }, { x0: -171, x1: -160.4, z0: 171.5, z1: 182.4 },
   { x0: -258.6, x1: -248.6, z0: 171.5, z1: 181 }, { x0: -219, x1: -205.4, z0: 171.5, z1: 182.4 }, { x0: -128, x1: -116.8, z0: 171.5, z1: 182.4 }, { x0: -169, x1: -161, z0: 205, z1: 212 }, { x0: -124.6, x1: -116.6, z0: 153.4, z1: 163.4 },
   // Where the lane beside the cut comes back to the avenue.
   { x0: 44, x1: 57.2, z0: 86, z1: 104 },
   // Where the two directions come close: the turn in the car park by the beach, and two bends.
-  { x0: 83, x1: 99.5, z0: -11, z1: 3.6 }, { x0: 303, x1: 351, z0: -2, z1: 3.2 }, { x0: 460, x1: 472, z0: -94, z1: -79 }, { x0: 463, x1: 476.5, z0: -4.6, z1: 4 }, { x0: 473.4, x1: 483.4, z0: 330, z1: 341.6 }, { x0: 507, x1: 517, z0: 110, z1: 121 },
+  { x0: 83, x1: 99.5, z0: -11, z1: 3.6 }, { x0: 303, x1: 351, z0: -2, z1: 3.2 }, { x0: 460, x1: 472, z0: -94, z1: -79 }, { x0: 463, x1: 476.5, z0: -4.6, z1: 4 }, { x0: 473.4, x1: 483.4, z0: 366, z1: 377.6 }, { x0: 507, x1: 517, z0: 110, z1: 121 },
   // Nobody's way crosses here: the game shuts it while the bottles roll down Carrer de Sant Pau (`SANT_PAU`).
   { x0: -128, x1: -118, z0: 77, z1: 84 },
 ];

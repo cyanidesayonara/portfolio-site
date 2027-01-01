@@ -18,6 +18,9 @@ import { makeFingerpost } from './props';
 import { buildRoundabout } from './roundabout';
 import { streetKit, type StreetKit } from './streetKit';
 import { layRoads } from './streetRoads';
+import { layC31, slab, beside } from './c31';
+import { layC31End } from './c31Side';
+import { SIDE } from './c31Geom';
 import {
   PONENT_DALT, PONENT_DALT_LAMPS, PONENT_DALT_TREES, TAR, TAR_BEDS, TAR_BENCHES, TAR_BOWL, TAR_FINGERPOST, TAR_FOUNTAIN, TAR_HOOPS, TAR_LAMPS, TAR_PADS, TAR_PEN_BENCH, TAR_PERGOLA,
   TAR_PICNIC, TAR_PINES, TAR_PIPICA, TAR_PLANES, TAR_PLANTERS, TAR_SEAT_PINE, TAR_SEAT_R, TAR_SIGN, TAR_STREET_TREES, TAR_STRIPS, TAR_STRIP_TREES, TAR_TABLE, inTarPipica,
@@ -192,6 +195,11 @@ export function makeTarradellasDistricts(env: TarradellasEnv, ponent: BlocksEnv[
     *extra(root) {
       const k = streetKit(grid, Y, env.lampGlass, ponent.id), g = new THREE.Group();
       yield* layRoads(root, { groundY: Y, ground, addBox: k.addBox }, { x0: PONENT_DALT.x0, x1: TAR.x0, z0: 256, z1: ALFONS.z + 6 });
+      // Behind the last houses the motorway goes by, and the street along it (c31.ts).
+      const { x0, x1 } = ponent.bounds;
+      slab(root, x0, x1, () => 336, beside(SIDE.curbA), Y - 0.006, mats.panot, mats.panotTile);
+      yield* layC31(root, { ...env, addBox: k.addBox }, x0, x1);
+      yield* layC31End(root, env, k, x0, x1);
       yield* k.streetTrees(g, PONENT_DALT_TREES, 1760);
       yield* k.lamps(g, PONENT_DALT_LAMPS);
       evenShadows(g);

@@ -6,12 +6,13 @@
 import * as THREE from 'three';
 import { avenueAsphalt, joinRoads, layCrossing, roadLines } from './avenue';
 import { AVENUE_HALF, AVENUE_Z, STREET_HALF } from './avenueGeom';
+import { SIDE, besideC31 } from './c31Geom';
 import { bakeSteps } from './bake';
 import { put, type GroundFn } from './civicKit';
 import type { BoxCollider } from './level';
 import { M, box } from './models';
 import { SIDE_LANE } from './pujolGeom';
-import { AVENUE_ZEBRAS, FRONT_STREET, FRONT_ZEBRAS, ROAD_CARS, STREET_ZEBRAS, TOWN_ROADS, type Rect, type Road } from './townRoadsGeom';
+import { AVENUE_ZEBRAS, C31_ROADS, FRONT_STREET, FRONT_ZEBRAS, ROAD_CARS, STREET_ZEBRAS, TOWN_ROADS, type Rect, type Road } from './townRoadsGeom';
 import { makeCar } from './vehicles';
 
 /** The stretches of `a`..`b` outside every hole. */
@@ -24,8 +25,10 @@ function between(a: number, b: number, holes: readonly (readonly [number, number
 }
 /** Every road that takes a curb away, those that lay themselves included: the avenue, the square's streets, the lane beside the cut. */
 /** Carrer de Pau Claris (avenueGeom.ts) between the roundabout and Màgica: Avinguda d'Alfons XIII stops at its curbs. */
-const CLARIS: Road = { x0: 476 - STREET_HALF, x1: 476 + STREET_HALF, z0: 244, z1: 337, along: 'z' };
-const ALL: readonly Rect[] = [...TOWN_ROADS, CLARIS, { ...SIDE_LANE, z1: 40 }, { x0: 40, x1: 560, z0: AVENUE_Z - AVENUE_HALF, z1: AVENUE_Z + AVENUE_HALF }, { x0: 60, x1: 176, z0: 159.9, z1: 170 }];
+const CLARIS: Road = { x0: 476 - STREET_HALF, x1: 476 + STREET_HALF, z0: 244, z1: 370, along: 'z' };
+/** The street along the motorway (c31.ts) where Town roads come out on it: from their last meters to its far curb. */
+const ON_SIDE: readonly Rect[] = C31_ROADS.filter((r) => r.along === 'z').map((r) => ({ x0: r.x0 - 3, x1: r.x1 + 3, z0: r.z1 - 0.01, z1: besideC31((r.x0 + r.x1) / 2, SIDE.curbB) }));
+const ALL: readonly Rect[] = [...TOWN_ROADS, CLARIS, ...ON_SIDE, { ...SIDE_LANE, z1: 40 }, { x0: 40, x1: 560, z0: AVENUE_Z - AVENUE_HALF, z1: AVENUE_Z + AVENUE_HALF }, { x0: 60, x1: 176, z0: 159.9, z1: 170 }];
 
 export interface RoadsEnv { groundY: number; ground: GroundFn; addBox: (b: Omit<BoxCollider, 'district'>) => void }
 

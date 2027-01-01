@@ -6,6 +6,7 @@
 import { t } from '../../i18n/game';
 import { standing } from './sideWalls';
 import { COAST_HALF, COAST_WORLD } from './coastGeom';
+import { BRIDGES, C31, C31_LINE, SIDE_ROAD, deckOf } from './c31Geom';
 import { HARBOR_END, HARBOR_ROADS, TOWN_ROADS } from './townRoadsGeom';
 import { BRIDGE_LINE, COAST_ROUND, JETTY_ROWS, LOOP_LINE, TOWER_HOUSE, YARD2_HALL } from './farCoastGeom';
 import { XEM_BODY, XEM_HALL, XEM_TOWERS } from './xemeneiesGeom';
@@ -80,15 +81,30 @@ export class Minimap {
       R(z.x0, z.z0, z.x1, z.z1, z.mapColor);
       if (z.id === 'rail') for (const tz of level.layout.tracks) R(X0, tz - 0.4, X1, tz + 0.4, C.track);
     }
+    const way = (lines: readonly (readonly (readonly [number, number])[])[], w: number, col: string) => {
+      g.strokeStyle = col;
+      g.lineWidth = w * PPM;
+      g.beginPath();
+      for (const l of lines) l.forEach(([x, z], i) => { if (i) g.lineTo((x - X0) * PPM, (z - Z0) * PPM); else g.moveTo((x - X0) * PPM, (z - Z0) * PPM); });
+      g.stroke();
+    };
+    // The motorway with its verges, and the street along it (c31Geom.ts).
+    g.fillStyle = '#62584c';
+    g.beginPath();
+    const near = C31_LINE.filter(([x]) => x < 432);
+    near.forEach(([x, z], i) => { if (i) g.lineTo((x - X0) * PPM, (z - Z0) * PPM); else g.moveTo((x - X0) * PPM, (z - Z0) * PPM); });
+    g.lineTo((432 - X0) * PPM, cv.height); g.lineTo(0, cv.height);
+    g.fill();
+    way([C31_LINE], 20, '#7a9a5e');
+    way([C31_LINE], C31.half * 2, '#5a564c');
+    way([SIDE_ROAD], 5.8, '#6d6a66');
+    { const c = BRIDGES.find((b) => !b.walk)!; R(c.x - 2.9, 335, c.x + 2.9, 372, '#6d6a66'); } // Carrer de Pau Claris goes over it
+    for (const b of BRIDGES) if (b.walk) { const d = deckOf(b); R(d.x0, d.z0 - 3, d.x1, d.z1, '#bdb19e'); }
     // The streets' roadways (townRoadsGeom.ts).
     for (const r of [...TOWN_ROADS, ...HARBOR_ROADS]) R(r.x0, r.z0, r.x1, r.z1, '#6d6a66');
     R(HARBOR_END.x - HARBOR_END.out, HARBOR_END.z - HARBOR_END.out, HARBOR_END.x + HARBOR_END.out, HARBOR_END.z + HARBOR_END.out, '#6d6a66');
     // Carrer d'Eduard Maristany along the coast.
-    g.strokeStyle = '#6d6a66';
-    g.lineWidth = COAST_HALF * 2 * PPM;
-    g.beginPath();
-    for (const l of [COAST_WORLD, LOOP_LINE, BRIDGE_LINE]) l.forEach(([x, z], i) => { if (i) g.lineTo((x - X0) * PPM, (z - Z0) * PPM); else g.moveTo((x - X0) * PPM, (z - Z0) * PPM); });
-    g.stroke();
+    way([COAST_WORLD, LOOP_LINE, BRIDGE_LINE], COAST_HALF * 2, '#6d6a66');
     const disc = (x: number, z: number, r: number, col: string) => { g.fillStyle = col; g.beginPath(); g.arc((x - X0) * PPM, (z - Z0) * PPM, r * PPM, 0, Math.PI * 2); g.fill(); };
     disc(COAST_ROUND.x, COAST_ROUND.z, COAST_ROUND.out, '#6d6a66');
     disc(COAST_ROUND.x, COAST_ROUND.z, COAST_ROUND.island, '#7a9a5e');

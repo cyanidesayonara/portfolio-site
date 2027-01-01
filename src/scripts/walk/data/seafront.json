@@ -1,7 +1,7 @@
 {
   "version": 1,
   "units": "meters",
-  "mapBounds": {"x0":-336,"x1":942,"z0":-134,"z1":383},
+  "mapBounds": {"x0":-336,"x1":942,"z0":-134,"z1":421},
   "swim": {"x0":-40,"x1":44,"z":-90,"shoreZ":-60},
   "pipica": {"x0":17.5,"x1":37.5,"z0":-34,"z1":-22.5,"gateZ0":-29.2,"gateZ1":-26.8},
   "pier": {"x0":224.2,"x1":227.8,"apron":-20,"root":-27,"rise":-42,"end":-118.5,"high":1.2,"ring":{"cz":-124.5,"rOut":6.5,"rIn":2.4}},
@@ -109,7 +109,7 @@
     {"id":"hillRampTop","x0":-74,"x1":-68.5,"z0":204,"z1":218,"mapColor":"#c8b99e"},
     {"id":"hillSquare","x0":-86,"x1":-38,"z0":218,"z1":244,"mapColor":"#d8cdb6"},
     {"id":"marinaBasin","x0":472,"x1":558,"z0":-96,"z1":-12.4,"mapColor":"#245c82"},
-    {"id":"farShore","x0":560,"x1":942,"z0":14,"z1":330,"mapColor":"#62584c"},
+    {"id":"farShore","x0":560,"x1":942,"z0":14,"z1":421,"mapColor":"#62584c"},
     {"id":"farBasin","x0":548,"x1":626,"z0":-58,"z1":-12.4,"mapColor":"#245c82"},
     {"id":"farQuay","x0":548,"x1":682,"z0":-12.4,"z1":4,"mapColor":"#cfc9bb"},
     {"id":"farJetty","x0":554,"x1":572,"z0":-84,"z1":-12.4,"mapColor":"#c7bfb0"},
@@ -143,6 +143,7 @@
     {"id":"gorgT4","x0":495,"x1":547,"z0":34.6,"z1":38.4,"mapColor":"#8fae74"},
     {"id":"gorgCourt","x0":506,"x1":528,"z0":54,"z1":74,"mapColor":"#3a73a8"},
     {"id":"pipica5","x0":496,"x1":510,"z0":21,"z1":31,"mapColor":"#9bc46a"},
+    {"id":"c31Far","x0":-336,"x1":560,"z0":256,"z1":421,"mapColor":"#62584c"},
     {"id":"rondaGround","x0":426,"x1":548,"z0":220,"z1":337,"mapColor":"#cfc9bb"},
     {"id":"avenue","x0":48,"x1":560,"z0":220.6,"z1":235.4,"mapColor":"#6d6a66"},
     {"id":"tramway","x0":490.4,"x1":606,"z0":224.8,"z1":231.2,"mapColor":"#638a55"},
@@ -157,8 +158,8 @@
     {"id":"streetPonentDalt","x0":424.7,"x1":430.5,"z0":235.4,"z1":286.2,"mapColor":"#6d6a66"},
     {"id":"streetAlfons","x0":424.7,"x1":560,"z0":279.8,"z1":286.2,"mapColor":"#6d6a66"},
     {"id":"streetSagarra","x0":528.4,"x1":531.6,"z0":235.4,"z1":280,"mapColor":"#6d6a66"},
-    {"id":"streetMagica","x0":473.1,"x1":478.9,"z0":236,"z1":341.8,"mapColor":"#6d6a66"},
-    {"id":"streetMagicaOn","x0":473.1,"x1":560,"z0":336,"z1":341.8,"mapColor":"#6d6a66"},
+    {"id":"streetMagica","x0":473.1,"x1":478.9,"z0":236,"z1":377.8,"mapColor":"#6d6a66"},
+    {"id":"streetMagicaOn","x0":473.1,"x1":560,"z0":372,"z1":377.8,"mapColor":"#6d6a66"},
     {"id":"streetSea","x0":506,"x1":513,"z0":214,"z1":221,"mapColor":"#6d6a66"},
     {"id":"rondaSkate","x0":484,"x1":504,"z0":299,"z1":315,"mapColor":"#8a8e96"},
     {"id":"pipica6","x0":483,"x1":497,"z0":262,"z1":276,"mapColor":"#9bc46a"},
@@ -210,10 +211,26 @@
     {"id":"canSoleiPark","x0":-336,"x1":-218,"z0":182,"z1":254,"mapColor":"#7a9a5e"},
     {"id":"santBru","x0":-336,"x1":-110,"z0":172,"z1":182,"mapColor":"#bdb19e"},
     {"id":"canSoleiPond","x0":-266,"x1":-242,"z0":226,"z1":248.4,"mapColor":"#2d6a92"},
-    {"id":"c31Verge","x0":-336,"x1":394,"z0":256,"z1":290,"mapColor":"#7a9a5e"},
-    {"id":"c31","x0":-336,"x1":394,"z0":264,"z1":278,"mapColor":"#5a564c"},
-    {"id":"magicaGround","x0":432,"x1":548,"z0":337,"z1":381,"mapColor":"#cfc9bb"},
-    {"id":"magica","x0":442,"x1":520,"z0":349,"z1":375,"mapColor":"#d8342c"},
+    {"id":"c31Back","x0":432,"x1":548,"z0":337,"z1":352,"mapColor":"#bdb19e"},
+    {"id":"pujolTop","x0":39.4,"x1":54,"z0":228,"z1":256,"mapColor":"#bdb19e"},
+    {"id":"c31Green","x0":-336,"x1":-127,"z0":254,"z1":262,"mapColor":"#7a9a5e"},
+    {"id":"c31Side","x0":-127,"x1":432,"z0":254,"z1":337,"mapColor":"#bdb19e"},
+    {"id":"schoolYard","x0":-55,"x1":-35,"z0":267,"z1":281,"mapColor":"#cfc3ad"},
+    {"id":"schoolYardB","x0":-35,"x1":-15,"z0":267,"z1":286,"mapColor":"#cfc3ad"},
+    {"id":"oriolSquare","x0":54,"x1":91,"z0":286,"z1":308,"mapColor":"#cfc3ad"},
+    {"id":"collField","x0":91,"x1":145,"z0":287.6,"z1":316.8,"mapColor":"#c2a982"},
+    {"id":"santJoanPark","x0":171,"x1":194,"z0":288,"z1":311,"mapColor":"#c2a982"},
+    {"id":"maldaSquare","x0":196,"x1":222,"z0":318,"z1":337,"mapColor":"#cfc3ad"},
+    {"id":"lichangSquare","x0":267,"x1":283,"z0":286,"z1":337,"mapColor":"#cfc3ad"},
+    {"id":"lichangLawnA","x0":268.4,"x1":272.8,"z0":303,"z1":325,"mapColor":"#7a9a5e"},
+    {"id":"lichangLawnB","x0":277.2,"x1":281.6,"z0":303,"z1":325,"mapColor":"#7a9a5e"},
+    {"id":"santPauSquare","x0":317,"x1":341.5,"z0":256,"z1":280,"mapColor":"#cfc3ad"},
+    {"id":"badalonaSquare","x0":317,"x1":341.5,"z0":300,"z1":337,"mapColor":"#cfc3ad"},
+    {"id":"badalonaCourt","x0":325,"x1":338,"z0":306,"z1":331,"mapColor":"#6f9c84"},
+    {"id":"weylerGreen","x0":350,"x1":359.6,"z0":304.4,"z1":326,"mapColor":"#7a9a5e"},
+    {"id":"miroSquare","x0":380.8,"x1":394,"z0":302,"z1":337,"mapColor":"#cfc3ad"},
+    {"id":"magicaGround","x0":432,"x1":560,"z0":369,"z1":419,"mapColor":"#cfc9bb"},
+    {"id":"magica","x0":442,"x1":520,"z0":385,"z1":411,"mapColor":"#d8342c"},
     {"id":"metroGorg","x0":476.4,"x1":482,"z0":206.2,"z1":208.6,"mapColor":"#9b2d8f"},
     {"id":"pipica7","x0":150,"x1":164,"z0":62,"z1":74,"mapColor":"#9bc46a"},
     {"id":"ravalFill","x0":70,"x1":176,"z0":104,"z1":173,"mapColor":"#62584c"},
@@ -755,25 +772,25 @@
     {
       "id": "c31",
       "label": "C-31",
-      "bounds": {"x0":-336,"x1":394,"z0":256,"z1":290},
+      "bounds": {"x0":-336,"x1":-127,"z0":256,"z1":335},
       "streets": [],
       "blocks": [],
       "pavilions": [],
       "landmarks": [],
       "pois": [
-        {"id":"c31","kind":"street","label":"C-31","x":60,"z":271,"color":"#f4f1ea"}
+        {"id":"c31","kind":"street","label":"C-31","x":-180,"z":274,"color":"#f4f1ea"}
       ]
     },
     {
       "id": "magica",
       "label": "Màgica",
-      "bounds": {"x0":432,"x1":548,"z0":337,"z1":381},
+      "bounds": {"x0":432,"x1":548,"z0":337,"z1":419},
       "streets": [],
       "blocks": [],
       "pavilions": [],
       "landmarks": [],
       "pois": [
-        {"id":"magica","kind":"landmark","label":"Màgica","x":480,"z":358,"color":"#d8342c"}
+        {"id":"magica","kind":"landmark","label":"Màgica","x":480,"z":394,"color":"#d8342c"}
       ]
     },
     {
@@ -830,9 +847,171 @@
       ]
     },
     {
+      "id": "santfelip",
+      "label": "Carrer de Sant Josep i Sant Roc",
+      "bounds": {"x0":-127,"x1":39,"z0":256,"z1":376},
+      "streets": [
+        {"id":"companys-dalt","name":"Avinguda del President Companys","width":16,"surface":"paving","points":[[-118.5,256],[-118.5,263]]},
+        {"id":"school","name":"Escola","width":40,"surface":"paving","points":[[-35,267],[-35,280]]}
+      ],
+      "blocks": [
+        {"x0":-110,"x1":-102,"z0":256,"z1":268,"floors":3,"color":"#efe4cc","roofColor":"#b2563a","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["+z","-x"],"groundFloor":true},
+        {"x0":-102,"x1":-94.5,"z0":257.9,"z1":269.9,"floors":2,"color":"#eadcc0","roofColor":"#b88566","shutterColor":"#8a5a3a","facadeStyle":"rambla","faces":["+z"],"groundFloor":true},
+        {"x0":-94.5,"x1":-86.5,"z0":259.8,"z1":271.8,"floors":3,"color":"#e3b45c","roofColor":"#a87561","shutterColor":"#5b4636","facadeStyle":"catalan","faces":["+z"],"groundFloor":true},
+        {"x0":-86.5,"x1":-79,"z0":261.7,"z1":273.7,"floors":2,"color":"#d9b48a","roofColor":"#b2563a","shutterColor":"#2f6b4f","facadeStyle":"catalan","faces":["+z"],"groundFloor":true},
+        {"x0":-79,"x1":-71,"z0":263.6,"z1":275.6,"floors":2,"color":"#f2ece0","roofColor":"#b88566","shutterColor":"#3a5f7a","facadeStyle":"rambla","faces":["+z"],"groundFloor":true},
+        {"x0":-71,"x1":-63,"z0":265.5,"z1":277.5,"floors":3,"color":"#e3c79a","roofColor":"#a87561","shutterColor":"#4f6f7a","facadeStyle":"catalan","faces":["+z"],"groundFloor":true},
+        {"x0":-63,"x1":-55,"z0":267.5,"z1":279.5,"floors":2,"color":"#cfd6cf","roofColor":"#b2563a","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["+z","+x"],"groundFloor":true},
+        {"x0":-15,"x1":-7,"z0":279.3,"z1":291.3,"floors":3,"color":"#ece4d4","roofColor":"#b88566","shutterColor":"#8a5a3a","facadeStyle":"rambla","faces":["+z","-x"],"groundFloor":true},
+        {"x0":-7,"x1":1,"z0":281.3,"z1":293.3,"floors":2,"color":"#e9d6b0","roofColor":"#a87561","shutterColor":"#5b4636","facadeStyle":"catalan","faces":["+z"],"groundFloor":true},
+        {"x0":1,"x1":9,"z0":283.2,"z1":295.2,"floors":3,"color":"#cfa88a","roofColor":"#b2563a","shutterColor":"#2f6b4f","facadeStyle":"catalan","faces":["+z"],"groundFloor":true},
+        {"x0":9,"x1":18,"z0":285.2,"z1":297.2,"floors":4,"color":"#f1e7d3","roofColor":"#b88566","shutterColor":"#3a5f7a","facadeStyle":"rambla","faces":["+z"],"groundFloor":true},
+        {"x0":18,"x1":27,"z0":287.4,"z1":299.4,"floors":3,"color":"#e6cdb4","roofColor":"#a87561","shutterColor":"#4f6f7a","facadeStyle":"catalan","faces":["+z"],"groundFloor":true},
+        {"x0":-55,"x1":-15,"z0":257,"z1":267,"floors":2,"color":"#efe0c0","roofColor":"#a87561","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["+z","-x","+x"],"groundFloor":false},
+        {"x0":-13,"x1":25,"z0":262,"z1":275,"floors":3,"color":"#eadcc0","roofColor":"#b88566","shutterColor":"#8a5a3a","facadeStyle":"rambla","faces":[],"groundFloor":false},
+        {"x0":27,"x1":39.4,"z0":256,"z1":271,"floors":5,"color":"#e3b45c","roofColor":"#a87561","shutterColor":"#5b4636","facadeStyle":"catalan","faces":["+x"],"groundFloor":true},
+        {"x0":27,"x1":39.4,"z0":271,"z1":286,"floors":4,"color":"#d9b48a","roofColor":"#b2563a","shutterColor":"#2f6b4f","facadeStyle":"catalan","faces":["+x"],"groundFloor":true},
+        {"x0":27,"x1":39.4,"z0":286,"z1":301.6,"floors":5,"color":"#f2ece0","roofColor":"#b88566","shutterColor":"#3a5f7a","facadeStyle":"rambla","faces":["+x","+z"],"groundFloor":true}
+      ],
+      "pavilions": [],
+      "landmarks": [],
+      "pois": [
+        {"id":"escola","kind":"place","label":"Escola","x":-35,"z":274,"color":"#f4f1ea"}
+      ]
+    },
+    {
+      "id": "collipujoldalt",
+      "label": "Coll i Pujol",
+      "bounds": {"x0":39,"x1":176,"z0":256,"z1":407},
+      "streets": [
+        {"id":"pujol-dalt","name":"Avinguda d'en Martí Pujol","width":14,"surface":"paving","points":[[47,256],[47,304]]},
+        {"id":"oriol-pas","name":"Carrer","width":6,"surface":"paving","points":[[80,256],[80,280]]},
+        {"id":"sant-joan-coll","name":"Carrer","width":14,"surface":"paving","points":[[118,256],[118,280]]},
+        {"id":"sant-goncal","name":"Carrer de Sant Gonçal","width":6,"surface":"paving","points":[[54,283],[176,283]]},
+        {"id":"coll-i-pujol","name":"Carrer de Coll i Pujol","width":7,"surface":"paving","points":[[149.5,286],[149.5,330]]},
+        {"id":"batlloria","name":"Carrer del Torrent de la Batllòria","width":6,"surface":"paving","points":[[166.5,286],[166.5,333]]}
+      ],
+      "blocks": [
+        {"x0":54,"x1":65.5,"z0":256,"z1":280,"floors":6,"color":"#e3c79a","roofColor":"#a87561","shutterColor":"#4f6f7a","facadeStyle":"catalan","faces":["-x","+z"],"groundFloor":true},
+        {"x0":65.5,"x1":77,"z0":256,"z1":280,"floors":5,"color":"#cfd6cf","roofColor":"#b2563a","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["+x","+z"],"groundFloor":true},
+        {"x0":83,"x1":97,"z0":256,"z1":280,"floors":6,"color":"#ece4d4","roofColor":"#b88566","shutterColor":"#8a5a3a","facadeStyle":"rambla","faces":["-x","+z"],"groundFloor":true},
+        {"x0":97,"x1":111,"z0":256,"z1":280,"floors":5,"color":"#e9d6b0","roofColor":"#a87561","shutterColor":"#5b4636","facadeStyle":"catalan","faces":["+x","+z"],"groundFloor":true},
+        {"x0":125,"x1":139,"z0":256,"z1":280,"floors":5,"color":"#cfa88a","roofColor":"#b2563a","shutterColor":"#2f6b4f","facadeStyle":"catalan","faces":["-x","+z"],"groundFloor":true},
+        {"x0":139,"x1":154.5,"z0":256,"z1":280,"floors":6,"color":"#f1e7d3","roofColor":"#b88566","shutterColor":"#3a5f7a","facadeStyle":"rambla","faces":["+z"],"groundFloor":true},
+        {"x0":154.5,"x1":170,"z0":256,"z1":280,"floors":5,"color":"#e6cdb4","roofColor":"#a87561","shutterColor":"#4f6f7a","facadeStyle":"catalan","faces":["+z"],"groundFloor":true},
+        {"x0":56,"x1":68,"z0":288,"z1":300,"floors":11,"color":"#e6e2d8","roofColor":"#8a8f99","shutterColor":"#2f5a3a","facadeStyle":"rambla","faces":["-x","+x","-z","+z"],"groundFloor":true},
+        {"x0":71,"x1":83,"z0":292,"z1":304,"floors":12,"color":"#dcd8cc","roofColor":"#8a8f99","shutterColor":"#8a5a3a","facadeStyle":"rambla","faces":["-x","+x","-z","+z"],"groundFloor":true},
+        {"x0":153,"x1":163.5,"z0":286,"z1":297.5,"floors":3,"color":"#e3b45c","roofColor":"#a87561","shutterColor":"#5b4636","facadeStyle":"catalan","faces":["-x","+x","-z"],"groundFloor":true},
+        {"x0":153,"x1":163.5,"z0":297.5,"z1":309,"floors":4,"color":"#d9b48a","roofColor":"#b2563a","shutterColor":"#2f6b4f","facadeStyle":"catalan","faces":["-x","+x"],"groundFloor":true},
+        {"x0":153,"x1":163.5,"z0":309,"z1":320.5,"floors":3,"color":"#f2ece0","roofColor":"#b88566","shutterColor":"#3a5f7a","facadeStyle":"rambla","faces":["-x","+x"],"groundFloor":true},
+        {"x0":153,"x1":163.5,"z0":320.5,"z1":332,"floors":5,"color":"#e3c79a","roofColor":"#a87561","shutterColor":"#4f6f7a","facadeStyle":"catalan","faces":["-x","+x","+z"],"groundFloor":true},
+        {"x0":170,"x1":176,"z0":256,"z1":280,"floors":6,"color":"#cfd6cf","roofColor":"#b2563a","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["+z"],"groundFloor":true},
+        {"x0":172,"x1":176,"z0":318,"z1":334.8,"floors":3,"color":"#efe4cc","roofColor":"#b2563a","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["-x","-z","+z"],"groundFloor":true}
+      ],
+      "pavilions": [],
+      "landmarks": [],
+      "pois": [
+        {"id":"coll","kind":"place","label":"Coll i Pujol","x":118,"z":303,"color":"#f4f1ea"}
+      ]
+    },
+    {
+      "id": "barodemalda",
+      "label": "Rambla de Sant Joan",
+      "bounds": {"x0":176,"x1":250,"z0":256,"z1":407},
+      "streets": [
+        {"id":"conquista-dalt","name":"Carrer de la Conquista","width":7,"surface":"paving","points":[[199.5,256],[199.5,280]]},
+        {"id":"sagunt-dalt","name":"Carrer de Sagunt","width":7,"surface":"paving","points":[[216,256],[216,280]]},
+        {"id":"font-i-escola-a","name":"Carrer de Font i Escolà","width":6,"surface":"paving","points":[[176,283],[250,283]]},
+        {"id":"camelia","name":"Carrer de la Camèlia","width":6,"surface":"paving","points":[[176,315],[209,315]]}
+      ],
+      "blocks": [
+        {"x0":176,"x1":183,"z0":256,"z1":280,"floors":6,"color":"#e6cdb4","roofColor":"#a87561","shutterColor":"#4f6f7a","facadeStyle":"catalan","faces":["+z"],"groundFloor":true},
+        {"x0":183,"x1":196,"z0":256,"z1":280,"floors":5,"color":"#ece4d4","roofColor":"#b88566","shutterColor":"#8a5a3a","facadeStyle":"rambla","faces":["+x","+z"],"groundFloor":true},
+        {"x0":203,"x1":212.5,"z0":256,"z1":280,"floors":5,"color":"#e9d6b0","roofColor":"#a87561","shutterColor":"#5b4636","facadeStyle":"catalan","faces":["-x","+x","+z"],"groundFloor":true},
+        {"x0":219.5,"x1":236.5,"z0":256,"z1":280,"floors":5,"color":"#cfa88a","roofColor":"#b2563a","shutterColor":"#2f6b4f","facadeStyle":"catalan","faces":["-x","+z"],"groundFloor":true},
+        {"x0":236.5,"x1":253,"z0":256,"z1":280,"floors":7,"color":"#f1e7d3","roofColor":"#b88566","shutterColor":"#3a5f7a","facadeStyle":"rambla","faces":["+x","+z"],"groundFloor":true},
+        {"x0":176,"x1":186,"z0":318,"z1":335.3,"floors":3,"color":"#eadcc0","roofColor":"#b88566","shutterColor":"#8a5a3a","facadeStyle":"rambla","faces":["-z","+z"],"groundFloor":true},
+        {"x0":186,"x1":196,"z0":318,"z1":336.2,"floors":4,"color":"#e3b45c","roofColor":"#a87561","shutterColor":"#5b4636","facadeStyle":"catalan","faces":["+x","-z","+z"],"groundFloor":true},
+        {"x0":220,"x1":237,"z0":286,"z1":300,"floors":5,"color":"#d9b48a","roofColor":"#b2563a","shutterColor":"#2f6b4f","facadeStyle":"catalan","faces":["-x","-z"],"groundFloor":true},
+        {"x0":237,"x1":253,"z0":286,"z1":300,"floors":6,"color":"#f2ece0","roofColor":"#b88566","shutterColor":"#3a5f7a","facadeStyle":"rambla","faces":["+x","-z"],"groundFloor":true},
+        {"x0":226,"x1":239,"z0":300,"z1":312,"floors":4,"color":"#e3c79a","roofColor":"#a87561","shutterColor":"#4f6f7a","facadeStyle":"catalan","faces":["-x"],"groundFloor":true},
+        {"x0":239,"x1":253,"z0":300,"z1":312,"floors":5,"color":"#cfd6cf","roofColor":"#b2563a","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["+x"],"groundFloor":true},
+        {"x0":232,"x1":253,"z0":312,"z1":324,"floors":5,"color":"#ece4d4","roofColor":"#b88566","shutterColor":"#8a5a3a","facadeStyle":"rambla","faces":["-x","+x"],"groundFloor":true},
+        {"x0":238.5,"x1":253,"z0":324,"z1":337,"floors":4,"color":"#e9d6b0","roofColor":"#a87561","shutterColor":"#5b4636","facadeStyle":"catalan","faces":["-x","+x","+z"],"groundFloor":true}
+      ],
+      "pavilions": [],
+      "landmarks": [],
+      "pois": [
+        {"id":"malda","kind":"place","label":"Pl. del Baró de Maldà","x":208,"z":328,"color":"#f4f1ea"},
+        {"id":"santjoan","kind":"street","label":"Rambla de Sant Joan","x":210,"z":299,"color":"#f4f1ea"}
+      ]
+    },
+    {
+      "id": "lichang",
+      "label": "Plaça del Mag Li-Chang",
+      "bounds": {"x0":250,"x1":309,"z0":256,"z1":407},
+      "streets": [
+        {"id":"servet","name":"Carrer de Miquel Servet","width":7,"surface":"paving","points":[[256.5,256],[256.5,337]]},
+        {"id":"font-i-escola-b","name":"Carrer de Font i Escolà","width":6,"surface":"paving","points":[[250,283],[309,283]]},
+        {"id":"saragossa","name":"Carrer de Saragossa","width":7,"surface":"paving","points":[[293.5,286],[293.5,337]]}
+      ],
+      "blocks": [
+        {"x0":260,"x1":276,"z0":256,"z1":280,"floors":5,"color":"#cfa88a","roofColor":"#b2563a","shutterColor":"#2f6b4f","facadeStyle":"catalan","faces":["-x","+z"],"groundFloor":true},
+        {"x0":276,"x1":292.5,"z0":256,"z1":280,"floors":6,"color":"#f1e7d3","roofColor":"#b88566","shutterColor":"#3a5f7a","facadeStyle":"rambla","faces":["+z"],"groundFloor":true},
+        {"x0":292.5,"x1":309,"z0":256,"z1":280,"floors":5,"color":"#e6cdb4","roofColor":"#a87561","shutterColor":"#4f6f7a","facadeStyle":"catalan","faces":["+x","+z"],"groundFloor":true},
+        {"x0":260,"x1":267,"z0":286,"z1":303,"floors":5,"color":"#b5694e","roofColor":"#8a8f99","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["-x","+x","-z"],"groundFloor":true},
+        {"x0":260,"x1":267,"z0":303,"z1":320,"floors":5,"color":"#b5694e","roofColor":"#8a8f99","shutterColor":"#8a5a3a","facadeStyle":"catalan","faces":["-x","+x"],"groundFloor":true},
+        {"x0":260,"x1":267,"z0":320,"z1":337,"floors":5,"color":"#b5694e","roofColor":"#8a8f99","shutterColor":"#5b4636","facadeStyle":"catalan","faces":["-x","+x","+z"],"groundFloor":true},
+        {"x0":283,"x1":290,"z0":286,"z1":303,"floors":5,"color":"#b5694e","roofColor":"#8a8f99","shutterColor":"#2f6b4f","facadeStyle":"catalan","faces":["-x","+x","-z"],"groundFloor":true},
+        {"x0":283,"x1":290,"z0":303,"z1":320,"floors":5,"color":"#b5694e","roofColor":"#8a8f99","shutterColor":"#3a5f7a","facadeStyle":"catalan","faces":["-x","+x"],"groundFloor":true},
+        {"x0":283,"x1":290,"z0":320,"z1":337,"floors":5,"color":"#b5694e","roofColor":"#8a8f99","shutterColor":"#4f6f7a","facadeStyle":"catalan","faces":["-x","+x","+z"],"groundFloor":true},
+        {"x0":297,"x1":309,"z0":286,"z1":299,"floors":3,"color":"#cfd6cf","roofColor":"#b2563a","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["-x","+x","-z"],"groundFloor":true},
+        {"x0":297,"x1":309,"z0":299,"z1":311.5,"floors":4,"color":"#ece4d4","roofColor":"#b88566","shutterColor":"#8a5a3a","facadeStyle":"rambla","faces":["-x","+x"],"groundFloor":true},
+        {"x0":297,"x1":309,"z0":311.5,"z1":324,"floors":3,"color":"#e9d6b0","roofColor":"#a87561","shutterColor":"#5b4636","facadeStyle":"catalan","faces":["-x","+x"],"groundFloor":true},
+        {"x0":297,"x1":309,"z0":324,"z1":337,"floors":4,"color":"#cfa88a","roofColor":"#b2563a","shutterColor":"#2f6b4f","facadeStyle":"catalan","faces":["-x","+x","+z"],"groundFloor":true}
+      ],
+      "pavilions": [],
+      "landmarks": [],
+      "pois": [
+        {"id":"lichang","kind":"place","label":"Pl. del Mag Li-Chang","x":275,"z":312,"color":"#f4f1ea"},
+        {"id":"c31-b","kind":"street","label":"C-31","x":280,"z":359,"color":"#f4f1ea"}
+      ]
+    },
+    {
+      "id": "placabadalona",
+      "label": "Plaça de Badalona",
+      "bounds": {"x0":309,"x1":394,"z0":256,"z1":407},
+      "streets": [
+        {"id":"canigo","name":"Carrer del Canigó","width":8,"surface":"paving","points":[[313,256],[313,337]]},
+        {"id":"font-i-escola-c","name":"Carrer de Font i Escolà","width":6,"surface":"paving","points":[[309,283],[380.8,283]]},
+        {"id":"weyler-dalt","name":"Carrer del General Weyler","width":7,"surface":"paving","points":[[345,256],[345,337]]},
+        {"id":"cervantes-dalt","name":"Carrer de Cervantes","width":7,"surface":"paving","points":[[377.3,256],[377.3,337]]}
+      ],
+      "blocks": [
+        {"x0":317,"x1":329,"z0":286,"z1":300,"floors":5,"color":"#f1e7d3","roofColor":"#b88566","shutterColor":"#3a5f7a","facadeStyle":"rambla","faces":["-x","-z","+z"],"groundFloor":true},
+        {"x0":329,"x1":341.5,"z0":286,"z1":300,"floors":6,"color":"#e6cdb4","roofColor":"#a87561","shutterColor":"#4f6f7a","facadeStyle":"catalan","faces":["+x","-z","+z"],"groundFloor":true},
+        {"x0":348.5,"x1":361,"z0":256,"z1":280,"floors":5,"color":"#efe4cc","roofColor":"#b2563a","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["-x","+z"],"groundFloor":true},
+        {"x0":361,"x1":373.8,"z0":256,"z1":280,"floors":6,"color":"#eadcc0","roofColor":"#b88566","shutterColor":"#8a5a3a","facadeStyle":"rambla","faces":["+x","+z"],"groundFloor":true},
+        {"x0":348.5,"x1":361,"z0":286,"z1":302,"floors":6,"color":"#e3b45c","roofColor":"#a87561","shutterColor":"#5b4636","facadeStyle":"catalan","faces":["-x","-z","+z"],"groundFloor":true},
+        {"x0":361,"x1":373.8,"z0":286,"z1":303,"floors":5,"color":"#d9b48a","roofColor":"#b2563a","shutterColor":"#2f6b4f","facadeStyle":"catalan","faces":["-x","+x","-z"],"groundFloor":true},
+        {"x0":361,"x1":373.8,"z0":303,"z1":320,"floors":4,"color":"#f2ece0","roofColor":"#b88566","shutterColor":"#3a5f7a","facadeStyle":"rambla","faces":["-x","+x"],"groundFloor":true},
+        {"x0":361,"x1":373.8,"z0":320,"z1":337,"floors":5,"color":"#e3c79a","roofColor":"#a87561","shutterColor":"#4f6f7a","facadeStyle":"catalan","faces":["-x","+x","+z"],"groundFloor":true},
+        {"x0":380.8,"x1":394,"z0":256,"z1":279,"floors":5,"color":"#cfd6cf","roofColor":"#b2563a","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["-x"],"groundFloor":true},
+        {"x0":380.8,"x1":394,"z0":279,"z1":302,"floors":6,"color":"#ece4d4","roofColor":"#b88566","shutterColor":"#8a5a3a","facadeStyle":"rambla","faces":["-x","+z"],"groundFloor":true}
+      ],
+      "pavilions": [],
+      "landmarks": [],
+      "pois": [
+        {"id":"santpau-esglesia","kind":"place","label":"Església de Sant Pau","x":330,"z":267.6,"color":"#f4f1ea"},
+        {"id":"badalona","kind":"place","label":"Pl. de Badalona","x":330,"z":318,"color":"#f4f1ea"},
+        {"id":"miro","kind":"place","label":"Pl. de Joan Miró","x":387,"z":318,"color":"#f4f1ea"},
+        {"id":"weyler-pont","kind":"place","label":"Pont del General Weyler","x":345,"z":359,"color":"#f4f1ea"}
+      ]
+    },
+    {
       "id": "ponentdalt",
       "label": "Carrer de Ponent",
-      "bounds": {"x0":394,"x1":432,"z0":256,"z1":337},
+      "bounds": {"x0":394,"x1":432,"z0":256,"z1":407},
       "streets": [
         {"id":"ponent-dalt","name":"Carrer de Ponent","width":10.5,"surface":"paving","points":[[426.75,256],[426.75,289]]}
       ],
@@ -1238,20 +1417,17 @@
           {"x0":147,"x1":162,"z0":201,"z1":217,"floors":6,"color":"#b9775a","roofColor":"#b88566","shutterColor":"#2f6b4f","facadeStyle":"rambla","faces":["+x","-z","+z"],"groundFloor":true}
         ] },
         {"x0":48,"x1":77,"z0":231,"z1":256,"floors":6,"color":"#eadcc0","roofColor":"#9a8a78","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["+x","-z","+z"],"groundFloor":false, "instead": [
-          {"x0":54,"x1":77,"z0":239,"z1":256,"floors":6,"color":"#eadcc0","roofColor":"#9a8a78","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["-x","+x","-z","+z"],"groundFloor":false}
+          {"x0":54,"x1":77,"z0":239,"z1":256,"floors":6,"color":"#eadcc0","roofColor":"#9a8a78","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["-x","+x","-z","+z"],"groundFloor":true}
         ] },
         {"x0":83,"x1":111,"z0":231,"z1":256,"floors":7,"color":"#efe4cc","roofColor":"#a87561","shutterColor":"#2f6b4f","facadeStyle":"rambla","faces":["-x","+x","-z","+z"],"groundFloor":false, "instead": [
-          {"x0":83,"x1":97,"z0":239,"z1":256,"floors":7,"color":"#efe4cc","roofColor":"#a87561","shutterColor":"#2f6b4f","facadeStyle":"rambla","faces":["-x","-z","+z"],"groundFloor":false},
-          {"x0":97,"x1":111,"z0":239,"z1":256,"floors":6,"color":"#b9775a","roofColor":"#b88566","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["+x","-z","+z"],"groundFloor":false}
+          {"x0":83,"x1":97,"z0":239,"z1":256,"floors":7,"color":"#efe4cc","roofColor":"#a87561","shutterColor":"#2f6b4f","facadeStyle":"rambla","faces":["-x","-z","+z"],"groundFloor":true},
+          {"x0":97,"x1":111,"z0":239,"z1":256,"floors":6,"color":"#b9775a","roofColor":"#b88566","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["+x","-z","+z"],"groundFloor":true}
         ] },
         {"x0":125,"x1":176,"z0":231,"z1":256,"floors":7,"color":"#e8d4a8","roofColor":"#b2563a","shutterColor":"#4f6f7a","facadeStyle":"rambla","faces":["-x","-z","+z"],"groundFloor":false, "instead": [
-          {"x0":125,"x1":142,"z0":239,"z1":256,"floors":7,"color":"#e8d4a8","roofColor":"#b2563a","shutterColor":"#4f6f7a","facadeStyle":"rambla","faces":["-x","-z","+z"],"groundFloor":false},
-          {"x0":142,"x1":159,"z0":239,"z1":256,"floors":7,"color":"#d9b48a","roofColor":"#a87561","shutterColor":"#2f5a3a","facadeStyle":"rambla","faces":["-z","+z"],"groundFloor":false},
-          {"x0":159,"x1":176,"z0":239,"z1":256,"floors":7,"color":"#f2e9d8","roofColor":"#b88566","shutterColor":"#2f6b4f","facadeStyle":"rambla","faces":["-z","+z"],"groundFloor":false}
-        ] },
-        {"x0":40,"x1":54,"z0":240,"z1":256,"floors":3,"color":"#efe4cc","roofColor":"#b88566","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["-z","+x"],"groundFloor":true,"own":true},
-        {"x0":77,"x1":83,"z0":240.5,"z1":256,"floors":2,"color":"#d9b48a","roofColor":"#b2563a","shutterColor":"#4f6f7a","facadeStyle":"catalan","faces":["-z"],"groundFloor":true,"own":true},
-        {"x0":111,"x1":125,"z0":241,"z1":256,"floors":3,"color":"#eadcc0","roofColor":"#a87561","shutterColor":"#2f6b4f","facadeStyle":"catalan","faces":["-z"],"groundFloor":true,"own":true}
+          {"x0":125,"x1":142,"z0":239,"z1":256,"floors":7,"color":"#e8d4a8","roofColor":"#b2563a","shutterColor":"#4f6f7a","facadeStyle":"rambla","faces":["-x","-z","+z"],"groundFloor":true},
+          {"x0":142,"x1":159,"z0":239,"z1":256,"floors":7,"color":"#d9b48a","roofColor":"#a87561","shutterColor":"#2f5a3a","facadeStyle":"rambla","faces":["-z","+z"],"groundFloor":true},
+          {"x0":159,"x1":176,"z0":239,"z1":256,"floors":7,"color":"#f2e9d8","roofColor":"#b88566","shutterColor":"#2f6b4f","facadeStyle":"rambla","faces":["-z","+z"],"groundFloor":true}
+        ] }
       ],
       "pavilions": [],
       "landmarks": [],
@@ -1278,14 +1454,13 @@
           {"x0":329.5,"x1":341.5,"z0":196,"z1":217,"floors":6,"color":"#efe4cc","roofColor":"#9a8a78","shutterColor":"#2f6b4f","facadeStyle":"rambla","faces":["+x","+z","-z"],"groundFloor":true}
         ] },
         {"x0":276,"x1":309,"z0":229,"z1":256,"floors":7,"color":"#d9b48a","roofColor":"#b88566","shutterColor":"#2f6b4f","facadeStyle":"catalan","faces":["+x","-z","+z"],"groundFloor":false, "instead": [
-          {"x0":276,"x1":292.5,"z0":239,"z1":256,"floors":7,"color":"#d9b48a","roofColor":"#b88566","shutterColor":"#2f6b4f","facadeStyle":"catalan","faces":["-z","+z"],"groundFloor":false},
-          {"x0":292.5,"x1":309,"z0":239,"z1":256,"floors":7,"color":"#efe4cc","roofColor":"#b88566","shutterColor":"#2f6b4f","facadeStyle":"catalan","faces":["+x","-z","+z"],"groundFloor":false}
+          {"x0":276,"x1":292.5,"z0":239,"z1":256,"floors":7,"color":"#d9b48a","roofColor":"#b88566","shutterColor":"#2f6b4f","facadeStyle":"catalan","faces":["-z","+z"],"groundFloor":true},
+          {"x0":292.5,"x1":309,"z0":239,"z1":256,"floors":7,"color":"#efe4cc","roofColor":"#b88566","shutterColor":"#2f6b4f","facadeStyle":"catalan","faces":["+x","-z","+z"],"groundFloor":true}
         ] },
         {"x0":317,"x1":341.5,"z0":229,"z1":256,"floors":7,"color":"#eadcc0","roofColor":"#9a8a78","shutterColor":"#2f5a3a","facadeStyle":"rambla","faces":["-x","+x","-z","+z"],"groundFloor":false, "instead": [
-          {"x0":317,"x1":334.5,"z0":239,"z1":256,"floors":7,"color":"#eadcc0","roofColor":"#9a8a78","shutterColor":"#2f5a3a","facadeStyle":"rambla","faces":["-x","-z","+z"],"groundFloor":false},
-          {"x0":334.5,"x1":341.5,"z0":239,"z1":256,"floors":7,"color":"#d9b48a","roofColor":"#b88566","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["+x","-z","+z"],"groundFloor":false}
-        ] },
-        {"x0":309,"x1":317,"z0":240.5,"z1":256,"floors":3,"color":"#efe4cc","roofColor":"#b88566","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["-z"],"groundFloor":true,"own":true}
+          {"x0":317,"x1":334.5,"z0":239,"z1":256,"floors":7,"color":"#eadcc0","roofColor":"#9a8a78","shutterColor":"#2f5a3a","facadeStyle":"rambla","faces":["-x","-z","+z"],"groundFloor":true},
+          {"x0":334.5,"x1":341.5,"z0":239,"z1":256,"floors":7,"color":"#d9b48a","roofColor":"#b88566","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["+x","-z","+z"],"groundFloor":true}
+        ] }
       ],
       "pavilions": [],
       "landmarks": [],
@@ -1394,9 +1569,7 @@
         {"x0":400.5,"x1":421.5,"z0":239,"z1":256,"floors":6,"color":"#e8d4a8","roofColor":"#b2563a","shutterColor":"#8a5a3a","facadeStyle":"catalan","faces":["-z","+z"],"groundFloor":true, "instead": [
           {"x0":400.5,"x1":421.5,"z0":239,"z1":256,"floors":6,"color":"#e8d4a8","roofColor":"#b2563a","shutterColor":"#8a5a3a","facadeStyle":"catalan","faces":["+x","-z","+z"],"groundFloor":true}
         ] },
-        {"x0":421.5,"x1":432,"z0":239,"z1":256,"floors":7,"color":"#cfd6cf","roofColor":"#b88566","shutterColor":"#2f5a3a","facadeStyle":"rambla","faces":["+x","-z","+z"],"groundFloor":true, "instead": [] },
-        {"x0":341.5,"x1":348.5,"z0":240.5,"z1":256,"floors":3,"color":"#e3c9a0","roofColor":"#a87561","shutterColor":"#4f6f7a","facadeStyle":"catalan","faces":["-z"],"groundFloor":true,"own":true},
-        {"x0":373.8,"x1":380.8,"z0":240.5,"z1":256,"floors":2,"color":"#c8735a","roofColor":"#b2563a","shutterColor":"#2f6b4f","facadeStyle":"catalan","faces":["-z"],"groundFloor":true,"own":true}
+        {"x0":421.5,"x1":432,"z0":239,"z1":256,"floors":7,"color":"#cfd6cf","roofColor":"#b88566","shutterColor":"#2f5a3a","facadeStyle":"rambla","faces":["+x","-z","+z"],"groundFloor":true, "instead": [] }
       ],
       "pavilions": [],
       "landmarks": [],
@@ -1509,10 +1682,7 @@
           {"x0":236.5,"x1":253,"z0":239,"z1":256,"floors":6,"color":"#e3b45c","roofColor":"#a87561","shutterColor":"#4f6f7a","facadeStyle":"catalan","faces":["+x","-z","+z"],"groundFloor":true}
         ] },
         {"x0":260,"x1":276,"z0":196,"z1":217,"floors":5,"color":"#e8d4a8","roofColor":"#b2563a","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["-x","-z","+z"],"groundFloor":true},
-        {"x0":260,"x1":276,"z0":239,"z1":256,"floors":6,"color":"#d9b48a","roofColor":"#a87561","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["-x","-z","+z"],"groundFloor":true},
-        {"x0":196,"x1":203,"z0":240.5,"z1":256,"floors":2,"color":"#e3b45c","roofColor":"#a87561","shutterColor":"#6b5a48","facadeStyle":"catalan","faces":["-z"],"groundFloor":true,"own":true},
-        {"x0":212.5,"x1":219.5,"z0":240,"z1":256,"floors":3,"color":"#e8d4a8","roofColor":"#9a8a78","shutterColor":"#8a5a3c","facadeStyle":"catalan","faces":["-z"],"groundFloor":true,"own":true},
-        {"x0":253,"x1":260,"z0":240.5,"z1":256,"floors":2,"color":"#c8735a","roofColor":"#b88566","shutterColor":"#5f7a5a","facadeStyle":"catalan","faces":["-z"],"groundFloor":true,"own":true}
+        {"x0":260,"x1":276,"z0":239,"z1":256,"floors":6,"color":"#d9b48a","roofColor":"#a87561","shutterColor":"#2f5a3a","facadeStyle":"catalan","faces":["-x","-z","+z"],"groundFloor":true}
       ],
       "pavilions": [],
       "landmarks": [],

@@ -61,6 +61,8 @@ Each round is one or more pull requests, and each leaves the whole map walkable.
    - **Inland (done).** The Palau, its park and Màgica went 53 m inland, which puts the Palau within 8 m of the rule. Rambla del Gorg grew by 24 m, so that the metro square stands on the avenue with the stairs 18 m from where the map names the station. The avenue stayed where it was and became Avinguda del Marquès de Mont-roig there. Plaça del President Tarradellas, houses and Avinguda d'Alfons XIII fill the ground up to the Palau (`tarradellasGeom.ts`).
 5. **Montgat side (done).** Everything past Carrer de Prim's houses went 108 m the other way: Parc de Can Solei, whose clock tower is now within 5 m along the coast of where the rule puts it, and Plaça de Casagemes, which left Carrer de Prim for its own street, Carrer de Joan Peiró. La Rambla, the promenade and the beach run on to match. Can Mercader, Carrer del Triomf, Carrer de Torrebadal, Plaça Carme Guasch, Plaça de les Gavines and the old cemetery fill the gap (`montgatSideGeom.ts`). The park stays about 65 m further inland than the rule puts it, with its front on Carrer de Sant Bru.
 
-The C-31 follows, about 45 m further inland. The map ends up about 830 m long instead of about 600.
+6. **The C-31 (done).** It no longer runs straight: behind the park it stays where it was, and from there it slants inland to where the rule puts it by the Palau, 88 m further than before (45 m was the estimate). Màgica went 36 m inland to stay across it from the Palau. The streets, squares and houses that are really there fill the ground in front of it, from Avinguda del President Companys to Carrer de Ponent (`c31SideGeom.ts`).
+
+The map is now about 830 m long instead of about 600, not counting the coast past the port.
 
 Finished squares and landmarks move whole, unchanged. The ground between them gets streets and houses, not empty paving.
