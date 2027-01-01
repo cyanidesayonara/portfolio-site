@@ -10,7 +10,7 @@
   steps of 0.25 m, keeps the points a small body can stand beside, and looks for anything visible
   within 0.45 m between ankle and shoulder height. Small props are hidden from far away, so it goes
   back to every bare spot for a second look from close by, and only lists what is still bare.
-  Every district round a spot is built before it is sampled (load-spot.mjs).
+  It covers every place Millie can reach, and builds the districts round a spot first (load-spot.mjs).
 */
 import { createRequire } from 'node:module';
 import { LOAD_SPOT } from './load-spot.mjs';
@@ -18,8 +18,6 @@ import { LOAD_SPOT } from './load-spot.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const URL_ = `http://127.0.0.1:${process.env.PORT ?? 4321}/walk?walktest&fx=off`;
 const PAGES = 4, STEP = 60;
-const spots = [];
-for (let x = -360; x <= 540; x += STEP) for (let z = -90; z <= 330; z += STEP) spots.push([x, z, 30]);
 
 function sample([X, Z, R]) {
   const w = window.__walk, C = 0.2, H = 0.05; // H is fine enough to keep the ground out of what is at ankle height.
@@ -58,7 +56,7 @@ function sample([X, Z, R]) {
         // Ground is flat and says nothing; big flat triangles would only slow this down.
         if (Math.max(a.y, b.y, c.y) - Math.min(a.y, b.y, c.y) < 0.01 && a.distanceTo(b) > 4) continue;
         const L = Math.max(a.distanceTo(b), a.distanceTo(c), b.distanceTo(c));
-        if (L > 80) continue;
+        if (L > 160) continue; // The breakwater's wall at the port is 144 m long.
         const u = Math.max(1, Math.ceil(L / 0.2));
         for (let i = 0; i <= u; i++) for (let j = 0; i + j <= u; j++) {
           const e = i / u, f = j / u, h = 1 - e - f;
@@ -73,6 +71,8 @@ function sample([X, Z, R]) {
     return false;
   };
   const free = (x, z, f) => { const t = { x, z }; w.collide(t, 0.14, f); return Math.hypot(t.x - x, t.z - z) < 1e-6; };
+  // Farther past the bounds than this she cannot touch it.
+  const inReach = (x, z, f) => { const t = { x, z, y: f }; w.level.clampBounds(t); return Math.hypot(t.x - x, t.z - z) < 0.3; };
   const out = [];
   const test = (col, pts) => {
     let reach = 0;
@@ -80,7 +80,7 @@ function sample([X, Z, R]) {
     for (const [x, z, ox, oz] of pts) {
       if (Math.abs(x - X) > R || Math.abs(z - Z) > R) continue;
       const px = x + ox * 0.25, pz = z + oz * 0.25, f = w.level.floor(px, pz, (col.minY ?? 0) + 1);
-      if ((col.minY ?? -99) > f + 0.9 || col.top < f + 0.12 || !free(px, pz, f) || free(x - ox * 0.05, z - oz * 0.05, f)) continue;
+      if ((col.minY ?? -99) > f + 0.9 || col.top < f + 0.12 || !inReach(px, pz, f) || !free(px, pz, f) || free(x - ox * 0.05, z - oz * 0.05, f)) continue;
       reach++;
       if (!near(x, z, f)) bare.push([px, pz]);
     }
@@ -112,6 +112,7 @@ const pages = await Promise.all(Array.from({ length: PAGES }, async () => {
   await p.waitForFunction(() => window.__walk && window.__walk.goals, null, { timeout: 120000 });
   return p;
 }));
+const spots = (await pages[0].evaluate((step) => window.__reachSpots(step), STEP)).map(([x, z]) => [x, z, STEP / 2]);
 const run = async (list) => {
   const all = [];
   let next = 0;
@@ -127,5 +128,5 @@ for (const { id, bare, reach } of await run([...stops.values()])) {
   if (!was || bare.length > was.bare) found.set(id, { bare: bare.length, reach, at: bare[Math.floor(bare.length / 2)].map((n) => n.toFixed(1)).join(',') });
 }
 await browser.close();
-console.log(`${found.size} colliders with nothing to see`);
+console.log(`${found.size} colliders with nothing to see, from ${spots.length} spots`);
 for (const [id, { bare, reach, at }] of [...found].sort()) console.log(`${id}: ${bare} of ${reach} points bare, for one at ${at}`);
