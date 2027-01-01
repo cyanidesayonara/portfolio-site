@@ -554,7 +554,7 @@ function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void>
     const [x, z] = HL.trees[i];
     const y = hillFloorLocal(x, z);
     const t = makePlaneTree(500 + i);
-    place(t.group, x, y, z, r() * Math.PI);
+    place(t.group, x, y, z, x * 0.7 + z);
     addCircle(x, z, t.radius, y + 3.4, 'tree', true, true, y - 0.2);
     if (i % 2 === 1) yield;
   }

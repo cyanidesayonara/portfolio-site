@@ -310,7 +310,7 @@ function* buildFabricaSteps(env: FabricaEnv, d: District): Generator<void, void,
   for (let i = 0; i < FABRICA.trees.length; i++) {
     const [tx, tz] = FABRICA.trees[i];
     const t = makePlaneTree(900 + i);
-    place(t.group, tx, Y, tz, r() * Math.PI);
+    place(t.group, tx, Y, tz, tx * 0.7 + tz);
     addCircle(tx, tz, t.radius, Y + 6, 'tree', true, true);
     if (i % 2 === 1) yield;
   }
