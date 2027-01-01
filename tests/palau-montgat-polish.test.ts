@@ -44,7 +44,7 @@ describe('Montgat coastal wood strip (Platja de la Barca Maria)', () => {
 
   it('keeps the wood curb spans clear of the outdoor gym and ping-pong tables', () => {
     for (const [x0, x1] of MONTGAT_WOOD_CURB_SPANS) {
-      assert.ok(x0 < x1 && x0 >= -204 && x1 <= -92);
+      assert.ok(x0 < x1 && x0 >= -312 && x1 <= -92);
       // Clear of outdoor gym pad (-176..-160)
       assert.ok(x1 <= -176 || x0 >= -160, `curb span ${x0}..${x1} clears outdoor gym`);
       // Clear of ping-pong tables (-143.4..-140.6, -131.4..-128.6)

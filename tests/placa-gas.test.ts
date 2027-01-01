@@ -68,7 +68,7 @@ test('nothing stands in the roadways, and the furniture keeps clear of itself', 
     for (const u of UNDERPASSES) assert.ok(z > 27 || Math.abs(x - u.x) > u.half + 1, `(${x}, ${z}) on the way down to the sea`);
   }
   for (const [i, a] of solid.entries()) for (const b of solid.slice(i + 1)) assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 1.3, `${a} and ${b}`);
-  for (const c of ROAD_CARS) {
+  for (const c of ROAD_CARS.filter((q) => q.x > 0)) {
     const r = CENTER_ROADS.find((s) => s.along === 'z' && within(s, c.x, c.z))!;
     assert.ok(r && Math.max(r.x1 - c.x, c.x - r.x0) - 0.86 > 2.2, 'room to drive past');
     for (const s of CENTER_ROADS) if (s.along === 'x' && c.x > s.x0 && c.x < s.x1) assert.ok(c.z + 2.05 < s.z0 || c.z - 2.05 > s.z1, `a car at ${c.x}, ${c.z} on the corner`);

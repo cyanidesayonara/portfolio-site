@@ -24,7 +24,7 @@ const near = (line: readonly (readonly [number, number])[], x: number, z: number
 /** Is (x, z) on some roadway, half a car's width inside it? */
 const onRoadway = (x: number, z: number) => onTownRoad(x, z, -0.4) || onFarRoad(x, z, -0.4) || onPompeuRoad(x, z) || onPujolRoad(x, z)
   || (Math.abs(z - AVENUE_Z) < AVENUE_HALF - 0.6 && x > 40.4) || onStreet(x - RONDA_DX, z - AVENUE_DZ, -0.6)
-  || near(VILA_ROAD, x, z) < VILA_ROAD_HALF - 0.4 || (x > 16 && x < 44 && z > 156.8 && z < 163.2) || (z > 21 && z < 30.5 && x < -200)
+  || near(VILA_ROAD, x, z) < VILA_ROAD_HALF - 0.4 || (x > 16 && x < 44 && z > 156.8 && z < 163.2) || (z > 21 && z < 30.5 && x < -318)
   || (x > 85.9 && x < CAR_PARK.x1 && z > CAR_PARK.z0 && z < 2.6)
   || HARBOR_ROADS.some((r) => x > r.x0 - 0.4 && x < r.x1 + 0.4 && z > r.z0 + 0.4 && z < r.z1 - 0.4) || near(COAST_WORLD, x, z) < COAST_HALF - 0.6 || Math.hypot(x - HARBOR_END.x, z - HARBOR_END.z) < HARBOR_END.out - 0.9 || Math.abs(roadAt(x, z)?.lat ?? 9) < SEA_ROAD.half - 0.7;
 
@@ -43,7 +43,7 @@ test('every circuit is a closed way on the roads, clear of the houses and of wha
     // Only out in the haze does a way start again somewhere else.
     c.legs.forEach((l, i) => {
       const [ax, az] = l[l.length - 1], [bx, bz] = c.legs[(i + 1) % c.legs.length][0];
-      if (Math.hypot(ax - bx, az - bz) > 1) for (const [x, z] of [[ax, az], [bx, bz]]) assert.ok(x < -300 || x > 1100 || (x > 550 && z > 100), `${c.id} jumps at ${x}, ${z}`);
+      if (Math.hypot(ax - bx, az - bz) > 1) for (const [x, z] of [[ax, az], [bx, bz]]) assert.ok(x < -400 || x > 1100 || (x > 550 && z > 100), `${c.id} jumps at ${x}, ${z}`);
     });
   });
 });
@@ -127,7 +127,7 @@ test('whoever walks into a car is put out at its nearest side', () => {
 });
 
 test('the streets hold whoever walks in them, and never throw anybody far', () => {
-  for (const [inside, clamp, area] of [[inTownStreets, clampTownStreets, { x0: 39, x1: 433, z0: 103, z1: 240 }], [inEdgeStreet, clampEdgeStreet, { x0: -230, x1: -203, z0: 13, z1: 172 }]] as const) {
+  for (const [inside, clamp, area] of [[inTownStreets, clampTownStreets, { x0: 39, x1: 433, z0: 103, z1: 240 }], [inEdgeStreet, clampEdgeStreet, { x0: -338, x1: -311, z0: 13, z1: 172 }]] as const) {
     for (let x = area.x0; x < area.x1; x += 0.9) for (let z = area.z0; z < area.z1; z += 0.9) {
       if (!inside(x, z)) continue;
       const c = clamp(x, z), d = clamp(c.x, c.z);

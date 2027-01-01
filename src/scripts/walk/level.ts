@@ -128,6 +128,8 @@ import { buildMontgatExtras } from './montgatLandmarks';
 import { MONTGAT_PED_PATH } from './montgatLandmarksGeom';
 import { makeTarradellasDistricts } from './tarradellas';
 import { INLAND_Z, PONENT_DALT_LAMPS, TAR_FOUNTAIN, TAR_LAMPS, TAR_PATHS, clampInland, inInland, inTarPipica } from './tarradellasGeom';
+import { CASAGEMES_LAMPS, FRONT_LAMPS, FRONT_PATHS, GAVINES_LAMPS, GUASCH_FOUNTAIN, MERCADER_LAMPS, MONTGAT_SIDE_PATHS, PROM_LAMPS, clampMontgatSide, inMontgatSide } from './montgatSideGeom';
+import { makeMontgatSideDistricts } from './montgatSide';
 import { buildKiteHouse } from './murals';
 import pedRoutes from './data/ped-routes.json';
 import { EXCAVATOR_ROUNDS, makeExcavator } from './yardProps';
@@ -166,9 +168,9 @@ const DECK_Z = -16;
  */
 const EDGE = {
   /** The Rambla and the promenade run on northeast toward Montgat to end rails here. */
-  west: -204,
+  west: -312,
   /** The western rock groin; the beach sand starts here. */
-  groinW: -194,
+  groinW: -302,
   /** The short quay at the promenade's -x end ends and the boardwalk starts. */
   quayE: -92,
   /** The central strip's safety clamp (and where the Rambla's +x stretch starts). */
@@ -184,7 +186,7 @@ const EDGE = {
   /** Where the railway, its fences and catenary run out on the +x side, past the port. */
   trackE: 560,
   /** ... and on the -x side, toward Montgat. */
-  trackW: -232,
+  trackW: -340,
 } as const;
 /** Harbor basin water inside the port's breakwater (marina.ts), kept apart from the open sea. */
 const HARBOR_WATER = { x0: 472, x1: YARD2.x1 - 3, z0: -40.02, z1: -12 } as const;
@@ -1298,7 +1300,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   placeExcavator(-38, 89, 1.2);
   // The Rambla's -x end runs out into the coast road; its +x end runs on past Avinguda de la Fàbrica (fabrica.ts) and the
   // streets of Carrer del Progrés into Canal i Galeria (gorg.ts), with a fingerpost before the canal.
-  // Past that the street at the edge of town leads up to Avinguda del President Companys; the coast road's pavements are closed.
+  // Past that Carrer de Martí i Julià, at the edge of town, leads up to Carrer de Sant Bru; the coast road's pavements are closed.
   for (const [a, b] of [[14.6, 19.6], [31.4, 36.6]]) obresLine(EDGE_END.x0, a, EDGE_END.x0, b, false);
   place(makeFingerpost([
     { title: 'Sant Pau · Prim', sub: 'Carrers vells', color: '#e3b45c', angle: Math.PI / 2 },
@@ -3259,7 +3261,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // The inland edge (c31.ts): the C-31 motorway in its trench behind the hill and Pep Ventura, and
   // Màgica, the shopping center beyond Palau i Parc. Scenery: nobody walks there.
   const blocksMats = { panot: panotMat, panotTile: panot.tileMeters, wall: wallPlasterMat, litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM };
-  // Behind Sant Pau i Prim: Avinguda del President Companys and Parc de Can Solei i Ca l'Arnús.
+  // Across Carrer de Sant Bru from Casagemes: Parc de Can Solei i Ca l'Arnús.
   const csGlass = makeLanternPost().glass;
   lampGlass.push(csGlass);
   const canSolei = makeCanSoleiDistrict({
@@ -3323,12 +3325,13 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     root.add(d.root);
   }
   // Past both ends of the map (townEdges.ts): the town, the beach and the railway run on into the haze.
+  const edges: District[] = [];
   for (const side of ['west', 'east'] as const) {
     const d = makeTownEdge({
       side, groundY: GROUND_Y, waterY: WATER_Y, railEnd: side === 'west' ? EDGE.trackW : EDGE.trackE, ground,
       paving: panotMat, pavingTile: panot.tileMeters, sand: sandMat, sandFloor, ballast: ballastMat, lampGlass: lampGlass[0], grid,
     });
-    districts.push(d);
+    edges.push(d);
     root.add(d.root);
   }
   // Sant Pau i Prim (santpau.ts): the old streets northeast of Carrer del Mar, off the Rambla,
@@ -3343,11 +3346,23 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   });
   bowls.push({ ...SANTPAU.bowl });
   fountains.push({ ...SANTPAU.drink });
-  // The square in Casagemes: its lamps, and one to drink from at each of the fountain's four basins.
+  // Between Carrer de Prim and the park (montgatSide.ts), on its own random numbers; and what lines the Rambla and the promenade in front.
+  const msGlass = makeLanternPost().glass;
+  lampGlass.push(msGlass);
+  for (const [x, z] of [...CASAGEMES_LAMPS, ...MERCADER_LAMPS, ...GAVINES_LAMPS, ...FRONT_LAMPS]) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 4.4, z));
+  for (const [x, z] of PROM_LAMPS) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 10.6, z));
+  fountains.push({ x: GUASCH_FOUNTAIN[0], z: GUASCH_FOUNTAIN[1] });
+  // Plaça de Casagemes: its lamps, and one to drink from at each of the fountain's four basins.
   for (const [x, z] of CG_LAMPS) { const at = cgWorld(x, z); lampSpots.push(new THREE.Vector3(at.x, GROUND_Y + 4.4, at.z)); }
   for (const dx of [-1, 1]) for (const dz of [-1, 1]) fountains.push(cgWorld(CG_FOUNTAIN.x + dx, CG_FOUNTAIN.z + dz));
-  districts.push(santpau);
-  root.add(santpau.root);
+  for (const d of [santpau, ...makeMontgatSideDistricts({
+    groundY: GROUND_Y, grid, layout: layoutById.get('plcasagemes')!, ground, newInstancer: () => new Instancer(), r: rng(1421), mats: blocksMats,
+  }, { mercader: layoutById.get('canmercader')!, gavines: layoutById.get('gavines')! }, msGlass)]) {
+    districts.push(d);
+    root.add(d.root);
+  }
+  // The ends reach over the last streets on purpose, to be up in time, so they answer last for a place (`districtAt`).
+  districts.push(...edges);
   // Metro entrances stream with the district whose paving they sit in (plaza, progres, gorg), so the
   // stairwell shows exactly when the paving around it does. Each keeps its own world-space group,
   // never the host's root: hosts clear and dispose their root on unload, and gorg's root is shifted
@@ -3426,6 +3441,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     if (inEdgeStreet(p.x, p.z)) {
       const c = clampEdgeStreet(p.x, p.z);
+      p.x = c.x; p.z = c.z;
+      return;
+    }
+    // Casagemes and Can Mercader, between it and Carrer de Prim.
+    if (inMontgatSide(p.x, p.z)) {
+      const c = clampMontgatSide(p.x, p.z);
       p.x = c.x; p.z = c.z;
       return;
     }
@@ -3510,7 +3531,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
     // Carrer del Mar and its side streets; beyond it the plaza, Carrer Major, and Dalt de la Vila.
     // Sant Pau i Prim: the old streets off the Rambla's -x stretch (blocks keep Millie on the streets).
-    // Behind it, past the passage on Carrer de Sant Pau's line: the avenue and Parc de Can Solei.
+    // Behind it: Carrer de Sant Bru, the streets up to the hill and Parc de Can Solei.
     if (inCanSolei(p.x, p.z)) {
       const c = clampCanSolei(p.x, p.z);
       p.x = c.x; p.z = c.z;
@@ -3588,6 +3609,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     ...COT_PATHS,
     ...GORG_NORD.pedPaths,
     ...CAN_SOLEI.pedPaths,
+    ...MONTGAT_SIDE_PATHS,
+    ...FRONT_PATHS,
     ...FAR_PATHS,
     MONTGAT_PED_PATH,
   ];

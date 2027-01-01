@@ -12,7 +12,7 @@ import { SANTPAU_BOLLARDS, SANTPAU_ORANGES, SANTPAU_PERGOLA, SANTPAU_PLATES, SAN
 
 const plateMats = new Map<string, THREE.MeshStandardMaterial>();
 /** White glazed tiles with blue lettering inside a blue line. */
-function plateMat(name: string) {
+export function plateMat(name: string) {
   let m = plateMats.get(name);
   if (!m) {
     const map = paintTexture((g, w, h) => {
@@ -22,11 +22,11 @@ function plateMat(name: string) {
       g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
       g.strokeStyle = '#24498f'; g.lineWidth = 8; g.strokeRect(12, 12, w - 24, h - 24);
       g.fillStyle = '#24498f'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const [a, ...b] = name.split(' de ');
+      const [, a, of, b] = /^(.*?) (de|del) (.*)$/.exec(name)!;
       g.font = "600 46px 'Bricolage Grotesque Variable', 'Bricolage Grotesque', Georgia, serif";
-      g.fillText(`${a} de`, w / 2, h * 0.33, w - 60);
+      g.fillText(`${a} ${of}`, w / 2, h * 0.33, w - 60);
       g.font = "800 72px 'Bricolage Grotesque Variable', 'Bricolage Grotesque', Georgia, serif";
-      g.fillText(b.join(' de '), w / 2, h * 0.66, w - 60);
+      g.fillText(b, w / 2, h * 0.66, w - 60);
     }, 512, 256);
     m = new THREE.MeshStandardMaterial({ map, roughness: 0.32 });
     plateMats.set(name, m);

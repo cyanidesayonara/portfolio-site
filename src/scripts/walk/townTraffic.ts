@@ -80,7 +80,7 @@ const WAYS: readonly Way[] = CIRCUITS.map((c, way) => {
   const most = pts.map(([x, z], i) => {
     const a = pts[Math.max(0, i - 4)], b = pts[Math.min(pts.length - 1, i + 4)], u = Math.atan2(z - a[1], x - a[0]), v = Math.atan2(b[1] - z, b[0] - x);
     let turn = Math.abs(v - u); if (turn > Math.PI) turn = Math.PI * 2 - turn;
-    const ring = Math.hypot(x - C.x, z - C.z) < ROUNDABOUT.r + 2, wide = Math.abs(z - AVENUE_Z) < AVENUE_HALF || x < -225;
+    const ring = Math.hypot(x - C.x, z - C.z) < ROUNDABOUT.r + 2, wide = Math.abs(z - AVENUE_Z) < AVENUE_HALF || x < -333;
     return Math.max(3, Math.min(ring ? 5.2 : wide ? 9.6 : 6.6, 2.1 / Math.max(0.01, turn)));
   });
   return {
