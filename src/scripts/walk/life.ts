@@ -93,8 +93,8 @@ export const V1_LIFE_LAYOUT: LifeLayout = {
     { x: -24, z: 50.6, face: 1 }, { x: 24, z: 55.4, face: -1 }, { x: -8, z: 73.4, face: -1 }, { x: 8, z: 86.6, face: 1 }, { x: -22, z: 91.4, face: -1 },
   ],
   tag: { x: -44, z: 26.5 },
-  // On the concrete benches at x -48, -12, 12 and 72 (level.ts), seat top 0.48 m.
-  benchSitters: [{ x: -48.4, z: -8.55 }, { x: -11.2, z: -8.55 }, { x: -12.2, z: -8.55 }, { x: 12.3, z: -8.55 }, { x: 71.6, z: -8.55 }],
+  // On the concrete benches at x -60, -12, 12 and 72 (level.ts), seat top 0.48 m.
+  benchSitters: [{ x: -60.4, z: -8.55 }, { x: -11.2, z: -8.55 }, { x: -12.2, z: -8.55 }, { x: 12.3, z: -8.55 }, { x: 71.6, z: -8.55 }],
   // Between the cycle lane (z -4.5) and the joggers' lines, clear of the underpass at x 0.
   strollPaths: [
     [[-84, -2.3], [-46, -2.1], [-8, -2.3]],

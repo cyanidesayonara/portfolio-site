@@ -186,32 +186,6 @@ export function makeCapsules() {
   return g;
 }
 
-/** A cabinet that has not been opened yet: a dust sheet over it, tied with rope, and a tag. */
-export function makeCovered(color: number) {
-  const g = new THREE.Group(), put = into(g), N = 132, ROWS = 30, at: number[] = [], index: number[] = [], H = 2.62;
-  // Rings of cloth. In front it runs from the lip over the screen out to the deck, and hangs from there; the folds grow on the way down.
-  const BACK = -0.93, front = (y: number) => (y > 2.3 ? -0.1 - 0.12 * ((y - 2.3) / 0.34) ** 3 : y > 1.1 ? -0.1 + 0.2 * ((2.3 - y) / 1.2) ** 1.4 : 0.1 + 0.03 * ((1.1 - y) / 1.1));
-  for (let j = 0; j <= ROWS; j++) {
-    const v = j / ROWS, y = H * (1 - v) + 0.02, tied = Math.exp(-(((y - 0.8) / 0.1) ** 2)), loose = (0.006 + 0.05 * v * v) * (1 - tied * 0.75), zf = front(y) - 0.05 * tied, hd = (zf - BACK) / 2, cz = (zf + BACK) / 2, hw = CABINET / 2 - 0.06 - 0.03 * tied - 0.1 * Math.max(0, (y - 2.45) / 0.2) ** 3;
-    for (let i = 0; i <= N; i++) {
-      const a = (i / N) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), k = (Math.abs(c) ** 6 + Math.abs(s) ** 6) ** (-1 / 6), f = loose * (Math.sin(a * 13 + color) + 0.7 * Math.sin(a * 21 + 1.7 + v * 1.3) - 0.5);
-      // The hem does not hang level.
-      at.push(c * k * (hw + f * 0.7), Math.max(0.015, y + (j === ROWS ? 0.05 * Math.max(0, Math.sin(a * 3 + color)) : 0)), cz + s * k * (hd + f));
-    }
-  }
-  const top = at.length / 3; at.push(0, H + 0.05, -0.52);
-  for (let j = 0; j < ROWS; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; index.push(a, a + 1, b, b, a + 1, b + 1); }
-  for (let i = 0; i < N; i++) index.push(i, top, i + 1);
-  const cloth = new THREE.BufferGeometry(); cloth.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); cloth.setIndex(index); cloth.computeVertexNormals();
-  put(new THREE.Mesh(cloth, new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide })));
-  const rope = M(0xa8814f, 0.9), loop: THREE.Vector3[] = [];
-  for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), k = (Math.abs(c) ** 5 + Math.abs(s) ** 5) ** -0.2; loop.push(V(c * k * (CABINET / 2 - 0.075), 0.8 - 0.03 * Math.cos(a * 2), -0.425 + s * k * 0.51)); }
-  put(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(loop, true), 90, 0.014, 6, true), rope));
-  const tag = put(picture(0.62, 0.3, (c, w, h) => { c.fillStyle = '#fff3d8'; c.fillRect(0, 0, w, h); c.strokeStyle = '#d9403a'; c.lineWidth = 6; c.strokeRect(9, 9, w - 18, h - 18); shout(c, 'AVIAT', w / 2, h * 0.54, h * 0.5, '#ffb020'); }), 0.05, 1.86, 0.0, -0.13, 0, -0.06);
-  (tag.material as THREE.MeshBasicMaterial).side = THREE.DoubleSide;
-  return g;
-}
-
 // ---------- The tables ----------
 export const HOCKEY = { x: 1.15, z: 0.6, y: 0.74, goalX: 0.9 };
 /** Air hockey. The puck and the two strikers move (arcadeLife.ts). */

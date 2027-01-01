@@ -203,6 +203,8 @@ const ARCADE = SEAFRONT_LAYOUT.districts.find((d) => d.id === 'seafront')!.pavil
 /** On the arcade's floor, which runs out over the sand. Its edge counts, or it would pass for a wall. */
 const onArcade = (x: number, z: number, m = 0.09) => Math.abs(x - ARCADE.x) < ARCADE.w / 2 + m && z > ARCADE.z0 - m && z < ARCADE.z1 + m;
 /** Beach showers at the foot of the main promenade's ramps (life.ts sends rinsers to them). */
+/** Right before the arcade's way in, where nothing stands. */
+const inFront = (x: number) => Math.abs(x - ARCADE.x) < 5;
 const SHOWERS = RAMPS.filter((x) => x > -96 && x < 80).map((rx) => ({ x: rx + (onArcade(rx - 3.4, -22.2, 1) ? 3.4 : -3.4), z: -22.2 }));
 /** Sant Pau i Prim, the old streets on the Montgat side (blocksDistrict.ts), and where its streets end inland. */
 const SANTPAU_BOUNDS = SEAFRONT_LAYOUT.districts.find((d) => d.id === 'santpau')!.bounds;
@@ -473,8 +475,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   for (const [a, b] of pavedSpans(EDGE.quayE, ESPLANADE_X0, seaSteps, -10)) root.add(ground(a, b, seaSteps, -10, GROUND_Y, promMat, smooth.tileMeters));
   root.add(ground(EDGE.quayE, ESPLANADE_X0, DECK_Z, seaSteps, GROUND_Y, promMat, smooth.tileMeters));
   /** A long low strip along the promenade, left out where the arcade's floor lies over it. */
+  const beside = (x0: number, x1: number) => [[x0, ARCADE.x - ARCADE.w / 2 - 0.08], [ARCADE.x + ARCADE.w / 2 + 0.08, x1]];
   const strip = (x0: number, x1: number, h: number, d: number, mat: THREE.Material, y: number, z: number) => {
-    for (const [a, b] of [[x0, ARCADE.x - ARCADE.w / 2 - 0.08], [ARCADE.x + ARCADE.w / 2 + 0.08, x1]]) {
+    for (const [a, b] of beside(x0, x1)) {
       const m = box(b - a, h, d, mat);
       m.position.set((a + b) / 2, y, z);
       m.receiveShadow = true;
@@ -482,8 +485,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
   };
   strip(EDGE.quayE, ESPLANADE_X0, 0.05, 0.26, M(0xd8c3a5, 0.85), GROUND_Y + 0.025, DECK_Z - 0.02);
-  const deck = ground(EDGE.west, ESPLANADE_X0, -20, DECK_Z, GROUND_Y + 0.01, deckMat, 3);
-  root.add(deck);
+  // No planks under the arcade's carpet: they would show through it.
+  for (const [a, b] of beside(EDGE.west, ESPLANADE_X0)) root.add(ground(a, b, -20, DECK_Z, GROUND_Y + 0.01, deckMat, 3));
   // Past Plaça del Patí de Vela, the boardwalk opens into a big pale stone esplanade toward the
   // breakwater, with a warm yellow-paved palm square in front of Hotel Marinada (ICGC aerial).
   /** The square's paving runs on up the steps at its sea end (portRise.ts). */
@@ -1914,7 +1917,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   {
     const sb = seafrontBuilder;
     const pot = 0x8f623d, iron = 0x2f3644;
-    for (const px of [6.5, -53.75, -77.75]) {
+    for (const px of [6.5, -58.5, -81]) {
       const pz = -12.6;
       sb.addBox(px - 0.55, GROUND_Y, pz - 0.55, px + 0.55, GROUND_Y + 0.54, pz + 0.55, pot);
       place(makeShrub(Math.round(px), 0.56, 0.42), px, GROUND_Y + 0.86, pz);
@@ -1929,7 +1932,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     }
   }
   for (let x = -192; x <= EDGE.promE - 4; x += 12) {
-    if (Math.abs(x) < 6 || (x > 80 && x < 100) || Math.abs(x - PIER_X) < 6 || x > 426) continue;
+    // Not in the arcade's way in, nor among the café's tables.
+    if (Math.abs(x) < 6 || (x > 80 && x < 100) || Math.abs(x - PIER_X) < 6 || x > 426 || inFront(x) || x === -72) continue;
     if (RAMPS.some((rx) => Math.abs(x - rx) < 4.5)) continue;
     // Concrete block bench with a wooden seat.
     const b = new THREE.Group();
@@ -1983,7 +1987,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       addCircle(tx, 3.0, palm.radius, 13, 'palm', true, false);
     }
     for (let x = -84; x <= 72; x += 12) {
-      if (Math.abs(x) < 6 || RAMPS.some((rx) => Math.abs(x - rx) < 4.5)) continue;
+      if (Math.abs(x) < 6 || inFront(x) || RAMPS.some((rx) => Math.abs(x - rx) < 4.5)) continue;
       const bx = x + 1.65, bz = -8.6;
       place(makeBin(), bx, GROUND_Y, bz, Math.PI);
       addCircle(bx, bz, 0.25, GROUND_Y + 0.9, 'bin', true, false);
@@ -2207,11 +2211,11 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   }
   const gameX = (id: string) => arcade.x + ARCADE_GAMES.find((game) => game.id === id)!.x;
   // Start-view boardwalk life: festive bunting, planter pots, cafe sets, and parked bicycles.
-  root.add(makeBunting(new THREE.Vector3(-42, GROUND_Y + 3.85, PZ1 + 2.1), new THREE.Vector3(-38.6, GROUND_Y + 3.85, PZ1 + 2.1)));
+  root.add(makeBunting(new THREE.Vector3(-47.5, GROUND_Y + 3.85, PZ1 + 2.1), new THREE.Vector3(-44.6, GROUND_Y + 3.85, PZ1 + 2.1)));
   for (const [fx, fz, fc] of [
-    [-41.6, -10.2, 0xe5487a],
+    [-47.5, -10.2, 0xe5487a],
     [-18.6, -10.2, 0xffb020],
-    [-38.8, -9.9, 0xffb020],
+    [-44.5, -9.9, 0xffb020],
     [-9.5, -10.2, 0x1fc9b7],
   ] as [number, number, number][]) {
     toppleSpecs.push({ id: `pot-${toppleSpecs.length}`, kind: 'pot', x: fx, y: GROUND_Y, z: fz, ry: fx, color: fc });
@@ -2276,7 +2280,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     place(shadowed(aboard), about.x - 3.1, GROUND_Y, PZ1 + 1.0, 0.25);
   }
   // An advertising column between the arcade and Coriolis: Leash Fiesta, the Roblox spinoff (its cabinet is in the arcade).
-  const column = { x: -40.1, z: -8.6 };
+  const column = { x: -46.1, z: -8.6 };
   place(makePosterColumn(), column.x, GROUND_Y, column.z, -0.45);
   addCircle(column.x, column.z, 0.62, GROUND_Y + 3.4, 'pole', true, false);
   const catX = gameX('eat-prey-nap');
@@ -2374,7 +2378,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   place(makeLifeguardTower(), 8, sandFloor(-46), -46);
   addCircle(8, -46, 0.8, sandFloor(-46) + 2.2, 'tower', false, false);
   // Tamarisks on the beach by the pavilions.
-  for (const [tx, tz] of [[-58, -25], [-54, -31], [-42.8, -27], [-62, -33], [-37, -33]]) {
+  for (const [tx, tz] of [[-58, -25], [-54, -31], [-50.2, -27.6], [-62, -33], [-37, -33]]) {
     const t = makeTamarisk(Math.floor(tx * 3 + tz));
     place(t.group, tx, sandFloor(tz), tz);
     addCircle(tx, tz, t.radius, sandFloor(tz) + 4, 'tree', true, false);
@@ -3501,7 +3505,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     && r.from.every(([x, z], i) => Math.abs(x - src[i][0]) < 0.02 && Math.abs(z - src[i][1]) < 0.02))?.line ?? src);
 
   // The light inside the arcade and the booths.
-  const hallLights = [-3.6, 3.6].map((x) => new THREE.Vector3(arcade.x + x, GROUND_Y + 4.3, (arcade.z0 + arcade.z1) / 2));
+  const hallLights = [-5.2, 5.2].map((x) => new THREE.Vector3(arcade.x + x, GROUND_Y + 4.3, (arcade.z0 + arcade.z1) / 2));
   hallLights.push(...roomLights);
   lampSpots.push(...hallLights);
   const haloPos = new Float32Array(lampSpots.length * 3);

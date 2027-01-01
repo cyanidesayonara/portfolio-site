@@ -60,6 +60,18 @@ const REPOS = [
     assets: [],
   },
   {
+    slug: 'hill-to-die-on',
+    repo: 'cyanidesayonara/hill-to-die-on',
+    localDir: path.resolve(REPO_ROOT, '..', 'hill-to-die-on'),
+    assets: [],
+  },
+  {
+    slug: 'eschaton',
+    repo: 'cyanidesayonara/eschaton-interdependence-day',
+    localDir: path.resolve(REPO_ROOT, '..', 'eschaton-interdependence-day'),
+    assets: [],
+  },
+  {
     slug: 'stemma',
     repo: 'cyanidesayonara/stemma',
     localDir: path.resolve(REPO_ROOT, '..', 'stemma'),

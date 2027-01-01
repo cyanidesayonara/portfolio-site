@@ -7,8 +7,8 @@
 import * as THREE from 'three';
 import { M, box, cyl, sphere, shadowed } from './models';
 import { paintTexture } from './textures';
-import { CABINET, CAT_SCREEN, FIXTURES, GAMES, HALL, PRIZES, RESERVED, type ArcadeGame } from './arcadeGames';
-import { makeBigTop, makeDancer, makeFutbolin, makeHockey, makeHoops, makeMoles, makePinball, makePool, makeRacer, makeCapsules, makeCovered, makePhotoBooth } from './arcadeMachines';
+import { CABINET, CAT_SCREEN, FIXTURES, GAMES, HALL, PRIZES, CLAW, type ArcadeGame } from './arcadeGames';
+import { makeBigTop, makeDancer, makeFutbolin, makeHockey, makeHoops, makeMoles, makePinball, makePool, makeRacer, makeCapsules, makePhotoBooth } from './arcadeMachines';
 
 /** An upright cabinet's side, front to the right: kick plate, control deck, screen, marquee. */
 const SIDE: [number, number][] = [[-0.95, 0], [-0.1, 0], [-0.1, 0.95], [0.06, 1.05], [0.06, 1.16], [-0.3, 1.27], [-0.42, 2.32], [-0.1, 2.42], [-0.1, 2.86], [-0.95, 2.86]];
@@ -25,14 +25,14 @@ function screenMaterial(game: ArcadeGame, live: Record<string, THREE.Texture>) {
   return m;
 }
 
-/** Fat painted letters with an outline and a drop, as in the series' logo, filling a lit panel. */
+/** Fat painted letters with an outline and a drop, as in the series' logo, filling a lit panel. | breaks the line, and what follows a / is a smaller line under it. */
 export function lettering(text: string, w: number, h: number, bg: string, fg: string, px: number) {
   const c = document.createElement('canvas');
   c.width = Math.round(w * px); c.height = Math.round(h * px);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
-  const lines = text.split('|');
+  const [title, sub] = text.split('/'), lines = title.split('|');
   const paint = () => {
     const g = c.getContext('2d')!, W = c.width, H = c.height;
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
@@ -40,18 +40,18 @@ export function lettering(text: string, w: number, h: number, bg: string, fg: st
     g.fillStyle = 'rgba(255,255,255,0.13)';
     g.beginPath(); g.moveTo(0, 0); g.lineTo(W * 0.62, 0); g.lineTo(W * 0.38, H); g.lineTo(0, H); g.fill();
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    const size = (H * 0.86) / lines.length;
+    const size = (H * (sub ? 0.66 : 0.86)) / lines.length, mid = H * (sub ? 0.36 : 0.5);
     const font = (s: number) => `800 ${s}px 'Bricolage Grotesque Variable', 'Bricolage Grotesque', sans-serif`;
-    g.font = font(size);
-    const fit = Math.min(1, (W * 0.9) / Math.max(...lines.map((s) => g.measureText(s).width)));
-    g.font = font(size * fit);
-    lines.forEach((s, i) => {
-      const y = H / 2 + (i - (lines.length - 1) / 2) * size * 0.98 * Math.max(fit, 0.86) + size * 0.04, o = size * fit;
+    const fitted = (s: number, all: string[]) => { g.font = font(s); const o = s * Math.min(1, (W * 0.9) / Math.max(...all.map((l) => g.measureText(l).width))); g.font = font(o); return o; };
+    const line = (s: string, y: number, o: number) => {
       g.lineWidth = o * 0.2;
       g.strokeStyle = '#3a1d12'; g.strokeText(s, W / 2 + o * 0.05, y + o * 0.08);
       g.strokeStyle = '#452617'; g.strokeText(s, W / 2, y);
       g.fillStyle = fg; g.fillText(s, W / 2, y);
-    });
+    };
+    const o = fitted(size, lines);
+    lines.forEach((s, i) => line(s, mid + (i - (lines.length - 1) / 2) * size * 0.98 * Math.max(o / size, 0.86) + size * 0.04, o));
+    if (sub) line(sub, H * 0.81, fitted(H * 0.3, [sub]));
     t.needsUpdate = true;
   };
   paint();
@@ -61,6 +61,7 @@ export function lettering(text: string, w: number, h: number, bg: string, fg: st
 
 const marquee = (game: ArcadeGame, w: number, h: number) => lettering(game.title, w, h, game.color, '#fff7e0', 340);
 
+const SUNNY = 0xffb020;
 const INK = '#2a1710', CREAM = '#fff3d8', RED = '#d9403a', TEAL = '#1fc9b7', SUN = '#ffb020', PINK = '#e5487a';
 
 const pawOn = (g: CanvasRenderingContext2D, x: number, y: number, r: number) => {
@@ -95,6 +96,26 @@ function sideArt(game: ArcadeGame) {
       g.strokeStyle = INK; g.lineWidth = 13; cable(); g.stroke(); g.strokeStyle = SUN; g.lineWidth = 7; cable(); g.stroke();
       g.fillStyle = INK; g.fillRect(50, 118, 32, 62); g.fillRect(57, 62, 18, 60);
       g.fillStyle = CREAM; g.fillRect(54, 122, 24, 54); g.fillStyle = '#c9ced8'; g.fillRect(61, 66, 10, 54); g.fillStyle = INK; g.fillRect(61, 82, 10, 4);
+    } else if (game.art === 'peak') {
+      // The hill, half and half, and the border on its way up to the one pebble.
+      g.fillStyle = '#f3e7c8'; g.beginPath(); g.arc(94, 46, 20, 0, 7); g.fill();
+      g.fillStyle = '#7fb7a6'; g.beginPath(); g.moveTo(-20, 262); g.lineTo(26, 150); g.lineTo(42, 158); g.lineTo(64, 82); g.lineTo(64, 262); g.fill();
+      g.fillStyle = '#a06aa0'; g.beginPath(); g.moveTo(64, 82); g.lineTo(88, 150); g.lineTo(102, 142); g.lineTo(150, 262); g.lineTo(64, 262); g.fill();
+      g.fillStyle = 'rgba(0,0,0,0.16)'; for (const [x, y] of [[20, 196], [44, 222], [78, 200], [100, 226]]) { g.beginPath(); g.moveTo(x - 13, y + 12); g.lineTo(x, y); g.lineTo(x + 13, y + 12); g.fill(); }
+      for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? CREAM : RED; g.fillRect(61, 100 + i * 17, 6, 17); }
+      g.fillStyle = INK; g.beginPath(); g.ellipse(64, 74, 15, 11, 0.1, 0, 7); g.fill(); g.fillStyle = '#c9c4b8'; g.beginPath(); g.ellipse(64, 73, 12, 8, 0.1, 0, 7); g.fill();
+      // A mallet with a pillow for a head, from each side.
+      for (const [s, c] of [[-1, '#2fb5b5'], [1, '#8a2f8f']] as const) { g.save(); g.translate(64 + s * 30, 52); g.rotate(-s * 0.7); g.fillStyle = INK; g.fillRect(-4, -4, 8, 64); g.fillRect(-20, -18, 40, 25); g.fillStyle = '#c69a62'; g.fillRect(-2, 6, 4, 52); g.fillStyle = c; g.fillRect(-17, -15, 34, 19); g.restore(); }
+    } else if (game.art === 'tennis') {
+      // The world as tennis courts, and a ball on its way down.
+      g.save(); g.translate(64, 190); g.transform(1, -0.12, 0, 1, 0, 0);
+      g.fillStyle = '#2c6b4a'; g.fillRect(-64, -52, 128, 100);
+      g.fillStyle = '#2f5fae'; g.strokeStyle = CREAM; g.lineWidth = 2;
+      for (const [x, y] of [[-54, -44], [4, -44], [-54, 2], [4, 2]]) { g.fillRect(x, y, 50, 40); g.strokeRect(x, y, 50, 40); g.beginPath(); g.moveTo(x + 25, y); g.lineTo(x + 25, y + 40); g.moveTo(x, y + 20); g.lineTo(x + 50, y + 20); g.stroke(); }
+      g.restore();
+      g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 3; g.setLineDash([3, 9]); g.beginPath(); g.moveTo(8, 128); g.bezierCurveTo(8, 20, 60, 6, 80, 50); g.stroke(); g.setLineDash([]);
+      g.fillStyle = INK; g.beginPath(); g.arc(84, 82, 31, 0, 7); g.fill(); g.fillStyle = '#d3e04a'; g.beginPath(); g.arc(84, 82, 26, 0, 7); g.fill();
+      g.strokeStyle = CREAM; g.lineWidth = 3.5; for (const s of [-1, 1]) { g.beginPath(); g.arc(84 + s * 33, 82, 25, s < 0 ? -0.9 : Math.PI - 0.9, s < 0 ? 0.9 : Math.PI + 0.9); g.stroke(); }
     } else if (game.art === 'cap') {
       // A crossing seen from above, and the bee.
       g.fillStyle = '#343a44'; g.fillRect(42, 0, 52, 244); g.fillRect(0, 132, 128, 52);
@@ -143,6 +164,21 @@ function topper(art: ArcadeGame['art']) {
       can.position.set(x, 0.28, 0.05); can.rotation.set(0.35, lean, 0);
       g.add(can);
     });
+  } else if (art === 'peak') {
+    // The hill, the border over it, and the pebble it is all about.
+    const stone = (r: number, h: number, c: number, x: number, z: number, ry: number) => { const o = new THREE.Mesh(new THREE.ConeGeometry(r, h, 5, 1).rotateY(ry), new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, flatShading: true })); put(o, x, h / 2, z); };
+    stone(0.34, 0.5, 0x8f8a80, 0, 0, 0.3); stone(0.26, 0.3, 0x7d9a86, -0.3, 0.04, 1); stone(0.25, 0.26, 0x8d7a8c, 0.31, 0.03, 0.2);
+    put(sphere(0.05, M(0xe8e2d2, 0.8), 10, 8), 0, 0.52, 0).scale.set(1.25, 0.8, 1);
+    for (const s of [-1, 1]) { put(cyl(0.011, 0.011, 0.3, steel, 6), s * 0.3, s < 0 ? 0.42 : 0.38, 0.03); put(box(0.15, 0.1, 0.012, M(s < 0 ? 0x2fb5b5 : 0x8a2f8f, 0.7)), s * 0.3 + 0.08, s < 0 ? 0.52 : 0.48, 0.03); }
+  } else if (art === 'tennis') {
+    // Lord's beanie, with its propeller, and three balls left over.
+    const felt = [0xd9403a, 0x2f5fae, 0xffc552, 0x2c8f5a];
+    felt.forEach((c, i) => put(new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 10, (i * Math.PI) / 2, Math.PI / 2, 0, Math.PI / 2), M(c, 0.85)), 0, 0.03, 0));
+    put(cyl(0.258, 0.258, 0.05, M(0x171b26, 0.8), 24), 0, 0.03, 0);
+    put(cyl(0.01, 0.01, 0.1, steel, 6), 0, 0.32, 0);
+    const blade = M(0xffc552, 0.35); for (const s of [-1, 1]) put(sphere(0.1, blade, 12, 8), s * 0.1, 0.37, 0, s * 0.35).scale.set(1, 0.1, 0.34);
+    put(sphere(0.025, M(0xd9403a, 0.4), 10, 8), 0, 0.385, 0);
+    for (const [x, z] of [[-0.42, 0.06], [0.4, 0.1], [0.52, -0.02]]) put(sphere(0.062, M(0xd3e04a, 0.95), 14, 10), x, 0.062, z);
   } else if (art === 'cap') {
     // A conductor's cap: band, crown wider than the head, peak, piping and badge.
     const cloth = M(0x46505f, 0.85), red = M(0xc4363f, 0.6), gold = M(0xe0b04a, 0.3, 0.8);
@@ -200,6 +236,22 @@ function upright(game: ArcadeGame, live: Record<string, THREE.Texture>) {
     const neck = new THREE.CatmullRomCurve3([[0.66, 1.16, -0.2], [0.68, 1.32, -0.18], [0.63, 1.43, -0.06]].map(([x, y, z]) => new THREE.Vector3(x, y, z)));
     g.add(new THREE.Mesh(new THREE.TubeGeometry(neck, 14, 0.011, 6), M(0x07090e, 0.5)));
     add(sphere(0.048, steel, 14, 10), 0.62, 1.455, -0.035);
+  } else if (game.deck === 'map') {
+    // The hill from above under glass: one half to each country, the border of red and white posts, and a block for every squad.
+    add(box(1.34, 0.02, 0.3, M(0x5d4a38, 0.8)), 0, 1.166, -0.12, 0.3);
+    for (const s of [-1, 1]) {
+      add(box(0.63, 0.02, 0.26, M(s < 0 ? 0x8fb0a0 : 0xa8968a, 0.9)), s * 0.325, 1.176, -0.12, 0.3);
+      for (let i = 0; i < 5; i++) { const x = s * (0.13 + (i % 3) * 0.15 + 0.03 * i), z = -0.2 + (i % 2) * 0.14; add(box(0.06, 0.05, 0.045, M(s < 0 ? 0x2fb5b5 : 0x8a2f8f, 0.45)), x, 1.208 - (z + 0.12) * 0.31, z, 0.3); }
+    }
+    for (let i = 0; i < 5; i++) add(cyl(0.009, 0.009, 0.07, M(i % 2 ? 0xf4f1ea : 0xd9403a, 0.5), 6), 0, 1.215 - (-0.11 + i * 0.055) * 0.31, -0.23 + i * 0.055);
+  } else if (game.deck === 'console') {
+    // Otis P. Lord's cart: a keyboard, and the red button nobody is meant to press.
+    add(box(0.94, 0.03, 0.27, M(0xcfc8b4, 0.7)), -0.18, 1.18, -0.12, 0.3);
+    const keys = M(0x4b5564, 0.5);
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 12 - r; i++) add(box(0.056, 0.02, 0.042, r === 3 && i > 2 && i < 7 ? M(0xf4f1ea, 0.5) : keys), -0.57 + i * 0.068 + r * 0.02, 1.225 - r * 0.0175, -0.21 + r * 0.056, 0.3);
+    add(box(0.28, 0.03, 0.27, M(SUNNY, 0.45)), 0.56, 1.18, -0.12, 0.3);
+    add(cyl(0.085, 0.095, 0.05, M(0x171b26, 0.5), 20), 0.56, 1.2, -0.12, 0.3);
+    add(sphere(0.075, M(0xd9403a, 0.2), 18, 12), 0.56, 1.225, -0.115).scale.y = 0.62;
   } else if (game.deck === 'party') {
     // Room for two: a stick and two buttons each, Plant and Bark.
     for (const s of [-1, 1]) { stick(s * 0.6, s < 0 ? 0x1fc9b7 : 0xffb020); button(s * 0.38, -0.1, 0xe5487a); button(s * 0.22, -0.1, 0xf4f1ea); }
@@ -225,7 +277,7 @@ function upright(game: ArcadeGame, live: Record<string, THREE.Texture>) {
   const hat = topper(game.art);
   hat.position.set(0, 2.895, -0.42);
   g.add(hat);
-  // Made 1.756 wide with its painted sides, and brought down to what stands seven in a row.
+  // Made 1.756 wide with its painted sides.
   g.scale.setScalar(CABINET / 1.756);
   return { group: g, screen };
 }
@@ -351,6 +403,37 @@ function prizeCounter(front: number) {
   return g;
 }
 
+/** A claw machine full of plush balls and bones. */
+function clawMachine() {
+  const g = new THREE.Group(), W = 1.3, D = 1.0;
+  const pink = M(0xe5487a, 0.42), steel = M(0xb9bec7, 0.35, 0.7);
+  const put = (o: THREE.Mesh, x: number, y: number, z: number) => { o.position.set(x, y, z); g.add(o); return o; };
+  put(box(W, 0.95, D, pink), 0, 0.475, -0.6);
+  put(box(W, 0.5, D, pink), 0, 2.6, -0.6);
+  const name = lettering('PESCA-HO', W - 0.1, 0.36, '#fff1d6', '#e5487a', 260);
+  name.position.set(0, 2.6, -0.085);
+  g.add(name);
+  for (const x of [-W / 2 + 0.03, W / 2 - 0.03]) for (const z of [-0.13, -1.07]) put(box(0.06, 1.45, 0.06, steel), x, 1.65, z);
+  put(box(W - 0.1, 1.42, 0.03, M(0xfff1d6, 0.8)), 0, 1.65, -1.05);
+  // Inside the glass, and piled toward the back.
+  const toys = [0xffb020, 0x1fc9b7, 0xf4f1ea, 0x8bcb3c, 0x3d73c7, 0xe5487a];
+  for (let i = 0; i < 34; i++) {
+    const a = (i * 0.618) % 1, b = (i * 0.414) % 1, r = 0.075 + 0.014 * ((i * 7) % 3), plush = M(toys[i % 6], 0.95);
+    const x = (a - 0.5) * 0.96, y = 1.0 + 0.24 * ((i * 0.27) % 1), z = -0.27 - b * 0.66;
+    put(sphere(r, plush, 10, 8), x, y, z);
+    // Every other one is a little bear, or as good as.
+    if (i % 2) for (const s of [-1, 1]) put(sphere(r * 0.42, plush, 7, 5), x + s * r * 0.68, y + r * 0.78, z);
+  }
+  put(cyl(0.012, 0.012, 0.5, steel, 6), 0.12, 2.12, -0.55);
+  for (let i = 0; i < 3; i++) { const f = put(box(0.03, 0.22, 0.03, steel), 0.12 + Math.cos(i * 2.1) * 0.07, 1.8, -0.55 + Math.sin(i * 2.1) * 0.07); f.rotation.set(Math.sin(i * 2.1) * 0.4, 0, -Math.cos(i * 2.1) * 0.4); }
+  put(box(0.42, 0.3, 0.03, M(0x141a2c, 0.5)), -0.34, 0.42, -0.09);
+  put(box(0.62, 0.06, 0.22, M(0x232c46, 0.4)), 0.22, 0.93, 0);
+  put(cyl(0.012, 0.012, 0.1, steel, 8), CLAW.stick.x, 1.0, CLAW.stick.z);
+  put(sphere(0.045, M(0xffb020, 0.3), 12, 10), CLAW.stick.x, CLAW.stick.y, CLAW.stick.z);
+  put(cyl(0.035, 0.038, 0.03, M(0x1fc9b7, 0.3), 12), CLAW.button.x, 0.97, CLAW.button.z);
+  return g;
+}
+
 function changeMachine() {
   const g = new THREE.Group(), put = (o: THREE.Object3D, x: number, y: number, z: number) => { o.position.set(x, y, z); g.add(o); };
   put(box(0.8, 1.7, 0.58, M(0x1fc9b7, 0.45)), 0, 0.85, -0.3);
@@ -423,7 +506,7 @@ export function makeArcade(live: Record<string, THREE.Texture>, skirt: number) {
     put(new THREE.Mesh(new THREE.TubeGeometry(loop, 130, 0.032, 6), neon[3]), s * (W / 2 - 0.08), 0, -D + long / 2, Math.PI / 2);
   }
   // The name over the way in, with bulbs all the way round it.
-  const signW = 8.4, signH = 1.15, signY = EAVE + 0.78, signZ = 0.44;
+  const signW = 10.4, signH = 1.35, signY = EAVE + 0.9, signZ = 0.44;
   put(box(signW + 0.18, signH + 0.18, 0.14, coral), 0, signY, signZ - 0.08);
   put(lettering('RECREATIUS', signW, signH, '#1c2c5e', '#ffc552', 150), 0, signY, signZ);
   for (const x of HALL.posts.slice(1, 3)) put(cyl(0.05, 0.05, 1.7, saffron, 10), x, EAVE + 0.75, signZ - 0.2);
@@ -435,6 +518,9 @@ export function makeArcade(live: Record<string, THREE.Texture>, skirt: number) {
     bulb(i, x, signY + y, signZ + 0.02);
   }
 
+  // Tubes of light up the canvas between the machines, each pair in the two games' colors.
+  const ups = GAMES.filter((game) => !game.wide), tube = new THREE.CylinderGeometry(0.03, 0.03, 2.9, 8);
+  ups.forEach((game, i) => { if (i) for (const [k, o] of [[-1, ups[i - 1]], [1, game]] as const) put(new THREE.Mesh(tube, new THREE.MeshBasicMaterial({ color: o.color })), (ups[i - 1].x + game.x) / 2 + k * 0.1, 1.75, -D + 0.12); });
   // The games along the back.
   let catScreen: THREE.Mesh | null = null;
   for (const game of GAMES) {
@@ -442,7 +528,6 @@ export function makeArcade(live: Record<string, THREE.Texture>, skirt: number) {
     put(made.group, game.x, 0, LINE + (game.wide ? CAT_SCREEN.z : 0));
     if (game.wide) catScreen = made.screen;
   }
-  RESERVED.forEach((x, i) => put(makeCovered(i ? 0xb7c6da : 0xe6d8bd), x, 0, LINE));
   // The rest of it, for show.
   const parts: Partial<ArcadeParts> & { racers: ArcadeParts['racers'] } = { racers: [] };
   for (const f of FIXTURES) {
@@ -457,6 +542,7 @@ export function makeArcade(live: Record<string, THREE.Texture>, skirt: number) {
     else if (f.kind === 'hoops') o = makeHoops();
     else if (f.kind === 'pinball') o = f.id === 'pinball-1' ? makePinball('GAVINES', '#3d73c7') : makePinball('PILOTA', '#bd4733');
     else if (f.kind === 'change') o = changeMachine();
+    else if (f.kind === 'claw') o = clawMachine();
     else if (f.kind === 'counter') o = prizeCounter(f.x);
     else o = makePool();
     put(o, f.x, 0, f.z, f.ry);

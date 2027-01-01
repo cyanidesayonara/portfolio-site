@@ -6,7 +6,7 @@
 */
 import * as THREE from 'three';
 import { castOf } from './cast';
-import { CAPSULES, HALL, PRIZES, fixture } from './arcadeGames';
+import { CLAW, HALL, PRIZES, fixture } from './arcadeGames';
 import { FUTBOL, HOCKEY, makeCue, RACER } from './arcadeMachines';
 import type { ArcadeParts } from './arcade';
 
@@ -31,13 +31,12 @@ export function createArcadeLife(scene: THREE.Scene, hall: { x: number; z: numbe
   const { parts } = hall, cast = castOf(scene, { ...hall, y: hall.y + 0.02 }), { add, grip, own, players } = cast;
   const AWAY = Math.PI / 2, kid = { height: 0.7, shorts: true } as const;
 
-  // At the toys in balls, one hand on the crank.
+  // At the claw machine, one hand on the stick and the other over the button. It faces -x: its x runs along the tent's z.
   {
-    const f = fixture('capsules'), { crank } = CAPSULES, x = f.x - crank.z, z = f.z + crank.x, me = add(f.x - 0.46, z + 0.2, 0, { top: 0x8fb3c9, hairStyle: 'ponytail', build: 'f', casual: true, height: 0.97 }, 'stand');
-    me.play = (t) => {
-      const a = 1.1 * Math.max(-0.2, Math.sin(t * 1.7));
-      me.p.take(0, grip(me, x, crank.y, z, 0, Math.cos(a), -Math.sin(a), 0.8)); me.p.head.rotation.z -= 0.25; me.p.torso.rotation.z -= 0.1;
-    };
+    const f = fixture('claw'), { player, button, stick } = CLAW, at = (o: { x: number; z: number }) => [f.x - o.z, f.z + o.x] as const;
+    const me = add(...at(player), 0, { top: 0x8fb3c9, hairStyle: 'ponytail', build: 'f', casual: true, height: 0.97 }, 'stand');
+    const on = (o: typeof stick, up: number, tx: number, ty: number, tz: number, close: number) => grip(me, at(o)[0], o.y + up, at(o)[1], -tz, ty, tx, close, own());
+    me.reach = [on(button, 0.05, 1, 0, -0.3, 0.3), on(stick, 0, -0.2, 1, -0.25, 0.9)];
   }
   // In the first racer, hands on the wheel.
   {

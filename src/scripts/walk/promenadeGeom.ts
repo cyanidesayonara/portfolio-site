@@ -85,7 +85,7 @@ export const PROM_BOARDWALK_TREES: readonly PromTree[] = [
  * Skips the ramp at x -184 (its own walkway), and x 420.
  */
 export const DUCKBOARD_RAMPS: readonly number[] = [
-  -152, -120, -64, -40, -20.5, 6, 16.5, 38.5, 48, 64, 112, 136, 160, 184, 208, 240, 264, 288, 314, 340, 364, 388,
+  -152, -120, -67.5, -46, -20.5, 6, 16.5, 38.5, 48, 64, 112, 136, 160, 184, 208, 240, 264, 288, 314, 340, 364, 388,
 ];
 
 export const DUCKBOARD_Z0 = -23.4;

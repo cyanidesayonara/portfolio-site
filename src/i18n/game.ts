@@ -538,6 +538,8 @@ export const GAME_TEXT: Record<string, Entry> = {
   'Arcade': ['Recreativos', 'Recreatius'],
   'Coming next': ['Próximamente', 'Pròximament'],
   'Comedy game': ['Juego de humor', 'Joc d’humor'],
+  'Strategy game': ['Juego de estrategia', 'Joc d’estratègia'],
+  'Strategy game · fan tribute': ['Juego de estrategia · homenaje de fan', 'Joc d’estratègia · homenatge de fan'],
   'Home': ['Casa', 'Casa'],
   'Lost ball': ['Pelota perdida', 'Pilota perduda'],
   'Bakery': ['Panadería', 'Forn'],
