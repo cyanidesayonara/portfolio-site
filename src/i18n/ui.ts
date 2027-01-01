@@ -140,7 +140,30 @@ export interface UiDictionary {
     lede: string;
     statsAria: string;
     stats: { value: string; label: string }[];
+    moreStats: { releases: string; medianWait: string };
     statsNote: string;
+    charts: {
+      heading: string;
+      intro: string;
+      website: string;
+      weeksTitle: string;
+      weeksText: string;
+      weekOf: string;
+      total: string;
+      scale: string;
+      waitsTitle: string;
+      waitsText: string;
+      overADay: string;
+      partsTitle: string;
+      partsText: string;
+      parts: { tests: string; changelog: string; code: string; docs: string; tooling: string };
+      testsTitle: string;
+      testsText: string;
+      testFiles: string;
+      weekEnding: string;
+      asTable: string;
+      source: string;
+    };
     s1Heading: string;
     s1BodyBeforeP: string;
     s1BodyMiddle: string;
@@ -457,7 +480,30 @@ export const UI: Record<Locale, UiDictionary> = {
         { value: '350', label: 'test files guarding the game' },
         { value: '55', label: 'hand-built walks in and around Barcelona' },
       ],
+      moreStats: { releases: 'versions released', medianWait: 'minutes from first commit to merge, for the median change' },
       statsNote: 'Path of Leash Resistance, as of {date}.',
+      charts: {
+        heading: 'The work, measured',
+        intro: 'These charts come straight from the public git histories of my projects. A script measures them again every week, so they move when the work does.',
+        website: 'This website',
+        weeksTitle: 'Half a year, week by week',
+        weeksText: 'One square is one week of one project, and the stronger the color, the more commits. Several projects move in the same week because the agents do.',
+        weekOf: 'commits in the week of {date}',
+        total: 'Total',
+        scale: 'Commits in a week:',
+        waitsTitle: 'Small changes, merged quickly',
+        waitsText: 'Half of the pull requests in Path of Leash Resistance are merged within {median} minutes of their first commit. This is how long {measured} of them took.',
+        overADay: 'over a day',
+        partsTitle: 'What a pull request brings along',
+        partsText: 'The share of all {pulls} pull requests in the same game that change each part of it. {tests} come with a change to the tests.',
+        parts: { tests: 'Tests', changelog: 'Changelog entry', code: 'Game code', docs: 'Plans, docs and agent rules', tooling: 'Tools and CI' },
+        testsTitle: 'The tests grow with the game',
+        testsText: 'Test files in Path of Leash Resistance at the end of each week. There are {now} now.',
+        testFiles: 'Test files',
+        weekEnding: 'Week ending',
+        asTable: 'Show as a table',
+        source: 'Measured on {date} by a script in this site’s repository.',
+      },
       s1Heading: '1. Write it down first',
       s1BodyBeforeP: 'Every project has a ',
       s1BodyMiddle: ' with its design pillars and roadmap, and an ',
@@ -862,7 +908,30 @@ export const UI: Record<Locale, UiDictionary> = {
         { value: '350', label: 'archivos de pruebas protegiendo el juego' },
         { value: '55', label: 'paseos hechos a mano por Barcelona y alrededores' },
       ],
+      moreStats: { releases: 'versiones publicadas', medianWait: 'minutos del primer commit a la fusión, en la mediana de los cambios' },
       statsNote: 'Path of Leash Resistance, a {date}.',
+      charts: {
+        heading: 'El trabajo, medido',
+        intro: 'Estos gráficos salen directamente del historial de git público de mis proyectos. Un script los vuelve a medir cada semana, así que se mueven cuando se mueve el trabajo.',
+        website: 'Esta web',
+        weeksTitle: 'Medio año, semana a semana',
+        weeksText: 'Cada cuadro es una semana de un proyecto, y cuanto más intenso el color, más commits. Varios proyectos avanzan en la misma semana porque los agentes también.',
+        weekOf: 'commits en la semana del {date}',
+        total: 'Total',
+        scale: 'Commits en una semana:',
+        waitsTitle: 'Cambios pequeños, fusionados pronto',
+        waitsText: 'La mitad de las pull requests de Path of Leash Resistance se fusiona antes de {median} minutos desde su primer commit. Esto es lo que tardaron {measured} de ellas.',
+        overADay: 'más de un día',
+        partsTitle: 'Qué trae consigo una pull request',
+        partsText: 'Qué parte de las {pulls} pull requests del mismo juego cambia cada cosa. El {tests} trae un cambio en las pruebas.',
+        parts: { tests: 'Pruebas', changelog: 'Entrada en el registro de cambios', code: 'Código del juego', docs: 'Planes, documentación y reglas para agentes', tooling: 'Herramientas y CI' },
+        testsTitle: 'Las pruebas crecen con el juego',
+        testsText: 'Archivos de pruebas de Path of Leash Resistance al final de cada semana. Ahora hay {now}.',
+        testFiles: 'Archivos de pruebas',
+        weekEnding: 'Semana hasta el',
+        asTable: 'Ver como tabla',
+        source: 'Medido el {date} por un script del repositorio de esta web.',
+      },
       s1Heading: '1. Dejarlo escrito primero',
       s1BodyBeforeP: 'Cada proyecto tiene un ',
       s1BodyMiddle: ' con sus pilares de diseño y hoja de ruta, y un ',
@@ -1267,7 +1336,30 @@ export const UI: Record<Locale, UiDictionary> = {
         { value: '350', label: 'fitxers de proves protegint el joc' },
         { value: '55', label: 'passeigs fets a mà per Barcelona i rodalies' },
       ],
+      moreStats: { releases: 'versions publicades', medianWait: 'minuts del primer commit a la fusió, en la mediana dels canvis' },
       statsNote: 'Path of Leash Resistance, a {date}.',
+      charts: {
+        heading: 'La feina, mesurada',
+        intro: 'Aquests gràfics surten directament de l’historial de git públic dels meus projectes. Un script els torna a mesurar cada setmana, així que es mouen quan es mou la feina.',
+        website: 'Aquest web',
+        weeksTitle: 'Mig any, setmana a setmana',
+        weeksText: 'Cada quadre és una setmana d’un projecte, i com més intens el color, més commits. Diversos projectes avancen la mateixa setmana perquè els agents també.',
+        weekOf: 'commits la setmana del {date}',
+        total: 'Total',
+        scale: 'Commits en una setmana:',
+        waitsTitle: 'Canvis petits, fusionats aviat',
+        waitsText: 'La meitat de les pull requests de Path of Leash Resistance es fusiona abans de {median} minuts des del primer commit. Això és el que van trigar {measured} d’elles.',
+        overADay: 'més d’un dia',
+        partsTitle: 'Què porta una pull request',
+        partsText: 'Quina part de les {pulls} pull requests del mateix joc canvia cada cosa. El {tests} porta un canvi a les proves.',
+        parts: { tests: 'Proves', changelog: 'Entrada al registre de canvis', code: 'Codi del joc', docs: 'Plans, documentació i regles per a agents', tooling: 'Eines i CI' },
+        testsTitle: 'Les proves creixen amb el joc',
+        testsText: 'Fitxers de proves de Path of Leash Resistance al final de cada setmana. Ara n’hi ha {now}.',
+        testFiles: 'Fitxers de proves',
+        weekEnding: 'Setmana fins al',
+        asTable: 'Mostra com a taula',
+        source: 'Mesurat el {date} per un script del repositori d’aquest web.',
+      },
       s1Heading: '1. Deixar-ho escrit primer',
       s1BodyBeforeP: 'Cada projecte té un ',
       s1BodyMiddle: ' amb els seus pilars de disseny i full de ruta, i un ',

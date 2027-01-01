@@ -1,0 +1,586 @@
+---
+/*
+  The charts on How I build. Every number comes from src/data/build-stats.json, which
+  tools/build-stats.mjs measures from the public git histories once a week.
+  The week-by-week chart is a table, so it reads as one without color or a mouse.
+*/
+import stats from '../data/build-stats.json';
+import { getLocalizedProjects } from '../i18n/content';
+import { BCP47, localePath, type Locale } from '../i18n/utils';
+import { getUi } from '../i18n/ui';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const ui = getUi(locale).howIBuild.charts;
+const num = new Intl.NumberFormat(BCP47[locale]);
+const pct = new Intl.NumberFormat(BCP47[locale], { style: 'percent', maximumFractionDigits: 0 });
+const date = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(BCP47[locale], { ...options, timeZone: 'UTC' });
+const monthName = date({ month: 'short' }), dayName = date({ day: 'numeric', month: 'long' }), fullDate = date({ day: 'numeric', month: 'long', year: 'numeric' });
+const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (_, k) => values[k] ?? '');
+const { main, weeks } = stats;
+
+const titles = new Map((await getLocalizedProjects(locale)).map((p) => [p.slug, p.entry.data.title]));
+/** Commits in a week: where each step of the color begins. */
+const STEPS = [1, 10, 50, 150];
+const step = (n: number) => STEPS.filter((from) => n >= from).length;
+const scale = STEPS.map((from, i) => (STEPS[i + 1] ? `${from}–${STEPS[i + 1] - 1}` : `${from}+`));
+const rows = stats.projects.map((p) => ({
+  name: titles.get(p.slug) ?? ui.website,
+  href: titles.has(p.slug) ? localePath(locale, `/projects/${p.slug}`) : undefined,
+  commits: p.commits,
+  sum: p.commits.reduce((a, b) => a + b, 0),
+}));
+const starts = weeks.map((w) => new Date(w));
+// A month is named over the first of its weeks.
+const months: { name: string; span: number }[] = [];
+starts.forEach((d, i) => {
+  if (!i || d.getUTCMonth() !== starts[i - 1].getUTCMonth()) months.push({ name: monthName.format(d).replace('.', ''), span: 1 });
+  else months[months.length - 1].span++;
+});
+
+const hours = (h: number) => (h < 1 ? `${h * 60} min` : `${h} h`);
+const waits = main.waits.map((w, i) => ({
+  name: w.under === null ? ui.overADay : i ? `${hours(main.waits[i - 1].under!).replace(/ (min|h)$/, (_, u) => (hours(w.under!).endsWith(u) ? '' : ` ${u}`))}–${hours(w.under)}` : `< ${hours(w.under)}`,
+  count: w.count,
+}));
+const most = Math.max(...waits.map((w) => w.count));
+
+const parts = (Object.entries(main.touched) as [keyof typeof ui.parts, number][])
+  .map(([id, n]) => ({ name: ui.parts[id], n, share: n / main.pulls }))
+  .sort((a, b) => b.share - a.share);
+
+// The test files, as a line over the same weeks.
+const W = 600, H = 200, top = Math.ceil(Math.max(...main.tests) / 100) * 100;
+const at = (n: number, i: number) => [(i / (weeks.length - 1)) * W, H - (n / top) * H] as const;
+const line = main.tests.map((n, i) => at(n, i).map((v) => v.toFixed(1)).join(' ')).join(' L ');
+const ticks = [0, top / 2, top];
+const now = main.tests[main.tests.length - 1], height = `bottom: ${(now / top) * 100}%`;
+const values = { pulls: num.format(main.pulls), measured: num.format(main.measuredWaits), median: num.format(main.medianWaitMinutes), tests: pct.format(main.touched.tests / main.pulls), now: num.format(now) };
+---
+
+<section class="wrap section charts" aria-labelledby="measured">
+  <div class="intro">
+    <h2 id="measured">{ui.heading}</h2>
+    <p>{ui.intro}</p>
+  </div>
+
+  <figure class="card wide">
+    <figcaption>
+      <h3>{ui.weeksTitle}</h3>
+      <p>{ui.weeksText}</p>
+    </figcaption>
+    <table class="weeks">
+      <colgroup><col class="names" /><col span={weeks.length} /><col class="sums" /></colgroup>
+      <thead>
+        <tr>
+          <td></td>
+          {months.map((m) => <th scope="colgroup" colspan={m.span}>{m.span > 1 && m.name}</th>)}
+          <th class="sum" scope="col">{ui.total}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          rows.map((r) => (
+            <tr>
+              <th scope="row">{r.href ? <a href={r.href}>{r.name}</a> : r.name}</th>
+              {r.commits.map((n, i) => (
+                <td class={`s${step(n)}`} data-tip={num.format(n)} data-of={`${r.name}, ${fill(ui.weekOf, { date: dayName.format(starts[i]) })}`}>
+                  <i><span class="sr">{n}</span></i>
+                </td>
+              ))}
+              <td class="sum">{num.format(r.sum)}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+    <p class="key" aria-hidden="true">
+      <span>{ui.scale}</span>
+      <span class="s0"><i></i>0</span>
+      {scale.map((s, i) => <span class={`s${i + 1}`}><i></i>{s}</span>)}
+    </p>
+  </figure>
+
+  <figure class="card">
+    <figcaption>
+      <h3>{ui.waitsTitle}</h3>
+      <p>{fill(ui.waitsText, values)}</p>
+    </figcaption>
+    <ol class="columns">
+      {
+        waits.map((w) => (
+          <li data-tip={num.format(w.count)} data-of={w.name}>
+            <div style={`--h: ${(w.count / most).toFixed(3)}`}><b>{num.format(w.count)}</b><i /></div>
+            <span>{w.name}</span>
+          </li>
+        ))
+      }
+    </ol>
+  </figure>
+
+  <figure class="card">
+    <figcaption>
+      <h3>{ui.partsTitle}</h3>
+      <p>{fill(ui.partsText, values)}</p>
+    </figcaption>
+    <ul class="bars">
+      {
+        parts.map((p) => (
+          <li data-tip={num.format(p.n)} data-of={p.name}>
+            <span>{p.name}</span>
+            <i><em style={`width: ${(p.share * 100).toFixed(1)}%`} /></i>
+            <b>{pct.format(p.share)}</b>
+          </li>
+        ))
+      }
+    </ul>
+  </figure>
+
+  <figure class="card wide">
+    <figcaption>
+      <h3>{ui.testsTitle}</h3>
+      <p>{fill(ui.testsText, values)}</p>
+    </figcaption>
+    <div class="plot" data-line data-values={JSON.stringify(main.tests)} data-days={JSON.stringify(starts.map((d) => dayName.format(new Date(d.getTime() + 6 * 86400000))))} data-top={top}>
+      <div class="ticks" aria-hidden="true">{ticks.map((t) => <span style={`bottom: ${(t / top) * 100}%`}>{num.format(t)}</span>)}</div>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${ui.testsTitle}. ${fill(ui.testsText, values)}`}>
+        {ticks.map((t) => <line class="grid" x1="0" x2={W} y1={H - (t / top) * H} y2={H - (t / top) * H} />)}
+        <path class="area" d={`M ${line} L ${W} ${H} L 0 ${H} Z`} />
+        <path class="stroke" d={`M ${line}`} />
+      </svg>
+      <span class="cross" hidden></span>
+      <span class="dot" style={`left: 100%; ${height}`}></span>
+      <b class="end" style={height}>{values.now}</b>
+      <div class="months" aria-hidden="true">{months.map((m, i) => m.span > 1 && <span style={`left: ${(months.slice(0, i).reduce((a, b) => a + b.span, 0) / (weeks.length - 1)) * 100}%`}>{m.name}</span>)}</div>
+    </div>
+    <details>
+      <summary>{ui.asTable}</summary>
+      <div class="scroll">
+        <table>
+          <thead><tr><th scope="col">{ui.weekEnding}</th><th scope="col">{ui.testFiles}</th></tr></thead>
+          <tbody>{main.tests.map((n, i) => <tr><td>{fullDate.format(new Date(starts[i].getTime() + 6 * 86400000))}</td><td>{num.format(n)}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </details>
+  </figure>
+
+  <p class="note">{fill(ui.source, { date: fullDate.format(new Date(stats.asOf)) })}</p>
+  <div class="tip" hidden><b></b><span></span></div>
+</section>
+
+<style>
+  .charts {
+    /* One hue from light to dark, checked for contrast and color blindness on both surfaces. */
+    --s1: #78bfb5;
+    --s2: #3fa093;
+    --s3: #1a766a;
+    --s4: #0a4a42;
+    --mark: #1a766a;
+    --empty: #efebe2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .charts {
+      --s1: #245a63;
+      --s2: #23877f;
+      --s3: #2fbfae;
+      --s4: #9af2e5;
+      --mark: #2fbfae;
+      --empty: #1b294b;
+    }
+  }
+  :global(:root[data-theme='dark']) .charts {
+    --s1: #245a63;
+    --s2: #23877f;
+    --s3: #2fbfae;
+    --s4: #9af2e5;
+    --mark: #2fbfae;
+    --empty: #1b294b;
+  }
+  .intro,
+  .wide,
+  .note {
+    grid-column: 1 / -1;
+  }
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 680px;
+  }
+  .intro p {
+    color: var(--ink-2);
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    margin: 0;
+    padding: clamp(18px, 2.6vw, 32px);
+    background: var(--surface);
+    border-radius: var(--radius-l);
+    min-width: 0;
+  }
+  figcaption {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 640px;
+  }
+  h3 {
+    font-size: 21px;
+  }
+  figcaption p {
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+  ol,
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .weeks {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .weeks tr > :first-child {
+    padding-right: 10px;
+    text-align: left;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  .names {
+    width: 208px;
+  }
+  .sums {
+    width: 58px;
+  }
+  .weeks tr > .sum {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  .weeks thead th {
+    padding-bottom: 8px;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  .weeks thead .sum {
+    font-weight: 500;
+  }
+  .weeks tbody td:not(.sum) {
+    padding: 1px;
+  }
+  .weeks i {
+    position: relative;
+    display: block;
+    height: 30px;
+    border-radius: 4px;
+    background: var(--empty);
+  }
+  .weeks td:hover i {
+    outline: 2px solid var(--ink);
+  }
+  .s1 i { background: var(--s1) !important; }
+  .s2 i { background: var(--s2) !important; }
+  .s3 i { background: var(--s3) !important; }
+  .s4 i { background: var(--s4) !important; }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .key i {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    background: var(--empty);
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 2px;
+    height: 236px;
+    margin-top: auto;
+  }
+  .columns li {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) 36px;
+    justify-items: center;
+    align-items: end;
+    position: relative;
+  }
+  .columns div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    width: 100%;
+    height: 100%;
+  }
+  .columns i {
+    width: min(24px, 72%);
+    height: calc((100% - 28px) * var(--h));
+    background: var(--mark);
+    border-radius: 4px 4px 0 0;
+  }
+  .columns b {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .columns span {
+    align-self: start;
+    padding-top: 8px;
+    width: 100%;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    line-height: 1.2;
+    text-align: center;
+    color: var(--ink-2);
+  }
+
+  .bars {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-block: auto;
+  }
+  .bars li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    align-items: center;
+    font-size: 15px;
+  }
+  .bars span {
+    grid-column: 1 / -1;
+  }
+  .bars i {
+    display: block;
+    height: 14px;
+    border-radius: 0 4px 4px 0;
+    background: var(--empty);
+  }
+  .bars em {
+    display: block;
+    height: 100%;
+    border-radius: 0 4px 4px 0;
+    background: var(--mark);
+  }
+  .bars b {
+    width: 48px;
+    text-align: right;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .columns li:hover i,
+  .bars li:hover em {
+    filter: brightness(1.12);
+  }
+
+  .plot {
+    position: relative;
+    height: 220px;
+    margin: 8px 44px 28px 40px;
+  }
+  .plot svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .grid {
+    stroke: var(--line);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  .stroke {
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .area {
+    fill: var(--mark);
+    opacity: 0.1;
+  }
+  .ticks span,
+  .months span {
+    position: absolute;
+    font-size: 12px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .ticks span {
+    right: 100%;
+    margin-right: 10px;
+    transform: translateY(50%);
+  }
+  .months span {
+    top: 100%;
+    margin-top: 8px;
+  }
+  .dot {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--mark);
+    box-shadow: 0 0 0 2px var(--surface);
+    transform: translate(-50%, 50%);
+    pointer-events: none;
+  }
+  .end {
+    position: absolute;
+    left: 100%;
+    margin-left: 12px;
+    transform: translateY(50%);
+    font-weight: 600;
+  }
+  .cross {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--ink-2);
+    pointer-events: none;
+  }
+  details {
+    font-size: 14px;
+  }
+  summary {
+    cursor: pointer;
+    color: var(--ink-2);
+  }
+  .scroll {
+    max-height: 280px;
+    overflow: auto;
+    margin-top: 12px;
+  }
+  .scroll th,
+  .scroll td {
+    padding: 4px 24px 4px 0;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+  .note {
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .tip {
+    position: fixed;
+    z-index: 20;
+    left: 0;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    max-width: 240px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 13px;
+    line-height: 1.35;
+    pointer-events: none;
+  }
+  .tip b {
+    font-size: 16px;
+  }
+  [hidden] {
+    display: none !important;
+  }
+
+  @media (max-width: 820px) {
+    .charts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 560px) {
+    .weeks {
+      font-size: 12px;
+    }
+    .names {
+      width: 94px;
+    }
+    .sums {
+      width: 40px;
+    }
+    .weeks tbody td:not(.sum) {
+      padding: 0.5px;
+    }
+    .weeks i {
+      border-radius: 2px;
+    }
+    .weeks thead th {
+      font-size: 11px;
+    }
+    .columns span {
+      font-size: 10.5px;
+    }
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.charts');
+  const tip = root?.querySelector<HTMLElement>('.tip');
+  if (root && tip) {
+    const [value, label] = [tip.querySelector('b')!, tip.querySelector('span')!];
+    const show = (e: PointerEvent, v: string, of: string) => {
+      value.textContent = v;
+      label.textContent = of;
+      tip.hidden = false;
+      const { width, height } = tip.getBoundingClientRect();
+      const x = Math.min(Math.max(8, e.clientX - width / 2), innerWidth - width - 8), above = e.clientY - height - 16;
+      tip.style.transform = `translate(${x}px, ${above < 8 ? e.clientY + 20 : above}px)`;
+    };
+    const hide = () => { tip.hidden = true; };
+    root.addEventListener('pointermove', (e) => {
+      const mark = (e.target as Element).closest<HTMLElement>('[data-tip]');
+      if (mark) show(e, mark.dataset.tip!, mark.dataset.of!);
+      else if (!(e.target as Element).closest('[data-line]')) hide();
+    });
+    root.addEventListener('pointerleave', hide);
+    addEventListener('scroll', hide, { passive: true });
+
+    const plot = root.querySelector<HTMLElement>('[data-line]')!, cross = plot.querySelector<HTMLElement>('.cross')!, dot = plot.querySelector<HTMLElement>('.dot')!;
+    const values: number[] = JSON.parse(plot.dataset.values!), days: string[] = JSON.parse(plot.dataset.days!), top = Number(plot.dataset.top);
+    const point = (i: number) => { dot.style.left = `${(i / (values.length - 1)) * 100}%`; dot.style.bottom = `${(values[i] / top) * 100}%`; };
+    const nf = new Intl.NumberFormat(document.documentElement.lang);
+    plot.addEventListener('pointermove', (e) => {
+      const box = plot.getBoundingClientRect(), i = Math.round(Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)) * (values.length - 1));
+      point(i);
+      cross.hidden = false;
+      cross.style.left = dot.style.left;
+      show(e, nf.format(values[i]), days[i]);
+    });
+    plot.addEventListener('pointerleave', () => { cross.hidden = true; point(values.length - 1); hide(); });
+  }
+</script>
