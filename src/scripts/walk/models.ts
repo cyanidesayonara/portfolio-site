@@ -375,19 +375,6 @@ function natural(look: PersonLook): PersonLook {
   return deep && fair && look.top % 7 ? { ...look, hair: skin < 0xa00000 ? 0x1c1512 : 0x3a2418 } : look;
 }
 
-/** Dye the waist of a body the color of a sash, and the shirt's hem under it the color of the trousers (`below`). */
-function sashed(geo: THREE.BufferGeometry, color?: number, below = color) {
-  if (color === undefined) return geo;
-  const pos = geo.attributes.position, col = geo.attributes.color, c = new THREE.Color(color), hem = new THREE.Color(below);
-  for (let i = 0; i < pos.count; i++) {
-    const y = pos.getY(i);
-    if (y < 0.82 || y > 1.12 || Math.abs(pos.getZ(i)) > 0.24) continue;
-    const to = y > 0.94 ? c : hem;
-    col.setXYZ(i, to.r, to.g, to.b);
-  }
-  return geo;
-}
-
 export function makePerson(asked: PersonLook): PersonModel {
   const look = natural(asked);
   const isHuman = look === HUMAN_LOOKS.him || look === HUMAN_LOOKS.her;
@@ -449,7 +436,7 @@ export function makePerson(asked: PersonLook): PersonModel {
   palette[PARTS.shoe] = new THREE.Color(shoes);
   palette[PARTS.sole] = new THREE.Color(look.skates ? oneOf([0xe5487a, 0x1fc9b7, 0xffb020, 0xe8e4da], fact(who, 3.3)) : shoes > 0x888888 ? 0xd9d5cb : 0x1c1c1f);
   palette[PARTS.hat] = new THREE.Color(look.hatColor ?? wear.hatColor ?? 0x2b2b30);
-  palette[PARTS.pack] = new THREE.Color(wear.packColor ?? 0x2b2b30);
+  palette[PARTS.pack] = new THREE.Color(look.sash ?? wear.packColor ?? 0x2b2b30);
   palette[PARTS.metal] = new THREE.Color(0x8d939c);
   palette[PARTS.eye] = new THREE.Color(0xffffff);
   palette[PARTS.teeth] = new THREE.Color(0xd8cfbf);
@@ -463,7 +450,7 @@ export function makePerson(asked: PersonLook): PersonModel {
     hair: hat && (cut === 'short' || cut === 'curly') ? 'crop' : cut,
     ...(wear.legs === 'skirt' ? { skirt: 'knee' as const } : wear.legs === 'long skirt' ? { skirt: 'long' as const } : {}),
     ...(wear.cut === 'tank' || wear.cut === 'hoodie' ? { cut: wear.cut } : {}),
-    ...(hat ? { hat } : {}), ...(wear.pack ? { pack: wear.pack } : {}), ...(look.skates ? { skates: look.skates } : {}),
+    ...(hat ? { hat } : {}), ...(wear.pack ? { pack: wear.pack } : {}), ...(look.sash !== undefined ? { sash: true } : {}), ...(look.skates ? { skates: look.skates } : {}),
     ...(look.swim ? { swim: (look.top + (look.trousers ?? 0)) % 2 ? 'one' as const : 'two' as const, shorts: true, longSleeves: false } : {}),
     head: headFor(shape, isHuman ? 7 : who, build, look.skin ?? 0xf2c49e, look.hair ?? 0x6b4026, !['short', 'bald'].includes(style)),
   };
@@ -477,7 +464,7 @@ export function makePerson(asked: PersonLook): PersonModel {
   group.updateMatrixWorld(true);
   const joints0 = [hips, torso, head, legs[0], knees[0], feet[0], legs[1], knees[1], feet[1], arms[0], fores[0], arms[1], fores[1], hairTie, mood, gaze, shapeA, shapeB, ...wrists];
   const lods: Partial<Record<'fine' | 'coarse', THREE.BufferGeometry>> = {};
-  const lod = (fine: boolean) => (lods[fine ? 'fine' : 'coarse'] ??= sashed(personGeometry(spec, fine, palette, packed, prints), look.sash, look.trousers));
+  const lod = (fine: boolean) => (lods[fine ? 'fine' : 'coarse'] ??= personGeometry(spec, fine, palette, packed, prints));
   const body = new THREE.SkinnedMesh(lod(false), vcMaterial(THREE.FrontSide, false, false, true));
   // Their figure is in the inverse bind matrices: each bone stretches its own skin, and the joints stay free of it.
   const figure = look.figure ?? (isHuman ? PLAIN_FIGURE : figureFor(who, build, elder));
@@ -759,7 +746,9 @@ export function makePerson(asked: PersonLook): PersonModel {
         torso.rotation.set(-fidget * 0.05, fidget * 0.1, (sitWay === 1 ? 0.06 : -0.16) + breath * 0.012);
         head.rotation.set(fidget * 0.06, 0, look.prop === 'phone' ? -0.32 : 0.02 + Math.sin(tt * 0.23) * 0.06);
         const tap = sitWay === 2 ? Math.max(0, Math.sin(tt * 7)) * bump(((tt * 0.1) % 1) * 2) * 0.22 : 0;
-        if (sitWay === 0) { step(0, 0.4, ANKLE, -0.12); step(1, 0.45, ANKLE, 0.13); }
+        // Knees together in a skirt.
+        if (spec.skirt && sitWay !== 1) { step(0, 0.4, ANKLE, -0.045, 0, 0.06); step(1, 0.46, ANKLE, 0.045, tap, -0.06); }
+        else if (sitWay === 0) { step(0, 0.4, ANKLE, -0.12); step(1, 0.45, ANKLE, 0.13); }
         else if (sitWay === 1) { step(0, 0.63, 0.075, -0.015, 0.3, 0.1); step(1, 0.58, 0.115, 0.045, 0.28, -0.05); }
         else { step(0, 0.27, 0.105, -0.1, -0.55); step(1, 0.47, ANKLE, 0.12, tap, 0.2); }
         lay(0, 0.3 + fidget * 0.02, 0.6, -0.12, -0.4, -0.4, -1);

@@ -31,6 +31,8 @@ export interface BodySpec {
   cut?: 'tank' | 'hoodie';
   hat?: 'cap' | 'straw' | 'scarf' | 'helmet';
   pack?: 'back' | 'cross';
+  /** A sash wound round the waist, over the shirt. It is colored as the pack. */
+  sash?: boolean;
   /** Skates in place of shoes; whoever wears them stands SKATE_LIFT higher. */
   skates?: 'inline' | 'quad';
 }
@@ -143,7 +145,7 @@ const piece = (key: string, make: () => Out) => {
   return p;
 };
 
-export const specKey = (s: BodySpec, fine: boolean) => `${s.build}|${s.shorts}|${s.longSleeves}|${s.hair}|${s.head?.id ?? ''}|${s.swim ?? ''}|${s.skirt ?? ''}|${s.cut ?? ''}|${s.hat ?? ''}|${s.pack ?? ''}|${s.skates ?? ''}|${fine}`;
+export const specKey = (s: BodySpec, fine: boolean) => `${s.build}|${s.shorts}|${s.longSleeves}|${s.hair}|${s.head?.id ?? ''}|${s.swim ?? ''}|${s.skirt ?? ''}|${s.cut ?? ''}|${s.hat ?? ''}|${s.pack ?? ''}|${s.sash ?? ''}|${s.skates ?? ''}|${fine}`;
 
 export const hasBody = (key: string) => cache.has(key);
 /** Take a body shaped elsewhere (humans.worker.ts). */
@@ -157,6 +159,7 @@ export function humanBody(spec: BodySpec, fine: boolean): HumanBody {
   if (hit) return hit;
   const b = spec.build, hair = spec.hat === 'straw' && spec.hair === 'bun' ? 'ponytail' : spec.hair, body = bodyOf(b, spec.head?.mix ?? {}), skull = skullOf(body, HEAD_Y);
   const cut: Cut = spec.cut ?? (spec.longSleeves ? 'long' : 'tee');
+  const tucked = !!spec.skirt || !!spec.sash;
   const legs: Legs = spec.skirt ?? (spec.shorts ? 'shorts' : 'trousers');
   const made = heads[b] ??= (() => { const q = headPrims(b === 'k', b === 'f').filter((p) => p.bone === J.head); return skullOfField((x, y, z) => bodyDistance(q, x, y + HEAD_Y, z)); })();
   /** What sits on the head, moved out or in to where this one's is. */
@@ -169,10 +172,11 @@ export function humanBody(spec: BodySpec, fine: boolean): HumanBody {
   if (spec.swim) all.push(...piece(`swim|${b}|${b === 'f' ? spec.swim : ''}|${fine}`, () => swimPiece(b, spec.swim!, fine)));
   else {
     all.push(
-      ...piece(`shirt|${b}|${cut}|${!!spec.skirt}|${fine}`, () => shirtPiece(b, cut, !!spec.skirt, fine)),
+      ...piece(`shirt|${b}|${cut}|${tucked}|${fine}`, () => shirtPiece(b, cut, tucked, fine)),
+      ...(spec.sash ? piece(`sash|${b}|${fine}`, () => sashPiece(b, fine)) : []),
       ...piece(`legs|${b}|${legs}|${fine}`, () => legPiece(b, legs, fine)),
       ...piece(`feet|${spec.skates ?? ''}|${fine}`, () => (spec.skates ? skatePiece(spec.skates, fine) : shoePiece(fine))),
-      ...(spec.pack ? piece(`pack|${b}|${cut}|${!!spec.skirt}|${spec.pack}|${fine}`, () => packPiece(b, cut, !!spec.skirt, spec.pack!, fine)) : []),
+      ...(spec.pack ? piece(`pack|${b}|${cut}|${tucked}|${spec.pack}|${fine}`, () => packPiece(b, cut, tucked, spec.pack!, fine)) : []),
     );
     const shirt = shirtRegion(b, cut), trousers = legRegion(legs), deep = legs === 'trousers' ? 0.014 : 0.05, shoe = spec.skates ? 0.18 : 0.07;
     under.push((x, y, z) => shirt(x, y, z) + 0.014 + 0.034 * smooth(0.25, 0.32, Math.abs(z)), (x, y, z) => (Math.abs(z) > 0.3 ? 1 : trousers(x, y, z) + deep), (_x, y) => y - shoe);
@@ -493,10 +497,18 @@ function shirtPiece(b: BodySpec['build'], cut: Cut, tucked: boolean, fine: boole
   return out;
 }
 
+/** A sash: a long cloth wound tight round the waist, turn over turn. */
+function sashPiece(b: BodySpec['build'], fine: boolean): Out {
+  const body = bodyOf(b, {}), bones = [J.hips, J.torso, J.legL, J.legR], top = 1.125, hem = 0.915;
+  const fall = fallFrom(body, { top: 1.43, low: 0.8, gap: 0.0075, draw: 0.6, wide: 0.19 });
+  const wound = (x: number, y: number, z: number) => fall(x, y, z) + (fine ? 0.0085 : 0.014) * smooth(top, top - 0.012, y) + (fine ? 0.0022 * Math.sin(y * 150 + Math.atan2(z, x) * 1.5) : 0);
+  return [{ s: hang(wound, holdOf(body, bones), { top, hem, bones, fine, flare: 0, rows: fine ? 22 : 5 }), part: () => PARTS.pack }];
+}
+
 type Legs = 'trousers' | 'shorts' | 'knee' | 'long';
 
 function legRegion(kind: Legs): Region {
-  const skirt = kind === 'knee' || kind === 'long', end = kind === 'shorts' ? 0.31 : kind === 'knee' ? 0.405 : kind === 'long' ? 0.76 : 0.83;
+  const skirt = kind === 'knee' || kind === 'long', end = kind === 'shorts' ? 0.31 : kind === 'knee' ? 0.44 : kind === 'long' ? 0.76 : 0.83;
   return (x, y, z) => {
     if (Math.abs(z) > 0.3) return 1;
     let d = y - 0.93;
@@ -510,7 +522,7 @@ function legPiece(b: BodySpec['build'], kind: Legs, fine: boolean): Out {
   const body = bodyOf(b, {});
   if (kind === 'knee' || kind === 'long') {
     const long = kind === 'long';
-    return [{ s: skirt(body, { top: 0.945, hem: long ? 0.14 : 0.495, flare: 0.1, close: long ? 0.17 : 0.27, fold: long ? 0.011 : 0.008, fine, bones: { hips: J.hips, legs: [J.legL, J.legR], knees: [J.kneeL, J.kneeR] } }), part: () => PARTS.trousers }];
+    return [{ s: skirt(body, { top: 0.945, hem: long ? 0.14 : 0.46, flare: 0.1, close: long ? 0.17 : 0.27, fold: long ? 0.011 : 0.008, fine, bones: { hips: J.hips, legs: [J.legL, J.legR], knees: [J.kneeL, J.kneeR] } }), part: () => PARTS.trousers }];
   }
   const shorts = kind === 'shorts', legs = [-1, 1].flatMap((side) => {
     const u = side < 0 ? J.legL : J.legR, k = side < 0 ? J.kneeL : J.kneeR;

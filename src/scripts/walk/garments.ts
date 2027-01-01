@@ -257,10 +257,10 @@ export function holdWith(s: Surface, bones: readonly number[], hold: Hold, y0: n
   return { ...s, skinIndex, skinWeight };
 }
 
-export interface Hang { top: number; hem: number; bones: readonly number[]; fine: boolean; /** How much it stands off at the hem (m). */ flare: number }
+export interface Hang { top: number; hem: number; bones: readonly number[]; fine: boolean; /** How much it stands off at the hem (m). */ flare: number; rows?: number }
 /** The part of a shirt below the waist: rings out at `fall`, held by `hold`. */
-export function hang(fall: (x: number, y: number, z: number) => number, hold: Hold, { top, hem, bones, fine, flare }: Hang): Surface {
-  const A = fine ? 64 : 24, D = fine ? 11 : 5, position: number[] = [], index: number[] = [], inside: number[] = [], skinIndex: number[] = [], skinWeight: number[] = [];
+export function hang(fall: (x: number, y: number, z: number) => number, hold: Hold, { top, hem, bones, fine, flare, rows }: Hang): Surface {
+  const A = fine ? 64 : 24, D = rows ?? (fine ? 11 : 5), position: number[] = [], index: number[] = [], inside: number[] = [], skinIndex: number[] = [], skinWeight: number[] = [];
   for (let j = 0; j <= D + 1; j++) for (let i = 0; i < A; i++) {
     const lip = j > D, a = (i / A) * Math.PI * 2, y = top + (hem - top) * (Math.min(j, D) / D), c = Math.cos(a), s = Math.sin(a);
     // It starts just under the cloth above and comes out from it, so no gap shows.
