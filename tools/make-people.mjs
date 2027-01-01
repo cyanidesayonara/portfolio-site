@@ -123,14 +123,14 @@ function conform(key, cast = CAST[key], fist = false) {
     maps.set(`hand.${L}`, hand);
     // Relaxed fingers: each joint bends a little toward the palm, the little finger most.
     for (let f = 1; f <= 5; f++) {
-      const bends = fist ? (f === 1 ? FIST.thumb : FIST.finger) : f === 1 ? [0.2, 0.3, 0.3] : [0.3 + f * 0.05, 0.46 + f * 0.04, 0.3 + f * 0.02];
+      const bends = fist ? (f === 1 ? FIST.thumb : FIST.finger) : f === 1 ? [0.34, 0.3, 0.3] : [0.3 + f * 0.05, 0.46 + f * 0.04, 0.3 + f * 0.02];
       let chainTo = [];
       for (let q = 1; q <= 3; q++) {
         const root = hand(at(`finger${f}-${q}.${L}`));
         chainTo = [...chainTo, [root, bends[q - 1]]];
         const chain = chainTo;
-        // Fingers stand fanned out in the source; draw them together.
-        const fan = f === 1 ? 0 : (3.2 - f) * 0.1;
+        // Fingers stand fanned out in the source; lay them side by side.
+        const seg = sub(hand(at(`finger${f}-3.${L}`)), hand(at(`finger${f}-1.${L}`))), fan = f === 1 ? 0 : [0.035, 0, -0.035, -0.08][f - 2] - Math.atan2(dot(seg, X), dot(seg, dir));
         maps.set(`finger${f}-${q}.${L}`, (v) => {
           let w = hand(v);
           for (let c = chain.length - 1; c >= 0; c--) w = add(chain[c][0], fist && f === 1 ? turn(sub(w, chain[c][0]), dir, -s * chain[c][1]) : turn(sub(w, chain[c][0]), f === 1 ? unit([0.55, 0, 0.8 * -s]) : X, (f === 1 ? -0.6 : 1) * s * chain[c][1]));

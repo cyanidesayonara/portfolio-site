@@ -57,7 +57,11 @@ export function wearDrum(p: PersonModel, color = 0xc8322a) {
   p.palms.forEach((palm, k) => {
     const tip = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), rimMat);
     tip.position.x = 0.25;
-    palm.add(rod(new THREE.Vector3(-0.05, 0, 0), new THREE.Vector3(0.24, 0, 0), 0.008, stickMat, 6), tip);
+    // It lies across the palm at a slant, more in line with the arm than with the thumb.
+    const mallet = new THREE.Group();
+    mallet.rotation.z = -0.95;
+    mallet.add(rod(new THREE.Vector3(-0.05, 0, 0), new THREE.Vector3(0.24, 0, 0), 0.008, stickMat, 6), tip);
+    palm.add(mallet);
     p.closed[k] = 1;
   });
 }
@@ -67,8 +71,8 @@ export function playDrum(p: PersonModel, phase: number) {
   // The right hand lands on the beat and the left between two; the other is on its way up.
   for (const k of [0, 1] as const) {
     const up = Math.sin(Math.PI * ((phase + (k ? 0 : 0.5)) % 1)) ** 0.7, side = k ? 1 : -1;
-    beat.set(DRUM.x - 0.17 - up * 0.03, DRUM.y + 0.23 + up * 0.11, side * 0.15);
-    beat.thumb.set(1, -0.3 + up * 0.95, -side * 0.42).normalize();
+    beat.set(DRUM.x - 0.17 - up * 0.02, DRUM.y + 0.27 + up * 0.1, side * 0.2);
+    beat.thumb.set(0.2, -0.05 + up * 0.75, -side).normalize();
     p.take(k, beat);
   }
 }

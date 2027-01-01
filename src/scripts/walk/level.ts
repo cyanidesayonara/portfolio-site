@@ -129,7 +129,7 @@ import {
 import { brick } from './brickwork';
 import { makePlatformKit, makeStationHouse, STATION } from './stationHouse';
 import { makeArcade, makeCatBed } from './arcade';
-import { GAMES as ARCADE_GAMES, CAT_SCREEN } from './arcadeGames';
+import { GAMES as ARCADE_GAMES, CAT_SCREEN, CLAW } from './arcadeGames';
 import { makeRadioStation, RADIO_STATION } from './radioStation';
 import { buildMontgatExtras } from './montgatLandmarks';
 import { MONTGAT_PED_PATH } from './montgatLandmarksGeom';
@@ -2297,6 +2297,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     const ax0 = arcade.x - arcade.w / 2, ax1 = arcade.x + arcade.w / 2, top = GROUND_Y + 3.9, nook = arcade.x + CAT_SCREEN.x + CAT_SCREEN.w / 2 + 0.25;
     boxes.push({ x0: ax0, x1: ax1, z0: PZ0, z1: PZ1 + CAT_SCREEN.z + 0.1, top, kind: 'building' });
     boxes.push({ x0: nook, x1: ax1, z0: PZ1 + CAT_SCREEN.z - 0.5, z1: PZ1 + 0.05, top, kind: 'building' });
+    // The claw machine's controls stand out a little.
+    boxes.push({ x0: arcade.x + CLAW.x - 0.65, x1: arcade.x + CLAW.x + 0.65, z0: PZ1, z1: PZ1 + 0.13, top, kind: 'building' });
     boxes.push({ x0: ax0, x1: ax0 + 0.27, z0: PZ1 + CAT_SCREEN.z - 0.5, z1: PZ1 + 0.02, top, kind: 'building' });
     for (const sx of [-arcade.w / 2, arcade.w / 2]) addCircle(arcade.x + sx, PZ1 + 2.1, 0.07, GROUND_Y + 3.9, 'post', true, true);
     for (const game of ARCADE_GAMES) stops0.push({ id: game.id, label: game.label, kind: game.kind, href: game.href, color: game.color, x: arcade.x + game.x, z: PZ1 + 1.2, r: game.wide ? 1.7 : 1.12 });

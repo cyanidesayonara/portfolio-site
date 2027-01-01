@@ -74,7 +74,7 @@ export const MOVE_SCALE = 0.02 / 127;
 /** What is left of a packed closing hand times this is meters. */
 export const GRIP_SCALE = 0.12 / 127;
 /** The middle of a closed hand, where a bar runs: from the wrist, toward the thumb, down the hand and to the palm's side (m). */
-export const HOLD: V3 = [-0.01, 0.094, 0.025];
+export const HOLD: V3 = [-0.013, 0.098, 0.025];
 export const holdOfStore = () => opened().h.hold;
 /** What the painted head's coordinates are packed against (m). */
 export const REF_SPAN = 0.25;

@@ -501,7 +501,7 @@ export function makePerson(asked: PersonLook): PersonModel {
   /** Its place in the hand, and whether a fall has taken it out. */
   const phoneAt = { on: 0, out: false, pos: new THREE.Vector3(), rot: new THREE.Quaternion(), at: new THREE.Matrix4() };
   let phoneScreen: THREE.MeshStandardMaterial | null = null;
-  const propHand = palms[1], closed: [number, number] = [look.leash ? 1 : 0, 0];
+  const propHand = palms[1], closed: [number, number] = [look.leash ? 1 : 0.22, 0.22];
   /** What hangs from each hand, straight down whatever the arm does. */
   const hanging: [THREE.Group | null, THREE.Group | null] = [null, null];
   const hang1 = (i: 0 | 1, thing: THREE.Group) => { thing.userData.dynamic = true; palms[i].add(thing); hanging[i] = thing; closed[i] = 1; };
@@ -607,6 +607,8 @@ export function makePerson(asked: PersonLook): PersonModel {
   };
   const mix = (a: number, b: number, k: number) => a + (b - a) * k;
   const fist = [0, 0], closing = [0, 0];
+  /** The sine of how far a wrist gives to either side (23 degrees). */
+  const SIDEWAYS = 0.39, wanted = new THREE.Vector3();
   const at = new THREE.Vector3(), along = new THREE.Vector3(), down = new THREE.Vector3(), over = new THREE.Vector3(), toChest = new THREE.Quaternion(), turn = new THREE.Matrix4(), roll = new THREE.Quaternion();
   /**
     Close a hand on something: the middle of the fist at (x, y, z) and the thumb pointing along
@@ -620,9 +622,14 @@ export function makePerson(asked: PersonLook): PersonModel {
       q.copy(torso.quaternion).invert(); at.applyQuaternion(q); along.applyQuaternion(q);
     }
     const a = arms[i], f = fores[i], w = wrists[i], side = i ? 1 : -1;
+    wanted.copy(along);
     reachWith(a, f, 0.33, 0.33, target.copy(at).sub(a.position), pole.set(ex, ey, ez), 1);
     for (let n = 0; n < 3; n++) {
       down.set(0, -1, 0).applyQuaternion(toChest.copy(a.quaternion).multiply(f.quaternion));
+      // A wrist bends sideways only so far; past that the hand lies at a slant on what it holds.
+      along.copy(wanted);
+      const bent = along.dot(down);
+      if (Math.abs(bent) > SIDEWAYS) along.addScaledVector(down, -bent).normalize().multiplyScalar(Math.sqrt(1 - SIDEWAYS * SIDEWAYS)).addScaledVector(down, Math.sign(bent) * SIDEWAYS);
       down.addScaledVector(along, -down.dot(along));
       if (down.lengthSq() < 0.01) down.set(0, -1, 0).addScaledVector(along, along.y);
       down.normalize();
@@ -642,7 +649,7 @@ export function makePerson(asked: PersonLook): PersonModel {
     if (to) for (const i of [0, 1]) { const p = to[i]; if (p) hold(i, p.x, p.y, p.z, p.thumb.x, p.thumb.y, p.thumb.z, p.close); }
   };
   /** A hand laid flat on something (a thigh): palm down, thumb in. */
-  const lay = (i: number, x: number, y: number, z: number, ex: number, ey: number, ez: number) => hold(i, x, y, z, 0.45, 0, i ? -1 : 1, 0, ex, ey, ez);
+  const lay = (i: number, x: number, y: number, z: number, ex: number, ey: number, ez: number) => hold(i, x, y, z, 0.45, 0, i ? -1 : 1, 0.12, ex, ey, ez);
   /** The phone in front of them, its screen to the face. */
   const readPhone = (bob: number) => hold(1, 0.27 + figure.belly, 0.36 + bob, 0.08, -0.1, 0.4, 1, closed[1], -0.3, -1, 0.35, true);
   const bump = (x: number) => (x <= 0 || x >= 1 ? 0 : Math.min(1, Math.min(x, 1 - x) * 5));
