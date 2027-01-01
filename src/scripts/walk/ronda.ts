@@ -95,7 +95,6 @@ export interface RondaEnv {
     iron: THREE.Material;
     lampGlass: THREE.MeshStandardMaterial;
   };
-  r: () => number;
 }
 
 let lawnMat: THREE.MeshStandardMaterial | undefined;
@@ -139,7 +138,7 @@ export function makeRondaDistrict(env: RondaEnv): District {
 }
 
 function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, void> {
-  const { groundY: Y, grid, mats, r } = env;
+  const { groundY: Y, grid, mats } = env;
   const root = d.root;
   const place = (o: THREE.Object3D, x: number, y: number, z: number, ry = 0) => {
     o.position.set(x, y, z);
@@ -232,7 +231,7 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   for (let i = 0; i < RONDA_LOCAL.trees.length; i++) {
     const [tx, tz] = RONDA_LOCAL.trees[i];
     const t = makePlaneTree(803 + i);
-    place(t.group, tx, Y, tz, r() * Math.PI);
+    place(t.group, tx, Y, tz, tx * 0.7 + tz);
     addCircle(tx, tz, t.radius, Y + 6, 'tree', true, true);
     yield;
   }
@@ -322,7 +321,7 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
     let seed = 900;
     for (const [tx, tz] of [[-118, 152], [-114, 168], [-216.5, 187], [-150, 190], [-183.4, 167.2], [-114, 190]] as const) {
       const t = makePlaneTree(seed++);
-      place(t.group, tx, Y, tz, r() * Math.PI);
+      place(t.group, tx, Y, tz, tx * 0.7 + tz);
       addCircle(tx, tz, t.radius, Y + 6, 'tree', true, true);
       yield;
     }

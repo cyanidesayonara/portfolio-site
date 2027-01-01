@@ -22,13 +22,10 @@ const { chromium } = require('playwright');
 const CHECK = process.argv.includes('--check');
 const URL_ = `http://127.0.0.1:${process.env.PORT ?? 4321}/walk?walktest&fx=off`;
 const OUT = new URL('../src/scripts/walk/data/solids.json', import.meta.url);
+const { pier } = JSON.parse(fs.readFileSync(new URL('../src/scripts/walk/data/seafront.json', import.meta.url)));
 const LOADS = 2, PAGES = 2, STEP = 60, CELL = 0.2;
-const spots = [];
-// Out to every edge Millie can reach: the far side of the port, Gorg and Ronda, and the end of the pier.
-for (let x = -360; x <= 540; x += STEP) for (let z = -90; z <= 330; z += STEP) spots.push([x, z]);
-spots.push([600, -90]); // the end of the port's pier
 
-function sample([X, Z, C, check]) {
+function sample([X, Z, C, check, pier]) {
   const w = window.__walk, R = 31;
   const V = w.camera.position.constructor, a = new V(), b = new V(), c = new V(), q = new V();
   // Props that Millie knocks over (topple.ts) must stay reachable, so they get no colliders.
@@ -50,7 +47,9 @@ function sample([X, Z, C, check]) {
       if (ok === undefined) {
         const t = { x: ix * C, z: iz * C, y: f };
         w.level.clampBounds(t);
-        const inside = Math.hypot(t.x - ix * C, t.z - iz * C) < 0.3; // Farther past the bounds Millie cannot touch it.
+        // Farther past the bounds Millie cannot touch it. On the pier's round platform the bounds are the rails (clampToRing).
+        const ring = Math.hypot(x - (pier.x0 + pier.x1) / 2, z - pier.ring.cz) < pier.ring.rOut + 0.2;
+        const inside = Math.hypot(t.x - ix * C, t.z - iz * C) < (ring ? 1e-6 : 0.3);
         t.x = ix * C; t.z = iz * C;
         w.collide(t, 0.14, f);
         ok = inside && Math.hypot(t.x - ix * C, t.z - iz * C) < 1e-6 && w.level.surface(x, z, f) !== 'water';
@@ -95,15 +94,21 @@ function sample([X, Z, C, check]) {
 }
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const found = Array.from({ length: LOADS }, () => new Map()), next = found.map(() => 0);
-await Promise.all(Array.from({ length: LOADS * PAGES }, async (_, i) => {
-  const load = i % LOADS, order = load ? [...spots].reverse() : spots;
+const open = async () => {
   const p = await browser.newPage({ viewport: { width: 320, height: 240 } });
   p.on('pageerror', (e) => console.log(e.message));
   await p.addInitScript(LOAD_SPOT);
   await p.goto(URL_);
   await p.waitForFunction(() => window.__walk && window.__walk.goals, null, { timeout: 120000 });
-  while (next[load] < order.length) for (const c of await p.evaluate(sample, [...order[next[load]++], CELL, CHECK])) found[load].set(c.k, c);
+  return p;
+};
+const pages = await Promise.all(Array.from({ length: LOADS * PAGES }, open));
+// Every place Millie can reach, asked of the game, so the spots keep up with the map.
+const spots = await pages[0].evaluate((step) => window.__reachSpots(step), STEP);
+const found = Array.from({ length: LOADS }, () => new Map()), next = found.map(() => 0);
+await Promise.all(pages.map(async (p, i) => {
+  const load = i % LOADS, order = load ? [...spots].reverse() : spots;
+  while (next[load] < order.length) for (const c of await p.evaluate(sample, [...order[next[load]++], CELL, CHECK, pier])) found[load].set(c.k, c);
 }));
 await browser.close();
 const cells = new Map([...found[0]].filter(([k]) => found.every((m) => m.has(k))));
@@ -137,6 +142,6 @@ for (const k of [...left].sort((p, q) => cells.get(p).iz - cells.get(q).iz || ce
   for (let x = c.ix; x <= x1; x++) for (let z = c.iz; z <= z1; z++) { const n = at(x, z, F); left.delete(n.k); top = Math.max(top, n.hi); floor = Math.min(floor, n.f); }
   boxes.push([c.ix * CELL - CELL / 2, x1 * CELL + CELL / 2, c.iz * CELL - CELL / 2, z1 * CELL + CELL / 2, top, floor - 0.6].map(r2));
 }
-console.log(`${boxes.length} boxes from ${cells.size} cells`);
+console.log(`${boxes.length} boxes from ${cells.size} cells and ${spots.length} spots`);
 if (CHECK) for (const b of boxes.slice(0, 60)) console.log(b.join(' '));
 else fs.writeFileSync(OUT, `[\n${boxes.map((b) => `  ${JSON.stringify(b)}`).join(',\n')}\n]\n`);

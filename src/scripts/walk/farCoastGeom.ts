@@ -121,8 +121,15 @@ const ease = (t: number) => { const c = Math.max(0, Math.min(1, t)); return c * 
 export const landEdge = (x: number): number => (x < 682 ? -58 : -64 - 20 * ease((x - 802) / 26));
 export const shoreLine = (x: number): number => (x < 682 ? -74 : -79 - 19 * ease((x - 802) / 26));
 export const PROMENADE = { x0: 682, x1: XEM_SITE.x0, z0: -52.6, z1: -46.4 } as const;
-/** Ground height on the coast below `landEdge`: a step down to the sand, then a slope into the water. */
+/** Ground height on the coast below `landEdge`: a step down to the sand, then a slope into the water. Before x 682, where the edge moves out, one beach runs into the next, as the sand is drawn there (farPort.ts). */
 export function beachY(x: number, z: number, ground: number, water: number): number {
+  if (x <= COVE_END.x0 || x >= COVE_END.x1) return beachAt(x, z, ground, water);
+  const t = (x - COVE_END.x0) / (COVE_END.x1 - COVE_END.x0);
+  return beachAt(COVE_END.x0, z, ground, water) * (1 - t) + beachAt(COVE_END.x1, z, ground, water) * t;
+}
+/** The last column of the cove's sand, 7 m wide: an eighth of the way from the yard to x 682. */
+export const COVE_END = { x0: 675, x1: 682 } as const;
+function beachAt(x: number, z: number, ground: number, water: number): number {
   const d = landEdge(x) - z, w = landEdge(x) - shoreLine(x);
   if (d <= 0) return ground;
   const sand = ground - 0.3 * Math.min(1, d / 1.4);

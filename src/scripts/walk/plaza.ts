@@ -352,7 +352,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   // ---- Plane trees, lamps, benches ----
   for (let i = 0; i < PLAZA.trees.length; i++) {
     const [x, z] = PLAZA.trees[i];
-    const turn = r() * Math.PI;
+    const turn = x * 0.7 + z;
     if (i < 2) { place(makeClippedCypress(6.6), x, Y, z, turn); addCircle(x, z, 0.42, Y + 3.4, 'tree', true, true); yield; continue; }
     if (i === 2) { place(makeDatePalm(300, 10.5).group, x, Y, z, turn); addCircle(x, z, 0.4, Y + 3.4, 'tree', true, true); yield; continue; }
     place(makeOrangeTree(300 + i), x, Y, z, turn);
