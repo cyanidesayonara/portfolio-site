@@ -11,7 +11,7 @@ import { CUT, onPujolRoad } from '../src/scripts/walk/pujolGeom.ts';
 import { BEACH_POSTS, BEND_PALMS, CAR_PARK, PARKED_BY_BEACH, SEA_ROAD, SIDES, roadAt, roadDrop } from '../src/scripts/walk/seaRoadGeom.ts';
 import { standing } from '../src/scripts/walk/sideWalls.ts';
 import { C31_ROADS, CIRCUITS, HARBOR_END, HARBOR_ROADS, JUNCTIONS, ROAD_CARS, SANT_PAU, TOWN_ROADS, ZEBRAS, clampEdgeStreet, clampTownStreets, inEdgeStreet, inTownStreets, onTownRoad, trafficDrop } from '../src/scripts/walk/townRoadsGeom.ts';
-import { TownTraffic, WAY_LENGTHS, outOfVehicle, wayAt, type TownCar } from '../src/scripts/walk/townTraffic.ts';
+import { HALF_WIDE, TownTraffic, WAY_LENGTHS, outOfVehicle, wayAt, type TownCar } from '../src/scripts/walk/townTraffic.ts';
 import { VILA_ROAD, VILA_ROAD_HALF } from '../src/scripts/walk/vilaGeom.ts';
 
 interface Rect { x0: number; x1: number; z0: number; z1: number }
@@ -62,7 +62,7 @@ test('every roadway is driven on, and none runs through a house', () => {
 });
 
 const corners = (v: TownCar) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => {
-  const l = a * v.half, w = b * (v.kind === 'bus' ? 1.1 : 0.86);
+  const l = a * v.half, w = b * HALF_WIDE[v.kind];
   return [v.x + v.dx * l - v.dz * w, v.z + v.dz * l + v.dx * w];
 });
 /** Do the two overlap? They do unless a line along one of their sides parts them. */

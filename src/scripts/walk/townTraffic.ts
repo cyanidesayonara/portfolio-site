@@ -10,6 +10,10 @@ import { AVENUE_DZ, RONDA_DX } from './marinaOffset.ts';
 
 /** Somebody about, and how high their feet are, if they are not simply in the street. */
 type P = { x: number; z: number; y?: number };
+export type Kind = 'car' | 'van' | 'bus';
+/** Half of how long and how wide each is; a taxi is a little longer than the rest. */
+export const HALF_LONG = { car: 2.05, van: 2.65, bus: 4.2 } as const, HALF_WIDE = { car: 0.86, van: 1, bus: 1.1 } as const;
+
 export interface TownCar extends P {
   /** Which circuit it drives, and how far along that its middle is. */
   way: number;
@@ -22,7 +26,7 @@ export interface TownCar extends P {
   now: number;
   /** Half its length. */
   half: number;
-  kind: 'car' | 'bus';
+  kind: Kind;
   /** How long somebody in the road has held it up. */
   held: number;
   /** The junctions it has the right to be in: passes of its own way. */
@@ -134,13 +138,13 @@ const clash = (() => {
 
 /** How far (x, z) is from the outline of a vehicle; 0 inside it. */
 function fromBody(o: TownCar, x: number, z: number) {
-  const ex = x - o.x, ez = z - o.z, along = Math.abs(ex * o.dx + ez * o.dz) - o.half, side = Math.abs(ez * o.dx - ex * o.dz) - (o.kind === 'bus' ? 1.1 : 0.86);
+  const ex = x - o.x, ez = z - o.z, along = Math.abs(ex * o.dx + ez * o.dz) - o.half, side = Math.abs(ez * o.dx - ex * o.dz) - HALF_WIDE[o.kind];
   return Math.hypot(Math.max(0, along), Math.max(0, side));
 }
 /** Where somebody `r` wide who has walked into `v` is put: out at its nearest side. Null when clear of it. */
 export function outOfVehicle(v: Pick<TownCar, 'x' | 'z' | 'dx' | 'dz' | 'half' | 'kind'>, p: { x: number; z: number }, r: number): { x: number; z: number } | null {
   const ex = p.x - v.x, ez = p.z - v.z, along = ex * v.dx + ez * v.dz, side = ez * v.dx - ex * v.dz;
-  const over = v.half + r - Math.abs(along), wide = (v.kind === 'bus' ? 1.25 : 0.92) + r - Math.abs(side);
+  const over = v.half + r - Math.abs(along), wide = HALF_WIDE[v.kind] + (v.kind === 'bus' ? 0.15 : 0.06) + r - Math.abs(side);
   if (over <= 0 || wide <= 0) return null;
   const [a, b] = over < wide ? [Math.sign(along || 1) * over, 0] : [0, Math.sign(side || 1) * wide];
   return { x: p.x + v.dx * a - v.dz * b, z: p.z + v.dz * a + v.dx * b };
@@ -166,7 +170,7 @@ export class TownTraffic {
     CIRCUITS.forEach((c, way) => {
       const n = c.cars + (c.buses ?? 0);
       for (let i = 0; i < n; i++) {
-        const kind = i < c.cars ? 'car' : 'bus', half = kind === 'bus' ? 4.2 : 2.05, speed = c.speed ? c.speed + ((i * 3) % 5) * 0.4 - (kind === 'bus' ? 1.5 : 0) : kind === 'bus' ? 7.6 : 8.4 + ((way * 5 + i * 3) % 6) * 0.3;
+        const kind: Kind = i >= c.cars ? 'bus' : i >= c.cars - (c.vans ?? 0) ? 'van' : 'car', half = HALF_LONG[kind], speed = c.speed ? c.speed + ((i * 3) % 5) * 0.4 - (kind === 'bus' ? 1.5 : 0) : kind === 'bus' ? 7.6 : 8.4 + ((way * 5 + i * 3) % 6) * 0.3;
         // Evenly along the way, nudged on until clear of everybody and of the junctions.
         let s = ((i + 0.37 + ((way * 0.29) % 1)) / n) * WAYS[way].length;
         const free = () => !WAYS[way].passes.some((p) => wrap(s, WAYS[way].length) + half + 1 > p.s0 && wrap(s, WAYS[way].length) - half - 1 < p.s1) && this.cars.every((o) => { const q = wayAt(way, s); return Math.hypot(o.x - q.x, o.z - q.z) > o.half + half + 4; });

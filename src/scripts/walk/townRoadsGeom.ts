@@ -247,6 +247,8 @@ export interface Circuit {
   /** A closed way, in stretches: between two of them a car is out in the haze, and comes back somewhere else. */
   legs: readonly (readonly Pt[])[];
   cars: number;
+  /** How many of the cars are delivery vans. */
+  vans?: number;
   buses?: number;
 }
 /** One way out of several that follow each other, small steps between them smoothed out. */
@@ -256,19 +258,19 @@ const loop = (...parts: (readonly Pt[])[]): Pt[] => join(...parts, [parts[0][0]]
 
 export const CIRCUITS: readonly Circuit[] = [
   // Through town: in from Barcelona along the avenue, round the square, past the town hall and out by the coast road.
-  { id: 'through', cars: 3, buses: 2, legs: [join(round('barcelona', 1, 'montgat', 1).filter(([x]) => x > 300), way([[300, W1], [170.45, W1], [170.45, 214]]), spurDown.filter(([, z]) => z < 214 && z > 194), ring([158.4, 186.6], CORNER), outWest)] },
+  { id: 'through', cars: 3, vans: 1, buses: 2, legs: [join(round('barcelona', 1, 'montgat', 1).filter(([x]) => x > 300), way([[300, W1], [170.45, W1], [170.45, 214]]), spurDown.filter(([, z]) => z < 214 && z > 194), ring([158.4, 186.6], CORNER), outWest)] },
   // Round the square, down to the beach by the underpass and up again.
   { id: 'beach', cars: 4, legs: [loop(ring(CREU, CORNER), beach, ring([51.9, 171], CREU))] },
   // Down to the beach, along the sea to the harbor, and on along the coast into the haze; then back the same way.
-  { id: 'port', cars: 4, legs: [join(ring(CREU, CORNER), coastOut), join(coastBack, ring([51.9, 171], CREU), [onRing(CREU)])] },
+  { id: 'port', cars: 4, vans: 1, legs: [join(ring(CREU, CORNER), coastOut), join(coastBack, ring([51.9, 171], CREU), [onRing(CREU)])] },
   // The same, but on along the avenue and back round the island by the Palau.
-  { id: 'avenue', cars: 3, legs: [loop(
+  { id: 'avenue', cars: 3, vans: 1, legs: [loop(
     ring([51.9, 171], [160, 196.4]), way([[161, 196.4], [164.2, 197.6], ...spurUp.filter(([, z]) => z > 200 && z < 215), [167.55, 218], [167.55, E0], [180, E0]], 1.6), [[320, E0]],
     round('montgat', 0, 'montgat', 0).filter(([x]) => x > 321), way([[320, W0], [51.1, W0], ...toClave], 2.8), ring([61, 196.4], CORNER),
     beach,
   )] },
   { id: 'raval', cars: 2, legs: [loop(way([...toGuifre, [RAV, 126], [RAV, 165.7], onRing([110, 164.6])]), ring([109.4, 164.5], CORNER))] },
-  { id: 'progres', cars: 3, legs: [loop(way([...toGuifre, [THIRD, 126], [THIRD, W1], [51.1, W1], ...toClave], 2.6), ring([61, 196.4], CORNER))] },
+  { id: 'progres', cars: 3, vans: 1, legs: [loop(way([...toGuifre, [THIRD, 126], [THIRD, W1], [51.1, W1], ...toClave], 2.6), ring([61, 196.4], CORNER))] },
   { id: 'tracks', cars: 2, legs: [loop(way([[230, W1], [CONQ, W1], [CONQ, 30.8], [SAG, 30.8], [SAG, 190], [SAG, W1 - 5]]), way([[SAG, W1 - 5], [SAG, W1], [CONQ, W1], [CONQ, 30.8], [THIRD, 30.8], [THIRD, W1], [230, W1]]))] },
   // Down to La Rambla, along in front of the houses, and up the lane beside the cut.
   { id: 'front', cars: 3, legs: [loop(way([...toGuifre, [CONQ, 126], [CONQ, FRONT_STREET.z], [53.1, FRONT_STREET.z], ...LANE_UP], 2.4), PUJOL_UP.slice(1), ring([51.9, 171], CORNER))] },
@@ -281,7 +283,7 @@ export const CIRCUITS: readonly Circuit[] = [
   { id: 'vermell', cars: 2, legs: [loop(way([[250, 63], [313, 63], [313, TRACK_LANE.z], [PON_UP, TRACK_LANE.z], [PON_UP, 107], [CONQ, 107], [CONQ, 63], [250, 63]]))] },
   // In from Barcelona along the avenue, down Carrer de Ponent, over the canal and the bridge, and out along the coast; the other way round; and to the port's roundabout and back.
   { id: 'ponent', cars: 3, legs: [join(round('barcelona', 1, 'montgat', 1).filter(([x]) => x > 436), way([[436, W1], [PON_DOWN, W1], [PON_DOWN, CAN_OUT], [640, CAN_OUT]]), linkOut)] },
-  { id: 'canal', cars: 3, legs: [join(linkIn, way([[640, CAN_IN], [PON_UP, CAN_IN], [PON_UP, W1], [CONQ, W1], [CONQ, 63], [PON_DOWN, 63], [PON_DOWN, CAN_OUT], [640, CAN_OUT]]), linkOut)] },
+  { id: 'canal', cars: 3, vans: 1, legs: [join(linkIn, way([[640, CAN_IN], [PON_UP, CAN_IN], [PON_UP, W1], [CONQ, W1], [CONQ, 63], [PON_DOWN, 63], [PON_DOWN, CAN_OUT], [640, CAN_OUT]]), linkOut)] },
   { id: 'pont', cars: 3, legs: [loop(way([[550, CAN_OUT], [640, CAN_OUT]]), linkRound, way([[640, CAN_IN], [PON_UP, CAN_IN], [PON_UP, W1], [CONQ, W1], [CONQ, 63], [PON_DOWN, 63], [PON_DOWN, CAN_OUT], [550, CAN_OUT]]))] },
   // In along Avinguda d'Alfons XIII, down Carrer de Ponent over the avenue and out by the bridge; the other way round; and round the houses by the Palau.
   { id: 'claris', cars: 2, legs: [

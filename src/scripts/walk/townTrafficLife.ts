@@ -1,6 +1,6 @@
 /* The town's cars and buses (townTraffic.ts), drawn while Millie is near enough to see them. */
 import type * as THREE from 'three';
-import { makeCar } from './vehicles';
+import { makeMoving } from './vehicles';
 import { SANT_PAU, trafficDrop } from './townRoadsGeom';
 import { TownTraffic, outOfVehicle } from './townTraffic';
 
@@ -16,6 +16,8 @@ export interface TownTrafficLifeCtx {
   /** Something is rolling down Carrer de Sant Pau: nobody drives in. */
   santPauShut: () => boolean;
   honk: (at: P) => void;
+  /** Dark, or raining: they drive with their lights on. */
+  lightsOn: () => boolean;
 }
 
 const FAR = 100, NONE: readonly number[] = [], GATE: readonly number[] = [SANT_PAU.gate];
@@ -23,9 +25,9 @@ const FAR = 100, NONE: readonly number[] = [], GATE: readonly number[] = [SANT_P
 export function createTownTrafficLife(ctx: TownTrafficLifeCtx) {
   const traffic = new TownTraffic();
   const meshes = traffic.cars.map((v, i) => {
-    const m = makeCar(v.kind, i * 3 + 4);
-    m.visible = false;
-    ctx.scene.add(m);
+    const m = makeMoving(v.kind, i);
+    m.group.visible = false;
+    ctx.scene.add(m.group);
     return m;
   });
   const people: P[] = [], feet = (p: P): P => ({ x: p.x, z: p.z, y: (p.y ?? ctx.groundY) - ctx.groundY });
@@ -42,10 +44,12 @@ export function createTownTrafficLife(ctx: TownTrafficLifeCtx) {
       people.push(...ctx.walkers(), ...ctx.others());
       const loud = traffic.step(dt, people, ctx.santPauShut() ? GATE : NONE);
       if (loud && Math.hypot(loud.x - dog.x, loud.z - dog.z) < FAR) ctx.honk(loud);
+      const lit = ctx.lightsOn();
       traffic.cars.forEach((v, i) => {
-        const m = meshes[i];
+        const { group: m, lights } = meshes[i];
         m.visible = Math.hypot(v.x - dog.x, v.z - dog.z) < FAR;
         if (!m.visible) return;
+        lights.visible = lit;
         // On the way down to the beach or the harbor a car tips with the road: read under its front and its back wheels.
         const w = v.half * 0.62, f = trafficDrop(v.x + v.dx * w, v.z + v.dz * w, v.dz), b = trafficDrop(v.x - v.dx * w, v.z - v.dz * w, v.dz);
         m.position.set(v.x, ctx.groundY - (f + b) / 2, v.z);
