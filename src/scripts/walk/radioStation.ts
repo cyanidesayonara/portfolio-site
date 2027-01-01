@@ -10,46 +10,24 @@ import { RADIO_STATION } from './radioStationGeom';
 
 export { RADIO_STATION };
 
-/** Paint a crisp studio signboard on canvas (deep navy ground, clean cream/magenta type). */
-function stationSign(w: number, h: number, title: string, sub: string) {
+/** The glowing glass of an old radio's dial: two scales of stations and the name over them. */
+function dialGlass(w: number, h: number) {
   const c = document.createElement('canvas');
-  c.width = Math.round(w * 140);
-  c.height = Math.round(h * 140);
+  c.width = Math.round(w * 300);
+  c.height = Math.round(h * 300);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   const paint = () => {
-    const g = c.getContext('2d')!, W = c.width, H = c.height;
-    g.fillStyle = '#14203d';
-    g.fillRect(0, 0, W, H);
-    // Crisp magenta accent rule along the bottom edge.
-    g.fillStyle = '#d94ca6';
-    g.fillRect(0, H - 10, W, 10);
-    // Broadcast wave emblem on the left.
-    const cx = H * 0.52, cy = H * 0.48;
-    g.fillStyle = '#d94ca6';
-    g.beginPath();
-    g.arc(cx, cy, H * 0.14, 0, Math.PI * 2);
-    g.fill();
-    g.strokeStyle = '#f4f1ea';
-    g.lineWidth = 4;
-    for (const r of [H * 0.24, H * 0.34]) {
-      g.beginPath();
-      g.arc(cx, cy, r, -0.65, 0.65);
-      g.stroke();
-      g.beginPath();
-      g.arc(cx, cy, r, Math.PI - 0.65, Math.PI + 0.65);
-      g.stroke();
-    }
-    // Title and subtitle.
-    g.textAlign = 'left';
-    g.textBaseline = 'middle';
-    g.fillStyle = '#f4f1ea';
-    g.font = `800 ${Math.round(H * 0.48)}px 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif`;
-    g.fillText(title, H * 1.05, H * 0.42);
-    g.fillStyle = '#b9c6e4';
-    g.font = `700 ${Math.round(H * 0.2)}px 'Inter', system-ui, sans-serif`;
-    g.fillText(sub, H * 1.07, H * 0.76);
+    const g = c.getContext('2d')!, W = c.width, H = c.height, warm = g.createLinearGradient(0, 0, 0, H);
+    warm.addColorStop(0, '#ffe9b8'); warm.addColorStop(0.55, '#ffd27a'); warm.addColorStop(1, '#f0a94a');
+    g.fillStyle = warm; g.fillRect(0, 0, W, H);
+    const font = (s: number) => `800 ${s}px 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.font = font(H * 0.5); g.lineWidth = H * 0.085; g.strokeStyle = '#4a1738'; g.strokeText('dopepod', W / 2, H * 0.34); g.fillStyle = '#ff7cc4'; g.fillText('dopepod', W / 2, H * 0.34);
+    g.fillStyle = '#4a1738'; g.fillRect(W * 0.05, H * 0.79, W * 0.9, 3);
+    for (let i = 0; i <= 40; i++) { const x = W * (0.05 + (0.9 * i) / 40), tall = H * (i % 5 ? 0.05 : 0.1); g.fillRect(x - 1.5, H * 0.79 - tall, 3, tall); }
+    g.font = font(H * 0.11); for (let i = 0; i <= 8; i++) g.fillText(String(88 + i * 2.5).replace('.', ','), W * (0.05 + (0.9 * i) / 8), H * 0.9);
     t.needsUpdate = true;
   };
   paint();
@@ -120,6 +98,9 @@ export interface BuiltRadioStation {
   onAirMat: THREE.MeshStandardMaterial;
   beaconMat: THREE.MeshStandardMaterial;
   screen: THREE.Mesh;
+  /** The dial's needle (slides along x) and the waves round the mast, from the inside out. */
+  needle: THREE.Object3D;
+  waves: THREE.MeshBasicMaterial[];
 }
 
 export function makeRadioStation(liveScreen?: THREE.Texture): BuiltRadioStation {
@@ -249,11 +230,34 @@ export function makeRadioStation(liveScreen?: THREE.Texture): BuiltRadioStation 
     put(cyl(0.055, 0.055, H, navy, 10), sx, H / 2, CAN - 0.14);
   }
 
-  // Station roof header sign (dopepod · FM · PODCASTS).
-  const signW = 5.1, signH = 0.82;
-  put(box(signW + 0.14, signH + 0.14, 0.12, navy), -0.45, H + 0.76, CAN - 0.28);
-  put(stationSign(signW, signH, 'dopepod', 'RADIO · PODCASTS'), -0.45, H + 0.76, CAN - 0.21);
-  for (const dx of [-2.4, 1.5]) put(cyl(0.035, 0.035, 0.42, darkMetal, 8), dx, H + 0.36, CAN - 0.28);
+  // The top floor is an old radio, as wide as the house: a grille, a lit dial, two knobs and a handle.
+  const RW = W - 0.2, RH = 2.1, RY = H + 0.36 + RH / 2, RZ = CAN - 0.1, RD = 1.15, rr = 0.34, gold = M(0xd8b56a, 0.3, 0.65), ivory = M(0xf6ead2, 0.4);
+  const rounded = (w: number, h: number, r: number) => { const q = new THREE.Shape(), x = w / 2, y = h / 2; q.moveTo(-x + r, -y); q.lineTo(x - r, -y); q.quadraticCurveTo(x, -y, x, -y + r); q.lineTo(x, y - r); q.quadraticCurveTo(x, y, x - r, y); q.lineTo(-x + r, y); q.quadraticCurveTo(-x, y, -x, y - r); q.lineTo(-x, -y + r); q.quadraticCurveTo(-x, -y, -x + r, -y); return q; };
+  const slab = (w: number, h: number, r: number, d: number, m: THREE.Material, bevel = 0.04) => new THREE.Mesh(new THREE.ExtrudeGeometry(rounded(w - bevel * 2, h - bevel * 2, r), { depth: d, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, curveSegments: 8 }), m);
+  put(slab(RW, RH, rr, RD, magenta, 0.07), 0, RY, RZ - RD - 0.07);
+  put(slab(RW - 0.34, RH - 0.34, 0.24, 0.05, ivory, 0.02), 0, RY, RZ - 0.05);
+  // The loudspeaker, behind ribs.
+  const LX = -RW / 2 + 1.3;
+  const ringOf = (r: number, tube: number, m: THREE.Material, z: number) => put(new THREE.Mesh(new THREE.TorusGeometry(r, tube, 8, 40), m), LX, RY, z);
+  const cone = cyl(0.74, 0.74, 0.03, M(0x2a2030, 0.9), 40); cone.rotation.x = Math.PI / 2; put(cone, LX, RY, RZ + 0.03);
+  ringOf(0.76, 0.05, gold, RZ + 0.05); ringOf(0.5, 0.012, gold, RZ + 0.06); ringOf(0.27, 0.012, gold, RZ + 0.06);
+  for (let i = -4; i <= 4; i++) { const x = i * 0.155, half = Math.sqrt(0.74 * 0.74 - x * x); put(box(0.05, half * 2, 0.04, gold), LX + x, RY, RZ + 0.055); }
+  // The dial, its needle and the knobs.
+  const DX = LX + 0.98 + 1.72, dialW = 3.3, dialH = 1.12;
+  put(slab(dialW + 0.16, dialH + 0.16, 0.1, 0.05, gold, 0.02), DX, RY + 0.22, RZ + 0.01);
+  put(dialGlass(dialW, dialH), DX, RY + 0.22, RZ + 0.085);
+  const needle = put(box(0.035, dialH - 0.06, 0.02, new THREE.MeshBasicMaterial({ color: 0xe5302a })), DX, RY + 0.22, RZ + 0.1);
+  needle.userData.dynamic = true;
+  for (const x of [DX - 1.35, DX + 1.35]) { const k = cyl(0.2, 0.22, 0.14, M(0x4a1738, 0.35), 28); k.rotation.x = Math.PI / 2; put(k, x, RY - 0.64, RZ + 0.1); const cap = cyl(0.13, 0.13, 0.02, gold, 24); cap.rotation.x = Math.PI / 2; put(cap, x, RY - 0.64, RZ + 0.18); put(box(0.025, 0.13, 0.02, ivory), x + 0.02, RY - 0.57, RZ + 0.195); }
+  for (let i = 0; i < 5; i++) put(box(0.26, 0.16, 0.08, i === 1 ? gold : M(0x4a1738, 0.4)), DX - 0.64 + i * 0.32, RY - 0.64, RZ + 0.07);
+  // The handle, and waves of sound off the top of it, which light up while somebody listens.
+  const hy = RY + RH / 2, grip = new THREE.CatmullRomCurve3([[-2.3, -0.05], [-2.25, 0.34], [-1.9, 0.5], [1.9, 0.5], [2.25, 0.34], [2.3, -0.05]].map(([x, y]) => new THREE.Vector3(x, hy + y, RZ - RD / 2)), false, 'centripetal');
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(grip, 40, 0.075, 10), gold));
+  const waves = [0.4, 0.66, 0.92].map((r) => {
+    const m = new THREE.MeshBasicMaterial({ color: 0xff7cc4 });
+    for (const a of [-0.62, Math.PI - 0.62]) { const arc = new THREE.Mesh(new THREE.TorusGeometry(r, 0.035, 8, 20, 1.24), m); arc.rotation.z = a; arc.position.set(-2.65, H + 3.3, -3.2); arc.userData.dynamic = true; g.add(arc); }
+    return m;
+  });
 
   // Exterior ON AIR lightbox under the canopy above the studio window.
   put(box(1.06, 0.32, 0.16, darkMetal), WX, 3.24, 0.24);
@@ -263,7 +267,7 @@ export function makeRadioStation(liveScreen?: THREE.Texture): BuiltRadioStation 
   // Rooftop FM broadcast mast (back-left corner, crossed dipoles + red beacon tip).
   const mastX = -2.65, mastZ = -3.2;
   put(box(0.46, 0.14, 0.46, darkMetal), mastX, H + 0.32, mastZ);
-  put(cyl(0.025, 0.055, 2.75, steel, 10), mastX, H + 1.72, mastZ);
+  put(cyl(0.025, 0.055, 2.9, steel, 10), mastX, H + 1.8, mastZ);
   for (const dy of [1.8, 2.25, 2.65]) {
     const bar = cyl(0.012, 0.012, dy > 2.4 ? 0.8 : 1.15, steel, 6);
     bar.rotation.z = Math.PI / 2;
@@ -277,7 +281,7 @@ export function makeRadioStation(liveScreen?: THREE.Texture): BuiltRadioStation 
   });
   const beacon = sphere(0.06, beaconMat, 10, 8);
   beacon.userData.dynamic = true;
-  put(beacon, mastX, H + 3.12, mastZ);
+  put(beacon, mastX, H + 3.3, mastZ);
 
   // ---- Studio interior: ceiling wash lights, live wall monitor, broadcast desk & gear ----
   const stripMat = new THREE.MeshBasicMaterial({ color: 0xfff0d4 });
@@ -332,15 +336,10 @@ export function makeRadioStation(liveScreen?: THREE.Texture): BuiltRadioStation 
     put(foam, p2.x, p2.y - 0.08, p2.z + 0.1);
   }
 
-  // Flanking studio monitor speakers on angled desk risers (with magenta woofer cones).
-  for (const sx of [-2.12, 0.32]) {
-    put(box(0.32, 0.46, 0.28, darkMetal), sx, deskY + 0.27, deskZ - 0.14);
-    const woofer = cyl(0.095, 0.095, 0.025, magenta, 14);
-    woofer.rotation.x = Math.PI / 2;
-    put(woofer, sx, deskY + 0.2, deskZ + 0.01);
-    const tweeter = cyl(0.042, 0.042, 0.02, steel, 10);
-    tweeter.rotation.x = Math.PI / 2;
-    put(tweeter, sx, deskY + 0.38, deskZ + 0.01);
+  // Loudspeakers on the wall, to both sides of the screen.
+  for (const sx of [WX - 1.52, WX + 1.52]) {
+    put(box(0.34, 0.56, 0.24, darkMetal), sx, 2.25, studioBackZ + 0.24);
+    for (const [r, y, m] of [[0.11, 2.14, magenta], [0.05, 2.4, steel]] as const) { const c = cyl(r, r, 0.025, m, 18); c.rotation.x = Math.PI / 2; put(c, sx, y, studioBackZ + 0.365); }
   }
 
   // Headphones and mug resting on the desk.
@@ -352,13 +351,15 @@ export function makeRadioStation(liveScreen?: THREE.Texture): BuiltRadioStation 
   put(cyl(0.045, 0.045, 0.04, cupM, 10), -1.56, deskY + 0.06, deskZ + 0.21);
   put(cyl(0.042, 0.036, 0.1, M(0xf4f1ea, 0.45), 10), -0.18, deskY + 0.09, deskZ + 0.25);
 
-  // Swivel studio chair behind the desk.
-  const chairZ = -1.98;
-  put(cyl(0.26, 0.26, 0.04, darkMetal, 10), WX, 0.28, chairZ);
-  put(cyl(0.035, 0.04, 0.44, steel, 8), WX, 0.5, chairZ);
-  put(box(0.5, 0.09, 0.48, navy), WX, 0.74, chairZ);
-  put(box(0.48, 0.62, 0.08, navy), WX, 1.08, chairZ - 0.22);
+  // A swivel chair for each of the two hosts, behind the ends of the desk.
+  for (const h of RADIO_STATION.hosts) {
+    put(cyl(0.26, 0.26, 0.04, darkMetal, 10), h.x, 0.28, h.z);
+    put(cyl(0.035, 0.04, 0.44, steel, 8), h.x, 0.5, h.z);
+    const seat = new THREE.Group(), cushion = box(0.48, 0.09, 0.48, navy), back = box(0.46, 0.56, 0.07, navy);
+    cushion.position.y = 0.74; back.position.set(0, 1.08, -0.25); seat.add(cushion, back);
+    put(seat, h.x, 0, h.z, h.turn);
+  }
 
   shadowed(g);
-  return { group: g, onAirMat, beaconMat, screen };
+  return { group: g, onAirMat, beaconMat, screen, needle, waves };
 }

@@ -5,8 +5,7 @@
   be kept: hands follow the puck, the bars and the wheel. Only played with the dog about.
 */
 import * as THREE from 'three';
-import { holdAt, makePerson, NPC_SKINS, type Hold, type PersonModel, type Pose, type Reach } from './models';
-import { collapseRig } from './bake';
+import { castOf } from './cast';
 import { CLAW, HALL, PRIZES, fixture } from './arcadeGames';
 import { FUTBOL, HOCKEY, makeCue, RACER } from './arcadeMachines';
 import type { ArcadeParts } from './arcade';
@@ -27,34 +26,9 @@ export function puckAt(t: number) {
   return { x: way * mix(-PUCK.x + 0.1, PUCK.x - 0.1, f), z, k, f };
 }
 
-interface Player { p: PersonModel; x: number; z: number; y: number; ry: number; k: number; pose: Pose; speed: number; reach?: Reach; play?: (t: number, me: Player) => void }
-
 export function createArcadeLife(scene: THREE.Scene, hall: { x: number; z: number; y: number; parts: ArcadeParts }) {
-  const { parts } = hall, players: Player[] = [];
-  const at = new THREE.Vector3(), thumb = new THREE.Vector3(), held = holdAt(0, 0, 0, [1, 0, 0]);
-  const pick = <T,>(a: readonly T[], i: number) => a[i % a.length];
-  let n = 0;
-  const KID_HAIRS = [0x2a1d14, 0x6b4026, 0x1a1a1a, 0xb08850, 0x7a3a1e, 0x3a2418];
-  const add = (x: number, z: number, ry: number, look: Parameters<typeof makePerson>[0], pose: Pose, more: Partial<Player> = {}) => {
-    const p = makePerson({ skin: pick(NPC_SKINS, n * 5 + 1), hair: pick(KID_HAIRS, n), prop: 'none', ...look });
-    n++;
-    const me: Player = { p, x, z, y: 0, ry, k: p.group.scale.y, pose, speed: 0, ...more };
-    p.group.position.set(hall.x + x, hall.y + 0.02 + me.y, hall.z + z);
-    p.group.rotation.y = ry;
-    p.animate(0, { speed: me.speed, pose, reach: me.reach });
-    scene.add(collapseRig(p.group));
-    players.push(me);
-    return me;
-  };
-  /** A hold at a point of the tent, for one player: turned into their own space and size. */
-  const grip = (me: Player, x: number, y: number, z: number, tx: number, ty: number, tz: number, close: number, to: Hold = held) => {
-    const c = Math.cos(me.ry), s = Math.sin(me.ry), dx = x - me.x, dz = z - me.z;
-    at.set((dx * c - dz * s) / me.k, (y - me.y - 0.02) / me.k, (dx * s + dz * c) / me.k);
-    thumb.set(tx * c - tz * s, ty, tx * s + tz * c).normalize();
-    to.copy(at); to.thumb.copy(thumb); to.close = close;
-    return to;
-  };
-  const own = () => holdAt(0, 0, 0, [1, 0, 0]);
+  // Everybody stands on the carpet, two centimeters up.
+  const { parts } = hall, cast = castOf(scene, { ...hall, y: hall.y + 0.02 }), { add, grip, own, players } = cast;
   const AWAY = Math.PI / 2, kid = { height: 0.7, shorts: true } as const;
 
   // At the claw machine, one hand on the stick and the other over the button.
@@ -148,15 +122,9 @@ export function createArcadeLife(scene: THREE.Scene, hall: { x: number; z: numbe
 
   const near = { x: hall.x, z: hall.z - HALL.d / 2 };
   return {
-    people: players.map((q) => q.p),
     update(time: number, dog: { x: number; z: number }) {
-      const d = Math.hypot(near.x - dog.x, near.z - dog.z), seen = d < 80;
-      for (const q of players) {
-        q.p.group.visible = seen;
-        if (d > 45) continue;
-        q.p.animate(time, { speed: q.speed, pose: q.pose, reach: q.reach, busy: !!q.play });
-        q.play?.(time, q);
-      }
+      const d = Math.hypot(near.x - dog.x, near.z - dog.z);
+      cast.update(time, d, 45, 80);
       if (d < 45) parts.moles.forEach((m, i) => { const u = (time * 0.5 + i * 0.37) % 1; m.position.y = 0.66 + 0.13 * THREE.MathUtils.smoothstep(Math.sin(u * Math.PI * 2), 0.1, 0.8); });
     },
   };

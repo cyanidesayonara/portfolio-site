@@ -26,7 +26,7 @@ function screenMaterial(game: ArcadeGame, live: Record<string, THREE.Texture>) {
 }
 
 /** Fat painted letters with an outline and a drop, as in the series' logo, filling a lit panel. */
-function lettering(text: string, w: number, h: number, bg: string, fg: string, px: number) {
+export function lettering(text: string, w: number, h: number, bg: string, fg: string, px: number) {
   const c = document.createElement('canvas');
   c.width = Math.round(w * px); c.height = Math.round(h * px);
   const t = new THREE.CanvasTexture(c);

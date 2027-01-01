@@ -242,6 +242,11 @@ export function holdOf(body: Body, bones: readonly number[]): Hold {
     return [w[0] / sum + legs * (1 - keep), w[1] / sum, (w[2] / sum) * keep, (w[3] / sum) * keep].map((q, c) => q * (1 - own) + want[c] * own) as [number, number, number, number];
   };
 }
+/** Cloth that ends above a joint goes with the limb over it, and is not dragged along by what bends below: `from` gives its share to `to`. */
+export function letGo(s: Surface, pairs: readonly (readonly [from: number, to: number])[]): Surface {
+  const skinIndex = s.skinIndex.map((b, i) => (s.skinWeight[i] ? pairs.find(([from]) => from === b)?.[1] ?? b : b));
+  return { ...s, skinIndex };
+}
 /** Hands the lower part of a shirt over to that, from `y0` down to `y1`. */
 export function holdWith(s: Surface, bones: readonly number[], hold: Hold, y0: number, y1: number): Surface {
   const skinIndex = s.skinIndex.slice(), skinWeight = s.skinWeight.slice();

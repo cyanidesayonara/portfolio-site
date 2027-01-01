@@ -9,7 +9,7 @@
   from afar everyone with the same build and clothes shares one shape.
 */
 import { bodyDistance, buildSurface, joinSurfaces, type Prim, type Surface, type V3 } from './bodyMesh.ts';
-import { clip, cutFrom, distanceTo, fallFrom, hang, holdOf, holdWith, lifted, lining, refreshNormals, skirt, sole, type Region } from './garments.ts';
+import { clip, cutFrom, distanceTo, fallFrom, hang, holdOf, holdWith, letGo, lifted, lining, refreshNormals, skirt, sole, type Region } from './garments.ts';
 import { KIND, MOVES, bodyOf, refit, skinSurface, skullOf, skullOfField, type HeadMix, type Skin } from './people.ts';
 import { SURFACES } from './surfaces.ts';
 
@@ -463,7 +463,7 @@ function shirtPiece(b: BodySpec['build'], cut: Cut, tucked: boolean, fine: boole
   // Falls from the chest and the shoulder blades instead of clinging to the waist.
   const fall = fallFrom(body, { top: 1.43, low: 0.8, gap: 0.0075 + thick * 1.5, draw: tucked ? 0.6 : cut === 'tank' ? 0.42 : f ? 0.3 : 0.14, wide: 0.19 });
   const bones = [J.hips, J.torso, J.legL, J.legR], hold = holdOf(body, bones);
-  const s = holdWith(cutFrom(body, fine, {
+  const s = holdWith(letGo(cutFrom(body, fine, {
     region: shirtRegion(b, cut, WAIST),
     gap: (x, y, z) => {
       const l = along(x, y, z), sleeve = smooth(0.06, 0.2, l.down) * smooth(0.13, 0.17, Math.abs(z));
@@ -473,7 +473,7 @@ function shirtPiece(b: BodySpec['build'], cut: Cut, tucked: boolean, fine: boole
     // Sleeves end in a deep fold, so nobody looks up them.
     hem: (x, y, z) => 0.006 + 0.008 * smooth(0.1, 0.2, along(x, y, z).down),
     meet: WAIST + (fine ? 0.05 : 0.1), ease: cut === 'tank' ? 5 : 14,
-  }), bones, hold, 1.16, 1.06);
+  }), longSleeves ? [] : [[J.foreL, J.armL], [J.foreR, J.armR]]), bones, hold, 1.16, 1.06);
   const low = tucked ? 0.925 : cut === 'hoodie' ? 0.84 : f ? 0.87 : 0.85;
   const end = SLEEVE[cut], up: Region = (x, y, z) => (Math.abs(z) < 0.2 ? 1 : end - 0.08 - along(x, y, z).down);
   const out: Out = [{ s: cut === 'tank' ? s : lining(s, up), part: () => PARTS.top }, { s: hang(fall, hold, { top: WAIST + (fine ? 0.035 : 0.085), hem: low, bones, fine, flare: tucked ? 0 : 0.012 }), part: () => PARTS.top }];

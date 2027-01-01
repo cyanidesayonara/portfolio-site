@@ -26,7 +26,7 @@ import { manholesAlong } from './litterSpots';
 import { CEMETERY } from './montgatSideGeom';
 import { makePosterColumn } from './posterColumn';
 import { patchSea, patchSwash, patchBeachSand, setBeachShape } from './waterShaders';
-import { patchPavement, patchPlaster, patchSlats, patchWindowGlass } from './facadeShaders';
+import { patchPavement, patchPlaster, patchWindowGlass } from './facadeShaders';
 import { grassTufts, makeShrub } from './foliage';
 import type { Obstacle } from './leash';
 import solids from './data/solids.json';
@@ -129,6 +129,7 @@ import {
 import { brick } from './brickwork';
 import { makePlatformKit, makeStationHouse, STATION } from './stationHouse';
 import { makeArcade, makeCatBed, type ArcadeParts } from './arcade';
+import { BOOTH, makeBooth, type BoothParts } from './boothHouses';
 import { GAMES as ARCADE_GAMES, CAT_SCREEN, CLAW, FIXTURES, footprint, HALL, PRIZES } from './arcadeGames';
 import { makeRadioStation, RADIO_STATION } from './radioStation';
 import { buildMontgatExtras } from './montgatLandmarks';
@@ -2172,123 +2173,17 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const pavilions = seafrontLayout.pavilions;
   const street = pavilions.find((p) => p.id === 'stemma')!, PZ0 = street.z0, PZ1 = street.z1;
   let catScreenMesh: THREE.Mesh | null = null, updateArcade: (time: number) => void = () => {}, arcadeParts!: ArcadeParts;
-  // The light pavilions are clad in horizontal timber boards on the sides and back, with a
-  // plastered front around the shop window; all of them stand on a concrete plinth under a
-  // metal-capped roof whose canopy has a timber soffit.
-  // (A texture map keeps it out of the bake's shared vertex-colored material, which would drop the boards.)
-  const cladM = new THREE.MeshStandardMaterial({
-    color: 0x9c7d62, map: plaster.map, roughnessMap: plaster.roughnessMap, roughness: 0.86,
-  });
-  patchSlats(cladM, 7, 0.32);
-  const soffitM = M(0xb08a64, 0.85);
-  const plinthM = M(0x8d8a84, 0.9);
-  const copingM = M(0x8a8d92, 0.5, 0.5);
+  // Each in the shape of what it stands for (boothHouses.ts).
+  const boothParts: BoothParts = {}, roomLights: THREE.Vector3[] = [];
   for (const p of pavilions) {
     if (p.id === 'arcade') continue;
-    const g = new THREE.Group();
-    const accent = parseInt(p.color.slice(1), 16);
-    const depth = PZ1 - PZ0;
-    const h = 3.9;
-    const body = box(p.w, h, depth, p.dark ? M(0x101933, 0.6) : cladM);
-    body.position.set(0, h / 2, 0);
-    g.add(body);
-    if (!p.dark) {
-      const front = box(p.w + 0.04, h - 0.22, 0.08, facadeMat(0xf4f1ea));
-      front.position.set(0, (h + 0.22) / 2, depth / 2 - 0.02);
-      g.add(front);
-    }
-    const plinth = box(p.w + 0.1, 0.24, depth + 0.1, plinthM);
-    plinth.position.set(0, 0.12, 0);
-    g.add(plinth);
-    const roofSlab = box(p.w + 0.6, 0.25, depth + 2.2, M(0xe9e6df, 0.8));
-    roofSlab.position.set(0, h + 0.12, 1.1);
-    g.add(roofSlab);
-    const coping = box(p.w + 0.66, 0.07, depth + 2.26, copingM);
-    coping.position.set(0, h + 0.27, 1.1);
-    g.add(coping);
-    const soffit = box(p.w + 0.5, 0.03, 2.15, soffitM);
-    soffit.position.set(0, h - 0.015, depth / 2 + 1.08);
-    g.add(soffit);
-    const fascia = box(p.w + 0.62, 0.5, 0.08, M(accent, 0.6));
-    fascia.position.set(0, h - 0.05, (PZ1 - PZ0) / 2 + 2.2);
-    g.add(fascia);
-    const awningRoll = cyl(0.14, 0.14, p.w + 0.56, M(accent, 0.55), 10);
-    awningRoll.rotation.z = Math.PI / 2;
-    awningRoll.position.set(0, h - 0.3, (PZ1 - PZ0) / 2 + 2.18);
-    g.add(awningRoll);
-    // Rounded front pilasters + canopy posts.
-    for (const sx of [-(p.w / 2 - 0.08), p.w / 2 - 0.08]) {
-      const pil = cyl(0.12, 0.12, h, M(0xe8e1d5, 0.78), 10);
-      pil.position.set(sx, h / 2, (PZ1 - PZ0) / 2);
-      g.add(pil);
-    }
-    for (const sx of [-p.w / 2, p.w / 2]) {
-      const post = cyl(0.06, 0.06, h, M(0xe9e6df, 0.6, 0.3), 8);
-      post.position.set(sx, h / 2, (PZ1 - PZ0) / 2 + 2.1);
-      g.add(post);
-    }
-    if (p.id !== 'coriolis') {
-      const winW = p.w * 0.66;
-      const winX = -p.w * 0.12;
-      const winZ = (PZ1 - PZ0) / 2;
-      // Sunlit shop interior display backing, shelves, and small props behind glazing.
-      const bay = box(winW - 0.12, 2.46, 0.04, new THREE.MeshStandardMaterial({
-        color: 0xfff0d4, emissive: 0x4a3519, emissiveIntensity: 0.42, roughness: 0.88,
-      }));
-      bay.position.set(winX, 1.45, winZ - 0.04);
-      g.add(bay);
-      const woodM = M(0x8c6442, 0.78);
-      for (const sy of [0.95, 1.75]) {
-        const shelf = box(winW - 0.24, 0.07, 0.12, woodM);
-        shelf.position.set(winX, sy, winZ + 0.02);
-        g.add(shelf);
-        for (let k = -2; k <= 2; k++) {
-          const itemC = k % 2 === 0 ? accent : (k + 2) % 3 === 0 ? 0xf4f1ea : 0x1fc9b7;
-          const item = box(0.24, 0.22 + ((Math.abs(k) + (sy > 1.3 ? 1 : 0)) % 2) * 0.1, 0.1, M(itemC, 0.55));
-          item.position.set(winX + k * (winW * 0.16), sy + 0.15, winZ + 0.03);
-          g.add(item);
-        }
-      }
-      for (const mx of [winX - winW * 0.48, winX, winX + winW * 0.48]) {
-        const mul = box(0.06, 2.55, 0.08, woodM);
-        mul.position.set(mx, 1.45, winZ + 0.04);
-        g.add(mul);
-      }
-      const glass = box(winW, 2.6, 0.06, shopGlassMat);
-      glass.position.set(winX, 1.45, winZ + 0.04);
-      g.add(glass);
-      const bTex = opts.boothScreens?.[p.id];
-      if (bTex) {
-        const sw = p.id === 'stemma' ? 3.04 : p.id === 'blog' ? 3.2 : 3.52;
-        const sh = sw / 1.6;
-        const sx = p.id === 'stemma' ? -0.3 : -p.w * 0.12;
-        const sy = 1.5;
-        const sz = (PZ1 - PZ0) / 2 + 0.11;
-        const scrFrame = box(sw + 0.16, sh + 0.16, 0.05, M(0x0b1224, 0.45, 0.35));
-        scrFrame.position.set(sx, sy, sz - 0.025);
-        g.add(scrFrame);
-        const scr = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: bTex }));
-        scr.position.set(sx, sy, sz + 0.01);
-        scr.name = `booth-${p.id}`;
-        g.add(scr);
-      }
-      const door = box(1.2, 2.5, 0.06, M(accent, 0.55));
-      door.position.set(p.w * 0.34, 1.3, (PZ1 - PZ0) / 2 + 0.04);
-      g.add(door);
-      const lintel = box(1.4, 0.12, 0.1, M(accent, 0.3, 0.25));
-      lintel.position.set(p.w * 0.34, 2.66, (PZ1 - PZ0) / 2 + 0.07);
-      g.add(lintel);
-      const mat = box(1.5, 0.015, 0.85, M(accent, 0.88));
-      mat.position.set(p.w * 0.34, 0.018, (PZ1 - PZ0) / 2 + 0.55);
-      g.add(mat);
-      const sign = new THREE.Mesh(new THREE.BoxGeometry(Math.min(p.w * 0.85, 7.5), 0.85, 0.1), new THREE.MeshStandardMaterial({ map: signTexture(p.title, p.sub, p.color, { aspect: Math.min(p.w * 0.85, 7.5) / 0.85 }) }));
-      sign.position.set(0, h + 0.75, (PZ1 - PZ0) / 2 + 1.6);
-      g.add(sign);
-    }
-    shadowed(g);
-    place(g, p.x, GROUND_Y, (PZ0 + PZ1) / 2);
-    boxes.push({ x0: p.x - p.w / 2, x1: p.x + p.w / 2, z0: PZ0, z1: PZ1, top: GROUND_Y + h, kind: 'building' });
-    for (const sx of [-p.w / 2, p.w / 2]) addCircle(p.x + sx, PZ1 + 2.1, 0.06, GROUND_Y + h, 'post', true, true);
+    const built = makeBooth(p.id, p.w, opts.boothScreens?.[p.id]);
+    place(built.group, p.x, GROUND_Y, PZ1);
+    Object.assign(boothParts, built.parts);
+    boxes.push({ x0: p.x - p.w / 2, x1: p.x + p.w / 2, z0: PZ0, z1: PZ1, top: GROUND_Y + BOOTH.h, kind: 'building' });
+    for (const q of built.juts) boxes.push({ x0: p.x + q.x0, x1: p.x + q.x1, z0: PZ1 + q.z0, z1: PZ1 + q.z1, top: GROUND_Y + q.top, kind: 'kiosk' });
+    for (const sx of [-p.w / 2, p.w / 2]) addCircle(p.x + sx, PZ1 + BOOTH.post, 0.06, GROUND_Y + BOOTH.h, 'post', true, true);
+    roomLights.push(new THREE.Vector3(p.x, GROUND_Y + 3, PZ1 + (p.id === 'coriolis' ? 1.2 : -1)));
   }
   // The arcade: every game in one place, in a tent one can walk into (arcade.ts).
   const arcade = ARCADE, arcadeLine = arcade.z1 + HALL.line;
@@ -2357,13 +2252,6 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     cup.position.set(x, GROUND_Y + 0.85, z);
     root.add(cup);
   };
-  for (const [tx, tz, col] of [[-13.8, -8.8, 0x1fc9b7]] as [number, number, number][]) {
-    const chairRy = tx;
-    place(makeCafeSet(col), tx, GROUND_Y, tz, chairRy);
-    addCircle(tx, tz, 0.5, GROUND_Y + 0.8, 'table', false, false);
-    for (const [cx, cz] of cafeChairs(tx, tz, chairRy)) addCircle(cx, cz, 0.24, GROUND_Y + 0.87, 'chair', false, false);
-    addCup(tx + 0.1, tz - 0.06);
-  }
   const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.03, 6, 14, Math.PI), M(0x2a2f3d, 0.4, 0.6));
   hoop.position.set(-17.35, GROUND_Y, -8.5);
   root.add(hoop);
@@ -2371,7 +2259,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   place(makeParkedBike(0x1fc9b7), -16.9, GROUND_Y, -8.5, 0.15);
   boxes.push({ x0: -18.4, x1: -16.3, z0: -9.0, z1: -8.0, top: GROUND_Y + 1.0, kind: 'bike' });
   // About: a little terrace + welcome A-frame board in front of the café.
-  const about = pavilions.find((p) => p.id === 'about')!, blog = pavilions.find((p) => p.id === 'blog')!;
+  const about = pavilions.find((p) => p.id === 'about')!;
   for (const tx of [about.x - 3.5, about.x + 3.5]) {
     const chairRy = r() * 3;
     place(makeCafeSet(0x8bcb3c), tx, GROUND_Y, -9.8, chairRy);
@@ -2393,9 +2281,6 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const column = { x: -40.1, z: -8.6 };
   place(makePosterColumn(), column.x, GROUND_Y, column.z, -0.45);
   addCircle(column.x, column.z, 0.62, GROUND_Y + 3.4, 'pole', true, false);
-  // Blog: racks of magazines out front.
-  place(makeKiosk(0xe5487a), blog.x, GROUND_Y, -10.6, 0);
-  boxes.push({ x0: blog.x - 1.3, x1: blog.x + 1.3, z0: -11.5, z1: -9.7, top: GROUND_Y + 2.8, kind: 'kiosk' });
   // Eat Prey Nap: low straw-yellow play cushion outside for booth Tofu.
   const catX = gameX('eat-prey-nap');
   place(makeCatBed(), catX, GROUND_Y + 0.02, arcadeLine + CAT_SCREEN.z + 0.85);
@@ -2435,9 +2320,6 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 4.0), new THREE.MeshBasicMaterial({ map: opts.coriolisTex }));
   screen.position.set(wallX, wallY, wallZ + 0.24);
   root.add(screen);
-  const cSign = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.7, 0.1), new THREE.MeshStandardMaterial({ map: signTexture('Coriolis', 'Live 128×128 · X', '#5eea8c', { aspect: 4.0 / 0.7, bg: '#0b1430', fg: '#5eea8c' }) }));
-  cSign.position.set(wallX, GROUND_Y + 4.65, PZ1 + 1.6);
-  root.add(cSign);
   // stemma: four live level bars in the window and speakers by the door.
   const stem = pavilions.find((p) => p.id === 'stemma')!;
   const stemmaBars: THREE.Mesh[] = [];
@@ -2463,17 +2345,6 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     stemmaCones.push(cone);
     boxes.push({ x0: sx - 0.35, x1: sx + 0.35, z0: PZ1 + 0.5, z1: PZ1 + 1.1, top: GROUND_Y + 1.15, kind: 'speaker' });
   }
-  {
-    const crate = box(0.54, 0.36, 0.44, M(0x8c6442, 0.85));
-    crate.position.set(stem.x - 3.3, GROUND_Y + 0.18, PZ1 + 0.85);
-    root.add(crate);
-    for (let k = 0; k < 4; k++) {
-      const sleeve = box(0.04, 0.36, 0.36, M([0x1fc9b7, 0xffb020, 0xe5487a, 0xf4f1ea][k], 0.6));
-      sleeve.position.set(stem.x - 3.45 + k * 0.1, GROUND_Y + 0.34, PZ1 + 0.85);
-      root.add(sleeve);
-    }
-  }
-
   yield 'Beach';
   // ---- Beach ---------------------------------------------------------------------------
   // White tent beach bar (xiringuito).
@@ -3015,7 +2886,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       href: p.href,
       color: p.color,
       x: p.id === 'coriolis' ? p.x + p.w / 2 - 0.6 : p.id === 'blog' ? p.x : p.x + p.w * 0.34,
-      z: p.id === 'blog' ? -9.0 : PZ1 + 1.2,
+      z: PZ1 + 1.2,
       r: p.id === 'blog' ? 2.6 : 2.4,
     })),
     ...stops0,
@@ -3660,8 +3531,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const pedPaths: PedPoint[][] = pedSources.map((src) => routes.find((r) => r.from.length === src.length
     && r.from.every(([x, z], i) => Math.abs(x - src[i][0]) < 0.02 && Math.abs(z - src[i][1]) < 0.02))?.line ?? src);
 
-  // The arcade's own light, under its cloth.
+  // The light inside the arcade and the booths.
   const hallLights = [-3.6, 3.6].map((x) => new THREE.Vector3(arcade.x + x, GROUND_Y + 4.3, (arcade.z0 + arcade.z1) / 2));
+  // One more in front of the radio station, under its canopy.
+  hallLights.push(...roomLights, new THREE.Vector3(podPav.x, GROUND_Y + 3.3, podPav.z1 + 1.1));
   lampSpots.push(...hallLights);
   const haloPos = new Float32Array(lampSpots.length * 3);
   for (let i = 0; i < lampSpots.length; i++) {
@@ -3754,8 +3627,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       screenZ: podPav.z1 + RADIO_STATION.screen.z,
       onAir: radio.onAirMat,
       beacon: radio.beaconMat,
+      needle: radio.needle,
+      waves: radio.waves,
     },
     stemmaBars,
+    boothParts,
+    booths: pavilions.filter((p) => p.id !== 'arcade').map((p) => ({ id: p.id, x: p.x, y: GROUND_Y, z: PZ1 })),
     stemmaCones,
     underpassLight,
     tunnels,

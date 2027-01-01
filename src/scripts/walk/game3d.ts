@@ -31,6 +31,7 @@ import { shutIn, wayOut } from './pocket';
 import { Trail, alongLeash, clearLine, wayRound } from './trail';
 import { createBoothPanels } from './boothPanels';
 import { createArcadeLife } from './arcadeLife';
+import { createBoothLife } from './boothLife';
 import { ArcadeTofu } from './arcadeTofu';
 import { TelegraphPool, FeelState, inRing } from './telegraph';
 import {
@@ -959,6 +960,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     beachers.add(collapseRig(p.group));
   }
   const arcadeLife = createArcadeLife(scene, { x: level.arcade.x, y: level.arcade.y, z: level.arcade.front, parts: level.arcade.parts });
+  const boothLife = createBoothLife(scene, { booths: level.booths, parts: level.boothParts, radio: { ...level.dopepod, z: level.dopepod.z - 1.35 } });
   for (const f of level.fishers) {
     const p = makePerson({ top: pickOne([0x667a5c, 0x4c6185, 0x6b5a48]), hair: 0x8a8a8a, hairStyle: pickOne(['short', 'bald']), prop: 'rod' });
     loungers.push({ p, pose: 'fish' });
@@ -3596,6 +3598,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     level.updateSailboats(time);
     level.arcade.update(time);
     arcadeLife.update(time, dog);
+    boothLife.update(time, dog, { music: audio.level('drums') + audio.level('other') > 0.02, podcast: podcast.status === 'playing' });
     level.lampHalos.visible = SKY[skyModeNow].lampsOn;
     (level.lampHalos.material as THREE.PointsMaterial).opacity = skyModeNow === 'night' ? 0.62 : skyModeNow === 'sunset' ? 0.42 : 0.34;
 
