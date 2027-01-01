@@ -537,6 +537,7 @@ export const GAME_TEXT: Record<string, Entry> = {
   'About': ['Sobre mí', 'Sobre mi'],
   'Arcade': ['Recreativos', 'Recreatius'],
   'Coming next': ['Próximamente', 'Pròximament'],
+  'Comedy game': ['Juego de humor', 'Joc d’humor'],
   'Home': ['Casa', 'Casa'],
   'Lost ball': ['Pelota perdida', 'Pilota perduda'],
   'Bakery': ['Panadería', 'Forn'],

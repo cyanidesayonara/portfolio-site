@@ -307,7 +307,6 @@ for (const k of Object.keys(body)) body[k] = even(body[k]);
     // Where the points sit close together it takes many more rounds to get as even.
     const dense = used.filter((v) => !kind[v] && p[v * 3 + 1] > 1.22 && p[v * 3 + 1] < 1.44 && p[v * 3] > 0.04 && Math.abs(p[v * 3 + 2]) < 0.15 && [...near[v]].reduce((d, a) => d + Math.hypot(p[a * 3] - p[v * 3], p[a * 3 + 1] - p[v * 3 + 1], p[a * 3 + 2] - p[v * 3 + 2]), 0) / near[v].size < 0.0115);
     for (let n = 0; n < 200; n++) for (const v of dense) for (let c = 0; c < 3; c++) { let q = 0; for (const a of near[v]) q += p[a * 3 + c]; p[v * 3 + c] += (q / near[v].size - p[v * 3 + c]) * 0.8; }
-    console.log(k, 'evened', dense.length);
   }
 }
 

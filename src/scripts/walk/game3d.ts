@@ -30,6 +30,7 @@ import { createGoalSystem } from './goals';
 import { shutIn, wayOut } from './pocket';
 import { Trail, alongLeash, clearLine, wayRound } from './trail';
 import { createBoothPanels } from './boothPanels';
+import { CLAW } from './arcadeGames';
 import { ArcadeTofu } from './arcadeTofu';
 import { TelegraphPool, FeelState, inRing } from './telegraph';
 import {
@@ -51,8 +52,8 @@ import peopleUrl from './data/people.bin?url';
 import { loadPeople, unpackPeople } from './people';
 import {
   makeDog, makeTofu, makePerson, setBodyWorker, makeBike, makeSweeper, makeBird, makeBone, makeBall, makeFruitCrate, SAFETY_FLAG_MAT,
-  blobShadow, MILLIE, HUMAN_LOOKS, NPC_TOPS, NPC_HAIRS, NPC_SKINS, M, sphere, setAttention, placeInMouth,
-  type DogModel, type PersonModel, type Pose, type BikeStyle, type MouthPose,
+  blobShadow, holdAt, MILLIE, HUMAN_LOOKS, NPC_TOPS, NPC_HAIRS, NPC_SKINS, M, sphere, setAttention, placeInMouth,
+  type DogModel, type PersonModel, type Pose, type BikeStyle, type MouthPose, type Reach,
 } from './models';
 import { makeDevil } from './props';
 import { Minimap, type MapMarker } from './minimap';
@@ -837,7 +838,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     return p;
   });
   // People who stay put: at the café terraces, on the sand and fishing off the pier.
-  const loungers: { p: PersonModel; pose: 'sit' | 'lie' | 'fish' }[] = [];
+  const loungers: { p: PersonModel; pose: 'sit' | 'lie' | 'fish' | 'stand'; reach?: Reach }[] = [];
   for (const seat of level.terraceSeats) {
     const p = makePerson({ top: pickOne(NPC_TOPS), hair: pickOne(NPC_HAIRS), skin: pickOne(NPC_SKINS), hairStyle: pickOne(['short', 'ponytail', 'short', 'bun', 'long', 'short', 'ponytail', 'bald', 'long']), prop: pickOne(['phone', 'coffee', 'none']) });
     loungers.push({ p, pose: 'sit' });
@@ -956,6 +957,18 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     p.group.position.set(s.x, level.floor(s.x, s.z, 0) + 0.03, s.z);
     p.group.rotation.set(0, Math.PI / 2 + s.ry, s.tilt);
     beachers.add(collapseRig(p.group));
+  }
+  {
+    // Somebody at the arcade's claw machine, one hand on the stick and the other over the button.
+    const p = makePerson({ top: 0x8fb3c9, skin: pickOne(NPC_SKINS), hair: pickOne(NPC_HAIRS), hairStyle: 'ponytail', build: 'f', casual: true, prop: 'none', height: 0.97 });
+    const k = 1 / p.group.scale.y, { stick, button, player } = CLAW;
+    const at = (o: { x: number; y: number; z: number }, thumb: [number, number, number], close: number) => holdAt((player.z - o.z) * k, o.y * k, (o.x - player.x) * k, thumb, close);
+    const reach: Reach = [at({ ...button, y: button.y + 0.05 }, [0.3, 0, 1], 0.3), at(stick, [0.25, 1, -0.2], 0.9)];
+    loungers.push({ p, pose: 'stand', reach });
+    p.animate(0, { speed: 0, pose: 'stand', reach });
+    p.group.position.set(level.arcade.x + CLAW.x + player.x, GROUND_Y, level.arcade.front + player.z);
+    p.group.rotation.y = Math.PI / 2;
+    scene.add(collapseRig(p.group));
   }
   for (const f of level.fishers) {
     const p = makePerson({ top: pickOne([0x667a5c, 0x4c6185, 0x6b5a48]), hair: 0x8a8a8a, hairStyle: pickOne(['short', 'bald']), prop: 'rod' });
@@ -2880,7 +2893,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const at = l.p.group.position;
       const d = Math.hypot(at.x - dog.x, at.z - dog.z);
       l.p.group.visible = d < 75;
-      if (d < 45) l.p.animate(time, { speed: 0, pose: l.pose });
+      if (d < 45) l.p.animate(time, { speed: 0, pose: l.pose, reach: l.reach });
     }
     for (const r of riders) {
       const blocked = [dog, human].some((p) => Math.abs(p.z - r.z) < 1.0 && (p.x - r.x) * r.dir > 0 && (p.x - r.x) * r.dir < 5);
@@ -3592,6 +3605,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     prints.human(human.x, level.floor(human.x, human.z, human.y + 0.3) + 0.012, human.z, human.heading,
       !humanSwimming && !human.seated && level.surface(human.x, human.z, human.y) === 'sand');
     level.updateSailboats(time);
+    level.arcade.update(time);
     level.lampHalos.visible = SKY[skyModeNow].lampsOn;
     (level.lampHalos.material as THREE.PointsMaterial).opacity = skyModeNow === 'night' ? 0.62 : skyModeNow === 'sunset' ? 0.42 : 0.34;
 

@@ -166,6 +166,7 @@ export interface UiDictionary {
     heading: string;
     lede: string;
     creditsPrefix: string;
+    creditsPeople: string;
     creditBy: string;
   };
   notFound: {
@@ -493,6 +494,7 @@ export const UI: Record<Locale, UiDictionary> = {
       lede:
         "An experiment in how Path of Leash Resistance could look and feel in 3D. Millie and her human start on the seafront, beside the boardwalk pavilions and the arcade. From there, head down to the beach and the old pier, or under the railway into town, where La Rambla has the dopepod radio station and Carrer del Mar's side streets hide favors to do. The leash plays by the real game's rules, and [M] opens the map.",
       creditsPrefix: 'Music: real songs split into stems by stemma, from its demo set.',
+      creditsPeople: 'People: shaped from the base mesh of MakeHuman (CC0).',
       creditBy: 'by',
     },
     notFound: {
@@ -897,6 +899,7 @@ export const UI: Record<Locale, UiDictionary> = {
       lede:
         'Un experimento sobre cómo podría verse y sentirse Path of Leash Resistance en 3D. Millie y su humano empiezan en el paseo marítimo, junto a los pabellones de la pasarela y el salón recreativo. Desde ahí, bajad a la playa y al viejo muelle, o cruzad por debajo de la vía del tren hacia el pueblo, donde La Rambla acoge la emisora de radio dopepod y las callejuelas de Carrer del Mar esconden favores por hacer. La correa sigue las reglas del juego real y con [M] se abre el mapa.',
       creditsPrefix: 'Música: canciones reales separadas en stems con stemma, de su repertorio de demostración.',
+      creditsPeople: 'Personas: modeladas a partir de la malla base de MakeHuman (CC0).',
       creditBy: 'de',
     },
     notFound: {
@@ -1301,6 +1304,7 @@ export const UI: Record<Locale, UiDictionary> = {
       lede:
         'Un experiment sobre com podria veure’s i sentir-se Path of Leash Resistance en 3D. La Millie i el seu humà comencen al passeig marítim, vora els pavellons de la passarel·la i la sala recreativa. Des d’allà, baixeu fins a la platja i el vell moll, o passeu per sota de la via cap al poble, on La Rambla acull l’emissora de ràdio dopepod i els carrerons del Carrer del Mar amaguen favors per fer. La corretja segueix les regles del joc real i amb [M] s’obre el mapa.',
       creditsPrefix: 'Música: cançons reals separades en stems amb stemma, del seu repertori de demostració.',
+      creditsPeople: 'Persones: modelades a partir de la malla base de MakeHuman (CC0).',
       creditBy: 'de',
     },
     notFound: {

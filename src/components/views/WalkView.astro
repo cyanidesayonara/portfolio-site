@@ -38,6 +38,8 @@ const credits = songs.songs.map((s) => ({
           “<a href={c.source} rel="noopener">{c.title}</a>” {ui.creditBy} {c.who} (<a href={c.licenceUrl} rel="noopener">{c.licence}</a>)
         </>
       ))}
+      <br />
+      {ui.creditsPeople}
     </p>
   </section>
 </Base>

@@ -6,11 +6,10 @@
   packed in pairs). It costs no extra draw calls.
 */
 import type { Object3D } from 'three';
-
-/** Spare bones after the body's own (JOINTS in humans.ts). */
 import type { HumanId } from './humanChoice';
 import type { HeadMix } from './people.ts';
 
+/** Spare bones after the body's own (JOINTS in humans.ts). */
 export const FACE_BONES = { mood: 14, gaze: 15, shapeA: 16, shapeB: 17 } as const;
 
 /** Beard or make-up, one at a time. */

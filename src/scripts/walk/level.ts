@@ -128,7 +128,8 @@ import {
 } from './models';
 import { brick } from './brickwork';
 import { makePlatformKit, makeStationHouse, STATION } from './stationHouse';
-import { makeArcade, makeCatBed, GAMES as ARCADE_GAMES, CAT_SCREEN } from './arcade';
+import { makeArcade, makeCatBed } from './arcade';
+import { GAMES as ARCADE_GAMES, CAT_SCREEN } from './arcadeGames';
 import { makeRadioStation, RADIO_STATION } from './radioStation';
 import { buildMontgatExtras } from './montgatLandmarks';
 import { MONTGAT_PED_PATH } from './montgatLandmarksGeom';
@@ -2166,7 +2167,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // ---- Boardwalk pavilions: the projects, the blog and about -------------------------
   const pavilions = seafrontLayout.pavilions;
   const PZ0 = pavilions[0].z0, PZ1 = pavilions[0].z1;
-  let catScreenMesh: THREE.Mesh | null = null;
+  let catScreenMesh: THREE.Mesh | null = null, updateArcade: (time: number) => void = () => {};
   // The light pavilions are clad in horizontal timber boards on the sides and back, with a
   // plastered front around the shop window; all of them stand on a concrete plinth under a
   // metal-capped roof whose canopy has a timber soffit.
@@ -2291,6 +2292,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     const built = makeArcade(arcade.w, opts.boothScreens ?? {});
     place(built.group, arcade.x, GROUND_Y, PZ1);
     catScreenMesh = built.catScreen;
+    updateArcade = built.update;
     // Solid from the cabinets back, but for the cat game's nook, which goes in deeper.
     const ax0 = arcade.x - arcade.w / 2, ax1 = arcade.x + arcade.w / 2, top = GROUND_Y + 3.9, nook = arcade.x + CAT_SCREEN.x + CAT_SCREEN.w / 2 + 0.25;
     boxes.push({ x0: ax0, x1: ax1, z0: PZ0, z1: PZ1 + CAT_SCREEN.z + 0.1, top, kind: 'building' });
@@ -2301,9 +2303,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   }
   const gameX = (id: string) => arcade.x + ARCADE_GAMES.find((game) => game.id === id)!.x;
   // Start-view boardwalk life: festive bunting, planter pots, cafe sets, and parked bicycles.
-  root.add(makeBunting(new THREE.Vector3(-23.7, GROUND_Y + 3.85, PZ1 + 2.1), new THREE.Vector3(-19, GROUND_Y + 3.85, PZ1 + 2.1)));
+  root.add(makeBunting(new THREE.Vector3(-42, GROUND_Y + 3.85, PZ1 + 2.1), new THREE.Vector3(-38.3, GROUND_Y + 3.85, PZ1 + 2.1)));
   for (const [fx, fz, fc] of [
-    [-23.2, -10.2, 0xe5487a],
+    [-41.2, -10.2, 0xe5487a],
     [-18.6, -10.2, 0xffb020],
     [-39, -10.2, 0xffb020],
     [-9.5, -10.2, 0x1fc9b7],
@@ -2376,8 +2378,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     aboard.add(front, back);
     place(shadowed(aboard), about.x - 3.1, GROUND_Y, PZ1 + 1.0, 0.25);
   }
-  // An advertising column between the first two pavilions: Leash Fiesta, the Roblox spinoff (its cabinet is in the arcade).
-  const column = { x: -20.6, z: -8.6 };
+  // An advertising column between the arcade and Coriolis: Leash Fiesta, the Roblox spinoff (its cabinet is in the arcade).
+  const column = { x: -40.1, z: -8.6 };
   place(makePosterColumn(), column.x, GROUND_Y, column.z, -0.45);
   addCircle(column.x, column.z, 0.62, GROUND_Y + 3.4, 'pole', true, false);
   // Blog: racks of magazines out front.
@@ -3674,8 +3676,9 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   // The small things on the ground, last of all: they look at what the rest left free (litterSpots.ts).
   {
     const manholes = manholesAlong(CIRCUITS.flatMap((c) => c.legs)).filter(([x, z]) => trafficDrop(x, z) === 0 && roadFloor(x, z, -3) === undefined);
-    // Not round the armchair in memory of Frederic Xifré, nor at the old cemetery.
+    // Not round the armchair in memory of Frederic Xifré, nor at the old cemetery, nor on the arcade's carpet.
     const keptClean = (x: number, z: number) => Math.hypot(x - POMPEU_ARMCHAIR.x, z - POMPEU_ARMCHAIR.z) < 4.5
+      || (Math.abs(x - arcade.x) < arcade.w / 2 + 0.1 && z > PZ1 - 7 && z < PZ1 + 2)
       || (x > CEMETERY.x0 - 4 && x < CEMETERY.x1 + 4 && z > CEMETERY.z0 - 5 && z < CEMETERY.z1 + 4);
     // Only where one can walk: past the limits, and over the motorway, there may be nothing underneath.
     const walkable = (x: number, z: number) => {
@@ -3723,7 +3726,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     beacon: beacon.lamp,
     coriolis: { x: wallX, y: wallY, z: wallZ, screen },
     stemma: { x: stem.x, z: PZ1 + 1.6 },
-    arcade: { x: arcade.x, z: PZ1 - 2.8, games: new Set(ARCADE_GAMES.map((game) => game.id)) },
+    arcade: { x: arcade.x, z: PZ1 - 2.8, front: PZ1, update: updateArcade, games: new Set(ARCADE_GAMES.map((game) => game.id)) },
     leash: { x: gameX('leash'), z: PZ1 + 1.2 },
     catScreen: { x: catX, y: GROUND_Y + CAT_SCREEN.y, z: PZ1 + CAT_SCREEN.z + 0.09, w: CAT_SCREEN.w, h: CAT_SCREEN.h, mesh: catScreenMesh, viewX: catX, viewZ: PZ1 + 0.9 },
     boothTofuAnchor: { x: catX, z: PZ1 + CAT_SCREEN.z + 0.85 },
