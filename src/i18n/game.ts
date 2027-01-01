@@ -536,7 +536,7 @@ export const GAME_TEXT: Record<string, Entry> = {
   'How I build': ['Cómo construyo', 'Com construeixo'],
   'About': ['Sobre mí', 'Sobre mi'],
   'Arcade': ['Recreativos', 'Recreatius'],
-  'Coming next': ['Próximamente', 'Pròximament'],
+  'Free demo': ['Demo gratuita', 'Demo gratuïta'],
   'Comedy game': ['Juego de humor', 'Joc d’humor'],
   'Strategy game': ['Juego de estrategia', 'Joc d’estratègia'],
   'Strategy game · fan tribute': ['Juego de estrategia · homenaje de fan', 'Joc d’estratègia · homenatge de fan'],

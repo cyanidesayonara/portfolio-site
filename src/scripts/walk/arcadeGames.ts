@@ -43,7 +43,7 @@ const PLACE = (i: number) => -5.57 + i * 2.5;
 export const GAMES: ArcadeGame[] = [
   { id: 'eat-prey-nap', title: 'EAT PREY NAP', label: 'Eat Prey Nap', kind: 'Cat game · X', href: '/projects/eat-prey-nap', color: '#f0c44d', x: CAT_SCREEN.x, wide: true },
   { id: 'leash', title: 'PATH OF LEASH|RESISTANCE', label: 'Path of Leash Resistance', kind: 'Game', href: '/projects/path-of-leash-resistance', color: '#ffb020', x: PLACE(0), art: 'paw' },
-  { id: 'polr-2', title: 'PATH OF LEASH|RESISTANCE 2', label: 'Path of Leash Resistance 2', kind: 'Coming next', href: '/projects/path-of-leash-resistance-2', color: '#1fc9b7', x: PLACE(1), image: '/img/arcade/polr-2.webp', art: 'lamp' },
+  { id: 'polr-2', title: 'PATH OF LEASH|RESISTANCE 2', label: 'Path of Leash Resistance 2', kind: 'Free demo', href: '/projects/path-of-leash-resistance-2', color: '#1fc9b7', x: PLACE(1), image: '/img/arcade/polr-2.webp', art: 'lamp' },
   { id: 'leash-party', title: 'LEASH|FIESTA', label: 'Leash Fiesta', kind: 'A Path of Leash Resistance game', href: '/projects/leash-fiesta', color: '#bd4733', x: PLACE(2), image: '/img/arcade/leash-fiesta.webp', deck: 'party', art: 'ball' },
   { id: 'check-1-2', title: 'CHECK 1, 2', label: 'Check 1, 2', kind: 'Comedy game', href: '/projects/check-1-2', color: '#7d45b8', x: PLACE(3), image: '/img/arcade/check-1-2.webp', deck: 'mixer', art: 'lights' },
   { id: 'glorious-intersection', title: 'GLORIOUS|INTERSECTION', label: 'Glorious Intersection', kind: 'Comedy game', href: '/projects/glorious-intersection', color: '#5f7390', x: PLACE(4), image: '/img/arcade/glorious-intersection.webp', deck: 'levers', art: 'cap' },

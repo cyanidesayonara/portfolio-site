@@ -1,16 +1,16 @@
 ---
 title: Path of Leash Resistance 2
-tagline: The 3D sequel in a living miniature Barcelona. Real 3D rope physics, neighborhood plazas and couch co-op.
-summary: A 3D leash-physics neighborhood game in Godot 4.7, starting in Vila de Gràcia and expanding across Barcelona's barris linked by the Metro.
+tagline: "A 3D Barcelona, a dog and a human who won't look up from the phone. The leash is a real rope."
+summary: A 3D leash-physics game in Godot 4.7 with sixteen barris in and around Barcelona, nine dogs, bosses and couch co-op. The first three barris are a free browser demo.
 kind: Game
 stack: [Godot 4.7, GDScript, 3D Verlet rope physics, Forward+, Couch co-op]
 years: "2026"
-cover: /img/projects/polr2-golden-terrace.jpg
-coverAlt: A dog and its human on a leash crossing a sunlit plaza with café umbrellas and panot de flor paving in Path of Leash Resistance 2
+cover: /img/projects/polr2-cover.jpg
+coverAlt: A small black dog on a yellow leash looks up at a huge bronze cat on a palm-lined street, while the human at the other end looks at a phone, in Path of Leash Resistance 2
 coverDark: false
 links:
-  - label: Website
-    href: https://cyanidesayonara.github.io/path-of-leash-resistance-2/
+  - label: Play the demo in the browser
+    href: https://cyanidesayonara.github.io/path-of-leash-resistance-2-demo/
   - label: Source on GitHub
     href: https://github.com/cyanidesayonara/path-of-leash-resistance-2
   - label: Building PoLR 2 devlog
@@ -21,24 +21,36 @@ order: 4
 color: saffron
 ---
 
-The 3D sequel to [Path of Leash Resistance](/projects/path-of-leash-resistance). Your human still walks on autopilot with their eyes glued to their phone, and the leash between you is now a real 3D rope in a living miniature Barcelona.
+The 3D sequel to [Path of Leash Resistance](/projects/path-of-leash-resistance). You are the dog. Your human walks through Barcelona looking at a phone, and you steer the walk from the other end of the leash.
 
-## What it plays like
+The game is still being made. A [free demo](https://cyanidesayonara.github.io/path-of-leash-resistance-2-demo/) runs in the browser, with Gràcia, the Gòtic and Barceloneta, ten walks and two bosses. It needs a computer with a keyboard or a gamepad and downloads about 50 MB.
 
-- **A real 3D rope:** Verlet simulation with height, sag, taut snap, stick-slip lamppost wraps, snagging around bollards and café tables, and leash-on-leash crossings that grip like a pole.
-- **Tug, whirl and fling:** plant your paws and pull to negotiate with your human's momentum, wind the leash around a lamppost, or build enough speed to fling loose objects or your human off balance.
-- **Telegraphed autopilot:** your human drifts toward coffee, pauses to text or stops at a curb on a short telegraph so you can read the beat and steer them clear of bikes, scooters and terrace chairs.
-- **Couch co-op:** two dogs, two leashes, one shared plaza on one keyboard or two gamepads. Cross leashes to wind a maypole around a lamppost.
+## How it plays
+
+The leash is simulated as a rope in 3D. It sags, snaps tight, catches on bollards and café tables and gets tangled in other leashes. Run round a lamppost and it winds on. Pull, and your human goes round the lamppost too, and you can choose the moment to launch them.
+
+Your human stops to text, drifts toward coffee and takes calls, and always gives a short sign first. They scold you for digging next to a café. If you have been good, they put the phone away for a while. Keep them out of the traffic and off the bollards, because three hard knocks break the phone and end the walk. In some places there are pickpockets who want the phone as well.
 
 <div class="gallery">
 
-![Plaça de la Vila de Gràcia](/img/projects/polr2-placa-vila.jpg)
-![Festa de Gràcia garlands on Carrer de la Virtut](/img/projects/polr2-festa-garlands.jpg)
-![Gràcia rooftops and Sagrada Família at golden hour](/img/projects/polr2-skyline.jpg)
-![Plaça Reial in El Gòtic](/img/projects/polr2-gotic.jpg)
+![A leash wound round a lamppost swings the human about at the other end](/img/projects/polr2-whirl.jpg)
+![A crowd on the Rambla del Raval, with a couple walking past the dog and its human](/img/projects/polr2-crowd.jpg)
+![Two festival giants in crowns tower over the human at Gràcia's street party](/img/projects/polr2-festa.jpg)
+![A skater jumps the leash in front of the white museum in the Raval](/img/projects/polr2-skater.jpg)
+![The Sagrada Família with cranes over its towers](/img/projects/polr2-sagrada.jpg)
+![The human looks for a phone signal at night by the fountain of Plaça Reial](/img/projects/polr2-gotic-night.jpg)
+![The mosaic stairs and palms of Park Güell](/img/projects/polr2-park-guell.jpg)
+![The three chimneys of the old power station by the beach in Sant Adrià](/img/projects/polr2-sant-adria.jpg)
 
 </div>
 
-## Vila de Gràcia and beyond
+## What is in it so far
 
-The current M3 vertical slice models five connected Gràcia squares (Plaça del Sol, Plaça del Diamant, Plaça de la Virreina, Plaça de la Vila de Gràcia and Plaça del Raspall), while the campaign in development covers eleven areas linked by the Metro, from Tibidabo and the Sagrada Família to Badalona and Santa Coloma, with nine playable dogs, short films, and Catalan and Spanish translations. Read more in the [Building PoLR 2](/blog/building-polr-2-why-a-sequel) and [Giving the rope height](/blog/building-polr-2-giving-the-rope-height) posts.
+- Sixteen barris on a metro map, from Gràcia out to Badalona, Sitges and Tarragona, with 53 walks between them.
+- Four bosses: a giant gull, a festival giant, the bronze cat of the Raval and the mosaic salamander of Park Güell. A street sweeper also chases you through the Gòtic at dawn.
+- Nine dogs. You start as Millie and meet the others on the way, and each of them has one physical difference.
+- A human you can put together yourself, from the hair to the shoes.
+- Couch co-op with two dogs and two humans, on one keyboard or with gamepads.
+- English, Catalan and Spanish.
+
+The simulation runs 120 steps a second and doesn't depend on the graphics, so a walk can be recorded, replayed and checked by a machine. I have written about [why there is a sequel](/blog/building-polr-2-why-a-sequel), [giving the rope height](/blog/building-polr-2-giving-the-rope-height) and [the camera](/blog/building-polr-2-a-camera-that-can-read-a-rope).
