@@ -11,6 +11,7 @@
 */
 import * as THREE from 'three';
 import { patchCharacter, surfaceOf } from './characterShaders.ts';
+import { patchWorn } from './wear.ts';
 
 const vcCache = new Map<string, THREE.MeshStandardMaterial>();
 /**
@@ -27,6 +28,7 @@ export function vcMaterial(side: THREE.Side, flat: boolean, metal = false, chara
       ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.78, side, flatShading: flat })
       : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.08, side, flatShading: flat });
     if (character) patchCharacter(m);
+    else patchWorn(m, metal ? 'metal' : 'plain');
     vcCache.set(key, m);
   }
   return m;

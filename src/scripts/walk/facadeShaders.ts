@@ -17,6 +17,7 @@
   and each patch sets its own `customProgramCacheKey` (fade.ts chains onto it).
 */
 import * as THREE from 'three';
+import { wearUniform } from './wear.ts';
 
 /** Meters per wall UV unit (`DirectBuilder.addBuilding`'s default `uvTile`). */
 export const WALL_UV_TILE = 6;
@@ -217,7 +218,8 @@ float shopJoinery(vec2 p, vec2 size, bool flip) {
 
 /** Weathered plaster for the shared wall material (vertex-colored, plaster maps). */
 export function patchPlaster(mat: THREE.MeshStandardMaterial) {
-  patch(mat, 'fac-plaster1', (s) => {
+  patch(mat, 'fac-plaster2', (s) => {
+    s.uniforms.uWear = wearUniform;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vFacW;\nvarying vec3 vFacN;\nvarying vec2 vFacUv;')
       .replace(
@@ -228,7 +230,7 @@ export function patchPlaster(mat: THREE.MeshStandardMaterial) {
         vFacUv = uv;`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vFacW;\nvarying vec3 vFacN;\nvarying vec2 vFacUv;\n${NOISE}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vFacW;\nvarying vec3 vFacN;\nvarying vec2 vFacUv;\nuniform sampler2D uWear;\n${NOISE}`)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -257,6 +259,28 @@ export function patchPlaster(mat: THREE.MeshStandardMaterial) {
           vec3 dirt = mix(vec3(lum), c, 0.55) * vec3(0.7, 0.67, 0.62);
           c = mix(c, dirt, grime * (0.55 + 0.35 * facNoise(vec2(along * 3.0, hgt * 4.0))));
           c *= 1.0 - 0.18 * (1.0 - smoothstep(0.0, 0.14, hgt)) * vertical * step(-0.05, hgt);
+          // Each wall has its own history: some were painted last year, some never.
+          float plane = dot(vFacW.xz, vFacN.xz);
+          float neglect = facHash(vec2(floor(plane * 3.0), dot(floor(diffuseColor.rgb * 40.0), vec3(1.0, 7.0, 3.0))));
+          float age = 0.35 + 0.65 * neglect;
+          vec2 wuv = vec2(along + plane * 0.61, hgt);
+          vec4 wa = texture2D(uWear, wuv / 7.3), wb = texture2D(uWear, wuv / 2.9 + 0.43), wc = texture2D(uWear, wuv / 19.0 + 0.17);
+          // Soot and rain run down from the sills and the cornice.
+          float run = wa.g * (0.3 + 0.9 * wc.r) + 0.5 * wb.g * smoothstep(0.45, 0.8, wc.r);
+          vec3 soot = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 0.45) * vec3(0.52, 0.5, 0.46);
+          c = mix(c, soot, clamp(run * age * 0.62, 0.0, 0.7) * vertical);
+          // Graffiti painted over in a color that is almost right.
+          float bid = floor(along / 4.3);
+          vec3 bh = facHash3(vec3(bid, floor(plane), 5.0));
+          vec2 bq = abs(vec2(along - (bid + 0.3 + 0.4 * bh.y) * 4.3, hgt - 1.1 - 0.4 * bh.z)) - vec2(0.5 + 0.7 * bh.z, 0.35 + 0.35 * bh.y) + 0.12 * (wb.r - 0.5);
+          float buff = step(bh.x, 0.34) * smoothstep(0.03, -0.03, max(bq.x, bq.y)) * vertical;
+          c = mix(c, mix(c, vec3(dot(c, vec3(0.34))), 0.35) * (bh.y > 0.5 ? 1.13 : 0.84), buff * 0.85);
+          // Paint that has come off: mostly low down, where the damp climbs, down to the gray render.
+          float off = wb.r * 0.55 + wc.r * 0.45 + 0.24 * exp(-max(hgt, 0.0) * 0.9) + 0.1 * neglect - 0.05;
+          float bare = smoothstep(0.70, 0.715, off) * vertical * step(-0.05, hgt), lip = smoothstep(0.675, 0.70, off) * vertical * step(-0.05, hgt) - bare;
+          c = mix(c, vec3(0.43, 0.39, 0.33) * (0.72 + 0.5 * wb.r), bare * 0.88);
+          c *= 1.0 - 0.28 * lip;
+          c *= 1.0 - 0.5 * age * max(wa.b * smoothstep(0.42, 0.6, wc.r), wb.b * bare) * vertical;
           diffuseColor.rgb = c;
         }`,
       );
@@ -427,9 +451,10 @@ export function patchWindowGlass(mat: THREE.MeshStandardMaterial, opts: GlassOpt
   `slatsPerMeter` sets the pitch; `depth` how dark the gaps between slats get.
 */
 export function patchSlats(mat: THREE.MeshStandardMaterial, slatsPerMeter: number, depth = 0.35) {
-  patch(mat, `fac-slats-${slatsPerMeter}-${depth}`, (s) => {
+  patch(mat, `fac-slats2-${slatsPerMeter}-${depth}`, (s) => {
+    s.uniforms.uWear = wearUniform;
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vSlatY;')
+      .replace('#include <common>', '#include <common>\nvarying float vSlatY;\nvarying vec2 vSlatA;')
       .replace(
         '#include <project_vertex>',
         `#include <project_vertex>
@@ -438,11 +463,13 @@ export function patchSlats(mat: THREE.MeshStandardMaterial, slatsPerMeter: numbe
           #ifdef USE_INSTANCING
             wm = modelMatrix * instanceMatrix;
           #endif
-          vSlatY = (wm * vec4(transformed, 1.0)).y;
+          vec3 sw = (wm * vec4(transformed, 1.0)).xyz;
+          vSlatY = sw.y;
+          vSlatA = vec2(sw.x + sw.z, uv.y);
         }`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vSlatY;')
+      .replace('#include <common>', '#include <common>\nvarying float vSlatY;\nvarying vec2 vSlatA;\nuniform sampler2D uWear;')
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -454,6 +481,13 @@ export function patchSlats(mat: THREE.MeshStandardMaterial, slatsPerMeter: numbe
           float slat = mix(1.0 - ${depth.toFixed(2)}, 1.08, smoothstep(0.0, 0.35, f)) - 0.08 * smoothstep(0.6, 1.0, f);
           float aa = clamp(1.0 - fwidth(sy) * 1.5, 0.0, 1.0);
           diffuseColor.rgb *= mix(1.0 - ${depth.toFixed(2)} * 0.5, slat, aa);
+          // Bleached by the sun, unevenly, and dusty toward the bottom; here and there bare wood.
+          vec4 w = texture2D(uWear, vec2(vSlatA.x, vSlatY) / 3.7), wb = texture2D(uWear, vec2(vSlatA.x, vSlatY) / 11.0);
+          float sl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(sl) * vec3(1.3, 1.25, 1.12) + 0.02, 0.5 * smoothstep(0.3, 0.85, wb.r));
+          diffuseColor.rgb *= 0.84 + 0.3 * w.r;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.17, 0.13), 0.4 * w.g + 0.3 * smoothstep(0.35, 0.0, vSlatA.y) * w.r);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.2, 0.13), 0.6 * w.a);
         }`,
       );
   });
@@ -524,13 +558,15 @@ const slabGlsl = ({ size, corner }: SlabGrid) => {
 };
 
 export function patchPavement(mat: THREE.MeshStandardMaterial, key: string, slabs?: SlabGrid) {
-  patch(mat, `pave1-${key}`, (s) => {
+  mat.userData.hard = true; // Ground that can have a cover let into it (litter.ts).
+  patch(mat, `pave2-${key}`, (s) => {
+    s.uniforms.uWear = wearUniform;
     s.uniforms.uWet = groundUniforms.uWet;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vPavW;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvPavW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vPavW;\nuniform float uWet;\n${NOISE}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vPavW;\nuniform float uWet;\nuniform sampler2D uWear;\n${NOISE}`)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -547,6 +583,25 @@ export function patchPavement(mat: THREE.MeshStandardMaterial, key: string, slab
         float pSpot = facNoise(pw * 2.3 + 41.0);
         float pSpot2 = facNoise(pw * 0.7 + 7.0);
         diffuseColor.rgb *= 1.0 - 0.14 * smoothstep(0.78, 0.9, pSpot) * step(0.5, pSpot2);
+        vec4 pA = texture2D(uWear, pw / 2.7), pB = texture2D(uWear, pw.yx / 11.0 + 0.19);
+        {
+          // Trodden-in gum and drips, thick in some places and gone in others.
+          float gum = pA.a * smoothstep(0.35, 0.65, pB.r);
+          // A few paving stones at a time were lifted and laid again, and never quite matched.
+          vec2 cell = vec2(5.6, 4.0), id = floor(pw / cell);
+          vec3 h = facHash3(vec3(id, 3.0)), g = facHash3(vec3(id, 8.0));
+          vec2 size = floor(cell * vec2(0.14 + 0.3 * h.y, 0.12 + 0.3 * h.z) * 5.0) / 5.0;
+          vec2 q = abs(pw - (id + 0.5) * cell - (g.xy - 0.5) * (cell - 2.0 * size) * 0.9) - size;
+          float relaid = ${slabs ? '0.0' : 'step(h.x, 0.26) * smoothstep(0.02, -0.02, max(q.x, q.y))'};
+          diffuseColor.rgb *= 1.0 + relaid * (g.z > 0.45 ? 0.13 : -0.17);
+          diffuseColor.rgb *= 1.0 - 0.3 * gum - 0.3 * pB.a * (1.0 - relaid);
+          // Spills that soaked in, and cracks across several stones.
+          float spill = pB.r * 0.6 + pA.r * 0.4;
+          diffuseColor.rgb *= 1.0 - 0.2 * smoothstep(0.62, 0.68, spill);
+          // The way everybody walks is gray; the corners keep their color, and their dirt.
+          diffuseColor.rgb *= 0.87 + 0.26 * smoothstep(0.3, 0.7, texture2D(uWear, pw / 31.0).r) - 0.1 * smoothstep(0.55, 0.3, spill);
+          diffuseColor.rgb *= 1.0 - 0.42 * max(pB.b, pA.b * smoothstep(0.5, 0.7, pB.r)) * (1.0 - relaid);
+        }
         // Rain: shallow puddles in the low spots.
         float pPuddle = uWet * smoothstep(0.58, 0.66, facFbm(pw * 0.17 + 3.0));${slabs ? slabGlsl(slabs) : ''}
         diffuseColor.rgb *= 1.0 - 0.38 * pPuddle;`,
