@@ -4,6 +4,7 @@
   Carrer de Sant Bru, and Parc de Can Solei i Ca l'Arnús beyond it. Free of
   Three.js so node --test can exercise it.
 */
+import { SIDE_X0 } from './c31Geom.ts';
 import { CAN_MERCADER, GAVINES } from './montgatSideGeom.ts';
 import { EDGE_STREET, LAYRET_WEST } from './townRoadsGeom.ts';
 
@@ -120,6 +121,8 @@ const nearPassage = (x: number) => PASSAGES.find((p) => x > p.x0 - 1 && x < p.x1
 const onOpenSide = (x: number) => x > EDGE_STREET.x0 + M - 0.01 && x < CAN_MERCADER.x1 - M + 0.01;
 /** Where Dalt de la Vila's wall ends the streets beside the park. */
 const HILL_WALL = GAVINES.x1;
+/** Avinguda del President Companys goes on inland past the park's line, toward the motorway (c31SideGeom.ts). */
+const onCompanys = (x: number) => x >= SIDE_X0 + M + 0.3 && x <= HILL_WALL - M;
 
 /**
   In Carrer de Sant Bru, the park, or the streets beside it (all that is inland of Sant Pau i Prim)? A step over the
@@ -132,7 +135,7 @@ export const inCanSolei = (x: number, z: number) => x < HILL_WALL && x > CS_PARK
 export function clampCanSolei(x: number, z: number): { x: number; z: number } {
   return {
     x: Math.max(CS_PARK.x0 + M, Math.min(HILL_WALL - M, x)),
-    z: Math.max(CS_AVENUE.z0 - (onOpenSide(x) ? 1 : M), Math.min(CS_PARK.z1 - M, z)),
+    z: Math.max(CS_AVENUE.z0 - (onOpenSide(x) ? 1 : M), onCompanys(x) ? z : Math.min(CS_PARK.z1 - M, z)),
   };
 }
 

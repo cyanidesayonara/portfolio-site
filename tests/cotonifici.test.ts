@@ -5,7 +5,7 @@ import {
   BRICK_YARD, COT, COT_BANDS, COT_BENCHES, COT_LAMPS, COT_PASSAGE, COT_PATHS, COT_SQUARE, COT_STREETS, COT_STREET_TREES, COT_STRIP_BENCHES, COT_STRIP_LAMPS, COT_STRIP_TREES, COT_TREES,
   DRY_PLOT, PONENT_TREES, PONENT_WALK, SCHOOL_COURT, YARD_TREES, clampCotonifici, inCotonifici,
 } from '../src/scripts/walk/cotonificiGeom.ts';
-import { CENTER_ROADS, PONENT, ROAD_CARS } from '../src/scripts/walk/townRoadsGeom.ts';
+import { C31_ROADS, CENTER_ROADS, PONENT, ROAD_CARS } from '../src/scripts/walk/townRoadsGeom.ts';
 import { PV_EAST, PV_STREET, clampPepVentura, inPepVentura } from '../src/scripts/walk/pepVenturaGeom.ts';
 import { ESPLANADE_X0 } from '../src/scripts/walk/hotelGeom.ts';
 import { SAND_END } from '../src/scripts/walk/portRiseGeom.ts';
@@ -73,7 +73,7 @@ test('nothing stands in the roadways round Plaça del Cotonifici, and the furnit
   }
   for (const [i, a] of solid.entries()) for (const b of solid.slice(i + 1)) assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 1.1, `${a} and ${b}`);
   for (const c of ROAD_CARS.filter((q) => q.x > COT.x0)) {
-    const r = CENTER_ROADS.find((s) => s.along === 'z' && within(s, c.x, c.z))!;
+    const r = [...CENTER_ROADS, ...C31_ROADS].find((s) => s.along === 'z' && within(s, c.x, c.z))!;
     assert.ok(r && Math.max(r.x1 - c.x, c.x - r.x0) - 0.86 > 2.2, 'room to drive past');
     for (const s of CENTER_ROADS) if (s.along === 'x') assert.ok(!(c.x > s.x0 && c.x < s.x1) || c.z + 2.05 < s.z0 || c.z - 2.05 > s.z1, `a car at ${c.x}, ${c.z} on the corner`);
   }

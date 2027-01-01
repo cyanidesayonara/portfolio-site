@@ -81,6 +81,7 @@ const WAYS: readonly Way[] = CIRCUITS.map((c, way) => {
     const a = pts[Math.max(0, i - 4)], b = pts[Math.min(pts.length - 1, i + 4)], u = Math.atan2(z - a[1], x - a[0]), v = Math.atan2(b[1] - z, b[0] - x);
     let turn = Math.abs(v - u); if (turn > Math.PI) turn = Math.PI * 2 - turn;
     const ring = Math.hypot(x - C.x, z - C.z) < ROUNDABOUT.r + 2, wide = Math.abs(z - AVENUE_Z) < AVENUE_HALF || x < -333;
+    if (c.speed) return Math.min(c.speed * 1.2, 21 / Math.max(0.01, turn));
     return Math.max(3, Math.min(ring ? 5.2 : wide ? 9.6 : 6.6, 2.1 / Math.max(0.01, turn)));
   });
   return {
@@ -147,8 +148,8 @@ export function outOfVehicle(v: Pick<TownCar, 'x' | 'z' | 'dx' | 'dz' | 'half' |
 
 /** Out of reach of somebody up in the street, or up there while they are down here. */
 const apart = (p: P, x: number, z: number, dz: number) => Math.abs((p.y ?? 0) + trafficDrop(x, z, dz)) > 1.4;
-/** One on the bridge past the port, the other in the street under it. */
-const overOrUnder = (a: TownCar, b: TownCar) => a.x > 620 && b.x > 620 && Math.abs(trafficDrop(a.x, a.z, a.dz) - trafficDrop(b.x, b.z, b.dz)) > 3;
+/** One on the bridge past the port or on one over the motorway, the other in the road under it. */
+const overOrUnder = (a: TownCar, b: TownCar) => ((a.x > 620 && b.x > 620) || (a.z > 345 && b.z > 345)) && Math.abs(trafficDrop(a.x, a.z, a.dz) - trafficDrop(b.x, b.z, b.dz)) > 3;
 
 const BRAKE = 9, PULL_AWAY = 2.8;
 
@@ -165,7 +166,7 @@ export class TownTraffic {
     CIRCUITS.forEach((c, way) => {
       const n = c.cars + (c.buses ?? 0);
       for (let i = 0; i < n; i++) {
-        const kind = i < c.cars ? 'car' : 'bus', half = kind === 'bus' ? 4.2 : 2.05, speed = kind === 'bus' ? 7.6 : 8.4 + ((way * 5 + i * 3) % 6) * 0.3;
+        const kind = i < c.cars ? 'car' : 'bus', half = kind === 'bus' ? 4.2 : 2.05, speed = c.speed ? c.speed + ((i * 3) % 5) * 0.4 - (kind === 'bus' ? 1.5 : 0) : kind === 'bus' ? 7.6 : 8.4 + ((way * 5 + i * 3) % 6) * 0.3;
         // Evenly along the way, nudged on until clear of everybody and of the junctions.
         let s = ((i + 0.37 + ((way * 0.29) % 1)) / n) * WAYS[way].length;
         const free = () => !WAYS[way].passes.some((p) => wrap(s, WAYS[way].length) + half + 1 > p.s0 && wrap(s, WAYS[way].length) - half - 1 < p.s1) && this.cars.every((o) => { const q = wayAt(way, s); return Math.hypot(o.x - q.x, o.z - q.z) > o.half + half + 4; });

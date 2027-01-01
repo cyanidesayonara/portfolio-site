@@ -37,7 +37,7 @@ import { makeFlowerBed, makePlayTower, makeSpringRider, makeSwings } from './yar
 const inside = (r: { x0: number; x1: number; z0: number; z1: number }, x: number, z: number) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1;
 
 let lawnMat: THREE.MeshStandardMaterial | undefined, courtMat: THREE.MeshStandardMaterial | undefined, nicheMat: THREE.MeshStandardMaterial | undefined;
-function lawn() {
+export function lawn() {
   if (!lawnMat) {
     const g = grassTextures('#6f9154');
     lawnMat = new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.95 });
@@ -91,6 +91,23 @@ function* buildGuasch(g: THREE.Group, env: BlocksEnv, k: StreetKit) {
   k.addCircle(GUASCH_FOUNTAIN[0], GUASCH_FOUNTAIN[1], 0.26, Y + 1.1, 'fountain', true, false);
 }
 
+/** A painted ball court that runs along z, with a hoop at each of `ends`: -1 the one toward the sea, 1 the inland one. */
+export function layBallCourt(g: THREE.Group, env: Pick<BlocksEnv, 'ground' | 'groundY'>, k: StreetKit, C: { x0: number; x1: number; z0: number; z1: number }, ends: readonly number[] = [-1, 1]) {
+  const Y = env.groundY, cx = (C.x0 + C.x1) / 2, cz = (C.z0 + C.z1) / 2, paint = roadLines(0.026), f = env.ground(C.x0, C.x1, C.z0, C.z1, Y + 0.012, court(), 4);
+  f.userData.baked = true;
+  g.parent!.add(f);
+  for (const x of [C.x0 + 0.4, C.x1 - 0.4]) paint.line(0.07, C.z1 - C.z0 - 0.8, x, cz);
+  for (const z of ends.length > 1 ? [C.z0 + 0.4, cz, C.z1 - 0.4] : [C.z0 + 0.4, C.z1 - 0.4]) paint.line(C.x1 - C.x0 - 0.8, 0.07, cx, z);
+  for (const s of ends) {
+    const end = s < 0 ? C.z0 : C.z1;
+    for (const d of [-1.8, 1.8]) paint.line(0.07, 5, cx + d, end - s * 2.9);
+    paint.line(3.6, 0.07, cx, end - s * 5.4);
+    put(g, makeHoop(), cx, 0, end + s * 0.1, s * Math.PI / 2);
+    k.addCircle(cx, end + s * 0.1, 0.25, Y + 3.5, 'hoop', true, true);
+  }
+  paint.lay(g);
+}
+
 /** The ball court, the green with its pines, and the brick square with trees round a flower bed. */
 function* buildMercader(g: THREE.Group, env: BlocksEnv, k: StreetKit) {
   const Y = env.groundY, root = g.parent!, tiles = brick('#b0684f', '#cbb6a2', 0xf4e2d6).clone();
@@ -103,18 +120,8 @@ function* buildMercader(g: THREE.Group, env: BlocksEnv, k: StreetKit) {
     put(g, makeFlowerBed(B.wid, B.len, 61), B.x, 0, B.z);
     k.addBox({ x0: B.x - B.wid / 2, x1: B.x + B.wid / 2, z0: B.z - B.len / 2, z1: B.z + B.len / 2, top: Y + 0.5, kind: 'planter' });
   }
-  const C = MERCADER_COURT, L = MERCADER_LAWN, cx = (C.x0 + C.x1) / 2, cz = (C.z0 + C.z1) / 2, paint = roadLines(0.026);
-  lay(C, 0.012, court(), 4);
-  for (const x of [C.x0 + 0.4, C.x1 - 0.4]) paint.line(0.07, C.z1 - C.z0 - 0.8, x, cz);
-  for (const z of [C.z0 + 0.4, cz, C.z1 - 0.4]) paint.line(C.x1 - C.x0 - 0.8, 0.07, cx, z);
-  for (const s of [-1, 1]) {
-    const end = s < 0 ? C.z0 : C.z1;
-    for (const d of [-1.8, 1.8]) paint.line(0.07, 5, cx + d, end - s * 2.9);
-    paint.line(3.6, 0.07, cx, end - s * 5.4);
-    put(g, makeHoop(), cx, 0, end + s * 0.1, s * Math.PI / 2);
-    k.addCircle(cx, end + s * 0.1, 0.25, Y + 3.5, 'hoop', true, true);
-  }
-  paint.lay(g);
+  const L = MERCADER_LAWN;
+  layBallCourt(g, env, k, MERCADER_COURT);
   yield;
   lay(L, 0.01, lawn(), 4);
   addCurbFrame(g, L);

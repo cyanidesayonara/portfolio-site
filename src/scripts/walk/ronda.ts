@@ -331,8 +331,12 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
   // Outer borders: west, north and east; it is open toward Avinguda d'Alfons XIII.
   for (const z of [153, 156, 160, 164, 168, 172, 176, 180, 184, 188, 192]) place(makeHeras(4.0), -220, Y, z, Math.PI / 2);
   for (const [z0, z1] of [[151, 196]]) addBox({ x0: -220.2, x1: -219.8, z0, z1, top: 9, kind: 'fence' });
-  for (let x = -218; x <= -106; x += 4) if (!onStreet(x, 194.5 + TO_AVENUE, 1.6)) place(makeHeras(4.0), x, Y, 194.5, 0);
-  addBox({ x0: -220, x1: -104, z0: 194.3, z1: 194.7, top: 9, kind: 'fence' });
+  // The park's inland fence, open where Carrer de Pau Claris goes on to the motorway.
+  for (const [a, b] of [[-220, -182.6], [-169.4, -104]] as const) {
+    const n = Math.round((b - a) / 4), w = (b - a) / n;
+    for (let i = 0; i < n; i++) place(makeHeras(w), a + (i + 0.5) * w, Y, 194.5, 0);
+    addBox({ x0: a, x1: b, z0: 194.3, z1: 194.7, top: 9, kind: 'fence' });
+  }
   for (let z = 150; z <= 194; z += 4) place(makeHeras(4.0), -104, Y, z, Math.PI / 2);
   addBox({ x0: -104.2, x1: -103.8, z0: 148, z1: 196, top: 9, kind: 'fence' });
 

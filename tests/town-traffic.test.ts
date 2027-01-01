@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { AVENUE_HALF, AVENUE_Z, ROUNDABOUT, onStreet } from '../src/scripts/walk/avenueGeom.ts';
 import { COAST_HALF, COAST_WORLD } from '../src/scripts/walk/coastGeom.ts';
-import { linkLift, onFarRoad } from '../src/scripts/walk/farCoastGeom.ts';
+import { SIDE, SIDE_ROAD, besideC31, inTrench } from '../src/scripts/walk/c31Geom.ts';
+import { onFarRoad } from '../src/scripts/walk/farCoastGeom.ts';
 import { RONDA_DX, AVENUE_DZ } from '../src/scripts/walk/marinaOffset.ts';
 import { PARKED, onPompeuRoad } from '../src/scripts/walk/pompeuGeom.ts';
 import { CUT, onPujolRoad } from '../src/scripts/walk/pujolGeom.ts';
 import { BEACH_POSTS, BEND_PALMS, CAR_PARK, PARKED_BY_BEACH, SEA_ROAD, SIDES, roadAt, roadDrop } from '../src/scripts/walk/seaRoadGeom.ts';
 import { standing } from '../src/scripts/walk/sideWalls.ts';
-import { CIRCUITS, HARBOR_END, HARBOR_ROADS, JUNCTIONS, ROAD_CARS, SANT_PAU, TOWN_ROADS, ZEBRAS, clampEdgeStreet, clampTownStreets, inEdgeStreet, inTownStreets, onTownRoad } from '../src/scripts/walk/townRoadsGeom.ts';
+import { C31_ROADS, CIRCUITS, HARBOR_END, HARBOR_ROADS, JUNCTIONS, ROAD_CARS, SANT_PAU, TOWN_ROADS, ZEBRAS, clampEdgeStreet, clampTownStreets, inEdgeStreet, inTownStreets, onTownRoad, trafficDrop } from '../src/scripts/walk/townRoadsGeom.ts';
 import { TownTraffic, WAY_LENGTHS, outOfVehicle, wayAt, type TownCar } from '../src/scripts/walk/townTraffic.ts';
 import { VILA_ROAD, VILA_ROAD_HALF } from '../src/scripts/walk/vilaGeom.ts';
 
@@ -22,7 +23,7 @@ const near = (line: readonly (readonly [number, number])[], x: number, z: number
   return Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z);
 }));
 /** Is (x, z) on some roadway, half a car's width inside it? */
-const onRoadway = (x: number, z: number) => onTownRoad(x, z, -0.4) || onFarRoad(x, z, -0.4) || onPompeuRoad(x, z) || onPujolRoad(x, z)
+const onRoadway = (x: number, z: number) => near(SIDE_ROAD, x, z) < 2.5 || C31_ROADS.some((r) => r.along === 'z' && x > r.x0 && x < r.x1 && z >= r.z1 && z < besideC31(x, SIDE.road)) || inTrench(x, z) || onTownRoad(x, z, -0.4) || onFarRoad(x, z, -0.4) || onPompeuRoad(x, z) || onPujolRoad(x, z)
   || (Math.abs(z - AVENUE_Z) < AVENUE_HALF - 0.6 && x > 40.4) || onStreet(x - RONDA_DX, z - AVENUE_DZ, -0.6)
   || near(VILA_ROAD, x, z) < VILA_ROAD_HALF - 0.4 || (x > 16 && x < 44 && z > 156.8 && z < 163.2) || (z > 21 && z < 30.5 && x < -318)
   || (x > 85.9 && x < CAR_PARK.x1 && z > CAR_PARK.z0 && z < 2.6)
@@ -43,7 +44,7 @@ test('every circuit is a closed way on the roads, clear of the houses and of wha
     // Only out in the haze does a way start again somewhere else.
     c.legs.forEach((l, i) => {
       const [ax, az] = l[l.length - 1], [bx, bz] = c.legs[(i + 1) % c.legs.length][0];
-      if (Math.hypot(ax - bx, az - bz) > 1) for (const [x, z] of [[ax, az], [bx, bz]]) assert.ok(x < -400 || x > 1100 || (x > 550 && z > 100), `${c.id} jumps at ${x}, ${z}`);
+      if (Math.hypot(ax - bx, az - bz) > 1) for (const [x, z] of [[ax, az], [bx, bz]]) assert.ok(x < -400 || x > 1100 || (inTrench(x, z) && (x < -335 || x > 559)) || (x > 550 && z > 100), `${c.id} jumps at ${x}, ${z}`);
     });
   });
 });
@@ -82,7 +83,7 @@ test('the traffic runs for ten minutes without a jam or a bump', () => {
       assert.ok(still[j] < 75, `a ${v.kind} is stuck at ${v.x.toFixed(0)}, ${v.z.toFixed(0)}`);
       for (let k = 0; k < j; k++) {
         const o = t.cars[k];
-        if (Math.hypot(o.x - v.x, o.z - v.z) < 9 && Math.abs(linkLift(o.x, o.z, o.dz) - linkLift(v.x, v.z, v.dz)) < 3) assert.ok(!touch(v, o), `${(i / 30).toFixed(1)} s: two of them touch at ${v.x.toFixed(0)}, ${v.z.toFixed(0)}`);
+        if (Math.hypot(o.x - v.x, o.z - v.z) < 9 && Math.abs(trafficDrop(o.x, o.z, o.dz) - trafficDrop(v.x, v.z, v.dz)) < 3) assert.ok(!touch(v, o), `${(i / 30).toFixed(1)} s: two of them touch at ${v.x.toFixed(0)}, ${v.z.toFixed(0)}`);
       }
     });
   }

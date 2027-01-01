@@ -111,6 +111,8 @@ import { makeGasDistricts } from './placaGas';
 import { GAS_LAMPS, GAS_PATHS, STRIP_LAMPS, clampGas, inGas } from './placaGasGeom';
 import { GORG_NORD, clampGorgNord, makeGorgNordDistrict } from './gorgNord';
 import { makeC31District, makeMagicaDistrict } from './c31';
+import { makeC31SideDistricts } from './c31Side';
+import { C31_SIDE_PATHS, MALDA_FOUNTAIN, SIDE_LAMPS, VERGE_LAMPS, clampC31Side, inC31Side } from './c31SideGeom';
 import { CAN_SOLEI, clampCanSolei, clampSantPau, inCanSolei, makeCanSoleiDistrict } from './canSolei';
 import { apronHalfW, clampToRing, onApron, onPier as onPierAt, onPierDeck, onPierRing, pierDeckY as pierDeckYAt } from './pierGeom';
 import { ColliderGrid, inBounds, makeFollowerDistrict, type District } from './world';
@@ -3271,9 +3273,20 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   });
   districts.push(canSolei);
   root.add(canSolei.root);
+  const c31Glass = makeLanternPost().glass;
+  lampGlass.push(c31Glass);
   for (const make of [makeC31District, makeMagicaDistrict]) {
     const id = make === makeC31District ? 'c31' : 'magica';
-    const d = make({ groundY: GROUND_Y, grid, layout: layoutById.get(id)!, ground, newInstancer: () => new Instancer(), r, mats: blocksMats });
+    const d = make({ groundY: GROUND_Y, grid, layout: layoutById.get(id)!, ground, newInstancer: () => new Instancer(), r, mats: blocksMats, lampGlass: c31Glass });
+    districts.push(d);
+    root.add(d.root);
+  }
+  // The streets between the avenue's houses and the motorway (c31Side.ts), on their own random numbers.
+  for (const [x, z] of [...SIDE_LAMPS, ...VERGE_LAMPS]) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 4.4, z));
+  fountains.push({ x: MALDA_FOUNTAIN[0], z: MALDA_FOUNTAIN[1] });
+  for (const d of makeC31SideDistricts({
+    groundY: GROUND_Y, grid, layout: layoutById.get('santfelip')!, ground, newInstancer: () => new Instancer(), r: rng(1463), mats: blocksMats,
+  }, (id) => layoutById.get(id)!, c31Glass)) {
     districts.push(d);
     root.add(d.root);
   }
@@ -3490,6 +3503,12 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
       p.x = c.x; p.z = c.z;
       return;
     }
+    // Between the avenue's houses and the C-31, and on the bridges over it.
+    if (inC31Side(p.x, p.z)) {
+      const c = clampC31Side(p.x, p.z);
+      p.x = c.x; p.z = c.z;
+      return;
+    }
     // Plaça del President Tarradellas, Avinguda d'Alfons XIII and Palau i Parc.
     if (inInland(p.x, p.z)) {
       const c = clampInland(p.x, p.z);
@@ -3610,6 +3629,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     ...GORG_NORD.pedPaths,
     ...CAN_SOLEI.pedPaths,
     ...MONTGAT_SIDE_PATHS,
+    ...C31_SIDE_PATHS,
     ...FRONT_PATHS,
     ...FAR_PATHS,
     MONTGAT_PED_PATH,

@@ -73,7 +73,6 @@ import { GORG } from './gorg';
 import { createRondaLife, type RondaItem } from './rondaLife';
 import { createTownTrafficLife } from './townTrafficLife';
 import { RONDA } from './ronda';
-import { updateC31 } from './c31';
 import { createFabricaLife, type FabricaItem } from './fabricaLife';
 import { FABRICA } from './fabrica';
 import { createSantPauLife, type SantPauItem } from './santpauLife';
@@ -2838,7 +2837,6 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     gorg.update(dt, time);
     ronda.update(dt, time);
     traffic.update(dt);
-    updateC31(dt);
     fabrica.update(dt, time);
     santpau.update(dt, time);
     pepVentura.update(dt, time);

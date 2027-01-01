@@ -82,12 +82,12 @@ export const TAR_PATHS: [number, number][][] = [
 const M = 0.4;
 /** Walkers come in from Rambla del Gorg over this line: the houses along its square end here, short of the avenue. */
 export const INLAND_Z = 206;
-/** How far they get: up to the fences behind the Palau and its park. */
-const END_Z = 335.2;
+/** As far as this counts: to the street along the motorway behind the Palau and its park (c31SideGeom.ts). Fences keep walkers to Carrer de Pau Claris. */
+const END_Z = 337.2;
 /** Is (x, z) on the avenue's seaward pavement or anywhere inland of it, as far as the park's fences? Carrer de Ponent counts from the avenue's inland pavement on. */
-export const inInland = (x: number, z: number): boolean => (x > TAR.x0 - M && z > INLAND_Z && z < END_Z + 2) || (x > PONENT_DALT.x0 - M && x <= TAR.x0 && z >= PONENT_DALT.z0 && z < PONENT_DALT.z1 + 0.6);
+export const inInland = (x: number, z: number): boolean => (x > TAR.x0 - M && z > INLAND_Z && z <= END_Z) || (x > PONENT_DALT.x0 - M && x <= TAR.x0 && z >= PONENT_DALT.z0 && z < PONENT_DALT.z1 + 0.6);
 /** Keep a walker there; houses and fences have solids of their own. */
 export function clampInland(x: number, z: number): { x: number; z: number } {
   if (x < TAR.x0 && z >= PONENT_DALT.z0 && z < PONENT_DALT.z1 + 0.6) return { x: Math.max(PONENT_DALT.x0 + M, x), z: Math.min(PONENT_DALT.z1 - 0.2, z) };
-  return { x: Math.max(TAR.x0, Math.min(TAR.x1 - 0.5, x)), z: Math.max(INLAND_Z, Math.min(END_Z, z)) };
+  return { x: Math.max(TAR.x0, Math.min(TAR.x1 - 0.5, x)), z: Math.max(INLAND_Z, z) };
 }

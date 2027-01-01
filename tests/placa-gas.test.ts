@@ -5,7 +5,7 @@ import {
   GAS, GAS_COURTS, GAS_HUT, GAS_LAMPS, GAS_PATHS, GAS_SAND, GAS_SQUARE, GAS_STREETS, GAS_STREET_TREES, GAS_TREES, LLAUNA_FRONT, LLUCH, LLUCH_SAND, LLUCH_TREES,
   PLACA_NOVA, STRIP_LAMPS, STRIP_TREES, clampGas, inGas,
 } from '../src/scripts/walk/placaGasGeom.ts';
-import { CENTER_ROADS, ROAD_CARS } from '../src/scripts/walk/townRoadsGeom.ts';
+import { C31_ROADS, CENTER_ROADS, ROAD_CARS } from '../src/scripts/walk/townRoadsGeom.ts';
 import { PV_CROSS, PV_NOVA, PV_PLACA, clampPepVentura, inPepVentura } from '../src/scripts/walk/pepVenturaGeom.ts';
 import { UNDERPASSES } from '../src/scripts/walk/underpassGeom.ts';
 import { standing } from '../src/scripts/walk/sideWalls.ts';
@@ -69,7 +69,7 @@ test('nothing stands in the roadways, and the furniture keeps clear of itself', 
   }
   for (const [i, a] of solid.entries()) for (const b of solid.slice(i + 1)) assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 1.3, `${a} and ${b}`);
   for (const c of ROAD_CARS.filter((q) => q.x > 0)) {
-    const r = CENTER_ROADS.find((s) => s.along === 'z' && within(s, c.x, c.z))!;
+    const r = [...CENTER_ROADS, ...C31_ROADS].find((s) => s.along === 'z' && within(s, c.x, c.z))!;
     assert.ok(r && Math.max(r.x1 - c.x, c.x - r.x0) - 0.86 > 2.2, 'room to drive past');
     for (const s of CENTER_ROADS) if (s.along === 'x' && c.x > s.x0 && c.x < s.x1) assert.ok(c.z + 2.05 < s.z0 || c.z - 2.05 > s.z1, `a car at ${c.x}, ${c.z} on the corner`);
   }
