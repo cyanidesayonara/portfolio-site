@@ -615,7 +615,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   });
   // Cars and buses going round their circuits through town.
   const traffic = createTownTrafficLife({
-    scene, groundY: GROUND_Y, dog, human, walkers: () => walkers, others: () => ronda.inRoad(), santPauShut: () => santpau.bottlesActive(), honk: (at) => audio.honk(at),
+    scene, groundY: GROUND_Y, dog, human, walkers: () => walkers, others: () => ronda.inRoad(), santPauShut: () => santpau.bottlesActive(), honk: (at) => audio.honk(at), lightsOn: () => skySys.getMode() === 'rain' || SKY[skySys.getMode()].lampsOn,
   });
   // La Fàbrica: Avinguda de la Fàbrica, the chimney square, pipicà 7 & runaway recycling bins.
   fabrica = createFabricaLife({
@@ -3988,7 +3988,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       i18nMisses: gameTextMisses,
       get dogSwimming() { return dogSwimming; },
       get humanSwimming() { return humanSwimming; },
-      plaza, hill, marina, gorg, ronda, fabrica, santpau, strays, pepVentura, montgat, farCoast,
+      plaza, hill, marina, gorg, ronda, fabrica, santpau, strays, pepVentura, montgat, farCoast, townTraffic: traffic.traffic,
       get kickabout() { return marina.debug.kickabout; },
       get swell() { return marina.debug.swell; },
       get trip() { return hill.debug.trip; },

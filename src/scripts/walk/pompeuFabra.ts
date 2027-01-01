@@ -12,6 +12,7 @@ import { M, box, cyl, rod, makeBench, makeFountain, makeKiosk, makeCafeSet, cafe
 import { makeParkPalm } from './canSoleiLandmarks';
 import { makeHoop } from './canalParts';
 import { makeCar } from './vehicles';
+import { carBox } from './carModels';
 import { foliageMaterial, grassTufts, makeShrub } from './foliage';
 import { addTreeCurb, evenShadows, put } from './civicKit';
 import { roadLines } from './avenue';
@@ -594,7 +595,7 @@ function* streets(g: THREE.Object3D, addBox: (b: Omit<BoxCollider, 'district'>) 
   yield;
   for (const p of PARKED) {
     put(g, makeCar('car', p.paint, false), p.x, 0.012, p.z, p.ry);
-    addBox({ x0: p.x - 2.05, x1: p.x + 2.05, z0: p.z - 0.86, z1: p.z + 0.86, top: 1.4, kind: 'car' });
+    addBox(carBox(p.paint, p.x, p.z, 'x'));
     yield;
   }
 }

@@ -18,6 +18,7 @@ import { DirectBuilder } from './meshbuilder';
 import { M, box, makeBench, makeFountain, makePlaneTree } from './models';
 import { makeLanternPost, makePlanterPot } from './props';
 import { makeCar } from './vehicles';
+import { carBox } from './carModels';
 import { BASE_Y, HILL_DX, TOP_Y } from './hillOffset';
 import {
   CIUTAT_BENCHES,
@@ -359,7 +360,7 @@ export function buildCiutatRomana(root: THREE.Group, ctx: CiutatRomanaCtx): void
     car.rotation.y = Math.PI;
     if (c.x >= ROSES_ROAD.slopeX0) car.rotation.z = ROSES_SLOPE_RAD;
     root.add(car);
-    addBox({ x0: cx - 2.05, x1: cx + 2.05, z0: c.z - 0.88, z1: c.z + 0.88, top: cy + 1.5, kind: 'car' });
+    addBox(carBox(c.paint, cx, c.z, 'x', cy + 0.1));
   }
 
   // Terracotta planters flanking the old-town mouth of Carrer de Sant Felip i de Rosés
