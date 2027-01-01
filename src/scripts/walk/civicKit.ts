@@ -10,6 +10,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { M, box, cyl } from './models';
 import { foliageMaterial, makeShrub } from './foliage';
 import { sauloTexture, signTexture } from './textures';
+import { patchGround } from './wear';
 
 export interface Rect { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number }
 export type AddCircle = (x: number, z: number, r: number, top: number, kind: string, canPee: boolean, canWhirl: boolean) => void;
@@ -113,7 +114,7 @@ let earthMat: THREE.MeshStandardMaterial | undefined;
 /** Sauló, the compacted sandy earth of Catalan park paths. Walkable ground, so it never fades. */
 export function sauloMat() {
   if (!earthMat) {
-    earthMat = new THREE.MeshStandardMaterial({ map: sauloTexture().map, roughness: 0.97 });
+    earthMat = patchGround(new THREE.MeshStandardMaterial({ map: sauloTexture().map, roughness: 0.97 }), 'earth');
     earthMat.userData.noFade = true;
   }
   return earthMat;

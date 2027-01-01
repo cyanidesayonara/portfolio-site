@@ -6,6 +6,9 @@ import * as THREE from 'three';
 import { M, box, cyl, rod, shadowed, sphere } from './models';
 import { addBody } from './solid';
 import { collapseRig } from './bake';
+import { PIECE_ART } from './graffiti';
+import { paintTexture } from './textures';
+import { paintVehicle } from './vehiclePaint';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** The glass of trams and trains; game3d.ts turns the lights on inside after dark. */
@@ -87,7 +90,29 @@ export function makeTram() {
   }
   pantograph(g, 0.8, 3.06, dark, 1.0);
   shadowed(g);
+  paintVehicle(g);
   return g;
+}
+
+/** Painted in the yard at night: pieces along the sides, below the windows and between the doors. */
+function trainGraffiti(carLen: number) {
+  const art = [3, 2, 5, 0], n = art.length, W = 2.4, H = 1.2;
+  const map = paintTexture((g) => {
+    for (const [i, k] of art.entries()) { g.save(); g.translate(i * 512, 0); g.beginPath(); g.rect(0, 0, 512, 256); g.clip(); PIECE_ART[k](g); g.restore(); }
+  }, 512 * n, 256);
+  const pos: number[] = [], uv: number[] = [], nor: number[] = [], idx: number[] = [];
+  // Car, side, place along it, picture.
+  for (const [car, side, at, k] of [[0, 1, -2.9, 0], [0, 1, -0.3, 1], [1, -1, 1.2, 3], [1, -1, 3.1, 2], [2, 1, 2.4, 3], [2, -1, -2.2, 0]]) {
+    const x = car * (carLen + 0.5) + at, b = pos.length / 3;
+    for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+      pos.push(x + side * (u - 0.5) * W, 1.34 + (v - 0.5) * H, side * 1.462); nor.push(0, 0, side); uv.push((k + u) / n, v);
+    }
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, roughness: 0.6 }));
 }
 
 /** Rodalies commuter train: white cars with orange doors and noses. The doors slide (userData.x0, z0). */
@@ -138,7 +163,9 @@ export function makeTrain(cars = 3) {
     put(box(0.4, 0.22, 0.3, under), x + d * 1.45, 0.62, 0);
     pantograph(group, x - d * 8.4, 3.98, dark, 0.5);
   }
+  paintVehicle(group);
   shadowed(group);
+  group.add(trainGraffiti(carLen));
   return { group, length: cars * (carLen + 0.5), doors };
 }
 
@@ -219,6 +246,7 @@ function buildCar(kind: 'car' | 'bus', paint: number) {
   put(box(0.06, 0.16, wide * 0.42, dark), L - 0.01, hy - 0.17, 0);
   for (const x of [L + 0.03, -L - 0.03]) put(box(0.02, 0.1, 0.46, white), x, 0.42, 0);
   shadowed(g);
+  paintVehicle(g);
   collapseRig(g);
   return g;
 }

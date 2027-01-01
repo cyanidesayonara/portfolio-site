@@ -43,6 +43,7 @@ import { TRIP_STATUE } from './schoolTripLogic';
 import { buildBaetuloSite, buildPompeuFabraAndCurbs } from './plazaLandmarks';
 import { buildMercatCivicExtras } from './civicLandmarks';
 import { layRoads } from './streetRoads';
+import { patchMasonry } from './wear';
 
 
 let cachedDigEarthMat: THREE.MeshStandardMaterial | undefined;
@@ -61,10 +62,10 @@ let cachedRomanStoneMat: THREE.MeshStandardMaterial | undefined;
 function getRomanStoneMat() {
   if (!cachedRomanStoneMat) {
     const m = masonryTextures('#cdbb9a');
-    cachedRomanStoneMat = new THREE.MeshStandardMaterial({
+    cachedRomanStoneMat = patchMasonry(new THREE.MeshStandardMaterial({
       map: m.map, normalMap: m.normalMap, normalScale: new THREE.Vector2(0.85, 0.85),
       roughnessMap: m.roughnessMap, roughness: 0.94,
-    });
+    }));
   }
   return cachedRomanStoneMat;
 }

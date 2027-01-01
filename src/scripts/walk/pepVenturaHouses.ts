@@ -17,6 +17,7 @@ import { brick, wallUV } from './brickwork';
 import { put } from './civicKit';
 import type { Pane } from './canalParts';
 import { masonryTextures, paintTexture } from './textures';
+import { patchMasonry } from './wear';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const own = <T extends THREE.Mesh>(m: T): T => { m.geometry = m.geometry.clone(); return m; };
@@ -113,7 +114,7 @@ export function* makeCasaAgusti(W: number, D: number, iron: THREE.Material) {
 
 let cut: THREE.MeshStandardMaterial | undefined;
 function cutStone() {
-  if (!cut) { const t = masonryTextures('#bcb6a2'); cut = new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, roughness: 1 }); }
+  if (!cut) { const t = masonryTextures('#bcb6a2'); cut = patchMasonry(new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, roughness: 1 })); }
   return cut;
 }
 

@@ -19,6 +19,7 @@ import {
   CS_BANDSTAND, CS_BRIDGE, CS_CASTLE, CS_CLOCK, CS_GROTTO, CS_ROUND_BEDS, CS_ROUND_BED_R, CS_WALL, CS_WATER_TOWER,
   csLakeBoxes, csLakeOutline, csLakeSpan,
 } from './canSoleiGeom';
+import { patchMasonry } from './wear';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** The water stands this far under the lawn. */
@@ -43,7 +44,7 @@ let stoneMat: THREE.MeshStandardMaterial | undefined;
 export function castleStone() {
   if (!stoneMat) {
     const t = masonryTextures('#cdbb9a');
-    stoneMat = new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, roughness: 1 });
+    stoneMat = patchMasonry(new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, roughness: 1 }));
   }
   return stoneMat;
 }
@@ -60,14 +61,14 @@ let brickMat: THREE.MeshStandardMaterial | undefined, graniteMat: THREE.MeshStan
 function redBrick() {
   if (!brickMat) {
     const t = brickTextures('#a4503b');
-    brickMat = new THREE.MeshStandardMaterial({ color: 0xe0a898, map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, roughness: 1 });
+    brickMat = patchMasonry(new THREE.MeshStandardMaterial({ color: 0xe0a898, map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, roughness: 1 }));
   }
   return brickMat;
 }
 function granite() {
   if (!graniteMat) {
     const t = masonryTextures('#8d8a82');
-    graniteMat = new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, roughness: 1 });
+    graniteMat = patchMasonry(new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, roughness: 1 }));
   }
   return graniteMat;
 }

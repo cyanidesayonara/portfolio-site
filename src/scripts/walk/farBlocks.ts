@@ -5,6 +5,7 @@
 */
 import * as THREE from 'three';
 import { NOISE, facadeUniforms, patch } from './facadeShaders';
+import { wearUniform } from './wear';
 
 export interface FarBlock {
   x0: number; x1: number; z0: number; z1: number;
@@ -22,20 +23,24 @@ function farMaterial() {
   if (mat) return mat;
   mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 });
   mat.userData.noFade = true;
-  patch(mat, 'far-blocks1', (s) => {
+  patch(mat, 'far-blocks2', (s) => {
     s.uniforms.uFarLit = facadeUniforms.uFarLit;
+    s.uniforms.uWear = wearUniform;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aWall;\nattribute vec2 aWallB;\nvarying vec4 vWall;\nvarying vec2 vWallB;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall;\nvWallB = aWallB;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float uFarLit;
+        uniform sampler2D uWear;
         varying vec4 vWall; // along the wall from its middle, height, half width, seed
         varying vec2 vWallB; // wall height, 1 with windows
         ${NOISE}
         float farGlass = 0.0; vec3 farGlow = vec3(0.0);
         float farBox(vec2 p, vec2 c, vec2 h, vec2 w) { vec2 d = smoothstep(h + w, h - w, abs(p - c)); return d.x * d.y; }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 farUv = vec2(vWall.x + vWall.w * 61.0, vWall.y);
+        vec4 farA = texture2D(uWear, farUv / vec2(24.0, 36.0)), farB = texture2D(uWear, farUv / 41.0 + 0.3);
         if (vWall.z > 0.5) {
           float s = vWall.x, y = vWall.y, hw = vWall.z, sd = floor(vWall.w * 64.0 + 0.5) / 64.0, H = vWallB.x;
           vec2 w = max(fwidth(vec2(s, y)), vec2(0.004));
@@ -45,7 +50,12 @@ function farMaterial() {
           wall *= 0.86 + 0.16 * facFbm(vec2(s, y) * 0.35 + sd * 20.0) + 0.08 * streak;
           wall *= mix(0.84, 1.0, smoothstep(0.0, 2.2, y));
           wall *= 1.0 - 0.16 * smoothstep(0.55, 0.9, streak) * smoothstep(H - 7.0, H, y);
-          vec3 trim = mix(vec3(0.80, 0.76, 0.68), wall, 0.25);
+          // Render showing through, soot down the walls, and a repaired stretch in the wrong color.
+          float farWorn = 0.55 + 0.45 * facHash(vec2(sd, 5.7)), farLum = dot(wall, vec3(0.299, 0.587, 0.114));
+          wall = mix(wall, vec3(farLum) * vec3(0.84, 0.82, 0.78), 0.8 * farWorn * smoothstep(0.52, 0.6, farA.r * 0.6 + farB.r * 0.4));
+          wall *= 1.0 - 0.6 * farWorn * farA.g;
+          wall = mix(wall, wall * vec3(1.1, 1.04, 0.94), step(0.62, farB.r));
+          vec3 trim = mix(vec3(0.80, 0.76, 0.68), wall, 0.25) * (1.0 - 0.25 * farA.g);
           if (vWallB.y > 0.5) {
             float fl = (y - ${GROUND_H.toFixed(2)}) / ${FLOOR_H.toFixed(2)}, iy = floor(fl), fy = fract(fl) * ${FLOOR_H.toFixed(2)};
             float floors = floor((H - ${GROUND_H.toFixed(2)}) / ${FLOOR_H.toFixed(2)} + 0.02);

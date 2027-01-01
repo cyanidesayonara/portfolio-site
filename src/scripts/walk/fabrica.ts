@@ -24,6 +24,7 @@ import {
   FABRICA_AVENUE, FABRICA_BOUNDS, FABRICA_CHIMNEY, FABRICA_MOUTH, FABRICA_PIPICA, FABRICA_SQUARE,
   inFabricaPipica, fabricaFloor, fabricaSurface,
 } from './fabricaGeom';
+import { patchMasonry } from './wear';
 
 export { inFabricaPipica, fabricaFloor, fabricaSurface, FABRICA_AVENUE, FABRICA_SQUARE, FABRICA_CHIMNEY };
 
@@ -121,10 +122,10 @@ function getShaftBrickMat() {
     b.map.repeat.set(3, 10);
     b.normalMap.repeat.set(3, 10);
     b.roughnessMap.repeat.set(3, 10);
-    cachedShaftBrickMat = new THREE.MeshStandardMaterial({
+    cachedShaftBrickMat = patchMasonry(new THREE.MeshStandardMaterial({
       map: b.map, normalMap: b.normalMap, normalScale: new THREE.Vector2(0.75, 0.75),
       roughnessMap: b.roughnessMap, roughness: 0.92,
-    });
+    }));
   }
   return cachedShaftBrickMat;
 }
@@ -136,10 +137,10 @@ function getPlinthBrickMat() {
     b.map.repeat.set(2, 2);
     b.normalMap.repeat.set(2, 2);
     b.roughnessMap.repeat.set(2, 2);
-    cachedPlinthBrickMat = new THREE.MeshStandardMaterial({
+    cachedPlinthBrickMat = patchMasonry(new THREE.MeshStandardMaterial({
       map: b.map, normalMap: b.normalMap, normalScale: new THREE.Vector2(0.75, 0.75),
       roughnessMap: b.roughnessMap, roughness: 0.92,
-    });
+    }));
   }
   return cachedPlinthBrickMat;
 }

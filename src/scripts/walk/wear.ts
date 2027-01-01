@@ -188,3 +188,104 @@ export function patchRoad(mat: THREE.MeshStandardMaterial) {
   mat.customProgramCacheKey = () => 'road1';
   mat.userData.hard = true;
 }
+
+const WORLD_V = (name: string) => (s: Shader) => {
+  s.vertexShader = s.vertexShader
+    .replace('#include <common>', `#include <common>\nvarying vec3 v${name}P;\nvarying vec3 v${name}N;`)
+    .replace('#include <project_vertex>', `#include <project_vertex>\nv${name}P = (modelMatrix * vec4(transformed, 1.0)).xyz;\nv${name}N = mat3(modelMatrix) * normal;`);
+  s.fragmentShader = s.fragmentShader
+    .replace('#include <common>', `#include <common>\nvarying vec3 v${name}P;\nvarying vec3 v${name}N;\nuniform sampler2D uWear;`);
+};
+
+/** What soft ground is made of. */
+export type SoftGround = 'grass' | 'earth' | 'sand' | 'wood';
+
+const GROUND: Record<SoftGround, string> = {
+  // Dry stretches, and bare earth where everybody cuts the corner.
+  grass: `
+    c *= 0.84 + 0.3 * gB.r;
+    c = mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114))) * vec3(1.5, 1.22, 0.62), 0.6 * smoothstep(0.48, 0.85, gA.r));
+    float bare = smoothstep(0.6, 0.7, gA.g * 0.12 + gB.r * 0.6 + gA.r * 0.3 + (gC.r - 0.5) * 0.36);
+    c = mix(c, vec3(0.34, 0.25, 0.155) * (0.75 + 0.5 * gC.r), bare * 0.85);
+    c *= 1.0 - 0.3 * gC.a * (1.0 - bare);`,
+  earth: `
+    c *= 0.82 + 0.3 * gA.r + 0.14 * (gB.r - 0.5);
+    c *= 1.0 - 0.3 * smoothstep(0.6, 0.85, gB.r) - 0.3 * gC.a;`,
+  // Yesterday's footprints, thickest where people lie and play, and little things left in the sand.
+  sand: `
+    c *= 0.9 + 0.18 * gA.r;
+    float near = 1.0 - smoothstep(0.02, 0.07, max(length(dFdx(p)), length(dFdy(p))));
+    if (near > 0.0) {
+      float trod = smoothstep(0.3, 0.65, gA.r * 0.6 + gB.r * 0.4), dent = 0.0;
+      for (int i = 0; i < 2; i++) {
+        vec2 q = p / 0.46 + float(i) * vec2(7.37, 3.71), id = floor(q);
+        vec3 h = softHash(id + float(i) * 31.0);
+        float a = h.x * 6.283, ca = cos(a), sa = sin(a);
+        vec2 l = (fract(q) - 0.5 - (h.yz - 0.5) * 0.3) * 0.46;
+        l = vec2(ca * l.x + sa * l.y, ca * l.y - sa * l.x) / vec2(0.13, 0.062);
+        float r = length(l);
+        // A dent: dark on the side away from the light, a bright rim on the other.
+        vec2 w = vec2(ca * l.x * 0.13 - sa * l.y * 0.062, sa * l.x * 0.13 + ca * l.y * 0.062) * 9.0;
+        dent += step(h.z * 0.9 + 0.08, trod) * ((1.0 - smoothstep(0.55, 1.0, r)) * (-0.16 + 0.22 * w.x) + 0.1 * smoothstep(0.85, 1.05, r) * (1.0 - smoothstep(1.05, 1.45, r)));
+      }
+      c *= 1.0 + 1.9 * dent * near;
+    }
+    c *= 1.0 - 0.28 * gB.a * step(0.5, gA.r);`,
+  // Boards bleached by the sun, with sand blown over them.
+  wood: `
+    float lum = dot(c, vec3(0.299, 0.587, 0.114));
+    c = mix(c, vec3(lum) * vec3(1.16, 1.1, 1.02), 0.75 * smoothstep(0.35, 0.75, gA.r));
+    c *= 0.88 + 0.22 * gB.r - 0.25 * gB.a;
+    c = mix(c, vec3(0.60, 0.47, 0.30), 0.5 * smoothstep(0.58, 0.9, gB.r * 0.6 + gA.r * 0.25 + gC.r * 0.25));`,
+};
+
+/** Lawns, park paths, the beach and the boardwalks: trodden, dried out, blown about. */
+export function patchGround<T extends THREE.MeshStandardMaterial>(mat: T, kind: SoftGround): T {
+  const world = WORLD_V('Soft');
+  mat.onBeforeCompile = (s: Shader) => {
+    s.uniforms.uWear = wearUniform;
+    world(s);
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', `#include <common>
+        float softSmooth = 0.0; // set by patchBeachSand(), whose code runs first: the sea wipes the sand smooth
+        vec3 softHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        {
+          vec2 p = vSoftP.xz;
+          vec4 gA = texture2D(uWear, p / 37.0), gB = texture2D(uWear, p.yx / 11.0 + 0.23), gC = texture2D(uWear, p / 2.7 + 0.6);
+          vec3 c = diffuseColor.rgb;
+          ${GROUND[kind]}
+          diffuseColor.rgb = mix(c, diffuseColor.rgb, softSmooth);
+        }`);
+  };
+  mat.customProgramCacheKey = () => `soft1-${kind}`;
+  return mat;
+}
+
+/** Brick and cut stone: soot and rain down the walls, salt blooming through, patches that were laid again. */
+export function patchMasonry<T extends THREE.MeshStandardMaterial>(mat: T): T {
+  const world = WORLD_V('Mas');
+  mat.onBeforeCompile = (s: Shader) => {
+    s.uniforms.uWear = wearUniform;
+    world(s);
+    s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        {
+          vec3 mn = abs(vMasN);
+          float flat_ = step(0.7, mn.y / max(length(mn), 1e-4));
+          vec2 uvm = flat_ > 0.5 ? vMasP.xz : vec2(mn.x > mn.z ? vMasP.z + vMasP.x * 0.37 : vMasP.x + vMasP.z * 0.37, vMasP.y);
+          vec4 mA = texture2D(uWear, uvm / vec2(5.5, 8.0)), mB = texture2D(uWear, uvm.yx / 17.0 + 0.41), mC = texture2D(uWear, uvm / 2.1 + 0.17);
+          vec3 c = diffuseColor.rgb;
+          float lum = dot(c, vec3(0.299, 0.587, 0.114));
+          c *= 0.78 + 0.3 * mB.r + 0.2 * (mC.r - 0.5);
+          // Salt, mostly where the wall is damp.
+          float salt = smoothstep(0.5, 0.8, mA.r * 0.55 + mB.r * 0.3 + mC.r * 0.25) * (1.0 - flat_);
+          c = mix(c, mix(c, vec3(lum), 0.45) * 1.45 + 0.025, 0.55 * salt);
+          float soot = mix(mA.g * (0.45 + 0.7 * mB.r), 0.6 * mA.a + 0.35 * smoothstep(0.55, 0.85, mA.r), flat_);
+          c = mix(c, c * vec3(0.36, 0.34, 0.32), clamp(soot, 0.0, 0.8));
+          c *= 1.0 - 0.45 * mB.b - 0.25 * mC.a;
+          diffuseColor.rgb = c;
+        }`);
+  };
+  mat.customProgramCacheKey = () => 'masonry1';
+  return mat;
+}

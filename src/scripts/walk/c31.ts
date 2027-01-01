@@ -11,7 +11,7 @@
     orange dome like half a basketball. Scenery: one looks over at it from the Palau's side.
 */
 import * as THREE from 'three';
-import { patchRoad } from './wear';
+import { patchRoad, patchGround } from './wear';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { M, box, cyl, makeHeras } from './models';
 import { makeLetterSign, makePottedPalm } from './props';
@@ -44,7 +44,7 @@ function asphalt() {
 function grass() {
   if (!grassMat) {
     const g = grassTextures('#6f9154');
-    grassMat = new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.95 });
+    grassMat = patchGround(new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.95 }), 'grass');
     grassMat.userData.noFade = true;
   }
   return grassMat;

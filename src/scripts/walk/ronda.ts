@@ -31,6 +31,7 @@ import { addPanes } from './canalParts';
 import { makePalau } from './palau';
 import { PALAU, PALAU_BOX, PALAU_STAIR, palauWalls } from './palauGeom';
 import { TAR_BOWL, TAR_DECK, TAR_PEN_BENCH } from './tarradellasGeom';
+import { patchGround } from './wear';
 
 export { RONDA_SKATE };
 
@@ -102,10 +103,10 @@ let lawnMat: THREE.MeshStandardMaterial | undefined;
 function rondaLawnMat() {
   if (!lawnMat) {
     const g = grassTextures('#6a8f52');
-    lawnMat = new THREE.MeshStandardMaterial({
+    lawnMat = patchGround(new THREE.MeshStandardMaterial({
       map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.55, 0.55),
       roughness: 0.95,
-    });
+    }), 'grass');
     lawnMat.userData.noFade = true;
   }
   return lawnMat;

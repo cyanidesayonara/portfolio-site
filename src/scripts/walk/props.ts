@@ -10,6 +10,7 @@ import { M, box, cyl, rod, sphere, shadowed, makeCafeSet, makePerson, type Perso
 import { rng, signTexture, palmTrunkTexture, brickTextures } from './textures';
 import { maskToRects } from './letterBlocks';
 import { foliageMaterial, frondGeometry, makeShrub } from './foliage';
+import { patchMasonry } from './wear';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -195,10 +196,10 @@ function getBrickMat() {
   b.map.repeat.set(3, 12);
   b.normalMap.repeat.set(3, 12);
   b.roughnessMap.repeat.set(3, 12);
-  cachedBrickMat = new THREE.MeshStandardMaterial({
+  cachedBrickMat = patchMasonry(new THREE.MeshStandardMaterial({
     map: b.map, normalMap: b.normalMap, normalScale: new THREE.Vector2(0.75, 0.75),
     roughnessMap: b.roughnessMap, roughness: 0.92,
-  });
+  }));
   return cachedBrickMat;
 }
 

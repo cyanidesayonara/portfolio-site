@@ -5,6 +5,7 @@
 */
 import * as THREE from 'three';
 import { brickTextures } from './textures';
+import { patchMasonry } from './wear';
 
 const mats = new Map<string, THREE.MeshStandardMaterial>();
 /** Brick with bricks of color `base` laid in mortar of color `joint`; `tint` multiplies the lot. */
@@ -13,7 +14,7 @@ export function brick(base: string, joint: string, tint = 0xffffff) {
   let m = mats.get(key);
   if (!m) {
     const t = brickTextures(base, joint);
-    mats.set(key, m = new THREE.MeshStandardMaterial({ color: tint, map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, roughness: 1 }));
+    mats.set(key, m = patchMasonry(new THREE.MeshStandardMaterial({ color: tint, map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, roughness: 1 })));
   }
   return m;
 }

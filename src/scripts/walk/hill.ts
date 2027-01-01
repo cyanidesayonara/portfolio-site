@@ -28,6 +28,7 @@ import { addWallMurals } from './murals';
 import { buildHillOldTownExtras } from './hillLandmarks';
 import { buildCiutatRomana } from './ciutatRomana';
 import { CIUTAT_PED_PATHS, CIUTAT_Y, ciutatRomanaFloor, santFelipFloorX } from './ciutatRomanaGeom';
+import { patchGround } from './wear';
 
 /** The third pipicà in the hill's local frame (the layout data holds world positions). */
 const PIP = shiftX(SEAFRONT_LAYOUT.pipica3, -HILL_DX);
@@ -240,14 +241,14 @@ let cachedHillMat: THREE.MeshStandardMaterial | undefined;
 function hillTerrainMat() {
   if (!cachedHillMat) {
     const g = grassTextures('#f2f2ec');
-    cachedHillMat = new THREE.MeshStandardMaterial({
+    cachedHillMat = patchGround(new THREE.MeshStandardMaterial({
       vertexColors: true,
       map: g.map,
       normalMap: g.normalMap,
       normalScale: new THREE.Vector2(0.65, 0.65),
       roughness: 0.96,
       metalness: 0.02,
-    });
+    }), 'grass');
     cachedHillMat.userData.noFade = true;
   }
   return cachedHillMat;
