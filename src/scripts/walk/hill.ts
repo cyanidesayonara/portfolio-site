@@ -15,7 +15,7 @@ import { makeLanternPost, makeFingerpost } from './props';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps, collapseRig } from './bake';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
-import { signTexture, grassTextures, rng } from './textures';
+import { ownRng, signTexture, grassTextures, rng } from './textures';
 import { cypressGeometry, foliageMaterial, makeShrub } from './foliage';
 import { HeightGrid, stairFloor, addStairsToBuilder, slopedWall } from './terrain';
 import type { ColliderGrid, District } from './world';
@@ -208,7 +208,6 @@ export interface HillEnv {
     iron: THREE.Material;
     lampGlass: THREE.MeshStandardMaterial;
   };
-  r: () => number;
 }
 
 /** Dalt de la Vila as a streamable hillside district. */
@@ -296,7 +295,7 @@ export function makeCypress(height = 6.2, seed = cypressSeed++) {
 }
 
 function* buildHillSteps(env: HillEnv, d: District): Generator<void, void, void> {
-  const { groundY, grid, mats, r } = env;
+  const { groundY, grid, mats } = env, r = ownRng(HL.id);
   const root = d.root;
   const place = (o: THREE.Object3D, x: number, y: number, z: number, ry = 0) => {
     o.position.set(x, y, z);

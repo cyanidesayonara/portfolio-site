@@ -3129,7 +3129,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   lampGlass.push(plazaGlass);
   for (const [x, z] of [...PLAZA.lamps, ...MASTS]) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 4.4, z));
   const plaza = makePlazaDistrict({
-    groundY: GROUND_Y, grid, layout: layoutById.get('plaza')!, ground, newInstancer: () => new Instancer(), r,
+    groundY: GROUND_Y, grid, layout: layoutById.get('plaza')!, ground, newInstancer: () => new Instancer(),
     mats: {
       flag: slateMat, flagTile: slate.tileMeters, panot: panotMat, panotTile: panot.tileMeters,
       wall: wallPlasterMat, litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM, lampGlass: plazaGlass,
@@ -3153,7 +3153,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   for (const [x, z] of HILL.lamps) lampSpots.push(new THREE.Vector3(x, hillFloor(x, z) + 4.4, z));
   for (const [x, z] of CIUTAT_LAMPS) lampSpots.push(new THREE.Vector3(x, hillFloor(x, z) + 4.4, z));
   const hill = makeHillDistrict({
-    groundY: GROUND_Y, grid, layout: layoutById.get('hill')!, ground, newInstancer: () => new Instancer(), r,
+    groundY: GROUND_Y, grid, layout: layoutById.get('hill')!, ground, newInstancer: () => new Instancer(),
     mats: {
       flag: flagMat, flagTile: flag.tileMeters, panot: panotMat, panotTile: panot.tileMeters, sand: sandMat,
       wall: wallPlasterMat, litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM, lampGlass: hillGlass,
@@ -3233,7 +3233,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   lampGlass.push(fabricaGlass);
   for (const [x, z] of FABRICA.lamps) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 4.4, z));
   const fabrica = makeFabricaDistrict({
-    groundY: GROUND_Y, grid, layout: layoutById.get('fabrica')!, ground, newInstancer: () => new Instancer(), r,
+    groundY: GROUND_Y, grid, layout: layoutById.get('fabrica')!, ground, newInstancer: () => new Instancer(),
     mats: {
       flag: flagMat, flagTile: flag.tileMeters, panot: panotMat, panotTile: panot.tileMeters, sand: sandMat,
       wall: wallPlasterMat, litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM, lampGlass: fabricaGlass,
@@ -3246,7 +3246,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const pvGlass = makeLanternPost().glass;
   lampGlass.push(pvGlass);
   const progres = makePepVenturaDistrict({
-    groundY: GROUND_Y, grid, layout: layoutById.get('progres')!, ground, newInstancer: () => new Instancer(), r,
+    groundY: GROUND_Y, grid, layout: layoutById.get('progres')!, ground, newInstancer: () => new Instancer(),
     mats: { panot: panotMat, panotTile: panot.tileMeters, wall: wallPlasterMat, litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM },
     metros: SEAFRONT_LAYOUT.metros.filter((m) => m.id === 'progres'),
     lampGlass: pvGlass,
@@ -3258,7 +3258,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const gnGlass = makeLanternPost().glass;
   lampGlass.push(gnGlass);
   const gorgNord = makeGorgNordDistrict({
-    groundY: GROUND_Y, grid, layout: layoutById.get('gorgnord')!, ground, newInstancer: () => new Instancer(), r,
+    groundY: GROUND_Y, grid, layout: layoutById.get('gorgnord')!, ground, newInstancer: () => new Instancer(),
     mats: { panot: panotMat, panotTile: panot.tileMeters, wall: wallPlasterMat, litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM },
     metros: SEAFRONT_LAYOUT.metros.filter((m) => m.id === 'gorg'),
     lampGlass: gnGlass,
@@ -3272,7 +3272,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const csGlass = makeLanternPost().glass;
   lampGlass.push(csGlass);
   const canSolei = makeCanSoleiDistrict({
-    groundY: GROUND_Y, grid, layout: layoutById.get('cansolei')!, ground, newInstancer: () => new Instancer(), r,
+    groundY: GROUND_Y, grid, layout: layoutById.get('cansolei')!, ground, newInstancer: () => new Instancer(),
     mats: { panot: panotMat, panotTile: panot.tileMeters, wall: wallPlasterMat, litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM },
     lampGlass: csGlass, water: pondMat,
   });
@@ -3282,7 +3282,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   lampGlass.push(c31Glass);
   for (const make of [makeC31District, makeMagicaDistrict]) {
     const id = make === makeC31District ? 'c31' : 'magica';
-    const d = make({ groundY: GROUND_Y, grid, layout: layoutById.get(id)!, ground, newInstancer: () => new Instancer(), r, mats: blocksMats, lampGlass: c31Glass });
+    const d = make({ groundY: GROUND_Y, grid, layout: layoutById.get(id)!, ground, newInstancer: () => new Instancer(), mats: blocksMats, lampGlass: c31Glass });
     districts.push(d);
     root.add(d.root);
   }
@@ -3290,7 +3290,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   for (const [x, z] of [...SIDE_LAMPS, ...VERGE_LAMPS]) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 4.4, z));
   fountains.push({ x: MALDA_FOUNTAIN[0], z: MALDA_FOUNTAIN[1] });
   for (const d of makeC31SideDistricts({
-    groundY: GROUND_Y, grid, layout: layoutById.get('santfelip')!, ground, newInstancer: () => new Instancer(), r: rng(1463), mats: blocksMats,
+    groundY: GROUND_Y, grid, layout: layoutById.get('santfelip')!, ground, newInstancer: () => new Instancer(), mats: blocksMats,
   }, (id) => layoutById.get(id)!, c31Glass)) {
     districts.push(d);
     root.add(d.root);
@@ -3301,7 +3301,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   for (const [x, z] of [...GAS_LAMPS, ...STRIP_LAMPS]) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 4.4, z));
   fountains.push({ x: 219.9, z: 78.6 });
   for (const d of makeGasDistricts({
-    groundY: GROUND_Y, grid, layout: layoutById.get('gas')!, ground, newInstancer: () => new Instancer(), r: rng(1176), mats: blocksMats,
+    groundY: GROUND_Y, grid, layout: layoutById.get('gas')!, ground, newInstancer: () => new Instancer(), mats: blocksMats,
   }, layoutById.get('conquista')!, gasGlass)) {
     districts.push(d);
     root.add(d.root);
@@ -3312,7 +3312,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   for (const [x, z] of [...COT_LAMPS, ...COT_STRIP_LAMPS]) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 4.4, z));
   fountains.push({ x: 401.6, z: 101.2 });
   for (const d of makeCotonificiDistricts({
-    groundY: GROUND_Y, grid, layout: layoutById.get('cotonifici')!, ground, newInstancer: () => new Instancer(), r: rng(1341), mats: blocksMats,
+    groundY: GROUND_Y, grid, layout: layoutById.get('cotonifici')!, ground, newInstancer: () => new Instancer(), mats: blocksMats,
   }, layoutById.get('cervantes')!, cotGlass)) {
     districts.push(d);
     root.add(d.root);
@@ -3322,7 +3322,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   lampGlass.push(tarGlass);
   for (const [x, z] of [...TAR_LAMPS, ...PONENT_DALT_LAMPS]) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 4.4, z));
   for (const d of makeTarradellasDistricts({
-    groundY: GROUND_Y, grid, layout: layoutById.get('tarradellas')!, ground, newInstancer: () => new Instancer(), r: rng(1389), mats: blocksMats,
+    groundY: GROUND_Y, grid, layout: layoutById.get('tarradellas')!, ground, newInstancer: () => new Instancer(), mats: blocksMats,
     lampGlass: tarGlass, sand: sandMat, conc: concMat, concTile: conc.tileMeters,
   }, layoutById.get('ponentdalt')!)) {
     districts.push(d);
@@ -3332,7 +3332,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const roadsIn = { raval: { x0: 70, x1: 176, z0: 104, z1: 161 }, collipujol: { x0: 39, x1: 176, z0: 202, z1: 256 }, pepventuranord: { x0: 276, x1: 341.5, z0: 196, z1: 256 }, casagemes: { x0: -104, x1: -70, z0: 155, z1: 162 } };
   for (const id of ['raval', 'collipujol', 'pepventuranord', 'casagemes'] as const) {
     const d = makeBlocksDistrict({
-      groundY: GROUND_Y, grid, layout: layoutById.get(id)!, ground, newInstancer: () => new Instancer(), r, mats: blocksMats,
+      groundY: GROUND_Y, grid, layout: layoutById.get(id)!, ground, newInstancer: () => new Instancer(), mats: blocksMats,
       *extra(root) {
         // The avenue's near end, up to Avinguda d'en Martí Pujol's far side.
         if (id === 'collipujol') { const a = ground(40.4, 48, AVENUE_Z - AVENUE_HALF, AVENUE_Z + AVENUE_HALF, GROUND_Y + 0.004, avenueAsphalt(), 6); a.userData.baked = true; root.add(a); }
@@ -3358,7 +3358,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   lampGlass.push(santpauGlass);
   for (const [x, z] of SANTPAU.lamps) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 4.4, z));
   const santpau = makeSantPauDistrict({
-    groundY: GROUND_Y, grid, layout: layoutById.get('santpau')!, ground, newInstancer: () => new Instancer(), r,
+    groundY: GROUND_Y, grid, layout: layoutById.get('santpau')!, ground, newInstancer: () => new Instancer(),
     mats: { panot: panotMat, panotTile: panot.tileMeters, wall: wallPlasterMat, litWindow: litWindowMat, darkWindow: darkWindowMat, iron: ironM },
     lampGlass: santpauGlass, sand: sandMat,
   });
@@ -3374,7 +3374,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   for (const [x, z] of CG_LAMPS) { const at = cgWorld(x, z); lampSpots.push(new THREE.Vector3(at.x, GROUND_Y + 4.4, at.z)); }
   for (const dx of [-1, 1]) for (const dz of [-1, 1]) fountains.push(cgWorld(CG_FOUNTAIN.x + dx, CG_FOUNTAIN.z + dz));
   for (const d of [santpau, ...makeMontgatSideDistricts({
-    groundY: GROUND_Y, grid, layout: layoutById.get('plcasagemes')!, ground, newInstancer: () => new Instancer(), r: rng(1421), mats: blocksMats,
+    groundY: GROUND_Y, grid, layout: layoutById.get('plcasagemes')!, ground, newInstancer: () => new Instancer(), mats: blocksMats,
   }, { mercader: layoutById.get('canmercader')!, gavines: layoutById.get('gavines')! }, msGlass)]) {
     districts.push(d);
     root.add(d.root);

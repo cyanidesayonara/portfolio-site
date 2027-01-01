@@ -26,6 +26,9 @@ export function rng(seed: number) {
   };
 }
 
+/** A district's own numbers, from the start for every build: its streets look the same on every visit and by every way in. */
+export const ownRng = (id: string) => rng([...id].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261));
+
 /*
   A height (bump) canvas: it is drawn here and read back once with getImageData for the
   normal and roughness maps, so it lives in CPU memory (willReadFrequently) instead of

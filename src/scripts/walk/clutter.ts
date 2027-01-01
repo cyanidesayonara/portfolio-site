@@ -86,20 +86,31 @@ function containerGeometry() {
   ]);
 }
 
-const PARTS = (paint: string) => `
+/** `dirt` 0..1: how badly it is kept. */
+const PARTS = (paint: string, dirt: string) => `
   float id = floor(vPuv.x + 0.5);
   vec3 c = id < 0.5 ? (${paint}) : id < 1.5 ? vec3(0.018) : id < 2.5 ? vec3(0.42, 0.43, 0.45) : id < 3.5 ? vec3(0.03, 0.025, 0.022)
     : id < 4.5 ? vec3(0.78, 0.78, 0.74) : id < 5.5 ? vec3(0.45, 0.02, 0.02) : vec3(0.085, 0.095, 0.1);
-  diffuseColor.rgb = c * (0.8 + 0.3 * facFbm(vPseed.xz + vPpos.xy * 2.5 + vPpos.z)) * mix(0.6, 1.0, smoothstep(0.0, 0.5, vPpos.y));`;
+  diffuseColor.rgb = c * (0.8 + 0.3 * facFbm(vPseed.xz + vPpos.xy * 2.5 + vPpos.z)) * mix(0.6, 1.0, smoothstep(0.0, 0.5, vPpos.y));
+  {
+    // Dust on what faces up, splashes from below, runs down the sides and scrapes through the paint.
+    vec2 wp = (abs(vPnor.y) > 0.7 ? vPpos.xz : vec2(vPpos.x * abs(vPnor.z) + vPpos.z * abs(vPnor.x), vPpos.y)) + vPseed.xz * vec2(0.73, 0.41);
+    vec4 wa = texture2D(uWear, wp / 2.1), wd = texture2D(uWear, wp / 0.83 + 0.2), wb = texture2D(uWear, wp / vec2(0.9, 3.4) + 0.4);
+    float kept = ${dirt}, paint = step(id, 0.5) + step(5.5, id);
+    vec3 dust = vec3(0.3, 0.26, 0.2);
+    diffuseColor.rgb = mix(diffuseColor.rgb, dust, kept * (0.42 * smoothstep(0.5, 0.95, vPnor.y) * (0.4 + wa.r) + 0.14 * wd.r + 0.55 * smoothstep(0.55, 0.1, vPpos.y) * (0.3 + wb.r)));
+    diffuseColor.rgb *= 1.0 - kept * (0.3 * wd.a + 0.45 * smoothstep(0.45, 0.75, wb.r) * (1.0 - abs(vPnor.y)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.19, 0.18), kept * paint * 0.55 * smoothstep(0.35, 0.7, wa.g));
+  }`;
 
 let kit: ReturnType<typeof makeKit> | undefined;
 const makeKit = () => ({
   geo: [scooterGeometry(), containerGeometry()],
   mat: [
     partPatch(new THREE.MeshStandardMaterial({ roughness: 0.34, metalness: 0.12 }), 'scooter', 2, PARTS(`k < 0.5 ? vec3(0.62, 0.61, 0.57) : k < 1.5 ? vec3(0.5, 0.03, 0.025)
-      : k < 2.5 ? vec3(0.03, 0.035, 0.045) : k < 3.5 ? vec3(0.25, 0.5, 0.45) : k < 4.5 ? vec3(0.03, 0.09, 0.28) : k < 5.5 ? vec3(0.72, 0.42, 0.06) : vec3(0.28, 0.3, 0.32)`)),
+      : k < 2.5 ? vec3(0.03, 0.035, 0.045) : k < 3.5 ? vec3(0.25, 0.5, 0.45) : k < 4.5 ? vec3(0.03, 0.09, 0.28) : k < 5.5 ? vec3(0.72, 0.42, 0.06) : vec3(0.28, 0.3, 0.32)`, '0.45 + 0.75 * fract(vPseed.x * 1.37 + vPseed.z * 2.11)')),
     partPatch(new THREE.MeshStandardMaterial({ roughness: 0.62 }), 'container', 2, PARTS(`k < 0.5 ? vec3(0.78, 0.5, 0.02) : k < 1.5 ? vec3(0.03, 0.12, 0.42)
-      : k < 2.5 ? vec3(0.03, 0.24, 0.07) : k < 3.5 ? vec3(0.2, 0.085, 0.03) : vec3(0.16, 0.17, 0.18)`)),
+      : k < 2.5 ? vec3(0.03, 0.24, 0.07) : k < 3.5 ? vec3(0.2, 0.085, 0.03) : vec3(0.16, 0.17, 0.18)`, '1.0')),
   ],
   cloth: partPatch(new THREE.MeshStandardMaterial({ roughness: 0.95, side: THREE.DoubleSide }), 'cloth', 2, `
     vec3 c = k < 0.5 ? vec3(0.8, 0.79, 0.75) : k < 1.5 ? vec3(0.06, 0.16, 0.42) : k < 2.5 ? vec3(0.58, 0.07, 0.1) : k < 3.5 ? vec3(0.75, 0.45, 0.1)
