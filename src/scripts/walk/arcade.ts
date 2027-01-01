@@ -1,14 +1,14 @@
 /*
-  The arcade on the promenade: an open front with a cabinet for each game (level.ts places it).
-  The games are in arcadeGames.ts. Everything is built round (0, floor, front): +z faces the
-  promenade, the cabinets stand flush with the front, and the room behind is only for looking into.
+  The arcade on the promenade: a big top one can walk into, with a cabinet for each game along the
+  back (level.ts places it). The games, and where everything stands, are in arcadeGames.ts; what is
+  there for show is built in arcadeMachines.ts and played by arcadeLife.ts. Everything is built
+  round the middle of the front: +z faces the promenade, and the floor runs back over the sand.
 */
 import * as THREE from 'three';
 import { M, box, cyl, sphere, shadowed } from './models';
 import { paintTexture } from './textures';
-import { CAT_SCREEN, CLAW, GAMES, type ArcadeGame } from './arcadeGames';
-
-const HEIGHT = 3.9, DEPTH = 7;
+import { CAT_SCREEN, CLAW, FIXTURES, GAMES, HALL, PRIZES, type ArcadeGame } from './arcadeGames';
+import { makeBigTop, makeDancer, makeFutbolin, makeHockey, makeHoops, makeMoles, makePinball, makePool, makeRacer } from './arcadeMachines';
 
 /** An upright cabinet's side, front to the right: kick plate, control deck, screen, marquee. */
 const SIDE: [number, number][] = [[-0.95, 0], [-0.1, 0], [-0.1, 0.95], [0.06, 1.05], [0.06, 1.16], [-0.3, 1.27], [-0.42, 2.32], [-0.1, 2.42], [-0.1, 2.86], [-0.95, 2.86]];
@@ -323,23 +323,9 @@ function pixelMural() {
   return t;
 }
 
-export function makeArcade(width: number, live: Record<string, THREE.Texture>) {
-  const g = new THREE.Group();
-  const put = (o: THREE.Object3D, x: number, y: number, z: number) => { o.position.set(x, y, z); g.add(o); return o; };
-  const W = width, navy = M(0x18234a, 0.75), cream = M(0xf0e8d8, 0.85), coral = M(0xc9553f, 0.6), saffron = M(0xffb020, 0.55);
-  // Shell: back, sides, roof, and a checkered floor running out under the canopy.
-  put(box(W, HEIGHT, 0.2, cream), 0, HEIGHT / 2, -DEPTH + 0.1);
-  put(box(W - 0.4, HEIGHT - 0.3, 0.05, navy), 0, HEIGHT / 2, -3.4);
-  for (const s of [-1, 1]) {
-    put(box(0.25, HEIGHT, DEPTH, cream), s * (W / 2 - 0.125), HEIGHT / 2, -DEPTH / 2);
-    put(box(0.02, HEIGHT - 0.3, 3.3, navy), s * (W / 2 - 0.27), HEIGHT / 2, -1.7);
-    put(box(0.27, 0.5, DEPTH + 0.02, coral), s * (W / 2 - 0.125), 0.25, -DEPTH / 2);
-  }
-  put(box(W + 0.6, 0.25, DEPTH + 2.2, cream), 0, HEIGHT + 0.12, -DEPTH / 2 + 1.1);
-  put(box(W + 0.66, 0.07, DEPTH + 2.26, M(0x8a8d92, 0.5, 0.5)), 0, HEIGHT + 0.27, -DEPTH / 2 + 1.1);
-  put(box(W + 0.5, 0.03, 5.4, navy), 0, HEIGHT - 0.015, -0.6);
-  // The carpet every arcade has: shapes strewn over midnight blue.
-  const floorTex = paintTexture((c) => {
+/** The carpet every arcade has: shapes strewn over midnight blue. */
+function carpet(w: number, d: number) {
+  const t = paintTexture((c) => {
     const S = c.canvas.width, u = S / 256, ink = [PINK, TEAL, SUN, '#8f7bff', CREAM];
     c.fillStyle = '#161d3f'; c.fillRect(0, 0, S, S);
     c.lineCap = c.lineJoin = 'round';
@@ -358,69 +344,162 @@ export function makeArcade(width: number, live: Record<string, THREE.Texture>) {
     c.fillStyle = 'rgba(255,255,255,0.35)';
     for (let i = 0; i < 70; i++) c.fillRect(((i * 97) % 251) * u, ((i * 61) % 253) * u, 1.6 * u, 1.6 * u);
   }, 512, 512);
-  floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
-  floorTex.repeat.set(W / 2.6, 2);
-  floorTex.anisotropy = 8;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.1, 5.2), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.92 }));
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
-  put(floor, 0, 0.016, -0.9);
-  // Colored tubes along the ceiling, and a neon leash looping along the back wall.
-  const neon = [0xff6f9f, 0x4fe3d2, 0xffc552].map((color) => new THREE.MeshBasicMaterial({ color }));
-  const bays = Math.round(W / 1.9);
-  for (let i = 0; i < bays; i++) {
-    const t = put(box(0.07, 0.05, 4.4, neon[i % 3]), ((i + 0.5) / bays - 0.5) * (W - 0.6), HEIGHT - 0.06, -0.5);
-    t.rotation.y = i % 2 ? 0.3 : -0.3;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(w / 2.6, d / 2.6);
+  t.anisotropy = 8;
+  // It glows a little by itself: the machines light it from all sides.
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.28, roughness: 0.92 }));
+  m.receiveShadow = true;
+  return m;
+}
+
+/** A plush toy sitting up: a bear, a rabbit, a dog or an octopus, `s` tall. */
+function plush(kind: number, color: number, s: number) {
+  const g = new THREE.Group(), fur = M(color, 0.98), pale = M(0xfff3d8, 0.98), eye = M(0x10131a, 0.25);
+  const ball = (r: number, m: THREE.Material, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => { const o = sphere(r * s, m, 12, 9); o.position.set(x * s, y * s, z * s); o.scale.set(sx, sy, sz); g.add(o); return o; };
+  ball(0.26, fur, 0, 0.26, 0); ball(0.24, fur, 0, 0.68, 0.02); ball(0.17, pale, 0, 0.25, 0.13);
+  for (const k of [-1, 1]) {
+    ball(0.028, eye, k * 0.085, 0.72, 0.235);
+    if (kind === 3) { ball(0.1, fur, k * 0.24, 0.08, 0.1); ball(0.1, fur, k * 0.12, 0.07, 0.24); ball(0.1, fur, k * 0.28, 0.08, -0.08); continue; }
+    ball(0.1, fur, k * 0.18, 0.1, 0.2); ball(0.08, fur, k * 0.25, 0.38, 0.1, 1, 1.5);
+    if (kind === 0) ball(0.085, fur, k * 0.18, 0.89, 0); else if (kind === 1) ball(0.065, fur, k * 0.1, 1.02, 0, 1, 2.6, 0.7); else ball(0.08, fur, k * 0.23, 0.68, 0, 0.7, 1.9, 1);
   }
-  const loop = new THREE.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => { const t = i / 39, a = t * Math.PI * 8; return new THREE.Vector3((t - 0.5) * (W - 2) + Math.sin(a) * 0.55, 3.2 + Math.cos(a) * 0.32, 0); }));
-  put(new THREE.Mesh(new THREE.TubeGeometry(loop, 160, 0.035, 6), new THREE.MeshBasicMaterial({ color: 0xe5564a })), 0, 0, -3.34);
-  // Striped fascia with a row of bulbs, on two posts.
-  const front = 2.24, stripes = 18, sw = (W + 0.62) / stripes;
-  for (let i = 0; i < stripes; i++) put(box(sw, 0.55, 0.08, i % 2 ? cream : coral), -(W + 0.62) / 2 + sw * (i + 0.5), HEIGHT - 0.05, front);
-  put(box(W + 0.66, 0.06, 0.12, saffron), 0, HEIGHT - 0.35, front);
-  // Three sets of bulbs, lit in turn, so the light runs along the row.
-  const bulbs = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: 0xffe6b0 })), bulbGeo = new THREE.SphereGeometry(0.055, 8, 6);
-  for (let i = 0; i < stripes; i++) put(new THREE.Mesh(bulbGeo, bulbs[i % 3]), -(W + 0.62) / 2 + sw * (i + 0.5), HEIGHT - 0.35, front + 0.07);
-  for (const s of [-1, 1]) put(cyl(0.07, 0.07, HEIGHT, saffron, 10), s * W / 2, HEIGHT / 2, 2.1);
-  const signW = 8.4, signH = 1.15;
-  put(box(signW + 0.16, signH + 0.16, 0.14, coral), 0, HEIGHT + 0.95, 1.6);
-  put(lettering('RECREATIUS', signW, signH, '#1c2c5e', '#ffc552', 150), 0, HEIGHT + 0.95, 1.68);
-  // Bulbs all the way round it.
+  if (kind !== 3) { ball(0.09, pale, 0, 0.62, 0.2); ball(0.033, eye, 0, 0.645, 0.285); }
+  return g;
+}
+const PLUSH = [0xffb020, 0x1fc9b7, 0xe5487a, 0xf4f1ea, 0x8bcb3c, 0xc98a5a, 0x8f7bff, 0x6fb7e8];
+
+/** The prize counter: a glass case to lean on, and shelves of toys behind it. Built as the machines are, its front to +z. */
+function prizeCounter(front: number) {
+  const g = new THREE.Group(), W = 2.1, coral = M(0xc9553f, 0.45), dark = M(0x141a2c, 0.5);
+  const put = (o: THREE.Object3D, x: number, y: number, z: number, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; g.add(o); return o; };
+  for (let i = 0; i < 7; i++) put(box(W / 7, 0.98, 0.5, i % 2 ? M(0xf0e8d8, 0.7) : coral), (i - 3) * (W / 7), 0.49, -0.25);
+  put(box(W + 0.06, 0.05, 0.56, M(0xffb020, 0.4)), 0, 1.0, -0.25);
+  const sign = lettering('PREMIS', 1.1, 0.3, '#14203d', '#ffc552', 260); put(sign, 0, 0.62, 0.006);
+  // The shelves stand against the side of the tent.
+  const back = -(PRIZES.x1 - front), deep = PRIZES.x1 - PRIZES.x0, sw = PRIZES.z1 - PRIZES.z0;
+  put(box(sw, 2.7, 0.05, dark), 0, 1.35, back + 0.025);
+  for (const s of [-1, 1]) put(box(0.05, 2.7, deep, coral), (s * sw) / 2, 1.35, back + deep / 2);
+  [0.35, 0.95, 1.5, 2.05].forEach((y, r) => {
+    put(box(sw - 0.05, 0.035, deep, M(0xf0e8d8, 0.7)), 0, y, back + deep / 2);
+    const big = r === 3, n = big ? 3 : 6;
+    for (let i = 0; i < n; i++) put(plush((i * 3 + r) % 4, PLUSH[(i * 5 + r * 3) % 8], big ? 0.55 : 0.34 + 0.04 * ((i * 7 + r) % 3)), ((i + 0.5) / n - 0.5) * (sw - 0.15), y + 0.02, back + deep / 2 + 0.02, ((i * 13 + r) % 5) * 0.14 - 0.28);
+  });
+  // A jar of sweets and a bell on the counter.
+  put(cyl(0.085, 0.085, 0.17, M(0xe5487a, 0.25), 16), -0.72, 1.11, -0.24); put(cyl(0.09, 0.09, 0.025, M(0xb9bec7, 0.35, 0.7), 16), -0.72, 1.205, -0.24);
+  put(sphere(0.05, M(0xe0b04a, 0.25, 0.8), 14, 8), 0.5, 1.03, -0.14);
+  return g;
+}
+
+function changeMachine() {
+  const g = new THREE.Group(), put = (o: THREE.Object3D, x: number, y: number, z: number) => { o.position.set(x, y, z); g.add(o); };
+  put(box(0.8, 1.7, 0.58, M(0x1fc9b7, 0.45)), 0, 0.85, -0.3);
+  put(box(0.5, 0.35, 0.02, M(0x141a2c, 0.4)), 0, 1.2, 0);
+  put(box(0.3, 0.12, 0.05, M(0xb9bec7, 0.35, 0.7)), 0, 0.72, 0);
+  put(lettering('CANVI', 0.7, 0.2, '#14203d', '#ffc552', 260), 0, 1.52, 0.012);
+  return g;
+}
+
+/** What moves in the tent, for arcadeLife.ts. Everything is in meters from the middle of the front. */
+export interface ArcadeParts {
+  hockey: ReturnType<typeof makeHockey>;
+  futbolin: ReturnType<typeof makeFutbolin>;
+  racers: ReturnType<typeof makeRacer>[];
+  pads: THREE.MeshBasicMaterial[];
+  moles: THREE.Object3D[];
+}
+
+/** `skirt`: how far down the sand is from the floor. */
+export function makeArcade(live: Record<string, THREE.Texture>, skirt: number) {
+  const g = new THREE.Group(), { w: W, d: D, line: LINE, eave: EAVE, peak: PEAK } = HALL;
+  const put = <T extends THREE.Object3D>(o: T, x: number, y: number, z: number, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; g.add(o); return o; };
+  const navy = M(0x18234a, 0.85), coral = M(0xc9553f, 0.6), saffron = M(0xffb020, 0.5), wood = M(0x8d6a4a, 0.85);
+  // The floor: boards carried out over the sand on piles, and carpet all over.
+  put(box(W + 0.16, 0.16, D + 0.1, wood), 0, -0.078, -D / 2);
+  const out = 4.35;
+  put(box(W, skirt, out - 0.2, M(0x6b4f38, 0.9)), 0, -skirt / 2 - 0.1, -D + out / 2);
+  put(carpet(W - 0.12, D - 0.12), 0, 0.016, -D / 2);
+  put(box(W, 0.02, 0.14, saffron), 0, 0.012, -0.03);
+  // Canvas walls on the back and the sides, painted over on the outside in big square pixels: the dog, the ball and the cat.
+  const high = EAVE - 0.04, mural = pixelMural();
+  const wall = (w: number, x: number, z: number, ry: number) => {
+    const side = new THREE.Group(), add = (o: THREE.Object3D, y: number, zz: number) => { o.position.set(0, y, zz); side.add(o); };
+    add(box(w, high, 0.06, navy), high / 2, 0);
+    add(box(w, 0.34, 0.09, coral), 0.17, 0);
+    const t = mural.clone(); t.wrapS = THREE.RepeatWrapping; t.repeat.set(2, 1); t.needsUpdate = true;
+    const art = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.02, high - 0.36), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 }));
+    add(art, 0.34 + (high - 0.36) / 2, 0.034);
+    put(side, x, 0, z, ry);
+  };
+  const long = D - HALL.open;
+  wall(W, 0, -D, Math.PI);
+  for (const s of [-1, 1]) wall(long, (s * W) / 2, -D + long / 2, (s * Math.PI) / 2);
+  // Poles, and the cloth over them.
+  for (const x of HALL.posts) { put(cyl(0.07, 0.07, EAVE, saffron, 12), x, EAVE / 2, 0); put(cyl(0.12, 0.14, 0.12, coral, 14), x, 0.06, 0); }
+  for (const s of [-1, 1]) put(cyl(0.05, 0.05, EAVE, saffron, 10), (s * W) / 2, EAVE / 2, -D + long);
+  const TW = W + 0.7, TD = D + 0.7, tent = makeBigTop(TW, TD, EAVE, PEAK, [0xd2543f, 0xf3ead8]);
+  put(tent.group, 0, 0, -D / 2);
+  // Its mast ends in the ball of a joystick, to find the place by.
+  put(cyl(0.34, 0.5, 0.22, navy, 24), 0, PEAK + 0.0, -D / 2);
+  put(cyl(0.075, 0.085, 0.95, M(0xb9bec7, 0.35, 0.7), 14), 0, PEAK + 0.5, -D / 2);
+  put(sphere(0.42, M(0xd9403a, 0.22), 28, 20), 0, PEAK + 1.25, -D / 2);
+  // Three sets of bulbs, lit in turn, so the light runs along every row.
+  const bulbs = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: 0xffe6b0 })), bulbGeo = new THREE.SphereGeometry(0.05, 8, 6), cord = M(0x10131a, 0.8);
+  const bulb = (i: number, x: number, y: number, z: number) => put(new THREE.Mesh(bulbGeo, bulbs[i % 3]), x, y, z);
+  const row = Math.round(TW / 0.62);
+  for (let i = 0; i < row; i++) bulb(i, ((i + 0.5) / row - 0.5) * TW, EAVE - 0.03, 0.4);
+  // Strings of them up to the mast, under the cloth.
+  for (const [x, z] of [[-1, 1], [1, 1], [1, -1], [-1, -1], [0, 1], [0, -1], [-1, 0], [1, 0]]) {
+    const pts = Array.from({ length: 13 }, (_, i) => { const t = 0.03 + (i / 12) * 0.93, p = tent.under((x * TW) / 2, (z * TD) / 2, t); p.y -= 0.1 + 0.14 * Math.sin(Math.PI * t); p.z -= D / 2; return p; });
+    put(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.008, 4), cord), 0, 0, 0);
+    pts.slice(1, -1).forEach((p, i) => bulb(i, p.x, p.y - 0.05, p.z));
+  }
+  // Neon: two hoops hung over the tables, and a leash looping along each side.
+  const neon = [0xff6f9f, 0x4fe3d2, 0xffc552, 0xe5564a].map((color) => new THREE.MeshBasicMaterial({ color }));
+  [[2.6, 4.75, 0], [1.85, 5.05, 1], [1.1, 5.35, 2]].forEach(([r, y, k]) => put(new THREE.Mesh(new THREE.TorusGeometry(r, 0.045, 8, 48).rotateX(Math.PI / 2), neon[k]), 0, y, -D / 2));
+  for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + (i * Math.PI) / 2, pts = [[2.6, 4.75], [1.85, 5.05], [1.1, 5.35], [0.06, PEAK - 0.3]].map(([r, y]) => new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r)); put(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.01, 4), cord), 0, 0, -D / 2); }
+  for (const s of [-1, 1]) {
+    const loop = new THREE.CatmullRomCurve3(Array.from({ length: 34 }, (_, i) => { const t = i / 33, a = t * Math.PI * 6; return new THREE.Vector3((t - 0.5) * (long - 2) + Math.sin(a) * 0.5, 3.1 + Math.cos(a) * 0.3, 0); }));
+    put(new THREE.Mesh(new THREE.TubeGeometry(loop, 130, 0.032, 6), neon[3]), s * (W / 2 - 0.08), 0, -D + long / 2, Math.PI / 2);
+  }
+  // The name over the way in, with bulbs all the way round it.
+  const signW = 8.4, signH = 1.15, signY = EAVE + 0.78, signZ = 0.44;
+  put(box(signW + 0.18, signH + 0.18, 0.14, coral), 0, signY, signZ - 0.08);
+  put(lettering('RECREATIUS', signW, signH, '#1c2c5e', '#ffc552', 150), 0, signY, signZ);
+  for (const x of HALL.posts.slice(1, 3)) put(cyl(0.05, 0.05, 1.7, saffron, 10), x, EAVE + 0.75, signZ - 0.2);
   const rim = 2 * (signW + signH), many = 54;
   for (let i = 0; i < many; i++) {
     let d = (i / many) * rim, x = -signW / 2, y = signH / 2;
     const go = (l: number) => { const k = Math.min(d, l); d -= k; return k; };
     x += go(signW); y -= go(signH); x -= go(signW); y += go(signH);
-    put(new THREE.Mesh(bulbGeo, bulbs[i % 3]), x, HEIGHT + 0.95 + y, 1.7);
+    bulb(i, x, signY + y, signZ + 0.02);
   }
-  // A stick as tall as a person beside the sign, to find the place by.
-  const jx = signW / 2 + 1.35;
-  put(box(1.5, 0.3, 1.1, navy), jx, HEIGHT + 0.42, 1.2);
-  put(box(1.56, 0.06, 1.16, saffron), jx, HEIGHT + 0.58, 1.2);
-  put(cyl(0.26, 0.32, 0.12, M(0x10131a, 0.4), 20), jx - 0.2, HEIGHT + 0.66, 1.2);
-  const pole = put(cyl(0.075, 0.085, 1.05, M(0xb9bec7, 0.35, 0.7), 14), jx - 0.11, HEIGHT + 1.15, 1.2);
-  pole.rotation.z = -0.17;
-  put(sphere(0.33, M(0xd9403a, 0.22), 26, 18), jx, HEIGHT + 1.8, 1.2);
-  for (const k of [0, 1]) put(cyl(0.11, 0.12, 0.1, M(k ? 0x1fc9b7 : 0xffb020, 0.3), 18), jx + 0.34 + k * 0.2, HEIGHT + 0.66, 1.42 - k * 0.34);
-  // Both ends of the building painted over in big square pixels: the dog, the ball and the cat.
-  const mural = new THREE.MeshStandardMaterial({ map: pixelMural(), roughness: 0.9 });
-  for (const s of [-1, 1]) { const m = put(new THREE.Mesh(new THREE.PlaneGeometry(DEPTH - 0.1, HEIGHT - 0.55), mural), s * (W / 2 + 0.012), 0.5 + (HEIGHT - 0.55) / 2, -DEPTH / 2); m.rotation.y = (s * Math.PI) / 2; }
-  for (const s of [-1, 1]) put(cyl(0.04, 0.04, 0.5, navy, 8), s * 3.6, HEIGHT + 0.4, 1.6);
 
-
+  // The games along the back.
   let catScreen: THREE.Mesh | null = null;
   for (const game of GAMES) {
     const made = game.wide ? floorTablet(game, live) : upright(game, live);
-    put(made.group, game.x, 0, game.wide ? CAT_SCREEN.z : 0);
+    put(made.group, game.x, 0, LINE + (game.wide ? CAT_SCREEN.z : 0));
     if (game.wide) catScreen = made.screen;
   }
-  put(clawMachine(), CLAW.x, 0, 0);
-  // A change machine in the last corner.
-  put(box(0.8, 1.7, 0.6, M(0x1fc9b7, 0.45)), 7.72, 0.85, -0.5);
-  put(box(0.5, 0.35, 0.02, M(0x141a2c, 0.4)), 7.72, 1.3, -0.19);
-  put(box(0.3, 0.12, 0.05, M(0xb9bec7, 0.35, 0.7)), 7.72, 0.8, -0.18);
-  const canvi = lettering('CANVI', 0.7, 0.2, '#14203d', '#ffc552', 260);
-  put(canvi, 7.72, 1.58, -0.195);
+  put(clawMachine(), CLAW.x, 0, LINE);
+  // The rest of it, for show.
+  const parts: Partial<ArcadeParts> & { racers: ArcadeParts['racers'] } = { racers: [] };
+  for (const f of FIXTURES) {
+    let o: THREE.Object3D;
+    if (f.kind === 'racer') { const n = parts.racers.length, r = makeRacer(n ? 0x3d73c7 : 0xd9403a, n + 1); parts.racers.push(r); o = r.group; }
+    else if (f.kind === 'dancer') { const r = makeDancer(); parts.pads = r.pads; o = r.group; }
+    else if (f.kind === 'moles') { const r = makeMoles(); parts.moles = r.moles; o = r.group; }
+    else if (f.kind === 'hockey') { parts.hockey = makeHockey(); o = parts.hockey.group; }
+    else if (f.kind === 'futbolin') { parts.futbolin = makeFutbolin(); o = parts.futbolin.group; }
+    else if (f.kind === 'claw') o = clawMachine();
+    else if (f.kind === 'hoops') o = makeHoops();
+    else if (f.kind === 'pinball') o = f.id === 'pinball-1' ? makePinball('GAVINES', '#3d73c7') : makePinball('PILOTA', '#bd4733');
+    else if (f.kind === 'change') o = changeMachine();
+    else if (f.kind === 'counter') o = prizeCounter(f.x);
+    else o = makePool();
+    put(o, f.x, 0, f.z, f.ry);
+  }
   shadowed(g);
   const lit = new THREE.Color(0xfff0c8), dim = new THREE.Color(0xa8713a);
   let step = -1;
@@ -431,5 +510,5 @@ export function makeArcade(width: number, live: Record<string, THREE.Texture>) {
     step = now;
     bulbs.forEach((b, i) => b.color.copy(i === now ? dim : lit));
   };
-  return { group: g, catScreen: catScreen!, update };
+  return { group: g, catScreen: catScreen!, update, parts: parts as ArcadeParts };
 }

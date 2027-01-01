@@ -128,8 +128,8 @@ import {
 } from './models';
 import { brick } from './brickwork';
 import { makePlatformKit, makeStationHouse, STATION } from './stationHouse';
-import { makeArcade, makeCatBed } from './arcade';
-import { GAMES as ARCADE_GAMES, CAT_SCREEN, CLAW } from './arcadeGames';
+import { makeArcade, makeCatBed, type ArcadeParts } from './arcade';
+import { GAMES as ARCADE_GAMES, CAT_SCREEN, CLAW, FIXTURES, footprint, HALL, PRIZES } from './arcadeGames';
 import { makeRadioStation, RADIO_STATION } from './radioStation';
 import { buildMontgatExtras } from './montgatLandmarks';
 import { MONTGAT_PED_PATH } from './montgatLandmarksGeom';
@@ -198,8 +198,11 @@ const EDGE = {
 /** Harbor basin water inside the port's breakwater (marina.ts), kept apart from the open sea. */
 const HARBOR_WATER = { x0: 472, x1: YARD2.x1 - 3, z0: -40.02, z1: -12 } as const;
 const RAMPS = SEAFRONT_LAYOUT.ramps;
+const ARCADE = SEAFRONT_LAYOUT.districts.find((d) => d.id === 'seafront')!.pavilions.find((p) => p.id === 'arcade')!;
+/** On the arcade's floor, which runs out over the sand. Its edge counts, or it would pass for a wall. */
+const onArcade = (x: number, z: number, m = 0.09) => Math.abs(x - ARCADE.x) < ARCADE.w / 2 + m && z > ARCADE.z0 - m && z < ARCADE.z1 + m;
 /** Beach showers at the foot of the main promenade's ramps (life.ts sends rinsers to them). */
-const SHOWERS = RAMPS.filter((x) => x > -96 && x < 80).map((rx) => ({ x: rx - 3.4, z: -22.2 }));
+const SHOWERS = RAMPS.filter((x) => x > -96 && x < 80).map((rx) => ({ x: rx + (onArcade(rx - 3.4, -22.2, 1) ? 3.4 : -3.4), z: -22.2 }));
 /** Sant Pau i Prim, the old streets on the Montgat side (blocksDistrict.ts), and where its streets end inland. */
 const SANTPAU_BOUNDS = SEAFRONT_LAYOUT.districts.find((d) => d.id === 'santpau')!.bounds;
 /** Far end of the yard behind the market square's houses (a gap at its corner leads on to Carrer Major). */
@@ -468,10 +471,16 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const seaSteps = Math.min(...UNDERPASSES.map((u) => u.sea1));
   for (const [a, b] of pavedSpans(EDGE.quayE, ESPLANADE_X0, seaSteps, -10)) root.add(ground(a, b, seaSteps, -10, GROUND_Y, promMat, smooth.tileMeters));
   root.add(ground(EDGE.quayE, ESPLANADE_X0, DECK_Z, seaSteps, GROUND_Y, promMat, smooth.tileMeters));
-  const promCurb = box(ESPLANADE_X0 - EDGE.quayE, 0.05, 0.26, M(0xd8c3a5, 0.85));
-  promCurb.position.set((EDGE.quayE + ESPLANADE_X0) / 2, GROUND_Y + 0.025, DECK_Z - 0.02);
-  promCurb.receiveShadow = true;
-  root.add(promCurb);
+  /** A long low strip along the promenade, left out where the arcade's floor lies over it. */
+  const strip = (x0: number, x1: number, h: number, d: number, mat: THREE.Material, y: number, z: number) => {
+    for (const [a, b] of [[x0, ARCADE.x - ARCADE.w / 2 - 0.08], [ARCADE.x + ARCADE.w / 2 + 0.08, x1]]) {
+      const m = box(b - a, h, d, mat);
+      m.position.set((a + b) / 2, y, z);
+      m.receiveShadow = true;
+      root.add(m);
+    }
+  };
+  strip(EDGE.quayE, ESPLANADE_X0, 0.05, 0.26, M(0xd8c3a5, 0.85), GROUND_Y + 0.025, DECK_Z - 0.02);
   const deck = ground(EDGE.west, ESPLANADE_X0, -20, DECK_Z, GROUND_Y + 0.01, deckMat, 3);
   root.add(deck);
   // Past Plaça del Patí de Vela, the boardwalk opens into a big pale stone esplanade toward the
@@ -520,13 +529,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   root.add(swash);
   // The step down from the boardwalk to the sand: a low white concrete wall with a stone coping lip.
   const stepX1 = RISE[0][0];
-  const stepWall = box(stepX1 - EDGE.west, 0.56, 0.4, concMat);
-  stepWall.position.set((EDGE.west + stepX1) / 2, GROUND_Y - 0.26, -20.1);
-  root.add(stepWall);
-  const coping = box(stepX1 - EDGE.west, 0.05, 0.46, M(0xe3ded3, 0.85));
-  coping.position.set((EDGE.west + stepX1) / 2, GROUND_Y + 0.025, -20.1);
-  coping.receiveShadow = true;
-  root.add(coping);
+  strip(EDGE.west, stepX1, 0.56, 0.4, concMat, GROUND_Y - 0.26, -20.1);
+  strip(EDGE.west, stepX1, 0.05, 0.46, M(0xe3ded3, 0.85), GROUND_Y + 0.025, -20.1);
   for (const rx of RAMPS) {
     if (inRise(rx, -21)) continue; // the small square by the port's rise lies over it
     const shape = new THREE.Shape();
@@ -2166,8 +2170,8 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   yield 'Boardwalk pavilions: the projects, the blog and about';
   // ---- Boardwalk pavilions: the projects, the blog and about -------------------------
   const pavilions = seafrontLayout.pavilions;
-  const PZ0 = pavilions[0].z0, PZ1 = pavilions[0].z1;
-  let catScreenMesh: THREE.Mesh | null = null, updateArcade: (time: number) => void = () => {};
+  const street = pavilions.find((p) => p.id === 'stemma')!, PZ0 = street.z0, PZ1 = street.z1;
+  let catScreenMesh: THREE.Mesh | null = null, updateArcade: (time: number) => void = () => {}, arcadeParts!: ArcadeParts;
   // The light pavilions are clad in horizontal timber boards on the sides and back, with a
   // plastered front around the shop window; all of them stand on a concrete plinth under a
   // metal-capped roof whose canopy has a timber soffit.
@@ -2286,30 +2290,35 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     boxes.push({ x0: p.x - p.w / 2, x1: p.x + p.w / 2, z0: PZ0, z1: PZ1, top: GROUND_Y + h, kind: 'building' });
     for (const sx of [-p.w / 2, p.w / 2]) addCircle(p.x + sx, PZ1 + 2.1, 0.06, GROUND_Y + h, 'post', true, true);
   }
-  // The arcade: every game in one place, open to the promenade (arcade.ts).
-  const arcade = pavilions.find((p) => p.id === 'arcade')!;
+  // The arcade: every game in one place, in a tent one can walk into (arcade.ts).
+  const arcade = ARCADE, arcadeLine = arcade.z1 + HALL.line;
   {
-    const built = makeArcade(arcade.w, opts.boothScreens ?? {});
-    place(built.group, arcade.x, GROUND_Y, PZ1);
+    const built = makeArcade(opts.boothScreens ?? {}, GROUND_Y - SAND_Y);
+    place(built.group, arcade.x, GROUND_Y, arcade.z1);
     catScreenMesh = built.catScreen;
     updateArcade = built.update;
-    // Solid from the cabinets back, but for the cat game's nook, which goes in deeper.
-    const ax0 = arcade.x - arcade.w / 2, ax1 = arcade.x + arcade.w / 2, top = GROUND_Y + 3.9, nook = arcade.x + CAT_SCREEN.x + CAT_SCREEN.w / 2 + 0.25;
-    boxes.push({ x0: ax0, x1: ax1, z0: PZ0, z1: PZ1 + CAT_SCREEN.z + 0.1, top, kind: 'building' });
-    boxes.push({ x0: nook, x1: ax1, z0: PZ1 + CAT_SCREEN.z - 0.5, z1: PZ1 + 0.05, top, kind: 'building' });
-    // The claw machine's controls stand out a little.
-    boxes.push({ x0: arcade.x + CLAW.x - 0.65, x1: arcade.x + CLAW.x + 0.65, z0: PZ1, z1: PZ1 + 0.13, top, kind: 'building' });
-    boxes.push({ x0: ax0, x1: ax0 + 0.27, z0: PZ1 + CAT_SCREEN.z - 0.5, z1: PZ1 + 0.02, top, kind: 'building' });
-    for (const sx of [-arcade.w / 2, arcade.w / 2]) addCircle(arcade.x + sx, PZ1 + 2.1, 0.07, GROUND_Y + 3.9, 'post', true, true);
-    for (const game of ARCADE_GAMES) stops0.push({ id: game.id, label: game.label, kind: game.kind, href: game.href, color: game.color, x: arcade.x + game.x, z: PZ1 + 1.2, r: game.wide ? 1.7 : 1.12 });
+    arcadeParts = built.parts;
+    const ax0 = arcade.x - arcade.w / 2, ax1 = arcade.x + arcade.w / 2, { z0, z1 } = arcade, high = GROUND_Y + HALL.eave, tall = GROUND_Y + 2.9, t = 0.08;
+    const solid = (x0: number, x1: number, a: number, b: number, top: number, kind = 'kiosk') => boxes.push({ x0, x1, z0: a, z1: b, top, kind });
+    // The canvas, then the cabinets along the back, whose controls stand out a little.
+    solid(ax0 - t, ax1 + t, z0 - t, z0 + t, high, 'wall');
+    for (const x of [ax0, ax1]) solid(x - t, x + t, z0, z1 - HALL.open, high, 'wall');
+    const nook = arcade.x + CAT_SCREEN.x + CAT_SCREEN.w / 2 + 0.25;
+    solid(ax0, nook, z0, arcadeLine + CAT_SCREEN.z + 0.1, tall);
+    solid(nook, ax1, z0, arcadeLine + 0.07, tall);
+    solid(arcade.x + CLAW.x - 0.65, arcade.x + CLAW.x + 0.65, arcadeLine, arcadeLine + 0.13, tall);
+    for (const f of FIXTURES) { const p = footprint(f); solid(arcade.x + p.x0, arcade.x + p.x1, z1 + p.z0, z1 + p.z1, GROUND_Y + f.top, f.table ? 'table' : 'kiosk'); }
+    solid(arcade.x + PRIZES.x0, arcade.x + PRIZES.x1, z1 + PRIZES.z0, z1 + PRIZES.z1, GROUND_Y + 2.7);
+    for (const x of HALL.posts) addCircle(arcade.x + x, z1, 0.08, high, 'post', true, true);
+    for (const game of ARCADE_GAMES) stops0.push({ id: game.id, label: game.label, kind: game.kind, href: game.href, color: game.color, x: arcade.x + game.x, z: arcadeLine + 1.2, r: game.wide ? 1.7 : 1.12 });
   }
   const gameX = (id: string) => arcade.x + ARCADE_GAMES.find((game) => game.id === id)!.x;
   // Start-view boardwalk life: festive bunting, planter pots, cafe sets, and parked bicycles.
-  root.add(makeBunting(new THREE.Vector3(-42, GROUND_Y + 3.85, PZ1 + 2.1), new THREE.Vector3(-38.3, GROUND_Y + 3.85, PZ1 + 2.1)));
+  root.add(makeBunting(new THREE.Vector3(-42, GROUND_Y + 3.85, PZ1 + 2.1), new THREE.Vector3(-38.6, GROUND_Y + 3.85, PZ1 + 2.1)));
   for (const [fx, fz, fc] of [
-    [-41.2, -10.2, 0xe5487a],
+    [-41.6, -10.2, 0xe5487a],
     [-18.6, -10.2, 0xffb020],
-    [-39, -10.2, 0xffb020],
+    [-38.8, -9.9, 0xffb020],
     [-9.5, -10.2, 0x1fc9b7],
   ] as [number, number, number][]) {
     toppleSpecs.push({ id: `pot-${toppleSpecs.length}`, kind: 'pot', x: fx, y: GROUND_Y, z: fz, ry: fx, color: fc });
@@ -2389,7 +2398,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   boxes.push({ x0: blog.x - 1.3, x1: blog.x + 1.3, z0: -11.5, z1: -9.7, top: GROUND_Y + 2.8, kind: 'kiosk' });
   // Eat Prey Nap: low straw-yellow play cushion outside for booth Tofu.
   const catX = gameX('eat-prey-nap');
-  place(makeCatBed(), catX, GROUND_Y + 0.02, PZ1 + CAT_SCREEN.z + 0.85);
+  place(makeCatBed(), catX, GROUND_Y + 0.02, arcadeLine + CAT_SCREEN.z + 0.85);
   // dopepod: small radio station with a studio window on La Rambla (radioStation.ts).
   const ramblaLayout = SEAFRONT_LAYOUT.districts.find((d) => d.id === 'rambla')!;
   const podPav = ramblaLayout.pavilions.find((p) => p.id === 'dopepod')!;
@@ -2525,7 +2534,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   place(makeLifeguardTower(), 8, sandFloor(-46), -46);
   addCircle(8, -46, 0.8, sandFloor(-46) + 2.2, 'tower', false, false);
   // Tamarisks on the beach by the pavilions.
-  for (const [tx, tz] of [[-58, -25], [-54, -31], [-40, -26], [-62, -33], [-37, -33]]) {
+  for (const [tx, tz] of [[-58, -25], [-54, -31], [-42.8, -27], [-62, -33], [-37, -33]]) {
     const t = makeTamarisk(Math.floor(tx * 3 + tz));
     place(t.group, tx, sandFloor(tz), tz);
     addCircle(tx, tz, t.radius, sandFloor(tz) + 4, 'tree', true, false);
@@ -3028,6 +3037,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     if (onPierRing(PIER, x, z) && y > PIER.high - 0.9) return PIER.high;
     if (z >= -20) return underpassFloor(x, z, y, GROUND_Y) ?? GROUND_Y;
     if (inRise(x, z)) return GROUND_Y + riseHeight(x, z);
+    if (onArcade(x, z)) return GROUND_Y;
     if (onBeachBarDeck(x, z)) return SAND_Y + BEACH_BAR.deck;
     if (x > EDGE.sandE) return Math.min(sandFloor(z), WATER_Y - 1.2); // open water between the spit and the port
     for (const rx of RAMPS) if (Math.abs(x - rx) <= 1.5 && z > -23.2) return GROUND_Y + ((z + 20) / 3.2) * (GROUND_Y - SAND_Y);
@@ -3038,6 +3048,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     if (onApron(PIER, x, z)) return 'deck';
     if ((onPierDeck(PIER, x, z) && y > pierDeckY(z) - 0.9) || (onPierRing(PIER, x, z) && y > PIER.high - 0.9)) return 'deck';
     if (x >= ANIS_SQUARE.x0 && x <= ANIS_SQUARE.x1 && z >= ANIS_SQUARE.z0 && z <= ANIS_SQUARE.z1) return 'sand';
+    if (onArcade(x, z)) return 'paving';
     if (z >= -20) return z < DECK_Z && z >= -20 && x >= EDGE.west && x < ESPLANADE_X0 ? 'deck' : 'paving';
     if (inRise(x, z)) return 'paving';
     if (z >= DUCKBOARD_Z1 && z <= DUCKBOARD_Z0 && DUCKBOARD_RAMPS.some((rx) => Math.abs(x - rx) <= DUCKBOARD_WIDTH / 2)) return 'deck';
@@ -3621,7 +3632,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     [[-86, -7.6], [-30, -7.4], [10, -7.7], [38, -7.6], [43, -10.8], [62, -11], [84, -11.4], [94, -13.6], [140, -13.8], [196, -13.6], [246, -13.7], [296, -13.6]],
     // Along the pavilion fronts (not through them), clear of the blog kiosk and the pier.
     [[-8, -10.9], [14, -11], [36, -10.9]],
-    [[-44, -10.9], [-32, -11], [-20.5, -10.9]],
+    [[-44, -9.8], [-32, -9.5], [-20.5, -9.8]],
     [[-80, -10.7], [-66, -10.7], [-53, -10.7]],
     [[-80, -54], [0, -55], [80, -54]],
     [[PIER_X, -12], [PIER_X, -60], [PIER_X, PIER.end], [PIER_X + ringMid, PIER.ring.cz], [PIER_X, PIER.ring.cz - ringMid], [PIER_X - ringMid, PIER.ring.cz], [PIER_X, PIER.end]],
@@ -3649,10 +3660,13 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   const pedPaths: PedPoint[][] = pedSources.map((src) => routes.find((r) => r.from.length === src.length
     && r.from.every(([x, z], i) => Math.abs(x - src[i][0]) < 0.02 && Math.abs(z - src[i][1]) < 0.02))?.line ?? src);
 
+  // The arcade's own light, under its cloth.
+  const hallLights = [-3.6, 3.6].map((x) => new THREE.Vector3(arcade.x + x, GROUND_Y + 4.3, (arcade.z0 + arcade.z1) / 2));
+  lampSpots.push(...hallLights);
   const haloPos = new Float32Array(lampSpots.length * 3);
   for (let i = 0; i < lampSpots.length; i++) {
     haloPos[i * 3] = lampSpots[i].x;
-    haloPos[i * 3 + 1] = lampSpots[i] === stationLight ? -50 : lampSpots[i].y;
+    haloPos[i * 3 + 1] = lampSpots[i] === stationLight || hallLights.includes(lampSpots[i]) ? -50 : lampSpots[i].y;
     haloPos[i * 3 + 2] = lampSpots[i].z;
   }
   const haloGeo = new THREE.BufferGeometry();
@@ -3680,7 +3694,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     const manholes = manholesAlong(CIRCUITS.flatMap((c) => c.legs)).filter(([x, z]) => trafficDrop(x, z) === 0 && roadFloor(x, z, -3) === undefined);
     // Not round the armchair in memory of Frederic Xifré, nor at the old cemetery, nor on the arcade's carpet.
     const keptClean = (x: number, z: number) => Math.hypot(x - POMPEU_ARMCHAIR.x, z - POMPEU_ARMCHAIR.z) < 4.5
-      || (Math.abs(x - arcade.x) < arcade.w / 2 + 0.1 && z > PZ1 - 7 && z < PZ1 + 2)
+      || onArcade(x, z, 0.3)
       || (x > CEMETERY.x0 - 4 && x < CEMETERY.x1 + 4 && z > CEMETERY.z0 - 5 && z < CEMETERY.z1 + 4);
     // Only where one can walk: past the limits, and over the motorway, there may be nothing underneath.
     const walkable = (x: number, z: number) => {
@@ -3728,10 +3742,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     beacon: beacon.lamp,
     coriolis: { x: wallX, y: wallY, z: wallZ, screen },
     stemma: { x: stem.x, z: PZ1 + 1.6 },
-    arcade: { x: arcade.x, z: PZ1 - 2.8, front: PZ1, update: updateArcade, games: new Set(ARCADE_GAMES.map((game) => game.id)) },
-    leash: { x: gameX('leash'), z: PZ1 + 1.2 },
-    catScreen: { x: catX, y: GROUND_Y + CAT_SCREEN.y, z: PZ1 + CAT_SCREEN.z + 0.09, w: CAT_SCREEN.w, h: CAT_SCREEN.h, mesh: catScreenMesh, viewX: catX, viewZ: PZ1 + 0.9 },
-    boothTofuAnchor: { x: catX, z: PZ1 + CAT_SCREEN.z + 0.85 },
+    arcade: { x: arcade.x, y: GROUND_Y, z: (arcade.z0 + arcade.z1) / 2, front: arcade.z1, parts: arcadeParts, update: updateArcade, games: new Set(ARCADE_GAMES.map((game) => game.id)) },
+    leash: { x: gameX('leash'), z: arcadeLine + 1.2 },
+    catScreen: { x: catX, y: GROUND_Y + CAT_SCREEN.y, z: arcadeLine + CAT_SCREEN.z + 0.09, w: CAT_SCREEN.w, h: CAT_SCREEN.h, mesh: catScreenMesh, viewX: catX, viewZ: arcadeLine + 2.0 },
+    boothTofuAnchor: { x: catX, z: arcadeLine + CAT_SCREEN.z + 0.85 },
     dopepod: {
       x: podPav.x,
       z: podPav.z1 + 1.35,

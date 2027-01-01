@@ -11,7 +11,7 @@
     -120,
     -64,
     -40,
-    -23,
+    -20.5,
     6,
     16.5,
     38.5,
@@ -332,7 +332,7 @@
         {"x0":258.5,"x1":271.5,"z0":-10,"z1":-4,"floors":4,"color":"#e6e2d8","roofColor":"#a87561","shutterColor":"#5b4636","facadeStyle":"rambla","faces":["-z","-x","+x","+z"],"groundFloor":true,"own":true}
       ],
       "pavilions": [
-        {"id":"arcade","title":"Arcade","sub":"Games","href":"/projects","color":"#c9553f","x":-29.5,"w":17,"z0":-19.4,"z1":-12.4},
+        {"id":"arcade","title":"Arcade","sub":"Games","href":"/projects","color":"#c9553f","x":-30.25,"w":16.1,"z0":-24.3,"z1":-10.9},
         {"id":"stemma","title":"stemma","sub":"Music studio","href":"/projects/stemma","color":"#1fc9b7","x":-14,"w":10,"z0":-19.4,"z1":-12.4},
         {"id":"coriolis","title":"Coriolis","sub":"LED gallery","href":"/projects/coriolis","color":"#5eea8c","x":-47,"w":10,"z0":-19.4,"z1":-12.4,"dark":true},
         {"id":"about","title":"About","sub":"Café","href":"/about","color":"#8bcb3c","x":-71.5,"w":10,"z0":-19.4,"z1":-12.4},
