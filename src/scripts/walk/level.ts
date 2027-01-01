@@ -3477,7 +3477,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     // Along the pavilion fronts (not through them), clear of the blog kiosk and the pier.
     [[-8, -10.9], [14, -11], [36, -10.9]],
     [[-44, -9.8], [-32, -9.5], [-20.5, -9.8]],
-    [[-80, -10.7], [-66, -10.7], [-53, -10.7]],
+    [[-68.5, -10.7], [-60, -10.7], [-49.5, -10.6]],
     [[-80, -54], [0, -55], [80, -54]],
     [[PIER_X, -12], [PIER_X, -60], [PIER_X, PIER.end], [PIER_X + ringMid, PIER.ring.cz], [PIER_X, PIER.ring.cz - ringMid], [PIER_X - ringMid, PIER.ring.cz], [PIER_X, PIER.end]],
     ...PLAZA.pedPaths,
