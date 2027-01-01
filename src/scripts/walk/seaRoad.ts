@@ -22,6 +22,7 @@ import {
 import { emitArt } from './streetArt';
 import { brickTextures, concreteTexture, signTexture } from './textures';
 import { makeCar } from './vehicles';
+import { carBox } from './carModels';
 import { patchMasonry } from './wear';
 
 export interface SeaRoadEnv {
@@ -205,14 +206,14 @@ export function buildSeaRoad(root: THREE.Object3D, env: SeaRoadEnv) {
   lines.lay(outside);
   for (const [i, [x, z]] of PARKED_BY_BEACH.entries()) {
     put(outside, makeCar('car', i * 4 + 2, false), x, 0.012, z, i % 2 ? Math.PI / 2 : -Math.PI / 2);
-    env.boxes.push({ x0: x - 0.86, x1: x + 0.86, z0: z - 2.05, z1: z + 2.05, top: G + 1.4, kind: 'car' });
+    env.boxes.push(carBox(i * 4 + 2, x, z, 'z', G));
   }
   // The far part: a row of cars facing the sea between painted bays, and small trees along the street.
   for (let x = 101.3; x < 115; x += 2.2) lines2.line(0.1, 4.4, x, PARKED_ROW[0][1]);
   lines2.lay(outside);
   for (const [i, [x, z]] of PARKED_ROW.entries()) {
     put(outside, makeCar('car', i * 5 + 1, false), x, 0.012, z, i % 3 ? Math.PI / 2 : -Math.PI / 2);
-    env.boxes.push({ x0: x - 0.86, x1: x + 0.86, z0: z - 2.05, z1: z + 2.05, top: G + 1.4, kind: 'car' });
+    env.boxes.push(carBox(i * 5 + 1, x, z, 'z', G));
   }
   for (const [i, [x, z]] of CAR_PARK_TREES.entries()) {
     const tree = makeCoastalTree(940 + i * 17);

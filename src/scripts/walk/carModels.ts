@@ -93,6 +93,12 @@ export const DRIVING: readonly (readonly [CarType, Paint])[] = [
 ];
 export const pick = <T>(list: readonly T[], n: number): T => list[((Math.round(n) % list.length) + list.length) % list.length];
 
+/** The room car `n` of the curb takes up, standing at (x, z) on the height `y`, along x or z; `askew` is how much wider it gets by not standing straight. */
+export function carBox(n: number, x: number, z: number, along: 'x' | 'z', y = 0, askew = 0) {
+  const s = SPECS[pick(FLEET, n)[0]], l = s.len / 2, w = s.wide / 2 - 0.02 + askew, [dx, dz] = along === 'x' ? [l, w] : [w, l];
+  return { x0: x - dx, x1: x + dx, z0: z - dz, z1: z + dz, top: y + s.roof - 0.03, kind: 'car' };
+}
+
 export function looksOf(type: CarType, paint: Paint): Looks {
   const body = PAINT[paint];
   return { paint: body, trim: type === 'old' || type === 'crossover' || type === 'kombi' || type === 'van' ? PLASTIC : body, ...(type === 'taxi' ? { doors: PAINT.yellow, tailgate: PAINT.yellow } : {}) };

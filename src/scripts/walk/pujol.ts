@@ -10,6 +10,7 @@ import { addTreeCurb, evenShadows, put } from './civicKit';
 import { avenueAsphalt, roadLines } from './avenue';
 import { patch, tinted, wallAlong } from './pompeuFabra';
 import { makeCar } from './vehicles';
+import { carBox } from './carModels';
 import { makeShrub } from './foliage';
 import { addClutter } from './clutter';
 import { emitArt } from './streetArt';
@@ -294,7 +295,7 @@ function* build(env: PujolEnv, d: District): Generator<void, void, void> {
   yield;
   for (const [x, z, ry, paint] of PUJOL_PARKED) {
     put(g, makeCar('car', paint, false), x, 0.012, z, ry);
-    addBox({ x0: x - 0.86, x1: x + 0.86, z0: z - 2.05, z1: z + 2.05, top: 1.4, kind: 'car' });
+    addBox(carBox(paint, x, z, 'z'));
     yield;
   }
   // Carrer de Guifré leaves for El Raval.

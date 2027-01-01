@@ -28,6 +28,7 @@ import { streetKit, type StreetKit } from './streetKit';
 import { layRoads } from './streetRoads';
 import { signTexture } from './textures';
 import { makeCar } from './vehicles';
+import { carBox } from './carModels';
 import type { ColliderGrid, District } from './world';
 import { makePlayTower, makeSpringRider } from './yardProps';
 
@@ -150,7 +151,7 @@ function* baroDeMalda(c: Ctx) {
   lay(c, CAR_PARK31, 0.008, sauloMat(), 6);
   for (const [x, z, ry, paint] of PARK_CARS) {
     put(g, makeCar('car', paint, false), x, 0.02, z, ry);
-    k.addBox({ x0: x - 0.9, x1: x + 0.9, z0: z - 2.05, z1: z + 2.05, top: Y + 1.4, kind: 'car' });
+    k.addBox(carBox(paint, x, z, 'z', Y, 0.05));
   }
   root.add(grassTufts(3102, [[CAR_PARK31.x0 + 0.2, CAR_PARK31.x1 - 0.2, CAR_PARK31.z0 + 0.2, CAR_PARK31.z1 - 0.2]], () => Y, 0.28));
   yield;

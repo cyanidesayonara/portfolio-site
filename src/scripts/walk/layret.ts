@@ -14,6 +14,7 @@ import { makeShrub } from './foliage';
 import { M, box, cyl, rod, shadowed } from './models';
 import { roadRibbon } from './pompeuFabra';
 import { makeCar } from './vehicles';
+import { FLEET, carBox } from './carModels';
 import {
   BUS_POST, FLORIST_POTS, GREEN_POSTS, LAYRET, LAYRET_ASPHALT, LAYRET_KIOSK, LAYRET_LAMPS, LAYRET_LAMP_ARM, LAYRET_LAMP_H, LAYRET_LANES,
   LAYRET_SIGNALS, LAYRET_SIGNS, LAYRET_VAN, LAYRET_Z, LAYRET_ZEBRA, RAINBOW, WOOD_CORNER, LAYRET_WIDE,
@@ -296,9 +297,9 @@ export function* buildLayret(root: THREE.Object3D, ctx: LayretCtx): Generator<vo
   put(g, makeSlatKiosk(Q.half), Q.x, 0, Q.z);
   addBox({ x0: Q.x - Q.half - 0.05, x1: Q.x + Q.half + 0.05, z0: Q.z - Q.half - 0.05, z1: Q.z + Q.half + 0.05, top: Y + 2.8, kind: 'kiosk' });
   yield;
-  const V = LAYRET_VAN;
-  put(g, makeCar('car', 0, false), V.x, 0.012, V.z, Math.PI);
-  addBox({ x0: V.x - 2.05, x1: V.x + 2.05, z0: V.z - 0.86, z1: V.z + 0.86, top: Y + 1.4, kind: 'car' });
+  const V = LAYRET_VAN, VAN = FLEET.findIndex(([t]) => t === 'kombi');
+  put(g, makeCar('car', VAN, false), V.x, 0.012, V.z, Math.PI);
+  addBox(carBox(VAN, V.x, V.z, 'x', Y));
   shadowed(g);
   g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.position.y < 0.05 && m.geometry.type === 'BoxGeometry') m.castShadow = false; });
   root.add(all);

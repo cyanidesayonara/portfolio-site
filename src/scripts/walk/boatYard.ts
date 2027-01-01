@@ -12,6 +12,7 @@ import type { DirectBuilder } from './meshbuilder';
 import type { BoxCollider } from './level';
 import { MARINA_GROUND_Y as Y, YARD, YARD_BOATS, YARD_CARS } from './marinaGeom';
 import { makeCar } from './vehicles';
+import { carBox } from './carModels';
 
 export function buildBoatYard(root: THREE.Object3D, env: {
   floor: THREE.Mesh; builder: DirectBuilder; botY: number; quay: number; coping: number;
@@ -51,6 +52,6 @@ export function buildBoatYard(root: THREE.Object3D, env: {
   }
   for (const [x, z, paint, ry] of YARD_CARS) {
     put(root, makeCar('car', paint, false), x, y, z, ry);
-    addBox({ x0: x - 0.86, x1: x + 0.86, z0: z - 2.05, z1: z + 2.05, top: y + 1.4, kind: 'car' });
+    addBox(carBox(paint, x, z, 'z', y));
   }
 }

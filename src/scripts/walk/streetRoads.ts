@@ -14,6 +14,7 @@ import { M, box } from './models';
 import { SIDE_LANE } from './pujolGeom';
 import { AVENUE_ZEBRAS, C31_ROADS, FRONT_STREET, FRONT_ZEBRAS, ROAD_CARS, STREET_ZEBRAS, TOWN_ROADS, type Rect, type Road } from './townRoadsGeom';
 import { makeCar } from './vehicles';
+import { carBox } from './carModels';
 
 /** The stretches of `a`..`b` outside every hole. */
 function between(a: number, b: number, holes: readonly (readonly [number, number])[]) {
@@ -82,7 +83,7 @@ export function* layRoads(root: THREE.Object3D, env: RoadsEnv, area: Rect): Gene
   for (const c of ROAD_CARS) {
     if (c.x < area.x0 || c.x >= area.x1 || c.z < area.z0 || c.z >= area.z1) continue;
     put(g, makeCar('car', c.paint, false), c.x, 0.012, c.z, c.ry);
-    env.addBox({ x0: c.x - 0.86, x1: c.x + 0.86, z0: c.z - 2.05, z1: c.z + 2.05, top: Y + 1.4, kind: 'car' });
+    env.addBox(carBox(c.paint, c.x, c.z, 'z', Y));
   }
   yield;
   yield* bakeSteps(g, 0, false);
