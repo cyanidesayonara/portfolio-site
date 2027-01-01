@@ -124,8 +124,8 @@ export function createArcadeLife(scene: THREE.Scene, hall: { x: number; z: numbe
   return {
     update(time: number, dog: { x: number; z: number }) {
       const d = Math.hypot(near.x - dog.x, near.z - dog.z);
-      cast.update(time, d, 45, 80);
-      if (d < 45) parts.moles.forEach((m, i) => { const u = (time * 0.5 + i * 0.37) % 1; m.position.y = 0.66 + 0.13 * THREE.MathUtils.smoothstep(Math.sin(u * Math.PI * 2), 0.1, 0.8); });
+      cast.update(time, d, 38, 65);
+      if (d < 38) parts.moles.forEach((m, i) => { const u = (time * 0.5 + i * 0.37) % 1; m.position.y = 0.66 + 0.13 * THREE.MathUtils.smoothstep(Math.sin(u * Math.PI * 2), 0.1, 0.8); });
     },
   };
 }

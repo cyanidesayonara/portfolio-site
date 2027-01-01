@@ -19,6 +19,7 @@ const HAIRS = [0x2a1d14, 0x6b4026, 0x1a1a1a, 0xb08850, 0x7a3a1e, 0x3a2418];
 
 export function castOf(scene: THREE.Scene, from: { x: number; y: number; z: number }) {
   const players: Player[] = [], at = new THREE.Vector3(), held = holdAt(0, 0, 0, [1, 0, 0]);
+  let frame = 0;
   return {
     players,
     /** `dress`: hang things on them before their parts are joined. */
@@ -42,14 +43,16 @@ export function castOf(scene: THREE.Scene, from: { x: number; y: number; z: numb
       return to;
     },
     own: () => holdAt(0, 0, 0, [1, 0, 0]),
-    /** Shown from `far` and moving from `near`, by how far off the dog is. */
+    /** Shown from `far` and moving from `near`, by how far off the dog is. Farther than 12 m each of them only moves on every second or third frame, in turn. */
     update(time: number, d: number, near: number, far: number) {
-      for (const q of players) {
+      frame++;
+      const every = d < 12 ? 1 : d < 24 ? 2 : 3;
+      players.forEach((q, i) => {
         q.p.group.visible = d < far;
-        if (d > near) continue;
+        if (d > near || (frame + i) % every) return;
         q.p.animate(time, { speed: q.speed, pose: q.pose, reach: q.reach, busy: !!q.play });
         q.play?.(time, q);
-      }
+      });
     },
   };
 }
