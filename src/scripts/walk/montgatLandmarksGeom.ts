@@ -20,7 +20,7 @@ export const MONTGAT_SIGN = { x: -188.6, z: -12.4 } as const;
 
 /** Stone separator curb spans along z = -16 between the concrete walk and timber boardwalk (skipping gym & ping-pong). */
 export const MONTGAT_WOOD_CURB_SPANS: readonly (readonly [number, number])[] = [
-  [-204, -176.2],
+  [-312, -176.2],
   [-159.8, -143.8],
   [-140.2, -131.8],
   [-128.2, -92],

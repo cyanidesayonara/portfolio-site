@@ -15,7 +15,7 @@ import type { BlocksEnv } from './blocksDistrict';
 import type { BoxCollider, CircleCollider } from './level';
 import { CG_AT, CG_BENCHES, CG_FOUNTAIN, CG_LAMPS, CG_PLAY, CG_ROUND, CG_SQUARE, CG_TREES, cgWorld } from './casagemesGeom';
 
-const ID = 'santpau';
+const ID = 'plcasagemes';
 
 /** The eight-sided fountain, standing on its steps. */
 export function makeCasagemesFountain() {

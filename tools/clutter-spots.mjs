@@ -4,8 +4,10 @@
 
     echo '[]' > src/scripts/walk/data/clutter.json
     npx astro build && npx astro preview --port 4321   (in another terminal)
-    node tools/clutter-spots.mjs
+    node tools/clutter-spots.mjs                        the whole map again
+    node tools/clutter-spots.mjs santpau gavines        only these districts; the rest keep what they have
 
+  With district names, take only those districts' lines out of clutter.json first, not all of them.
   A spot is against a wall in front of a closed roller shutter or a plain side wall, with free
   ground around it, 4 m of open street in front, and nobody's walking path, quest or goal nearby.
   Needs Playwright with a Chromium.
@@ -13,10 +15,15 @@
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import { sideWalls, standing } from '../src/scripts/walk/sideWalls.ts';
+import { STREET_ZEBRAS } from '../src/scripts/walk/townRoadsGeom.ts';
+import { LOAD_SPOT } from './load-spot.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const layout = JSON.parse(fs.readFileSync(new URL('../src/scripts/walk/data/seafront.json', import.meta.url), 'utf8'));
 const OUT = new URL('../src/scripts/walk/data/clutter.json', import.meta.url);
+const only = process.argv.slice(2);
+const kept = only.length ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : [];
+for (const id of only) if (!layout.districts.some((d) => d.id === id) || kept.some((s) => s[5] === id)) throw new Error(`${id}: no such district, or its old lines are still in clutter.json`);
 const all = layout.districts.flatMap((d) => standing(d.blocks));
 
 // Stretches of side wall with nothing on them, for containers: [x, z, outward turn].
@@ -44,11 +51,14 @@ for (const d of layout.districts) {
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 200, height: 120 } });
+await page.addInitScript(LOAD_SPOT);
 await page.goto(`http://127.0.0.1:${process.env.PORT ?? 4321}/walk?walktest&fx=off`);
 await page.waitForFunction(() => window.__walk && window.__walk.goals, null, { timeout: 120000 });
-const pois = layout.districts.flatMap((d) => (d.pois ?? []).map((p) => [p.x, p.z]));
-const districts = layout.districts.filter((d) => d.blocks.length && d.id !== 'hill' && d.id !== 'seafront').map((d) => ({ id: d.id, ...d.bounds }));
-const spots = await page.evaluate(({ bare, pois, districts }) => {
+// Places to keep clear: what one can look at, and both ends of every zebra.
+const pois = [...layout.districts.flatMap((d) => (d.pois ?? []).map((p) => [p.x, p.z])),
+  ...STREET_ZEBRAS.flatMap((q) => [-1, 1].map((s) => (q.along === 'x' ? [q.x, q.z + s * (q.half + 1)] : [q.x + s * (q.half + 1), q.z])))];
+const districts = layout.districts.filter((d) => d.blocks.length && d.id !== 'hill' && d.id !== 'seafront' && (!only.length || only.includes(d.id))).map((d) => ({ id: d.id, ...d.bounds }));
+const spots = await page.evaluate(({ bare, pois, districts, kept }) => {
   const w = window.__walk, L = w.level;
   w.fx.render = () => {};
   const V = w.camera.position.constructor, M = w.camera.matrixWorld.constructor;
@@ -59,7 +69,7 @@ const spots = await page.evaluate(({ bare, pois, districts }) => {
     return Math.hypot(x - ax - t * dx, z - az - t * dz);
   }));
   const free = (x, z, r) => { const p = { x, z }; w.collide(p, r, L.floor(x, z, 0)); return Math.hypot(p.x - x, p.z - z) < 0.01; };
-  const out = [], hash = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const out = [...kept], hash = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
   const seen = new Set();
   // Ground that can be walked to from a walking path (some yards in the plan are closed off).
   let reach = new Set();
@@ -89,8 +99,8 @@ const spots = await page.evaluate(({ bare, pois, districts }) => {
     return pois.every(([a, b]) => Math.hypot(a - x, b - z) > 4);
   };
   for (const b of districts) {
-    w.teleport((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2);
-    w.tick(240);
+    // Built to the end, however slow the machine: half a district has shutters missing, and things that stand before them.
+    window.__loadSpot((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, 1);
     flood(b);
     const shutters = [], art = [];
     w.scene.updateMatrixWorld(true);
@@ -126,7 +136,7 @@ const spots = await page.evaluate(({ bare, pois, districts }) => {
     }
   }
   return out;
-}, { bare, pois, districts });
+}, { bare, pois, districts, kept });
 await browser.close();
 fs.writeFileSync(OUT, `[\n${spots.map((s) => `  ${JSON.stringify(s)}`).join(',\n')}\n]\n`);
 console.log(`${spots.filter((s) => !s[0]).length} scooters, ${spots.filter((s) => s[0]).length} containers`);
