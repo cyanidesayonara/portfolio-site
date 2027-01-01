@@ -5,7 +5,6 @@ date: 2027-01-01
 tags: [games, prototyping, testing, agents, threejs]
 cover: /img/projects/hill-to-die-on-cover.jpg
 coverAlt: Two crowds in teal and purple shoving each other across a border on a rocky mountain in Hill to Die On
-draft: true
 ---
 
 I have four new games on this site. In [Check 1, 2](/projects/check-1-2) you are a roadie who fixes a concert by ear. In [Glorious Intersection](/projects/glorious-intersection) you direct traffic with a bee on your nose. [Hill to Die On](/projects/hill-to-die-on) is about two countries shoving each other over a border on a mountain, and [Eschaton](/projects/eschaton) is the tennis game from *Infinite Jest*.

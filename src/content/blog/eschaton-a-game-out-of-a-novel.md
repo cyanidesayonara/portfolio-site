@@ -6,10 +6,9 @@ tags: [games, game-design, threejs, typescript]
 project: eschaton
 cover: /img/projects/eschaton-cover.jpg
 coverAlt: Cartoon tennis academy kids on a blue court in the snow, with shirts, socks and shoes laid out as targets, a ball in the air and four spectators in the pavilion, in Eschaton
-draft: true
 ---
 
-There is a long scene in David Foster Wallace's *Infinite Jest* where the kids of a tennis academy play a game called Eschaton. The tennis courts are a map of the world, and clothes laid out on them are the targets. Old, dead tennis balls are five-megaton warheads, which the kids lob at each other's shirts and shoes while a boy with a computer on a cart keeps track of the damage. On this particular 8 November it snows, they start to argue about whether the snow counts, one of them hits another in the head on purpose and the game ends in a brawl.
+There is a long scene in David Foster Wallace's *Infinite Jest* where the kids of a tennis academy play a game called Eschaton. The tennis courts are a map of the world, and clothes laid out on them are the targets. Old, dead tennis balls are five-megaton warheads, which the kids lob at each other's shirts and shoes while a boy with a computer on a cart keeps track of the damage. On this particular November 8 it snows, they start to argue about whether the snow counts, one of them hits another in the head on purpose and the game ends in a brawl.
 
 I made [a small strategy game](/projects/eschaton) out of that afternoon. It runs in the browser, and it is an unofficial, non-commercial tribute.
 
