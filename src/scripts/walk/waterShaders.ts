@@ -256,7 +256,7 @@ export function patchSwash(mat: THREE.MeshStandardMaterial) {
 
 /** Wet sand at the water's edge and caustics under the water, on the beach only. */
 export function patchBeachSand(mat: THREE.MeshStandardMaterial) {
-  patch(mat, 'water-sand1', (s) => {
+  patch(mat, 'water-sand2', (s) => {
     Object.assign(s.uniforms, waterUniforms);
     worldPosVertex('vSdW')(s);
     s.fragmentShader = s.fragmentShader
@@ -277,6 +277,11 @@ export function patchBeachSand(mat: THREE.MeshStandardMaterial) {
             float damp = 1.0 - smoothstep(line - 2.2, line, up);
             float soaked = smoothstep(reachMax + 0.6, reach, up) * (1.0 - rising) + smoothstep(reach + 0.4, reach, up);
             sdWet = clamp(max(damp * 0.72, soaked), 0.0, 1.0) * bx;
+            // The sea smooths the sand, and leaves a line of weed and bits of shell at its highest.
+            softSmooth = max(sdWet, smoothstep(line + 0.5, line - 0.5, up)) * bx;
+            float wrack = smoothstep(0.9, 0.0, abs(up - line - 0.5)) * smoothstep(0.35, 0.65, facNoise(vec2(w.x * 0.16, 21.0)));
+            float weed = smoothstep(0.55, 0.68, facNoise(w.xz * vec2(7.0, 15.0)) * 0.6 + facNoise(w.xz * 23.0) * 0.4);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.085, 0.05), wrack * weed * 0.8 * bx);
             diffuseColor.rgb *= mix(1.0, 0.5, sdWet);
             // Caustics on the sea floor, fading with depth.
             float depth = max(-up, 0.0) * uBeach.w;

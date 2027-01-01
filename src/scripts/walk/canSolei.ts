@@ -25,6 +25,7 @@ import {
   CS_SQUARE, CS_TABLES, CS_TORRE, csLakeSpan,
 } from './canSoleiGeom';
 import { layRoads } from './streetRoads';
+import { patchGround } from './wear';
 
 export { CS_AVENUE, CS_PARK, CS_PASSAGE, clampCanSolei, clampSantPau, inCanSolei } from './canSoleiGeom';
 
@@ -34,10 +35,10 @@ let csLawnMat: THREE.MeshStandardMaterial | undefined;
 function getLawnMat() {
   if (!csLawnMat) {
     const g = grassTextures('#6f9154');
-    csLawnMat = new THREE.MeshStandardMaterial({
+    csLawnMat = patchGround(new THREE.MeshStandardMaterial({
       map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.55, 0.55),
       roughness: 0.95,
-    });
+    }), 'grass');
     csLawnMat.userData.noFade = true;
   }
   return csLawnMat;

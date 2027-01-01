@@ -24,6 +24,7 @@ import { layRoads } from './streetRoads';
 import { grassTextures, rng, signTexture } from './textures';
 import { makeCar } from './vehicles';
 import { freeTree, type District } from './world';
+import { patchGround } from './wear';
 
 /** Made-up names for who is on the jetty, from the street out: the lane between them reads them face to face. */
 const NAMES: readonly [string, string, string][] = [
@@ -33,7 +34,7 @@ const NAMES: readonly [string, string, string][] = [
   ['Gelats Mar Dolça', 'Gelateria', '#b8486e'], ['El Pop Despentinat', 'Arrossos · Tapes', '#6a4a8a'],
 ];
 let turf: THREE.MeshStandardMaterial | undefined;
-export const farTurf = () => { if (!turf) { const t = grassTextures(); turf = new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughness: 0.95 }); turf.userData.noFade = true; } return turf; };
+export const farTurf = () => { if (!turf) { const t = grassTextures(); turf = patchGround(new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughness: 0.95 }), 'grass'); turf.userData.noFade = true; } return turf; };
 
 export function makeFarPortDistrict(env: FarEnv & { layout: DistrictData }): District {
   const Y = env.groundY, root = new THREE.Group(), L = env.layout;

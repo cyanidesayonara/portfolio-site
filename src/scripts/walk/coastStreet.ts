@@ -12,6 +12,7 @@ import type { BoxCollider } from './level';
 import type { DirectBuilder } from './meshbuilder';
 import { M, box, cyl, rod } from './models';
 import { grassTextures, signTexture } from './textures';
+import { patchGround } from './wear';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -29,7 +30,7 @@ function strip(a: readonly Pt[], b: readonly Pt[], ya: number, yb: number, tile 
 }
 
 let turf: THREE.MeshStandardMaterial | undefined, red: THREE.MeshStandardMaterial | undefined;
-const grass = () => { if (!turf) { const t = grassTextures(); turf = new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughness: 0.95 }); turf.userData.noFade = true; } return turf; };
+const grass = () => { if (!turf) { const t = grassTextures(); turf = patchGround(new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughness: 0.95 }), 'grass'); turf.userData.noFade = true; } return turf; };
 /** The red-brown pavement on both sides: the roadway's grain in brick red. */
 const pavement = () => { if (!red) { red = avenueAsphalt().clone(); red.map = null; red.color.set(0xa9675a); red.userData.noFade = true; } return red; };
 

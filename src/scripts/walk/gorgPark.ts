@@ -9,6 +9,7 @@ import { makeFlowerBed } from './yardProps';
 import { grassTextures } from './textures';
 import { GORG_T4 } from './gorgGeom';
 import type { BoxCollider } from './level';
+import { patchGround } from './wear';
 
 export interface ParkKit {
   Y: number;
@@ -49,7 +50,7 @@ let lawnM: THREE.MeshStandardMaterial | undefined;
 export function lawnMat() {
   if (!lawnM) {
     const gr = grassTextures('#5c8549');
-    lawnM = new THREE.MeshStandardMaterial({ map: gr.map, normalMap: gr.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.94 });
+    lawnM = patchGround(new THREE.MeshStandardMaterial({ map: gr.map, normalMap: gr.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.94 }), 'grass');
     lawnM.userData.noFade = true;
   }
   return lawnM;

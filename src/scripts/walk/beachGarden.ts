@@ -11,6 +11,7 @@ import { M, box, makeBench } from './models';
 import { makeCoastalTree } from './props';
 import { BEACH_GARDEN, GARDEN_BENCHES, GARDEN_TREES } from './seaRoadGeom';
 import { sauloTexture, slabTexture } from './textures';
+import { patchGround } from './wear';
 
 export interface GardenEnv {
   groundY: number;
@@ -26,7 +27,7 @@ export function buildBeachGarden(root: THREE.Object3D, env: GardenEnv) {
     m.userData.baked = true;
     root.add(m);
   };
-  const sand = new THREE.MeshStandardMaterial({ map: sauloTexture().map, roughness: 0.96 });
+  const sand = patchGround(new THREE.MeshStandardMaterial({ map: sauloTexture().map, roughness: 0.96 }), 'earth');
   const slab = slabTexture('#94756d', 'rgba(58,40,38,0.4)');
   const path = new THREE.MeshStandardMaterial({ map: slab.map, normalMap: slab.normalMap, roughnessMap: slab.roughnessMap, roughness: 0.92 });
   sand.userData.noFade = path.userData.noFade = true;

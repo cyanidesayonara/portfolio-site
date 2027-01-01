@@ -22,6 +22,7 @@ import {
 import { emitArt } from './streetArt';
 import { brickTextures, concreteTexture, signTexture } from './textures';
 import { makeCar } from './vehicles';
+import { patchMasonry } from './wear';
 
 export interface SeaRoadEnv {
   groundY: number;
@@ -38,7 +39,7 @@ export function paleBrick() {
   if (!brickM) {
     const b = brickTextures('#d8caa8', '#b5aa90');
     for (const t of [b.map, b.normalMap, b.roughnessMap]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 1); }
-    brickM = new THREE.MeshStandardMaterial({ map: b.map, normalMap: b.normalMap, normalScale: new THREE.Vector2(0.5, 0.5), roughnessMap: b.roughnessMap, roughness: 0.95 });
+    brickM = patchMasonry(new THREE.MeshStandardMaterial({ map: b.map, normalMap: b.normalMap, normalScale: new THREE.Vector2(0.5, 0.5), roughnessMap: b.roughnessMap, roughness: 0.95 }));
     brickM.userData.noFade = true; // the camera goes down there, close by the walls, and behind them is nothing
   }
   return brickM;

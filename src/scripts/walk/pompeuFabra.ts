@@ -30,6 +30,7 @@ import {
   RING, RING_HALF, SAND_STEPS, SHIP, SHIP_BRIDGE, SHIP_NET, SHIP_RAIL, SHIP_SLIDE, SPURS, WEST_SAND, WEST_WALL, WHITE_WALL, WHITE_WALL_LEN, WHITE_WALL_TOP, WHITE_WALL_W,
   alongWall, eastSlope, fromPit, galleryRise, inPoly, inPompeuSand, onShip, pompeuRise, sandStepTop, shipHalf, terrace, westSlope, type Pt,
 } from './pompeuGeom';
+import { patchGround } from './wear';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const STONE = () => M(0xd8d1c2, 0.86);
@@ -41,7 +42,7 @@ const POST = () => M(0x7d5c3c, 0.88), ROPE = () => M(0x35322d, 0.9), STEEL = () 
 let sandM: THREE.MeshStandardMaterial | undefined, mulchM: THREE.MeshStandardMaterial | undefined, walkM: THREE.MeshStandardMaterial | undefined;
 let glassM: THREE.MeshStandardMaterial | undefined;
 const earth = (color: number) => {
-  const m = new THREE.MeshStandardMaterial({ color, map: sauloTexture().map, roughness: 0.97 });
+  const m = patchGround(new THREE.MeshStandardMaterial({ color, map: sauloTexture().map, roughness: 0.97 }), 'earth');
   m.userData.noFade = true;
   return m;
 };

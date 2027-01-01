@@ -33,6 +33,7 @@ import { layRoads } from './streetRoads';
 import { concreteTexture, grassTextures, paintTexture, signTexture } from './textures';
 import type { ColliderGrid, District } from './world';
 import { makeFlowerBed, makePlayTower, makeSpringRider, makeSwings } from './yardProps';
+import { patchGround } from './wear';
 
 const inside = (r: { x0: number; x1: number; z0: number; z1: number }, x: number, z: number) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1;
 
@@ -40,7 +41,7 @@ let lawnMat: THREE.MeshStandardMaterial | undefined, courtMat: THREE.MeshStandar
 export function lawn() {
   if (!lawnMat) {
     const g = grassTextures('#6f9154');
-    lawnMat = new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.95 });
+    lawnMat = patchGround(new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.95 }), 'grass');
     lawnMat.userData.noFade = true;
   }
   return lawnMat;

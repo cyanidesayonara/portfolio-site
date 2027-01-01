@@ -20,7 +20,7 @@
   deep water.
 */
 import * as THREE from 'three';
-import { patchRoad } from './wear';
+import { patchRoad, patchGround } from './wear';
 import { layLitter } from './litter';
 import { manholesAlong } from './litterSpots';
 import { CEMETERY } from './montgatSideGeom';
@@ -394,16 +394,16 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     roughnessMap: conc.roughnessMap, roughness: 0.92,
   });
   const sandTex = sandTextures();
-  const sandMat = new THREE.MeshStandardMaterial({
+  const sandMat = patchGround(new THREE.MeshStandardMaterial({
     map: sandTex.map, normalMap: sandTex.normalMap, normalScale: new THREE.Vector2(0.85, 0.85),
     roughnessMap: sandTex.roughnessMap, roughness: 1,
-  });
+  }), 'sand');
   yield 'Textures';
   const deckTex = deckTextures();
-  const deckMat = new THREE.MeshStandardMaterial({
+  const deckMat = patchGround(new THREE.MeshStandardMaterial({
     map: deckTex.map, normalMap: deckTex.normalMap, normalScale: new THREE.Vector2(0.9, 0.9),
     roughnessMap: deckTex.roughnessMap, roughness: 0.90, color: 0xb9ab9a,
-  });
+  }), 'wood');
   // The Rambla and the promenade, on either side of the tracks: big slabs of smooth concrete.
   const smooth = smoothConcreteTexture();
   const ramblaMat = new THREE.MeshStandardMaterial({ map: smooth.map, roughness: 0.52, color: 0xe2dcd0 });
@@ -429,10 +429,10 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   patchRoad(asphaltMat);
   wetMats.push(asphaltMat);
   const grassTex = grassTextures();
-  const grassMat = new THREE.MeshStandardMaterial({
+  const grassMat = patchGround(new THREE.MeshStandardMaterial({
     map: grassTex.map, normalMap: grassTex.normalMap, normalScale: new THREE.Vector2(0.55, 0.55),
     roughness: 0.95,
-  });
+  }), 'grass');
   grassMat.userData.noFade = true;
   yield 'Ground';
 
