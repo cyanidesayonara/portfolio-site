@@ -55,6 +55,7 @@ import {
 import { makeDevil } from './props';
 import { Minimap, type MapMarker } from './minimap';
 import { createLife, V1_LIFE_LAYOUT } from './life';
+import { makePasserby } from './companions';
 import { createFootprints } from './footprints';
 import { createUmbrellas } from './umbrellas';
 import { Cinema, type View } from './cinema';
@@ -508,23 +509,21 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   let begT = 0;
 
   // ---- NPCs ---------------------------------------------------------------------------
-  interface Walker { m: PersonModel; path: PedPoint[]; i: number; x: number; z: number; speed: number; pause: number; dir: number; saidT: number; id: string }
+  interface Walker { m: PersonModel; free: boolean; path: PedPoint[]; i: number; x: number; z: number; speed: number; pause: number; dir: number; saidT: number; id: string }
   const walkers: Walker[] = [];
   level.pedPaths.forEach((path, pi) => {
     const n = level.pedSources[pi].length > 4 ? 3 : 2;
+    // Prams and people side by side keep to La Rambla, the promenade and the seafront.
+    const roomy = path.every(([, z]) => z > -16 && z < 32);
     for (let k = 0; k < n; k++) {
-      const m = makePerson({
-        top: pickOne(NPC_TOPS), hair: pickOne(NPC_HAIRS), skin: pickOne(NPC_SKINS),
-        hairStyle: pickOne(['short', 'ponytail', 'short', 'bun', 'long', 'short', 'ponytail', 'bald', 'long']), prop: pickOne(['phone', 'coffee', 'bag', 'none']),
-        height: rand(0.92, 1.06), trousers: pickOne([0x40455c, 0x2a2f3d, 0x6b5a48, 0x3d73c7]),
-      });
+      const { m, speed, free } = makePasserby(walkers.length, roomy);
       scene.add(collapseRig(m.group));
       const i = Math.floor(Math.random() * path.length);
-      walkers.push({ m, path, i, x: path[i][0], z: path[i][1], speed: rand(1.0, 1.5), pause: 0, dir: Math.random() < 0.5 ? 1 : -1, saidT: 0, id: `w${pi}-${k}` });
+      walkers.push({ m, path, i, x: path[i][0], z: path[i][1], speed, free, pause: 0, dir: Math.random() < 0.5 ? 1 : -1, saidT: 0, id: `w${pi}-${k}` });
     }
   });
   // Three in four have an umbrella for the rain; the rest get wet.
-  const umbrellas = createUmbrellas(scene, walkers.filter((_, i) => i % 4 !== 3).map((w) => w.m));
+  const umbrellas = createUmbrellas(scene, walkers.filter((w, i) => w.free && i % 4 !== 3).map((w) => w.m));
   // Ambient life: dog walkers, joggers, the beach, neighbors, kids (life.ts).
   const life = createLife({
     scene, layout: V1_LIFE_LAYOUT, floor: level.floor, addCircle: level.addRuntimeCircle, showers: level.showers, hud, audio, dog, human,

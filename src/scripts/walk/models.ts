@@ -14,7 +14,8 @@ import { fallMix } from './fall';
 import type { HumanId } from './humanChoice';
 import { FaceMotion, HUMAN_FACES, faceFor, setShape } from './faces';
 import { surfaceGeometry } from './bodyGeometry';
-import { HEAD_Y, SHOULDER, hairFlow, BIND_ARM, BIND_LEG, FACE_FROM, PARTS, PART_SURFACE, hasBody, humanBody, keepBody, packFace, specKey, type BodySpec, type HairStyle, type HumanBody } from './humans';
+import { HEAD_Y, SHOULDER, SKATE_LIFT, hairFlow, BIND_ARM, BIND_LEG, FACE_FROM, PARTS, PART_SURFACE, hasBody, humanBody, keepBody, packFace, specKey, type BodySpec, type HairStyle, type HumanBody } from './humans';
+import { PLAIN_FIGURE, boneShape, dressFor, fact, figureFor, oneOf, packPrint, shapeMatrix, type BoneKind, type Figure, type Outfit } from './wardrobe';
 import { buildAnimal, type AnimalLook, type AnimalModel } from './animals';
 import { canopyGeometry, foliageMaterial, frondGeometry } from './foliage';
 import { flagShadow, fliesInWind } from './flagWind';
@@ -171,6 +172,17 @@ export interface PersonLook {
   build?: 'f' | 'm';
   /** A sash wound round the waist (castellers), in this color. */
   sash?: number;
+  /** Everyday clothes, chosen in wardrobe.ts from `top` on. Left out: yes when `top` is one of NPC_TOPS. */
+  casual?: boolean;
+  /** Out walking, so they may wear a hat or carry a bag. */
+  about?: boolean;
+  /** Running or on skates: sports clothes. */
+  sport?: boolean;
+  /** Thin to heavy (wardrobe.ts); mixed through the crowd when left out. */
+  figure?: Figure;
+  skates?: 'inline' | 'quad';
+  hatKind?: BodySpec['hat'];
+  hatColor?: number;
 }
 /** The two looks Millie's human comes in (humanChoice.ts); PoLR 1 has the same pair. */
 export const HUMAN_LOOKS: Record<HumanId, PersonLook> = {
@@ -188,11 +200,14 @@ export function setAttention(x: number, z: number) {
 /** Poses in which a person is free to turn their head toward Millie. */
 const GLANCE_POSES = new Set<Pose>(['walk', 'stand', 'sit', 'fish']);
 const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-export const NPC_TOPS = [0x4c6185, 0x9e4c47, 0x667a5c, 0xc7bda8, 0x3d3d45, 0xb28f4c, 0x855c85, 0x1fc9b7, 0xe5487a];
-export const NPC_HAIRS = [0x2a1d14, 0x6b4026, 0x1a1a1a, 0xb08850, 0x8a8a8a, 0x5b3a29];
-export const NPC_SKINS = [0xf2c49e, 0xe0ac7e, 0xc68a5e, 0x8d5a3b, 0xf5d2b5];
+export const NPC_TOPS = [0x4c6185, 0x9e4c47, 0x667a5c, 0xc7bda8, 0x3d3d45, 0xb28f4c, 0x855c85, 0x1fc9b7, 0xe5487a, 0xeeebe2, 0x1f2a44, 0x3f6b5c, 0xd98c5f, 0x8fb3c9, 0x6d3b47, 0xeae2d2];
+export const NPC_HAIRS = [0x2a1d14, 0x6b4026, 0x1a1a1a, 0xb08850, 0x8a8a8a, 0x5b3a29, 0x1c1512, 0x3a2418, 0xcfcac2, 0x7a3a1e];
+export const NPC_SKINS = [0xf2c49e, 0xe0ac7e, 0xc68a5e, 0x8d5a3b, 0xf5d2b5, 0xe8b48c, 0xa87148, 0x6b4229, 0xefbd96];
 
-export type Pose = 'skate' | 'walk' | 'phone' | 'selfie' | 'sit' | 'whirl' | 'stumble' | 'ride' | 'fish' | 'lie' | 'stand' | 'scoot' | 'swim' | 'yank' | 'fall';
+export type Pose = 'skate' | 'walk' | 'phone' | 'selfie' | 'sit' | 'whirl' | 'stumble' | 'ride' | 'fish' | 'lie' | 'stand' | 'scoot' | 'swim' | 'yank' | 'fall' | 'glide';
+
+/** Where each hand (left, right) is kept while walking or skating: a point of the person's own space (x ahead, y up, z to their right), or null to swing free. */
+export type Reach = readonly [THREE.Vector3 | null, THREE.Vector3 | null];
 
 export interface PersonModel {
   group: THREE.Group;
@@ -210,7 +225,7 @@ export interface PersonModel {
     hands are taken by whatever the caller does next. `kick` 0–1: how far through a push on a board.
     `fallT`: seconds into a fall (fall.ts).
   */
-  animate: (t: number, s: { speed: number; pose: Pose; look?: number; pull?: number; scared?: boolean; busy?: boolean; kick?: number; fallT?: number }) => void;
+  animate: (t: number, s: { speed: number; pose: Pose; look?: number; pull?: number; scared?: boolean; busy?: boolean; kick?: number; fallT?: number; reach?: Reach }) => void;
   /** A short cheer (arms up, two little hops; arms only when seated), played over the current pose. */
   cheer: () => void;
   /** Move their mouth for a while (the bubble over their head says what). */
@@ -246,7 +261,7 @@ function personShape(spec: BodySpec, fine: boolean) {
 }
 
 /** That shape in one person's colors (indexed by PARTS). */
-function personGeometry(spec: BodySpec, fine: boolean, palette: THREE.Color[], face: number) {
+function personGeometry(spec: BodySpec, fine: boolean, palette: THREE.Color[], face: number, prints: readonly [number, number]) {
   const shape = personShape(spec, fine), part = shape.userData.part as Uint8Array;
   const g = new THREE.BufferGeometry();
   for (const [k, a] of Object.entries(shape.attributes)) g.setAttribute(k, a as THREE.BufferAttribute);
@@ -262,6 +277,8 @@ function personGeometry(spec: BodySpec, fine: boolean, palette: THREE.Color[], f
   for (let i = 0; i < part.length; i++) {
     if (part[i] === PARTS.skin && pos[i * 3 + 1] > FACE_FROM) uv[i * 2 + 1] = face;
     else if (part[i] === PARTS.hair) uv[i * 2 + 1] = flow;
+    else if (part[i] === PARTS.top) uv[i * 2 + 1] = prints[0];
+    else if (part[i] === PARTS.trousers) uv[i * 2 + 1] = prints[1];
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 1.25);
@@ -389,15 +406,30 @@ export function makePerson(asked: PersonLook): PersonModel {
   palette[PARTS.top] = topC;
   palette[PARTS.foot] = skinC;
   palette[PARTS.collar] = topC.clone().multiplyScalar(0.8);
-  palette[PARTS.trousers] = new THREE.Color(look.trousers ?? 0x40455c);
   palette[PARTS.hair] = new THREE.Color(look.hair ?? 0x6b4026);
-  palette[PARTS.shoe] = new THREE.Color(look.shoes ?? 0xf2ede0);
-  palette[PARTS.sole] = new THREE.Color(look.shoes === undefined || look.shoes > 0x888888 ? 0xd9d5cb : 0x1c1c1f);
+  const build: BodySpec['build'] = height < 0.8 ? 'k' : look.build ?? (style === 'short' || style === 'bald' ? 'm' : 'f');
+  const gray = look.hair ?? 0, elder = !isHuman && build !== 'k' && (gray >> 16) > 0x78 && (gray >> 16) - (gray & 255) < 24;
+  // Nobody has quite the same face, clothes, figure or proportions of the head.
+  const who = isHuman ? 0 : (look.top % 9973) + ((look.hair ?? 0) % 7919) * 3 + ((look.skin ?? 0) % 6151) * 5 + Math.round(height * 1000) * 7 + faceCount++ * 13;
+  const casual = !isHuman && !look.swim && (look.casual ?? NPC_TOPS.includes(look.top));
+  const wear: Outfit = casual ? dressFor(who, { build, elder, top: look.top, deep: ((look.skin ?? 0xffffff) >> 16) < 0xe4, shorts: look.shorts, sleeves: look.sleeves, hat: look.hat || !!look.hatKind || !!look.skates, about: look.about && !look.skates, sport: look.sport }) : {};
+  const shoes = look.shoes ?? wear.shoes ?? 0xf2ede0;
+  palette[PARTS.trousers] = new THREE.Color(wear.trousers ?? look.trousers ?? 0x40455c);
+  palette[PARTS.shoe] = new THREE.Color(shoes);
+  palette[PARTS.sole] = new THREE.Color(look.skates ? oneOf([0xe5487a, 0x1fc9b7, 0xffb020, 0xe8e4da], fact(who, 3.3)) : shoes > 0x888888 ? 0xd9d5cb : 0x1c1c1f);
+  palette[PARTS.hat] = new THREE.Color(look.hatColor ?? wear.hatColor ?? 0x2b2b30);
+  palette[PARTS.pack] = new THREE.Color(wear.packColor ?? 0x2b2b30);
+  palette[PARTS.metal] = new THREE.Color(0x8d939c);
+  const prints = [packPrint(...(wear.topPrint ?? ['plain', 0] as const)), packPrint(...(wear.legPrint ?? ['plain', 0] as const))] as const;
+  const hat = look.hatKind ?? wear.hat;
   const spec: BodySpec = {
-    build: height < 0.8 ? 'k' : look.build ?? (style === 'short' || style === 'bald' ? 'm' : 'f'),
-    shorts: !!look.shorts,
-    longSleeves: look.sleeves ? look.sleeves === 'long' : !look.shorts && (look.top + (look.hair ?? 0)) % 5 < 2,
-    hair: cut,
+    build,
+    shorts: wear.legs ? wear.legs === 'shorts' : !!look.shorts,
+    longSleeves: wear.cut ? wear.cut === 'long' || wear.cut === 'hoodie' : look.sleeves ? look.sleeves === 'long' : !look.shorts && (look.top + (look.hair ?? 0)) % 5 < 2,
+    hair: hat && (cut === 'short' || cut === 'curly') ? 'crop' : cut,
+    ...(wear.legs === 'skirt' ? { skirt: 'knee' as const } : wear.legs === 'long skirt' ? { skirt: 'long' as const } : {}),
+    ...(wear.cut === 'tank' || wear.cut === 'hoodie' ? { cut: wear.cut } : {}),
+    ...(hat ? { hat } : {}), ...(wear.pack ? { pack: wear.pack } : {}), ...(look.skates ? { skates: look.skates } : {}),
     ...(look.swim ? { swim: (look.top + (look.trousers ?? 0)) % 2 ? 'one' as const : 'two' as const, shorts: true, longSleeves: false } : {}),
     square: !isHuman && (look.top ^ (look.skin ?? 0)) % 3 === 0,
   };
@@ -411,15 +443,22 @@ export function makePerson(asked: PersonLook): PersonModel {
   group.updateMatrixWorld(true);
   const joints0 = [hips, torso, head, legs[0], knees[0], feet[0], legs[1], knees[1], feet[1], arms[0], fores[0], arms[1], fores[1], hairTie, mood, gaze, shapeA, shapeB];
   const lods: Partial<Record<'fine' | 'coarse', THREE.BufferGeometry>> = {};
-  const lod = (fine: boolean) => (lods[fine ? 'fine' : 'coarse'] ??= sashed(personGeometry(spec, fine, palette, packed), look.sash, look.trousers));
+  const lod = (fine: boolean) => (lods[fine ? 'fine' : 'coarse'] ??= sashed(personGeometry(spec, fine, palette, packed, prints), look.sash, look.trousers));
   const body = new THREE.SkinnedMesh(lod(false), vcMaterial(THREE.FrontSide, false, false, true));
-  body.bind(new THREE.Skeleton(joints0 as unknown as THREE.Bone[]), new THREE.Matrix4());
-  // Nobody has quite the same face, or the same proportions of the head.
-  const who = isHuman ? 0 : (look.top % 9973) + ((look.hair ?? 0) % 7919) * 3 + ((look.skin ?? 0) % 6151) * 5 + Math.round(height * 1000) * 7 + faceCount++ * 13;
+  // Their figure is in the inverse bind matrices: each bone stretches its own skin, and the joints stay free of it.
+  const figure = look.figure ?? (isHuman ? PLAIN_FIGURE : figureFor(who, build, elder));
+  const BONES: BoneKind[] = ['hips', 'torso', 'other', 'thigh', 'shin', 'other', 'thigh', 'shin', 'other', 'upper', 'fore', 'upper', 'fore'];
+  const inverses = joints0.map((j, i) => new THREE.Matrix4().fromArray(shapeMatrix(boneShape(figure, BONES[i] ?? 'other'))).multiply(j.matrixWorld.clone().invert()));
+  body.bind(new THREE.Skeleton(joints0 as unknown as THREE.Bone[], inverses), new THREE.Matrix4());
+  const chest = boneShape(figure, 'torso'), seat = boneShape(figure, 'hips');
+  arms.forEach((a, i) => { a.position.z = (i ? 1 : -1) * SHOULDER * (1 + (chest.z - 1) * 0.85); });
+  legs.forEach((l, i) => { l.position.z = (i ? 1 : -1) * 0.09 * (1 + (seat.z - 1) * 0.8); });
   const shape = isHuman ? HUMAN_FACES[look === HUMAN_LOOKS.him ? 'him' : 'her'] : faceFor(who, spec.build, look.hair ?? 0x6b4026, style === 'bald');
   setShape(shapeA, shapeB, shape);
   const odd = (k: number) => (isHuman ? 0 : Math.sin(who * k));
-  head.scale.set(1 + 0.02 * odd(1.3), 1 + 0.03 * odd(2.1), 1 + 0.035 * odd(3.7));
+  // A child's head is large for the body.
+  const big = build === 'k' ? 1.2 : 1;
+  head.scale.set(big * (1 + 0.02 * odd(1.3)), big * (1 + 0.03 * odd(2.1)), big * (1 + 0.035 * odd(3.7)));
   if (!isHuman && spec.build !== 'k' && !look.swim) wearGlasses(head, who);
   body.boundingSphere = body.geometry.boundingSphere!.clone();
   body.userData.dynamic = true;
@@ -492,7 +531,7 @@ export function makePerson(asked: PersonLook): PersonModel {
   // Everyone has their own rhythm and way of moving.
   const seed = Math.random() * 100, lookSide = Math.random() < 0.5 ? -1 : 1;
   const own = (k: number) => { const n = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return n - Math.floor(n); };
-  const armAmp = 0.75 + own(3.1) * 0.5, sway = (spec.build === 'f' ? 1.15 : 0.85) + own(5.3) * 0.3, stoop = (own(7.7) - 0.6) * 0.09;
+  const armAmp = 0.75 + own(3.1) * 0.5, sway = (spec.build === 'f' ? 1.15 : 0.85) + own(5.3) * 0.3, stoop = (own(7.7) - 0.6) * 0.09 - (elder ? 0.05 + own(8.9) * 0.16 : 0);
   const cadence = 0.95 + own(2.3) * 0.1, turnout = 0.08 + own(4.9) * 0.14, sitWay = Math.floor(own(11.3) * 2.999), lieWay = Math.floor(own(9.1) * 3.999);
   // Hands full of something built on by others (a bat, a fork) are not free to fold.
   const free = () => (look.prop ?? 'none') === 'none' && !leashed && fores.every((f, i) => f.children.length <= (i === 0 ? 1 : 0));
@@ -512,15 +551,23 @@ export function makePerson(asked: PersonLook): PersonModel {
   };
   /** Bring a hand to a point of the chest's space (y 0 at the waist, 0.5 at the shoulders), elbow toward (ex, ey, ez). */
   const handTo = (i: number, x: number, y: number, z: number, ex: number, ey: number, ez: number) => {
+    // Round the belly and the hips, not through them.
+    const low = Math.max(0, Math.min(1, 1 - y / 0.5));
+    if (x > 0.1) x += (0.12 * Math.max(0, chest.x - 1) + figure.belly) * low;
+    else if (Math.abs(z) > 0.1) z *= 1 + Math.max(0, chest.z - 1) * low;
     target.set(x, y, z).sub(arms[i].position);
     reachWith(arms[i], fores[i], 0.33, 0.29, target, pole.set(ex, ey, ez), 1);
   };
   /** The same, from a point of the person's space (handlebars, the ground). */
   const handAt = (i: number, x: number, y: number, z: number, ex: number, ey: number, ez: number) => {
-    target.set(x, y, z).sub(hips.position).applyQuaternion(q.copy(hips.quaternion).invert()).sub(torso.position).applyQuaternion(q.copy(torso.quaternion).invert());
-    handTo(i, target.x, target.y, target.z, ex, ey, ez);
+    target.set(x, y, z).sub(hips.position).applyQuaternion(q.copy(hips.quaternion).invert()).sub(torso.position).applyQuaternion(q.copy(torso.quaternion).invert()).sub(arms[i].position);
+    reachWith(arms[i], fores[i], 0.33, 0.29, target, pole.set(ex, ey, ez), 1);
   };
   const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+  /** Hands on something: a pram's bar, another hand. The elbows hang. */
+  const keepHands = (to?: Reach) => {
+    if (to) for (const i of [0, 1]) { const p = to[i]; if (p) handAt(i, p.x, p.y, p.z, -0.55, -0.8, i ? 0.25 : -0.25); }
+  };
   const bump = (x: number) => (x <= 0 || x >= 1 ? 0 : Math.min(1, Math.min(x, 1 - x) * 5));
   /** Now and then lift the cup and drink. */
   const coffee = (t: number, sitting: boolean) => {
@@ -678,6 +725,28 @@ export function makePerson(asked: PersonLook): PersonModel {
         }
         break;
       }
+      case 'glide': {
+        // On skates: one leg carries, the other pushes out to the side and comes back behind it.
+        const k = Math.min(1, vs / 1.2), fast = Math.min(1, vs / 4), lift = SKATE_LIFT;
+        cycle = (cycle + dtA * mix(0.45, 0.72, fast) * cadence * (vs > 0.05 ? 1 : 0)) % 1;
+        const carry = Math.sin(cycle * Math.PI * 2), turn = Math.cos(cycle * Math.PI * 2);
+        hips.position.set(-0.05 * fast, mix(0.9, 0.79, k) + lift + Math.abs(carry) * 0.02 * k, -carry * 0.085 * k);
+        hips.rotation.set(-carry * 0.07 * k, turn * 0.1 * k, -0.1 - 0.14 * fast);
+        torso.rotation.set(carry * 0.05 * k, -turn * 0.16 * k, -0.06 - 0.26 * fast + breath * 0.01);
+        head.rotation.set(0, turn * 0.05 * k, 0.1 + 0.36 * fast);
+        for (const i of [0, 1]) {
+          // 0 to 0.5: rolling, then pushing away; 0.5 to 1: off the ground, back under the body.
+          const side = i ? 1 : -1, c = (cycle + (i ? 0.5 : 0)) % 1, push = smoothStep(0.2, 0.52, c) * (1 - smoothStep(0.55, 0.92, c)), up = c > 0.52 ? Math.sin(Math.PI * (c - 0.52) / 0.48) : 0;
+          step(i, mix(i ? 0.09 : -0.05, 0.07 - push * 0.3 - up * 0.16, k), ANKLE + lift + up * 0.09 * k, side * mix(0.1, 0.035 + push * 0.34, k), -up * 0.3 * k, 0.12 + push * 0.5 * k);
+        }
+        for (const i of [0, 1]) {
+          const side = i ? 1 : -1, w = carry * side * k;
+          arms[i].rotation.set(-side * (0.3 + 0.16 * Math.abs(w)), side * 0.25 * fast, 0.14 + w * (0.35 + 0.55 * fast));
+          fores[i].rotation.z = 0.45 + 0.4 * fast + Math.max(0, w) * 0.35;
+        }
+        keepHands(s.reach);
+        break;
+      }
       case 'lie':
         lieDown(tt);
         break;
@@ -775,7 +844,7 @@ export function makePerson(asked: PersonLook): PersonModel {
           step(i, mix(r.x, f.x + pull * 0.08, k), mix(r.y, f.y, k), mix(r.z, side * mix(0.066, 0.045, run), k), mix(r.pitch, f.pitch, k), mix(turnout + 0.06, turnout * 0.7, k));
         }
         // Arms hang and swing against the legs, a little behind them; elbows close when running.
-        const wide = 0.09 + own(1.9) * 0.05;
+        const wide = 0.09 + own(1.9) * 0.05 + Math.max(0, figure.girth) * 0.07;
         const swingOf = (i: number, late: number) => (i ? 1 : -1) * Math.cos(tau * c - 0.35 - late) * mix(0.36, 0.75, run) * armAmp * k;
         const hang = (i: number) => {
           const w = swingOf(i, 0), late = swingOf(i, 0.45);
@@ -801,6 +870,7 @@ export function makePerson(asked: PersonLook): PersonModel {
           coffee(t, false);
         } else hang(1);
         if (way) rest(way, t);
+        keepHands(s.reach);
       }
     }
     // Cheering: both arms thrown up and two little hops (seated people just raise their arms).

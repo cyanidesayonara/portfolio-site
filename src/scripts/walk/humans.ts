@@ -23,11 +23,21 @@ export interface BodySpec {
   swim?: 'one' | 'two';
   /** A broader jaw. */
   square?: boolean;
+  /** Instead of trousers or shorts. */
+  skirt?: 'knee' | 'long';
+  /** Instead of a shirt with sleeves. */
+  cut?: 'tank' | 'hoodie';
+  hat?: 'cap' | 'straw' | 'scarf' | 'helmet';
+  pack?: 'back' | 'cross';
+  /** Skates in place of shoes; whoever wears them stands SKATE_LIFT higher. */
+  skates?: 'inline' | 'quad';
 }
+/** How high skates lift their wearer (m). */
+export const SKATE_LIFT = 0.082;
 
-export const PARTS = { skin: 0, top: 1, trousers: 2, hair: 3, shoe: 4, sole: 5, collar: 6, foot: 7 } as const;
+export const PARTS = { skin: 0, top: 1, trousers: 2, hair: 3, shoe: 4, sole: 5, collar: 6, foot: 7, hat: 8, pack: 9, metal: 10 } as const;
 /** The surface each part shades as (characterShaders.ts), by PARTS id. */
-export const PART_SURFACE: number[] = [SURFACES.skin, SURFACES.cloth, SURFACES.cloth, SURFACES.hair, SURFACES.leather, SURFACES.plain, SURFACES.cloth, SURFACES.skin];
+export const PART_SURFACE: number[] = [SURFACES.skin, SURFACES.cloth, SURFACES.cloth, SURFACES.hair, SURFACES.leather, SURFACES.plain, SURFACES.cloth, SURFACES.skin, SURFACES.cloth, SURFACES.cloth, SURFACES.leather];
 
 /** Joint order for the skeleton. */
 export const JOINTS = { hips: 0, torso: 1, head: 2, legL: 3, kneeL: 4, footL: 5, legR: 6, kneeR: 7, footR: 8, armL: 9, foreL: 10, armR: 11, foreR: 12, hairTie: 13 } as const;
@@ -197,7 +207,7 @@ const piece = (key: string, make: () => Out) => {
   return p;
 };
 
-export const specKey = (s: BodySpec, fine: boolean) => `${s.build}|${s.shorts}|${s.longSleeves}|${s.hair}|${!!s.square}|${s.swim ?? ''}|${fine}`;
+export const specKey = (s: BodySpec, fine: boolean) => `${s.build}|${s.shorts}|${s.longSleeves}|${s.hair}|${!!s.square}|${s.swim ?? ''}|${s.skirt ?? ''}|${s.cut ?? ''}|${s.hat ?? ''}|${s.pack ?? ''}|${s.skates ?? ''}|${fine}`;
 
 export const hasBody = (key: string) => cache.has(key);
 /** Take a body shaped elsewhere (humans.worker.ts). */
@@ -208,13 +218,18 @@ export function humanBody(spec: BodySpec, fine: boolean): HumanBody {
   const hit = cache.get(key);
   if (hit) return hit;
   const b = spec.build;
+  const cut: Cut = spec.cut ?? (spec.longSleeves ? 'long' : 'tee'), bare = cut === 'tank' ? 'tank' : cut === 'tee' ? 'tee' : 'long';
+  const legs: Legs = spec.skirt ?? (spec.shorts ? 'shorts' : 'trousers');
   const all: Out = [
     ...piece(`head|${b}|${!!spec.square}|${fine}|${!!spec.swim}`, () => headPiece(b, fine, !!spec.square, !!spec.swim)),
-    ...(spec.hair === 'bald' ? [] : piece(`hair|${b}|${spec.hair}|${fine}`, () => hairPiece(b, spec.hair, fine))),
+    ...(spec.hair === 'bald' || spec.hat === 'scarf' ? [] : piece(`hair|${b}|${spec.hair}|${fine}`, () => hairPiece(b, spec.hair, fine))),
+    ...(spec.hat ? piece(`hat|${b}|${spec.hat}|${fine}`, () => hatPiece(b, spec.hat!, fine)) : []),
     ...(spec.swim ? piece(`swim|${b}|${b === 'f' ? spec.swim : ''}|${fine}`, () => swimPiece(b, spec.swim!, fine)) : [
-    ...piece(`shirt|${b}|${spec.longSleeves}|${fine}`, () => shirtPiece(b, spec.longSleeves, fine)),
-    ...piece(`arms|${b}|${spec.longSleeves}|${fine}`, () => armPiece(b, spec.longSleeves, fine)),
-    ...piece(`legs|${b}|${spec.shorts}|${fine}`, () => legPiece(b, spec.shorts, fine)),
+    ...piece(`shirt|${b}|${cut}|${fine}`, () => shirtPiece(b, cut, fine)),
+    ...piece(`arms|${b}|${bare}|${fine}`, () => armPiece(b, bare, fine)),
+    ...piece(`legs|${b}|${legs}|${fine}`, () => legPiece(b, legs, fine)),
+    ...piece(`feet|${spec.skates ?? ''}|${fine}`, () => (spec.skates ? skatePiece(spec.skates, fine) : shoePiece(fine))),
+    ...(spec.pack ? piece(`pack|${b}|${spec.pack}|${fine}`, () => packPiece(b, spec.pack!, fine)) : []),
     ]),
   ];
   const s = joinSurfaces(all.map((o) => o.s));
@@ -482,28 +497,34 @@ function shift(s: Surface, by: (x: number, y: number, z: number) => number): Sur
   return refreshNormals(s);
 }
 
-function shirtPiece(b: BodySpec['build'], longSleeves: boolean, fine: boolean): Out {
-  const f = b === 'f';
+type Cut = 'tank' | 'tee' | 'long' | 'hoodie';
+/** How far down the arm each kind of sleeve reaches (m). */
+const SLEEVE: Record<Cut, number> = { tank: 0.022, tee: 0.235, long: 0.55, hoodie: 0.556 };
+
+function shirtPiece(b: BodySpec['build'], cut: Cut, fine: boolean): Out {
+  const f = b === 'f', hood = cut === 'hoodie', longSleeves = hood || cut === 'long', thick = hood ? 0.009 : 0;
   // Close at the shoulder, looser toward the cuff.
-  const loose = longSleeves ? [0.001, 0.004, 0.006, 0.006] : [0.001, 0.009, 0.013];
+  const loose = hood ? [0.008, 0.012, 0.014, 0.013] : longSleeves ? [0.001, 0.004, 0.006, 0.006] : [0.001, 0.009, 0.013];
   const q = [
     ...torsoPrims(b),
     // Hangs from the chest instead of clinging to the waist.
     prim(J.torso, [0.006, 1.33, 0], [0.002, 1.03, 0], f ? 0.1 : 0.112, f ? 0.104 : 0.114, 0.06, f ? 1.26 : 1.32),
     prim(J.hips, [0, 1.0, 0], [0, 0.88, 0], f ? 0.11 : 0.114, 0.129, 0.05, 1.43),
-    ...[-1, 1].flatMap((side) => mod(armPrims(side, b, false).slice(0, longSleeves ? 4 : 3), (p) => p).map((p, i) => ({ ...p, ra: p.ra + (loose[i - 1] ?? 0), rb: p.rb + loose[i] }))),
+    ...[-1, 1].flatMap((side) => armPrims(side, b, false).slice(0, longSleeves ? 4 : 3).map((p, i) => ({ ...p, ra: p.ra + (loose[i - 1] ?? 0), rb: p.rb + loose[i] }))),
   ];
-  const end = longSleeves ? 0.55 : 0.235;
-  const hem = f ? 0.88 : 0.86;
+  const end = SLEEVE[cut];
+  const hem = hood ? 0.84 : f ? 0.88 : 0.86;
   const region = (x: number, y: number, z: number) => {
     let d = Math.max(hem - y, y - (1.585 + Math.abs(z) * 0.1 - Math.max(0, x) * 0.62));
+    // A vest leaves the shoulders and more of the neck bare.
+    if (cut === 'tank') d = Math.max(d, Math.min(y - (1.475 - Math.max(0, x) * 0.5), Math.abs(Math.abs(z) - 0.1) - 0.021), 0.098 - Math.hypot(y - 1.425, (Math.abs(z) - 0.2) * 0.85));
     for (const side of [-1, 1]) {
       const l = alongLimb(armPivot(side), side, BIND_ARM, x, y, z);
       if (l.off < 0.13 && z * side > 0.12) d = Math.max(d, l.down - end);
     }
     return d;
   };
-  const s = buildSurface(q, { step: fine ? 0.0195 : 0.034, offset: 0.01, region, blend: 0.026 });
+  const s = buildSurface(q, { step: fine ? 0.0195 : 0.034, offset: 0.01 + thick, region, blend: 0.026 });
   if (fine) drape(s, (x, y, z) => {
     const side = z < 0 ? -1 : 1, l = alongLimb(armPivot(side), side, BIND_ARM, x, y, z);
     if (l.off > 0.09 || l.down < 0.03) return 0;
@@ -511,11 +532,32 @@ function shirtPiece(b: BodySpec['build'], longSleeves: boolean, fine: boolean): 
     const bunch = longSleeves ? smooth(0.1, 0.02, Math.abs(l.down - 0.33)) + 0.6 * smooth(0.07, 0.01, Math.abs(l.down - 0.5)) : 0;
     return Math.sin(l.down * 95 + x * 40) * bunch * 0.0036 + Math.sin(x * 60 + l.down * 28 + side) * smooth(0.03, 0.12, l.down) * 0.0016;
   });
-  return [{
+  const out: Out = [{
     s,
     // A ribbed band round the neck.
-    part: (x, y, z) => (y > 1.569 + Math.abs(z) * 0.1 - Math.max(0, x) * 0.62 ? PARTS.collar : PARTS.top),
+    part: (x, y, z) => (!hood && cut !== 'tank' && y > 1.569 + Math.abs(z) * 0.1 - Math.max(0, x) * 0.62 ? PARTS.collar : PARTS.top),
   }];
+  if (cut === 'tank') out.push({
+    // What the vest leaves bare.
+    s: buildSurface([...torsoPrims(b).filter((p) => p.bone === J.torso), ...[-1, 1].flatMap((side) => armPrims(side, b, false).slice(0, 2))], {
+      step: fine ? 0.0155 : 0.027, blend: 0.026, region: (_x, y) => Math.max(y - 1.582, 1.2 - y),
+      keep: (x, y, z) => alongLimb(armPivot(Math.sign(z) || 1), Math.sign(z) || 1, BIND_ARM, x, y, z).down < 0.13 || Math.abs(z) < 0.14,
+    }),
+    part: () => PARTS.skin,
+  });
+  if (hood) out.push({
+    // The hood, lying down the back.
+    s: buildSurface([
+      prim(J.torso, [-0.096, 1.555, -0.045], [-0.096, 1.555, 0.045], 0.04, 0.04, 0.04),
+      prim(J.torso, [-0.118, 1.47, -0.02], [-0.118, 1.47, 0.02], 0.03, 0.03, 0.06),
+      ...[-1, 1].flatMap((side) => [
+        prim(J.torso, [-0.09, 1.56, side * 0.045], [-0.02, 1.575, side * 0.083], 0.038, 0.026, 0.04),
+        prim(J.torso, [-0.02, 1.575, side * 0.083], [0.062, 1.515, side * 0.06], 0.026, 0.017, 0.03),
+      ]),
+    ], { step: fine ? 0.0125 : 0.022, blend: 0.03 }),
+    part: () => PARTS.top,
+  });
+  return out;
 }
 
 /** Where the arm ends and the hand, which is shaped on a finer grid, begins. */
@@ -527,8 +569,8 @@ const handPiece = (b: BodySpec['build'], fine: boolean): Out => [-1, 1].map((sid
   part: () => PARTS.foot,
 }));
 
-function armPiece(b: BodySpec['build'], longSleeves: boolean, fine: boolean): Out {
-  const from = longSleeves ? 0.525 : 0.217;
+function armPiece(b: BodySpec['build'], sleeve: 'tank' | 'tee' | 'long', fine: boolean): Out {
+  const from = sleeve === 'long' ? 0.525 : sleeve === 'tee' ? 0.217 : 0.11;
   const arms: Out = [-1, 1].map((side) => ({
     s: buildSurface(armPrims(side, b, fine), {
       step: fine ? 0.0118 : 0.024, blend: 0.02,
@@ -539,40 +581,193 @@ function armPiece(b: BodySpec['build'], longSleeves: boolean, fine: boolean): Ou
   return [...arms, ...piece(`hands|${b}|${fine}`, () => handPiece(b, fine))];
 }
 
-function legPiece(b: BodySpec['build'], shorts: boolean, fine: boolean): Out {
-  const out: Out = [];
+type Legs = 'trousers' | 'shorts' | 'knee' | 'long';
+
+function legPiece(b: BodySpec['build'], kind: Legs, fine: boolean): Out {
+  const out: Out = [], shorts = kind === 'shorts', skirt = kind === 'knee' || kind === 'long', wide = b === 'k' ? 0.94 : 1;
   const pelvis = torsoPrims(b).filter((q) => q.bone === J.hips);
   const cloth = [
     ...pelvis,
     ...[-1, 1].flatMap((side) => {
       const u = side < 0 ? J.legL : J.legR, k = side < 0 ? J.kneeL : J.kneeR;
       const legs = legPrims(side, b);
+      if (skirt) {
+        // One tube round both legs, each half going along with its own leg.
+        const q = [prim(u, [0, 0.88, side * 0.07], [0, 0.48, side * 0.085], 0.104 * wide, (kind === 'knee' ? 0.13 : 0.116) * wide, 0.16)];
+        return kind === 'knee' ? q : [...q, prim(k, [0, 0.44, side * 0.085], [0, 0.1, side * 0.1], 0.118 * wide, 0.152 * wide, 0.16)];
+      }
       return shorts
         ? [prim(u, leg(side, 0, 0), leg(side, 0.004, 0.36), 0.09, 0.084, 0.03)]
         : [...legs, prim(k, leg(side, -0.004, 0.6), leg(side, 0.004, 0.84), 0.05, 0.051, 0.05)];
     }),
   ];
+  const end = kind === 'shorts' ? 0.31 : kind === 'knee' ? 0.405 : kind === 'long' ? 0.76 : 0.83;
   const region = (x: number, y: number, z: number) => {
     let d = y - 0.93;
+    if (skirt) return Math.max(d, 0.9 - end - y);
     for (const side of [-1, 1]) {
       if (z * side < 0) continue;
       const l = alongLimb(legPivot(side), side, BIND_LEG, x, y, z);
-      d = Math.max(d, l.down - (shorts ? 0.31 : 0.83));
+      d = Math.max(d, l.down - end);
     }
     return d;
   };
-  const s = buildSurface(cloth, { step: fine ? 0.0195 : 0.034, offset: 0.009, region, blend: 0.026 });
-  if (fine) crease(s, (_x, y) => Math.max(0.25, smooth(0.13, 0.03, Math.abs(y - 0.46)), smooth(0.2, 0.08, y), smooth(0.09, 0.02, Math.abs(y - 0.86)) * 0.8));
+  const s = buildSurface(cloth, { step: fine ? 0.0195 : 0.034, offset: 0.009, region, blend: skirt ? 0.11 : 0.026 });
+  // A skirt falls in folds that open toward the hem; trousers crease where they bend.
+  if (fine && skirt) shift(s, (x, y, z) => Math.sin(Math.atan2(z, x) * 13 + Math.sin(y * 9) * 0.8) * 0.0075 * smooth(0.86, 0.5, y));
+  else if (fine) crease(s, (_x, y) => Math.max(0.25, smooth(0.13, 0.03, Math.abs(y - 0.46)), smooth(0.2, 0.08, y), smooth(0.09, 0.02, Math.abs(y - 0.86)) * 0.8));
   out.push({ s, part: () => PARTS.trousers });
-  for (const side of [-1, 1]) {
-    if (shorts) out.push({
-      s: buildSurface(mod(legPrims(side, b), (q) => ({ ...q, k: Math.max(q.k, 0.055) })), { step: fine ? 0.0165 : 0.034, blend: 0.036, keep: (x, y, z) => alongLimb(legPivot(side), side, BIND_LEG, x, y, z).down > 0.26 }),
-      part: () => PARTS.skin,
-    });
-    const flat = (_x: number, y: number) => 0.003 - y;
-    out.push({ s: buildSurface(shoePrims(side), { step: fine ? 0.0135 : 0.024, region: flat }), part: (_x, y) => (y < 0.0235 ? PARTS.sole : PARTS.shoe) });
-  }
+  if (kind !== 'trousers') for (const side of [-1, 1]) out.push({
+    s: buildSurface(legPrims(side, b).map((q) => ({ ...q, k: Math.max(q.k, 0.055) })), { step: fine ? 0.0165 : 0.034, blend: 0.036, keep: (x, y, z) => alongLimb(legPivot(side), side, BIND_LEG, x, y, z).down > end - 0.05 }),
+    part: () => PARTS.skin,
+  });
   return out;
+}
+
+const shoePiece = (fine: boolean): Out => [-1, 1].map((side) => ({
+  s: buildSurface(shoePrims(side), { step: fine ? 0.0135 : 0.024, region: (_x, y) => 0.003 - y }),
+  part: (_x, y) => (y < 0.0235 ? PARTS.sole : PARTS.shoe),
+}));
+
+/** A boot with four wheels in a line under it, or two and two. They hang SKATE_LIFT below the ankle's usual ground. */
+function skatePiece(kind: 'inline' | 'quad', fine: boolean): Out {
+  return [-1, 1].flatMap((side) => {
+    const bone = side < 0 ? J.footL : J.footR, a = leg(side, 0, 0.84), F = (x: number, y: number, z = 0): V3 => [a[0] + x, y, a[2] + side * z];
+    const boot = buildSurface([...shoePrims(side), prim(bone, F(-0.016, 0.08), F(-0.022, 0.2), 0.049, 0.052, 0.04, 0.94), prim(bone, F(-0.03, 0.02), F(0.12, 0.015), 0.036, 0.034, 0.02)], { step: fine ? 0.0135 : 0.024, region: (_x, y) => Math.max(-0.006 - y, y - 0.205) });
+    const wheel = (x: number, z: number, r: number, w: number) => ({ s: wheelAt(F(x, r - SKATE_LIFT, z), r, w, bone, fine ? 14 : 8), part: () => PARTS.sole as number });
+    const plate = (x0: number, x1: number, y0: number, y1: number, w: number) => ({ s: slab(F((x0 + x1) / 2, (y0 + y1) / 2), [(x1 - x0) / 2, (y1 - y0) / 2, w / 2], bone), part: () => PARTS.metal as number });
+    const gear = kind === 'inline'
+      ? [-0.078, 0, 0.078, 0.156].map((x) => wheel(x - 0.018, 0, 0.037, 0.024)).concat(plate(-0.085, 0.128, -0.046, 0, 0.032))
+      : [-0.052, 0.098].flatMap((x) => [-0.036, 0.036].map((z) => wheel(x, z, 0.029, 0.034))).concat(plate(-0.07, 0.118, -0.034, -0.004, 0.05));
+    if (kind === 'quad') gear.push({ s: ball(F(0.155, -0.026), [0.02, 0.02, 0.02], bone, false), part: () => PARTS.sole });
+    return [{ s: boot, part: () => PARTS.shoe }, ...gear];
+  });
+}
+
+/** Everything of a surface on one bone. */
+function onBone(position: number[], index: number[], bone: number): Surface {
+  const n = position.length / 3, skinIndex = new Uint16Array(n * 4), skinWeight = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) { skinIndex[i * 4] = bone; skinWeight[i * 4] = 1; }
+  return refreshNormals({ position: new Float32Array(position), normal: new Float32Array(position.length), skinIndex, skinWeight, index });
+}
+/** A box, `half` its size each way. */
+function slab(at: V3, half: V3, bone: number): Surface {
+  const p: number[] = [], index: number[] = [];
+  for (let axis = 0; axis < 3; axis++) for (const s of [-1, 1]) {
+    const u = (axis + 1) % 3, w = (axis + 2) % 3, o = p.length / 3;
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const v: V3 = [...at]; v[axis] += s * half[axis]; v[u] += a * half[u]; v[w] += b * half[w]; p.push(...v); }
+    index.push(...(s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map((i) => i + o));
+  }
+  return onBone(p, index, bone);
+}
+/** A flat strap along `at`, `half` its width each way, its face turned away from the body (`dist`). */
+function ribbon(at: V3[], dist: (x: number, y: number, z: number) => number, half: number, thick: number, bone: number): Surface {
+  const p: number[] = [], index: number[] = [], e = 0.004;
+  at.forEach((c, i) => {
+    const a = at[Math.max(0, i - 1)], b = at[Math.min(at.length - 1, i + 1)], t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const d = dist(...c), g = [dist(c[0] + e, c[1], c[2]) - d, dist(c[0], c[1] + e, c[2]) - d, dist(c[0], c[1], c[2] + e) - d], l = Math.hypot(...g) || 1;
+    const n = g.map((v) => v / l), w = [t[1] * n[2] - t[2] * n[1], t[2] * n[0] - t[0] * n[2], t[0] * n[1] - t[1] * n[0]], m = Math.hypot(...w) || 1;
+    for (const [s, o] of [[-1, -0.5], [-1, 0.35], [0, 0.5], [1, 0.35], [1, -0.5]]) p.push(...[0, 1, 2].map((k) => c[k] + (w[k] / m) * half * s + n[k] * thick * o));
+    if (i) for (let k = 0; k < 4; k++) { const q = (i - 1) * 5 + k, r = i * 5 + k; index.push(q, q + 1, r + 1, q, r + 1, r); }
+  });
+  return onBone(p, index, bone);
+}
+/** A wheel across the body: a tread and two faces. */
+function wheelAt(at: V3, r: number, width: number, bone: number, n: number): Surface {
+  const p: number[] = [], index: number[] = [], ring = (z: number, k: number) => { const o = p.length / 3; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; p.push(at[0] + Math.cos(a) * r * k, at[1] + Math.sin(a) * r * k, at[2] + z); } return o; };
+  const a = ring(-width / 2, 0.86), b = ring(-width / 4, 1), c = ring(width / 4, 1), d = ring(width / 2, 0.86);
+  for (const [q, s] of [[a, b], [b, c], [c, d]]) for (let i = 0; i < n; i++) { const j = (i + 1) % n; index.push(q + i, q + j, s + j, q + i, s + j, s + i); }
+  for (let i = 1; i + 1 < n; i++) index.push(a, a + i + 1, a + i, d, d + i, d + i + 1);
+  return onBone(p, index, bone);
+}
+
+/**
+  A shape turned round an upright axis over the skull: rings of [height over the head joint,
+  radius], a touch longer than wide. `tilt` leans it back (negative) or over the eyes.
+*/
+function turned(rings: readonly (readonly [number, number])[], n: number, tilt: number, droop = 0): Surface {
+  const p: number[] = [], index: number[] = [], c = Math.cos(tilt), s = Math.sin(tilt), y0 = 0.11;
+  for (const [y, r] of rings) for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, x = Math.cos(a) * r * 1.07, z = Math.sin(a) * r * 0.9, h = y - y0 - droop * Math.max(0, r - 0.14) * Math.cos(a * 2);
+    p.push(-0.014 + x * c + h * s, HEAD_Y + y0 - x * s + h * c, z);
+  }
+  for (let j = 0; j + 1 < rings.length; j++) for (let i = 0; i < n; i++) {
+    const a = j * n + i, b = j * n + ((i + 1) % n);
+    index.push(a, a + n, b + n, a, b + n, b);
+  }
+  const top = (rings.length - 1) * n;
+  for (let i = 1; i + 1 < n; i++) index.push(top, top + i + 1, top + i);
+  return onBone(p, index, J.head);
+}
+
+function hatPiece(b: BodySpec['build'], kind: NonNullable<BodySpec['hat']>, fine: boolean): Out {
+  const n = fine ? 30 : 14, hat = () => PARTS.hat as number;
+  const dome = (r: number, y0: number, y1: number, m: number) => Array.from({ length: m + 1 }, (_, i) => { const a = (i / m) * Math.PI * 0.47; return [y0 + Math.sin(a) * (y1 - y0), r * Math.cos(a) ** 0.72] as const; });
+  if (kind === 'cap') {
+    const visor: number[] = [], index: number[] = [], U = fine ? 12 : 7, V = 4;
+    // A curved bill, top and underside.
+    for (const under of [0, 1]) for (let v = 0; v <= V; v++) for (let u = 0; u <= U; u++) {
+      const a = (u / U - 0.5) * 2.05, k = v / V, r = 0.118 + k * 0.075 * Math.cos(a * 1.15) ** 0.5, z = Math.sin(a) * r * 0.82;
+      visor.push(-0.014 + Math.cos(a) * r * 1.04, HEAD_Y + 0.128 - k * 0.016 - z * z * 2.6 * (0.4 + k) - under * 0.005, z);
+    }
+    const W = U + 1, half = (V + 1) * W;
+    for (let v = 0; v < V; v++) for (let u = 0; u < U; u++) {
+      const a = v * W + u, c = a + W;
+      index.push(a, a + 1, c + 1, a, c + 1, c, half + a, half + c + 1, half + a + 1, half + a, half + c, half + c + 1);
+    }
+    return [{ s: turned([[0.117, 0.113], ...dome(0.1165, 0.122, 0.224, fine ? 8 : 4)], n, -0.06), part: hat }, { s: onBone(visor, index, J.head), part: hat }];
+  }
+  if (kind === 'straw') return [{
+    s: turned([[0.126, 0.117], [0.121, 0.17], [0.117, 0.222], [0.123, 0.224], [0.13, 0.17], [0.136, 0.124], [0.15, 0.1195], [0.175, 0.117], [0.208, 0.112], [0.222, 0.1], [0.227, 0.08]], n, 0.03, 0.14), part: hat,
+  }];
+  if (kind === 'helmet') return [{ s: turned([[0.112, 0.112], [0.106, 0.124], [0.114, 0.131], ...dome(0.131, 0.126, 0.248, fine ? 8 : 4)], n, -0.02), part: hat }];
+  // A headscarf: round the face, over the hair at the back and down onto the shoulders.
+  const H = (x: number, y: number, z = 0): V3 => [x, HEAD_Y + y, z];
+  const s = buildSurface([
+    ...headPrims(b === 'k', b === 'f'),
+    prim(J.head, H(-0.066, 0.12), H(-0.07, 0.06), 0.072, 0.066, 0.05, 1.05),
+    prim(J.head, H(-0.01, 0.0), H(0.006, -0.065), 0.072, 0.07, 0.05, 1.1),
+    prim(J.torso, H(-0.01, -0.13), H(0.004, -0.19), 0.088, 0.1, 0.07, 1.25),
+    ...[-1, 1].map((side) => prim(J.torso, H(-0.02, -0.15, side * 0.05), H(0.0, -0.215, side * 0.115), 0.06, 0.05, 0.06)),
+  ], {
+    step: fine ? 0.0125 : 0.022, offset: 0.012, blend: 0.035,
+    region: (x, y, z) => {
+      const hy = y - HEAD_Y, open = x < 0.0 ? 1 : Math.hypot(z / 0.066, (hy - 0.058) / 0.096) - 1;
+      return Math.max(-0.235 - hy + Math.max(0, x) * 0.5, -open * 0.06);
+    },
+  });
+  if (fine) shift(s, (x, y, z) => Math.sin(y * 70 + Math.atan2(z, x) * 4) * 0.0035 * smooth(HEAD_Y + 0.02, HEAD_Y - 0.08, y));
+  return [{ s, part: hat }];
+}
+
+/** A backpack with its straps, or a small bag at the hip on a strap across the chest. */
+function packPiece(b: BodySpec['build'], kind: 'back' | 'cross', fine: boolean): Out {
+  const pack = () => PARTS.pack as number;
+  // Where a strap runs: over the shirt, at (y, z), in front or behind, and over the shoulder.
+  const torso = torsoPrims(b).concat(prim(J.torso, [0.006, 1.33, 0], [0.002, 1.03, 0], b === 'f' ? 0.102 : 0.114, 0.118, 0.06, 1.34));
+  const gap = 0.021;
+  const over = (y: number, z: number, face: number): V3 => { let x = face * 0.3; while (Math.abs(x) > 0.01 && bodyDistance(torso, x, y, z) > gap) x -= face * 0.004; return [x, y, z]; };
+  const top = (x: number, z: number): V3 => { let y = 1.7; while (bodyDistance(torso, x, y, z) > gap) y -= 0.004; return [x, y, z]; };
+  const run = (at: V3[]) => ({ s: ribbon(at, (x, y, z) => bodyDistance(torso, x, y, z), 0.016, 0.006, J.torso), part: pack });
+  /** Up the back at [y, z] points, over the shoulder at `z`, down the front; close enough together to follow the body. */
+  const strap = (back: [number, number][], z: number, front: [number, number][]) => {
+    const dense = (q: [number, number][]) => q.flatMap(([y, w], i) => (i + 1 < q.length ? [0, 0.34, 0.67].map((t) => [y + (q[i + 1][0] - y) * t, w + (q[i + 1][1] - w) * t] as [number, number]) : [[y, w] as [number, number]]));
+    return [...dense(back).map(([y, w]) => over(y, w, -1)), ...[-0.07, -0.045, -0.02, 0.005, 0.03].map((x) => top(x, z)), ...dense(front).map(([y, w]) => over(y, w, 1))];
+  };
+  if (kind === 'back') {
+    const box = [-1, 1].flatMap((s) => [
+      prim(J.torso, [-0.186, 1.16, s * 0.072], [-0.18, 1.41, s * 0.062], 0.062, 0.052, 0.05),
+      prim(J.torso, [-0.23, 1.15, s * 0.055], [-0.224, 1.25, s * 0.05], 0.036, 0.034, 0.03),
+    ]);
+    const straps = [-1, 1].map((s) => run(strap([[1.42, s * 0.08], [1.47, s * 0.084]], s * 0.088, [[1.49, s * 0.093], [1.38, s * 0.108], [1.27, s * 0.13], [1.2, s * 0.152]])));
+    return [{ s: buildSurface(box, { step: fine ? 0.0165 : 0.03 }), part: pack }, ...straps];
+  }
+  // From the left shoulder to the right hip.
+  const sling = run(strap([[1.08, 0.14], [1.25, 0.05], [1.45, -0.07]], -0.085, [[1.49, -0.08], [1.33, 0.015], [1.08, 0.145]]));
+  return [
+    sling,
+    { s: buildSurface([prim(J.torso, [-0.05, 1.03, 0.204], [0.06, 1.03, 0.204], 0.055, 0.055, 0.02, 0.55), prim(J.torso, [-0.05, 0.95, 0.206], [0.06, 0.95, 0.206], 0.055, 0.055, 0.05, 0.55)], { step: fine ? 0.0165 : 0.026 }), part: pack },
+  ];
 }
 
 /** Bare skin from the neck to the toes, with swimwear lying on it. */

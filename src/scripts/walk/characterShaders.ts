@@ -19,7 +19,7 @@
 import * as THREE from 'three';
 
 import { SURFACES } from './surfaces.ts';
-import { HEAD_Y } from './humans.ts';
+import { BIND_ARM, BIND_LEG, HEAD_Y, SHOULDER } from './humans.ts';
 import { FACE_BONES } from './faces.ts';
 export { SURFACES };
 export type Surface = keyof typeof SURFACES;
@@ -210,6 +210,106 @@ void chFace(vec3 p, float foot, inout vec3 skin, inout float rough, inout float 
 }
 `;
 
+/**
+  Prints and seams on clothes, drawn in the body's own coordinates as it was built: standing, the
+  arms held out. `vChF` is packPrint() of wardrobe.ts; the numbers are its PRINTS.
+*/
+const PRINT = /* glsl */ `
+/** How much of a band \`w\` of every 1 covers x, \`f\` being a pixel's width in x. */
+float chBand(float x, float w, float f) { return mix(smoothstep(0.5 - w * 0.5 - f, 0.5 - w * 0.5 + f, 0.5 - abs(fract(x) - 0.5)), w, smoothstep(0.35, 0.9, f)); }
+/** A thin line at 0. */
+float chLine(float x, float w, float f) { return smoothstep(w + f, w - f * 0.3, abs(x)) * smoothstep(3.0, 1.0, f / w); }
+void chPrint(vec3 p, float foot, inout vec3 col, inout float rough) {
+  float code = floor(vChF - 0.5), rgb = floor(code / 32.0);
+  int kind = int(code - rgb * 32.0 + 0.5);
+  vec3 two = pow(vec3(floor(rgb / 1024.0), mod(floor(rgb / 32.0), 32.0), mod(rgb, 32.0)) / 31.0, vec3(2.2));
+  float az = abs(p.z), f = foot * 0.75 + 0.0004, near = 1.0 - smoothstep(0.0025, 0.006, foot);
+  if (kind >= 20) {
+    // Down the leg and out from its middle.
+    float dy = p.y - 0.9, dz = az - 0.09, down = -dy * ${Math.cos(BIND_LEG).toFixed(5)} + dz * ${Math.sin(BIND_LEG).toFixed(5)}, out1 = dy * ${Math.sin(BIND_LEG).toFixed(5)} + dz * ${Math.cos(BIND_LEG).toFixed(5)};
+    if (kind == 20) {
+      float worn = exp(-pow((down - 0.2) / 0.16, 2.0)) * smoothstep(0.0, 0.06, p.x) + 0.6 * exp(-pow((down - 0.46) / 0.07, 2.0)) * smoothstep(0.0, 0.05, p.x) + 0.45 * smoothstep(-0.05, -0.11, p.x) * smoothstep(0.2, 0.02, down);
+      float twill = mix(0.5, chNoise(vec3((p.x + p.z) * 260.0 + p.y * 300.0, p.y * 90.0, p.x * 90.0)), near);
+      col *= 0.8 + 0.3 * twill + 0.22 * (chNoise(p * vec3(30.0, 12.0, 30.0)) - 0.5);
+      col = mix(col, col * 1.35 + 0.035, clamp(worn, 0.0, 1.0));
+      // Seams down the outside and inside, pockets and the hem.
+      float seam = chLine(p.x, 0.0022, f) * step(0.02, abs(out1));
+      float pocket = chLine(length(vec2(p.x - 0.075, (down + 0.03) * 1.1)) - 0.062, 0.0016, f) * step(0.0, out1) * smoothstep(0.0, 0.02, p.x) * step(-0.02, down);
+      float hem = chLine(down - 0.805, 0.0016, f);
+      col *= 1.0 - 0.45 * seam;
+      col = mix(col, vec3(0.42, 0.24, 0.08), 0.45 * near * max(pocket, hem));
+    } else if (kind == 21) {
+      float side = smoothstep(0.02, 0.03, out1);
+      col = mix(col, two, side * (chLine(p.x - 0.013, 0.006, f) + chLine(p.x + 0.013, 0.006, f)));
+    } else if (kind == 22) {
+      col *= 1.0 - 0.28 * chLine(p.x, 0.0018, f) * step(0.02, abs(out1));
+      col *= 1.0 - 0.3 * near * chLine(p.x - 0.055 + down * 0.35, 0.0016, f) * step(0.03, out1) * step(0.0, down) * step(down, 0.13);
+      col *= 1.0 + 0.07 * chLine(out1, 0.006, f) * smoothstep(0.02, 0.05, p.x) * smoothstep(0.1, 0.25, down);
+    } else {
+      float around = atan(p.z, p.x);
+      col *= 0.9 + 0.16 * sin(around * 26.0 + sin(p.y * 7.0)) * smoothstep(0.84, 0.6, p.y) * (1.0 - smoothstep(0.006, 0.016, foot)) + 0.05;
+    }
+    return;
+  }
+  // On a sleeve, measured along the arm; on the body round it.
+  float dy = p.y - 1.5, dz = az - ${SHOULDER.toFixed(3)}, down = -dy * ${Math.cos(BIND_ARM).toFixed(5)} + dz * ${Math.sin(BIND_ARM).toFixed(5)}, out1 = dy * ${Math.sin(BIND_ARM).toFixed(5)} + dz * ${Math.cos(BIND_ARM).toFixed(5)};
+  float hole = az - 0.158 - max(0.0, 1.33 - p.y) * 0.35;
+  bool arm = hole > 0.0 && p.y > 0.95;
+  float u = arm ? atan(out1, p.x) * 0.05 : atan(p.z, p.x) * 0.135, v = arm ? 1.49 - down : min(p.y, 1.49), front = arm ? 0.0 : smoothstep(0.0, 0.03, p.x);
+  if (kind != 9) col *= 1.0 - 0.16 * near * chLine(hole, 0.0022, f);
+  if (kind == 1) col = mix(col, two, chBand(v / 0.036, 0.36, f / 0.036) * step(v, 1.505));
+  else if (kind == 2) col = mix(col, two, chBand(v / 0.13 + 0.2, 0.5, f / 0.13));
+  else if (kind == 3) col = mix(col, two, 0.5 * chBand(u / 0.0257, 0.5, f / 0.0257) + 0.5 * chBand(v / 0.026, 0.5, f / 0.026));
+  else if (kind == 4 || kind == 12) {
+    if (kind == 4) col = mix(col, two, 0.6 * chBand(u / 0.01696, 0.2, f / 0.01696));
+    else {
+      float a = chBand(u / 0.08482, 0.42, f / 0.085), b = chBand(v / 0.085, 0.42, f / 0.085);
+      col = mix(col, two, 0.42 * a + 0.42 * b);
+      col = mix(col, vec3(0.75), 0.4 * max(chBand(u / 0.08482 + 0.5, 0.05, f / 0.085), chBand(v / 0.085 + 0.5, 0.05, f / 0.085)));
+    }
+    // Buttoned down the front.
+    col *= 1.0 - 0.3 * front * near * chLine(p.z - 0.014, 0.0015, f);
+    float b = abs(fract(p.y / 0.083) - 0.5) * 0.083;
+    col = mix(col, vec3(0.8, 0.78, 0.72), front * near * smoothstep(0.0062, 0.0045, length(vec2(p.z, b))));
+  } else if (kind == 5 || kind == 13) {
+    float size = kind == 5 ? 0.04712 : 0.0303, wide = arm ? 1.0 : clamp(length(p.xz) / 0.135, 0.8, 1.7);
+    vec2 q = vec2(u, v) / size, cell = floor(q);
+    // The print goes round the body a whole number of times, so the back shows no seam.
+    q = (fract(q) - 0.5) * vec2(wide, 1.0);
+    cell.x = mod(cell.x, kind == 5 ? 18.0 : 28.0);
+    float h = chHash(vec3(cell, 3.0)), g = chHash(vec3(cell, 8.0));
+    if (kind == 5) {
+      q -= (vec2(h, g) - 0.5) * 0.35;
+      float r = length(q), a = atan(q.y, q.x) + h * 6.0, petal = 0.25 + 0.09 * cos(a * 5.0);
+      float mark = smoothstep(petal + f / size, petal - f / size, r);
+      vec3 flower = mix(two, mix(vec3(0.75, 0.2, 0.16), vec3(0.8, 0.52, 0.12), step(0.5, g)), step(0.6, h) * 0.8);
+      col = mix(col, mix(flower, vec3(0.78, 0.6, 0.15), smoothstep(0.1, 0.07, r)), mix(mark, 0.24, smoothstep(0.4, 0.9, f / size)));
+    } else col = mix(col, two, mix(smoothstep(0.24 + f / size, 0.24 - f / size, length(q)), 0.18, smoothstep(0.4, 0.9, f / size)));
+  } else if (kind == 6) {
+    // A sun going down behind the sea.
+    vec2 q = vec2(p.z, p.y - 1.345);
+    float disc = smoothstep(0.066 + f, 0.066 - f, length(q)), cut = q.y < 0.0 ? chBand(q.y / 0.021, 0.5 + q.y * 4.0, f / 0.021) : 1.0;
+    col = mix(col, mix(two, vec3(0.72, 0.2, 0.08), smoothstep(0.05, -0.06, q.y) * 0.7), front * disc * cut);
+  } else if (kind == 7) {
+    // Two lines of blocks: lettering nobody can read.
+    vec2 q = vec2(p.z + 0.075, p.y - 1.37);
+    float line = step(0.0, q.y) + 1.0, w = line > 1.5 ? 0.15 : 0.1;
+    float bar = smoothstep(0.014 + f, 0.014 - f, abs(abs(q.y) - 0.019)) * step(0.0, q.x) * step(q.x, w) * step(0.26, abs(fract(q.x / 0.019 + chHash(vec3(floor(q.x / 0.038), line, 1.0))) - 0.5) + 0.24 * step(0.5, chHash(vec3(floor(q.x / 0.019), line, 5.0))));
+    col = mix(col, two, front * bar);
+  } else if (kind == 8) col = mix(col, two, smoothstep(0.034 + f, 0.034 - f, abs(v - 1.345)) + chLine(v - 1.29, 0.006, f));
+  else if (kind == 9) {
+    // Worn open over something else.
+    float gap = 0.03 + 0.05 * smoothstep(1.5, 1.0, p.y) + 0.004 * sin(p.y * 24.0), in1 = front * smoothstep(gap + f, gap - f, az);
+    col *= 1.0 - 0.45 * front * chLine(az - gap, 0.0035, f);
+    col = mix(col, two * (0.78 + 0.22 * smoothstep(gap, gap * 0.5, az)), in1);
+  } else if (kind == 10) {
+    col = mix(col, vec3(0.5, 0.5, 0.52), 0.8 * front * chLine(p.z, 0.0028, f));
+    col *= 1.0 - 0.35 * front * near * chLine(az - 0.11 + (p.y - 1.0) * 0.45, 0.002, f) * step(0.96, p.y) * step(p.y, 1.1);
+    col = mix(col, two, 0.9 * front * near * chLine(az - 0.026 - (1.5 - p.y) * 0.05, 0.0022, f) * step(1.33, p.y) * step(p.y, 1.53));
+  } else if (kind == 11) col = mix(col, two, smoothstep(-f, f, hole + 0.09 * smoothstep(1.3, 1.55, p.y)) * step(0.95, p.y));
+}
+`;
+
 /** The person's own face (faces.ts), the same at every vertex. */
 const FACE_VARYINGS = /* glsl */ `
 flat varying vec2 vChA0; flat varying vec2 vChA1; flat varying vec2 vChA2;
@@ -254,7 +354,7 @@ vec3 chMoved = vec3(0.0);
 vChA0 = vChA1 = vChA2 = vChB0 = vChB1 = vChB2 = vec2(0.0);
 vChM = vChG = vec3(0.0);
 #ifdef USE_SKINNING
-if (uv.y > 0.5 && position.y > ${(HEAD_Y - 0.11).toFixed(4)}) {
+if (uv.y > 0.5 && uv.x < 1.5 && position.y > ${(HEAD_Y - 0.11).toFixed(4)}) {
   // How far each spare bone has moved from the head joint, in the head's own space.
   mat4 chB = getBoneMatrix(2.0);
   mat3 chInv = inverse(mat3(chB));
@@ -306,7 +406,7 @@ export function patchCharacter(mat: THREE.MeshStandardMaterial) {
       #endif
       vChRun = normalMatrix * vChRun;`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying float vChS;\nflat varying float vChF;\nvarying vec3 vChP;\nvarying vec3 vChRun;\n${FACE_VARYINGS}\n${NOISE}${FACE}`)
+      .replace('#include <common>', `#include <common>\nvarying float vChS;\nflat varying float vChF;\nvarying vec3 vChP;\nvarying vec3 vChRun;\n${FACE_VARYINGS}\n${NOISE}${FACE}${PRINT}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${RELIEF}`)
       .replace(
         '#include <color_fragment>',
@@ -329,7 +429,8 @@ export function patchCharacter(mat: THREE.MeshStandardMaterial) {
             chScatter = 1.0;
             if (vChF > 0.5) chFace(p - vec3(0.0, ${HEAD_Y}, 0.0), foot, diffuseColor.rgb, chRough, chScatter);
           } else if (chS == 2) {
-            // Cloth: faint folds and weave, matte, a soft sheen at grazing angles.
+            // Cloth: a print, faint folds and weave, matte, a soft sheen at grazing angles.
+            if (vChF > 0.5) chPrint(p, foot, diffuseColor.rgb, chRough);
             float folds = chNoise(p * vec3(9.0, 22.0, 9.0));
             float weave = mix(0.5, chNoise(p * 420.0), 1.0 - smoothstep(0.0015, 0.004, foot));
             diffuseColor.rgb *= 0.9 + 0.12 * folds + 0.05 * (weave - 0.5);
@@ -396,5 +497,5 @@ export function patchCharacter(mat: THREE.MeshStandardMaterial) {
         }`,
       );
   };
-  mat.customProgramCacheKey = () => 'character5';
+  mat.customProgramCacheKey = () => 'character6';
 }
