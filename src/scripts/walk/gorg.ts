@@ -105,7 +105,6 @@ export interface GorgEnv {
     iron: THREE.Material;
     lampGlass: THREE.MeshStandardMaterial;
   };
-  r: () => number;
 }
 
 /** Canal i Galeria as a streamable western boulevard district. */
@@ -149,7 +148,7 @@ function getCourtMat(color: number) {
 }
 
 function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void> {
-  const { groundY: Y, grid, mats, r } = env;
+  const { groundY: Y, grid, mats } = env;
   const root = d.root;
   const place = (o: THREE.Object3D, x: number, y: number, z: number, ry = 0) => {
     o.position.set(x, y, z);
@@ -379,7 +378,7 @@ function* buildGorgSteps(env: GorgEnv, d: District): Generator<void, void, void>
   for (let i = 0; i < GORG_LOCAL.trees.length; i++) {
     const [tx, tz] = GORG_LOCAL.trees[i];
     const t = i % 2 === 0 ? makePlaneTree(700 + i) : makeDatePalm(700 + i, 9.5 + (i % 3));
-    place(t.group, tx, Y, tz, r() * Math.PI);
+    place(t.group, tx, Y, tz, tx * 0.7 + tz);
     addCircle(tx, tz, t.radius, Y + 6, 'tree', true, true);
     if (i % 2 === 1) yield;
   }

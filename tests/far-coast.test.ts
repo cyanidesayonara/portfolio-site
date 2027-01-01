@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { BRIDGE_LENGTH, BRIDGE_LINE, FAR, FAR_LAMPS, FAR_PATHS, LINK, bridgeAt, bridgeY, clampFarCoast, farGround, linkLift } from '../src/scripts/walk/farCoastGeom.ts';
+import { BRIDGE_LENGTH, BRIDGE_LINE, FAR, FAR_LAMPS, FAR_PATHS, LINK, beachY, bridgeAt, bridgeY, clampFarCoast, farGround, linkLift } from '../src/scripts/walk/farCoastGeom.ts';
 import { EchoState, FAR_QUESTS, inXemSlot } from '../src/scripts/walk/farCoastLogic.ts';
 import { XEM_HALL, XEM_PASS, XEM_TOWERS } from '../src/scripts/walk/xemeneiesGeom.ts';
 
@@ -14,6 +14,12 @@ describe('far coast', () => {
       if (z < 4) assert.notEqual(farGround(x, z, 0.12, 0.12, -1.6).kind, 'water');
     }
     for (const [x, z] of FAR_LAMPS) assert.notEqual(farGround(x, z, 0.12, 0.12, -1.6).kind, 'water', `lamp at (${x}, ${z})`);
+  });
+
+  it('lets one beach run into the next without a step', () => {
+    for (let z = -100; z < -56; z += 2) for (let x = 660; x < 700; x += 0.25) {
+      assert.ok(Math.abs(beachY(x + 0.25, z, 0.12, -1.6) - beachY(x, z, 0.12, -1.6)) < 0.04, `(${x}, ${z}) has no step`);
+    }
   });
 
   it('carries the bridge from the ground over the railway and back down', () => {

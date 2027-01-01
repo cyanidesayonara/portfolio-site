@@ -3194,7 +3194,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   lampGlass.push(gorgGlass);
   for (const [x, z] of GORG.lamps) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 4.4, z));
   const gorg = makeGorgDistrict({
-    groundY: GROUND_Y, grid, layout: layoutById.get('gorg')!, ground, newInstancer: () => new Instancer(), r,
+    groundY: GROUND_Y, grid, layout: layoutById.get('gorg')!, ground, newInstancer: () => new Instancer(),
     mats: {
       conc: concMat, concTile: conc.tileMeters, panot: panotMat, panotTile: panot.tileMeters,
       deck: deckMat, sand: sandMat, water: canalMat, wall: wallPlasterMat,
@@ -3210,7 +3210,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   lampGlass.push(rondaGlass);
   for (const [x, z] of RONDA.lamps) lampSpots.push(new THREE.Vector3(x, GROUND_Y + 4.4, z));
   const ronda = makeRondaDistrict({
-    groundY: GROUND_Y, grid, layout: layoutById.get('ronda')!, ground, newInstancer: () => new Instancer(), r,
+    groundY: GROUND_Y, grid, layout: layoutById.get('ronda')!, ground, newInstancer: () => new Instancer(),
     mats: {
       conc: concMat, concTile: conc.tileMeters, panot: panotMat, panotTile: panot.tileMeters,
       deck: deckMat, sand: sandMat, water: canalMat,
