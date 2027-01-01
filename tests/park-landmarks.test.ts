@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { RONDA_SKATE, inRondaPark } from '../src/scripts/walk/rondaGeom.ts';
 import { ALFONS, CROSSING, ROUNDABOUT } from '../src/scripts/walk/avenueGeom.ts';
 import { RONDA_DZ } from '../src/scripts/walk/marinaOffset.ts';
-import { PALAU, PALAU_DOORS, PALAU_STEPS, palauStep, palauWalls } from '../src/scripts/walk/palauGeom.ts';
+import { PALAU, PALAU_DOORS, PALAU_SIDE_Z, PALAU_STAIR, PALAU_STEPS, palauStep, palauWalls } from '../src/scripts/walk/palauGeom.ts';
 import { SCOOTER_LANES } from '../src/scripts/walk/rondaLogic.ts';
 import { RONDA_BLEACHER, RONDA_PATHS } from '../src/scripts/walk/rondaLandmarksGeom.ts';
 import { SANTPAU_PIPICA, SANTPAU_PLACETA, SANTPAU_STREET } from '../src/scripts/walk/santpauGeom.ts';
@@ -46,6 +46,18 @@ describe('Palau i Parc details', () => {
     for (let dx = -4.6; dx <= 4.6; dx += 0.4) for (let dz = -22; dz < -12.3; dz += 0.4) assert.ok(!inWall(x + dx, z + dz), `(${dx}, ${dz}) is open`);
     for (const [dx, dz] of [[0, 0], [0, 14], [-13, 0], [13, 0], [9, -12], [-8, -12], [12, -12]]) assert.ok(inWall(x + dx, z + dz), `(${dx}, ${dz}) is closed`);
     for (const b of palauWalls()) assert.ok(b.x0 > -218 && b.z1 < 193.5 && b.x1 < -186.9);
+  });
+
+  it('keeps the Palau\'s walls close to the curve they stand for, and its side stair beside the door', () => {
+    const { x, z, a, b } = PALAU, walls = palauWalls();
+    // Half a meter outside the oval nothing blocks, and half a meter inside it something does.
+    for (let t = -0.4; t < Math.PI + 0.4; t += 0.02) {
+      const at = (off: number) => [x + Math.cos(t) * (a + off), z + Math.sin(t) * (b + off)];
+      const blocked = ([px, pz]: number[]) => walls.some((w) => px > w.x0 && px < w.x1 && pz > w.z0 && pz < w.z1);
+      if (t > 0 && t < Math.PI) assert.ok(!blocked(at(0.5)), `open outside at ${t.toFixed(2)}`);
+      assert.ok(blocked(at(-0.5)), `closed inside at ${t.toFixed(2)}`);
+    }
+    assert.ok(PALAU_STAIR.x0 >= x + a && PALAU_STAIR.z0 > z + PALAU_SIDE_Z && PALAU_STAIR.z1 < z + b);
   });
 
   it('keeps the scooters\' lanes on the crossing, and the seating off the skate pad', () => {

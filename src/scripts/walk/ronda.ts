@@ -29,7 +29,7 @@ import { RONDA_PATHS } from './rondaLandmarksGeom';
 import { evenShadows, joinFenceNets, onRects } from './civicKit';
 import { addPanes } from './canalParts';
 import { makePalau } from './palau';
-import { PALAU, PALAU_BOX, palauWalls } from './palauGeom';
+import { PALAU, PALAU_BOX, PALAU_STAIR, palauWalls } from './palauGeom';
 import { TAR_BOWL, TAR_DECK, TAR_PEN_BENCH } from './tarradellasGeom';
 
 export { RONDA_SKATE };
@@ -223,7 +223,7 @@ function* buildRondaSteps(env: RondaEnv, d: District): Generator<void, void, voi
     addPanes(inst, palau.panes, PALAU.x, Y, PALAU.z, mats.litWindow, mats.darkWindow);
     for (const b of palauWalls()) addBox({ ...b, top: Y + 12, kind: 'building' });
     // The stair to its side door.
-    addBox({ x0: PALAU.x + PALAU.a, x1: PALAU.x + PALAU.a + 1.35, z0: 171.6, z1: 178.2, top: Y + 3.4, kind: 'wall' });
+    addBox({ ...PALAU_STAIR, top: Y + 3.4, kind: 'wall' });
     addCircle(PALAU.x + 1.3, PALAU.z - 14.9, 0.2, Y + 6.6, 'pole', true, false);
   }
   yield;

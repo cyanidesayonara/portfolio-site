@@ -10,7 +10,7 @@ import { M, box, cyl, rod, shadowed } from './models';
 import { glazing, type Pane } from './canalParts';
 import { put } from './civicKit';
 import { signTexture, rng } from './textures';
-import { PALAU, PALAU_DOORS, PALAU_STEPS, PALAU_WINGS } from './palauGeom';
+import { PALAU, PALAU_DOORS, PALAU_SIDE_Z, PALAU_STEPS, PALAU_WALL, PALAU_WINGS, PALAU_WING_THICK } from './palauGeom';
 
 const { a: A, b: B } = PALAU;
 /** Top of the dark foot, of the long walls, and of the canopy's inner edge. */
@@ -94,8 +94,7 @@ export function* makePalau(): Generator<void, { group: THREE.Group; panes: Pane[
   };
 
   // ---- The long walls: once round the back from the left of the doors to the right of them. ----
-  const at = (z: number) => Math.asin(z / B), N = 48;
-  const a0 = at(-6.4), a1 = Math.PI - at(-7), body = oval(1, a0, a1, N);
+  const { a0, a1, n: N, door: DOOR } = PALAU_WALL, body = oval(1, a0, a1, N);
   const S = PALAU_STEPS, D = PALAU_DOORS, [li, lo] = PALAU_WINGS.left, [ro, ri] = PALAU_WINGS.right;
   // From the oval on: straight ahead to the wall on the left, and along the one on the right to where
   // its top climbs past the canopy. `k` scales the oval, `off` moves the straight parts to match.
@@ -120,7 +119,6 @@ export function* makePalau(): Generator<void, { group: THREE.Group; panes: Pane[
     const [ax, az] = body[i], [bx, bz] = body[i + 1], l = Math.hypot(bx - ax, bz - az), mx = (ax + bx) / 2, mz = (az + bz) / 2, ry = Math.atan2(mx / (A * A), mz / (B * B)), out = 0.03;
     panes.push(...glazing(g, { x: mx + Math.sin(ry) * out, z: mz + Math.cos(ry) * out, ry, len: l - 0.24, y, h, n: 1, seed, frame }));
   };
-  const DOOR = 7;
   for (let i = 1; i < N - 1; i++) {
     if (i % 4 !== 0 && Math.abs(i - DOOR) > 1) win(i, 1.75, 1.7, i);
     if (i % 12 === 9 || i % 12 === 10) win(i, 5.4, 1.2, i + 3);
@@ -180,7 +178,7 @@ export function* makePalau(): Generator<void, { group: THREE.Group; panes: Pane[
     lid([p, q], [pb, qb], (i) => h[i]);
   };
   stand(lo, li, 10.9, 7.7, 0.55);
-  stand(ro, ri, 12.4, WALL + 0.5, 0.55);
+  stand(ro, ri, 12.4, WALL + 0.5, PALAU_WING_THICK);
   stand([ro[0], D.z], [ro[0], ro[1]], 9.2, 12.4, 0.5);
   yield;
   // Three flagpoles and a window on the left wall, and long windows in the right one.
@@ -199,7 +197,7 @@ export function* makePalau(): Generator<void, { group: THREE.Group; panes: Pane[
   }
   // A door up the side toward the park, with its own stair along the wall and a shelter over it.
   {
-    const x = A + 0.05, z = (body[DOOR][1] + body[DOOR + 1][1]) / 2, st = 9;
+    const x = A + 0.05, z = PALAU_SIDE_Z, st = 9;
     put(g, box(0.14, 2.5, 1.5, frame), x - 0.02, 4.55, z);
     put(g, box(1.3, 0.16, 1.9, slab), x + 0.6, 3.22, z);
     for (let i = 0; i < st; i++) put(g, box(1.2, (3.3 * (st - i)) / (st + 1), 0.36, slab), x + 0.62, (3.3 * (st - i)) / (st + 1) / 2, z + 1.1 + i * 0.36);
