@@ -25,7 +25,7 @@ const OUT = new URL('../src/scripts/walk/data/solids.json', import.meta.url);
 const LOADS = 2, PAGES = 2, STEP = 60, CELL = 0.2;
 const spots = [];
 // Out to every edge Millie can reach: the far side of the port, Gorg and Ronda, and the end of the pier.
-for (let x = -240; x <= 540; x += STEP) for (let z = -90; z <= 330; z += STEP) spots.push([x, z]);
+for (let x = -360; x <= 540; x += STEP) for (let z = -90; z <= 330; z += STEP) spots.push([x, z]);
 spots.push([600, -90]); // the end of the port's pier
 
 function sample([X, Z, C, check]) {

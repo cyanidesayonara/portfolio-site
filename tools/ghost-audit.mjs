@@ -19,7 +19,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const URL_ = `http://127.0.0.1:${process.env.PORT ?? 4321}/walk?walktest&fx=off`;
 const PAGES = 4, STEP = 60;
 const spots = [];
-for (let x = -240; x <= 540; x += STEP) for (let z = -90; z <= 330; z += STEP) spots.push([x, z, 30]);
+for (let x = -360; x <= 540; x += STEP) for (let z = -90; z <= 330; z += STEP) spots.push([x, z, 30]);
 
 function sample([X, Z, R]) {
   const w = window.__walk, C = 0.2, H = 0.05; // H is fine enough to keep the ground out of what is at ankle height.

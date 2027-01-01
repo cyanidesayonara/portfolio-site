@@ -5,8 +5,9 @@
   inland. Carrer de Ponent, both ways, is where they end on the Barcelona side; Carrer de la Indústria
   leads on from it over the canal in Gorg (Santtu's note). They all come out on Plaça de Pompeu Fabra's ring or on the avenue. Beyond it Avinguda d'Alfons XIII goes by the Palau
   from Carrer de Ponent, and Carrer de Josep Maria de Sagarra leads up to it. Carrer de
-  Francesc Layret runs on past the town hall to Carrer de Sant Pau, up it to Avinguda del President
-  Companys, and out of town by the coast road, so every street a car can drive into leads on somewhere.
+  Francesc Layret runs on past the town hall to Carrer de Sant Pau, up it to Carrer de Sant Bru, along that
+  to Carrer de Martí i Julià and out of town by the coast road, so every street a car can drive into leads on
+  somewhere.
   World coordinates, and free of three.js so node --test can read them.
 */
 import { ALFONS, AVENUE_HALF, AVENUE_X1, AVENUE_Z, CROSSINGS, STREET_HALF, offsetLine, roundWay, smoothLine, type ArmId, type Pt } from './avenueGeom.ts';
@@ -16,6 +17,7 @@ import { COAST_ROUND, FAR_HAZE, LINK_DOWN, LINK_UP, LOOP, FAR_ZEBRA, MARISTANY_Z
 import { AVENUE_DZ, MARINA_DX, RONDA_DX } from './marinaOffset.ts';
 import { POMPEU_ZEBRAS, RING, RING_HALF, SPURS } from './pompeuGeom.ts';
 import { LANE_UP, PUJOL_DOWN, PUJOL_ROAD, PUJOL_UP, PUJOL_ZEBRAS, SIDE_LANE } from './pujolGeom.ts';
+import { openToEdge } from './montgatSideGeom.ts';
 import { BEACH_ZEBRA, SEA_DOWN, SEA_LANE, SEA_ROAD, SEA_UP, roadDrop } from './seaRoadGeom.ts';
 import { VILA_ROAD } from './vilaGeom.ts';
 
@@ -39,11 +41,14 @@ export const TRACK_LANE = { z: 18.85, half: 1.55 } as const;
 export const CANAL_STREET = { z: 44.4, half: STREET_HALF, end: 652 } as const;
 /** Carrer de Josep Maria de Sagarra, one way from the avenue up to Avinguda d'Alfons XIII. */
 export const SAGARRA = { x: 530, half: 1.6 } as const;
+const BRU_Z = 177;
 /** More zebras: over Avinguda d'Alfons XIII to the Palau and the park, over the lane by the stairs, over Carrer de Ponent where La Rambla crosses it, and on Carrer de la Indústria by the canal. */
 export const STREET_ZEBRAS: readonly { x: number; z: number; half: number; along: 'x' | 'z' }[] = [
   { x: 320.2, z: TRACK_LANE.z, half: TRACK_LANE.half, along: 'x' }, { x: 338.6, z: TRACK_LANE.z, half: TRACK_LANE.half, along: 'x' },
   { x: 457, z: ALFONS.z, half: ALFONS.half, along: 'x' }, { x: 516, z: ALFONS.z, half: ALFONS.half, along: 'x' },
   { x: PONENT.x, z: 27, half: PONENT.half, along: 'z' },
+  // Over Carrer de Sant Bru: to the park, before it from Carrer de Joan Peiró and Carrer de Torrebadal, and by Carrer de Prim.
+  ...[-274, -224, -172.5].map((x) => ({ x, z: BRU_Z, half: 3, along: 'x' as const })),
   { x: 469, z: CANAL_STREET.z, half: CANAL_STREET.half, along: 'x' }, { x: 514, z: CANAL_STREET.z, half: CANAL_STREET.half, along: 'x' },
 ];
 /** The middle of Carrer del General Weyler, and the lane beside the parked cars on Carrer de Cervantes. */
@@ -71,15 +76,22 @@ export const CENTER_ROADS: readonly Road[] = [
   down(WEYLER, 61.4, A0, 1.6),
   down(377.3, 61.4, A0, 2.3, 1, [71, 76.6, 88.4, 94, 118, 134, 139.4, 164, 169.6, 182, 202, 208]),
 ];
-/** Montgat side: Carrer de Prim, the lane to Carrer de Sant Pau, Sant Pau itself, Companys, and the street at the edge of town. */
-export const EDGE_ROAD = { x: -216, half: 3 } as const, COMPANYS_ROAD = { z: 177, half: 3 } as const;
+/** Montgat side: Carrer de Martí i Julià at the edge of town, and Carrer de Sant Bru from it past Parc de Can Solei to Avinguda del President Companys. */
+export const EDGE_ROAD = { x: -324, half: 3 } as const, BRU_ROAD = { z: BRU_Z, half: 3 } as const;
+/** The streets that run inland there, past Carrer de Prim: Triomf, Torrebadal and, behind Sant Bru, la Seu d'Urgell. Then the ones across: Rivero, and Margarida Xirgu. */
+export const TRIOMF = -254, TORREBADAL = -211.8, SEU = -213, RIVERO_Z = 80, XIRGU_Z = 209.5;
 export const MONTGAT_ROADS: readonly Road[] = [
-  down(-166, 78.4, 174.5, 1.6), down(-122, 78.4, 174.5, 1.6),
-  cross(80, -167.6, -120.4),
+  down(-166, 78.4, 180, 1.6), down(-122, 78.4, 180, 1.6),
+  // Carrer de Prim and Carrer de Sant Pau go on inland of Carrer de Sant Bru, where Sant Pau is called Avinguda del President Companys. Past Margarida Xirgu one only walks.
+  down(-166, 180, 208.4, 2.3, -1, [186, 191.6, 202.4]), down(-122, 180, XIRGU_Z + 1.6, 2.3, 1, [187, 198.4]),
+  cross(RIVERO_Z, TRIOMF - 1.6, -120.4),
+  down(TRIOMF, 78.4, 174.5, 1.6), down(TORREBADAL, 78.4, 174.5, 2.3, -1, [88.4, 94, 111.2, 122.4, 128, 145.6, 156.8, 162.4]),
+  down(SEU, 180, XIRGU_Z + 1.6, 2.3, 1, [187.4, 193, 200]),
+  cross(XIRGU_Z, SEU - 2.3, -119.7),
   // Francesc Layret, from the end of its setts by the Museu.
   cross(158.2, -120.6, -45.6, 1.9),
   down(EDGE_ROAD.x, 30.5, 180, EDGE_ROAD.half),
-  cross(COMPANYS_ROAD.z, -219, -118.4, COMPANYS_ROAD.half),
+  cross(BRU_ROAD.z, EDGE_ROAD.x - EDGE_ROAD.half, -119.7, BRU_ROAD.half),
 ];
 /** Inland of the avenue: Carrer de Ponent and Sagarra up to Avinguda d'Alfons XIII, and that one from Ponent into the haze. */
 export const INLAND_ROADS: readonly Road[] = [
@@ -138,15 +150,15 @@ export function clampTownStreets(x: number, z: number): { x: number; z: number }
   }
   return best;
 }
-/** The street at the edge of town, from the coast road to Avinguda del President Companys: houses on one side, a wide pavement under trees on the other. */
-export const EDGE_STREET = { x0: -223, x1: -204, z0: 34, z1: 172 } as const;
+/** Carrer de Martí i Julià, the street at the edge of town, from the coast road to Carrer de Sant Bru: houses on one side, a wide pavement under trees on the other. */
+export const EDGE_STREET = { x0: -331, x1: -312, z0: 34, z1: 172 } as const;
 /** Where it opens out at the end of La Rambla, as far as anybody can walk along the coast road. */
-export const EDGE_END = { x0: -228, x1: -204, z0: 14, z1: 37 } as const;
+export const EDGE_END = { x0: -336, x1: -312, z0: 14, z1: 37 } as const;
 export const inEdgeStreet = (x: number, z: number): boolean => x < EDGE_STREET.x1 + 0.4 && z > 13 && z < EDGE_STREET.z1 - 0.4;
 export function clampEdgeStreet(x: number, z: number): { x: number; z: number } {
   const S = EDGE_STREET, E = EDGE_END;
   if (z < E.z1 - M) return { x: Math.max(E.x0 + M, z > S.z0 - M && x > S.x1 - 1 ? Math.min(S.x1 - M, x) : x), z: Math.max(E.z0 + M, x > S.x1 ? Math.min(S.z0 - M, z) : z) };
-  return { x: Math.max(S.x0 + M, Math.min(S.x1 - M, x)), z };
+  return { x: Math.max(S.x0 + M, openToEdge(z) ? x : Math.min(S.x1 - M, x)), z };
 }
 /** Carrer de Francesc Layret's own stretch between the houses, from the Museu to Carrer de Sant Pau. */
 export const LAYRET_WEST = { x0: -118, x1: -65, z0: 155.2, z1: 161.2 } as const;
@@ -200,7 +212,7 @@ const spurDown: readonly Pt[] = offsetLine(SPURS[4].line, STREET_HALF / 2), spur
 /** The avenue toward Montgat, down to the ring and on along its inland side. */
 const toClave: readonly Pt[] = [[51.1, 214], [51.1, 196.6], [60, 196.4]];
 /** By Layret and Sant Pau out of town, past the edge of the haze. */
-const HAZE = -330;
+const HAZE = -438;
 const outWest: Pt[] = [...way([CORNER, [47.2, 164.4], [42.6, 158.6], [34, 158.6], [22, 158.7]], 3), ...VILA_ROAD.slice(3), ...way([[-46.5, 158.2], [-122, 158.2], [-122, 178.5], [EDGE_ROAD.x - 1.5, 178.5], [EDGE_ROAD.x - 1.5, 24], [HAZE, 24]], 3.4)];
 const upAvenue: Pt[] = way([CORNER, [41.9, 164.4], [41.9, E1], [70, E1]], 2.6);
 
@@ -256,6 +268,11 @@ export const CIRCUITS: readonly Circuit[] = [
   )] },
   { id: 'macia', cars: 2, legs: [loop(way([...toGuifre, [THIRD, 126], [THIRD, 191.3], [163.4, 191.3], onRing([158, 186])], 2.4), ring([157.6, 185], CORNER))] },
   { id: 'montgat', cars: 2, legs: [way([[HAZE, 27], [EDGE_ROAD.x + 1.5, 27], [EDGE_ROAD.x + 1.5, 175.5], [-166, 175.5], [-166, 80], [-122, 80], [-122, 178.5], [EDGE_ROAD.x - 1.5, 178.5], [EDGE_ROAD.x - 1.5, 24], [HAZE, 24]], 2.6)] },
+  // Down Carrer de Prim, along Rivero and up Triomf or Torrebadal; and round the streets behind Carrer de Sant Bru.
+  { id: 'triomf', cars: 1, legs: [loop(way([[-200, 80], [TRIOMF, 80], [TRIOMF, 175.5], [-166, 175.5], [-166, 80], [-200, 80]], 2.6))] },
+  { id: 'torrebadal', cars: 1, legs: [loop(way([[-190, 80], [TORREBADAL + 1, 80], [TORREBADAL + 1, 175.5], [-166, 175.5], [-166, 80], [-190, 80]], 2.6))] },
+  { id: 'gavines', cars: 2, legs: [loop(way([[-190, 175.5], [-122, 175.5], [-122, 181], [-123, 186], [-123, XIRGU_Z], [SEU - 1, XIRGU_Z], [SEU - 1, 175.5], [-190, 175.5]], 2.4))] },
+  { id: 'xirgu', cars: 1, legs: [loop(way([[-190, 175.5], [-166, 175.5], [-166, 181], [-165, 186], [-165, XIRGU_Z], [SEU - 1, XIRGU_Z], [SEU - 1, 175.5], [-190, 175.5]], 2.4))] },
   { id: 'prim', cars: 1, legs: [loop(way([[-140, 80], [-122, 80], [-122, 178.5], [-166, 178.5], [-166, 80], [-140, 80]], 2.6))] },
   // By the Palau: up from the sea, up to Màgica and out toward Barcelona, from one haze into the next.
   { id: 'palau', cars: 3, legs: [round('sea', 0, 'magica', 0), round('magica', 0, 'barcelona', 1), roundWay('barcelona', 1, 'sea', 0).map(([x, z]) => [x + RONDA_DX, z + AVENUE_DZ] as Pt)] },
@@ -304,7 +321,8 @@ export const JUNCTIONS: readonly Rect[] = [
   // The port's roundabout, and where the street from the bridge comes out.
   { x0: COAST_ROUND.x - 8.4, x1: COAST_ROUND.x + 8.4, z0: COAST_ROUND.z - 7, z1: COAST_ROUND.z + 7 }, { x0: LOOP.x1 - 6.5, x1: LOOP.x1 + 6.5, z0: MARISTANY_Z - 5, z1: MARISTANY_Z + 3 },
   // Montgat side.
-  { x0: -222, x1: -210.5, z0: 21, z1: 32.5 }, { x0: -221, x1: -209, z0: 171, z1: 181 }, { x0: -171, x1: -160.4, z0: 171.5, z1: 181 }, { x0: -124.6, x1: -116.6, z0: 153.4, z1: 163.4 },
+  { x0: -330, x1: -318.5, z0: 21, z1: 32.5 }, { x0: -329, x1: -317, z0: 171, z1: 181 }, { x0: -171, x1: -160.4, z0: 171.5, z1: 182.4 },
+  { x0: -258.6, x1: -248.6, z0: 171.5, z1: 181 }, { x0: -219, x1: -205.4, z0: 171.5, z1: 182.4 }, { x0: -128, x1: -116.8, z0: 171.5, z1: 182.4 }, { x0: -169, x1: -161, z0: 205, z1: 212 }, { x0: -124.6, x1: -116.6, z0: 153.4, z1: 163.4 },
   // Where the lane beside the cut comes back to the avenue.
   { x0: 44, x1: 57.2, z0: 86, z1: 104 },
   // Where the two directions come close: the turn in the car park by the beach, and two bends.

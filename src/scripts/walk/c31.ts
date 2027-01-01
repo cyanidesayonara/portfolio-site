@@ -1,7 +1,7 @@
 /*
   Roadmap Phase D: the inland edge of the town.
 
-  - The C-31 (district `c31`, x -228..394, z 256..290): the motorway runs in a sunken trench
+  - The C-31 (district `c31`, x -336..394, z 256..290): the motorway runs in a sunken trench
     behind Parc de Can Solei, Dalt de la Vila and Pep Ventura, with grass verges, railings, traffic and tunnel
     portals at both ends (beyond them it goes on under cover and off the map).
   - Màgica (district `magica`, x 432..548, z 337..381): the big shopping center beyond Palau i
@@ -49,7 +49,7 @@ function getC31GrassMat() {
 }
 
 /** The motorway's trench (open between the portals) and its lanes. */
-export const C31 = { x0: -228, x1: 394, z0: 264, z1: 278, floorY: -4, lanes: [266.6, 269.6, 272.4, 275.4] as const };
+export const C31 = { x0: -336, x1: 394, z0: 264, z1: 278, floorY: -4, lanes: [266.6, 269.6, 272.4, 275.4] as const };
 /** The shopping center building. */
 export const MAGICA = { x0: 442, x1: 520, z0: 349, z1: 375, height: 15 };
 

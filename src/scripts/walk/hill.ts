@@ -280,7 +280,7 @@ function hallwayMat() {
 
 let cypressSeed = 1;
 /** Mediterranean cypress: a dark spindle bristling with upright foliage sprays (foliage.ts). */
-function makeCypress(height = 6.2) {
+export function makeCypress(height = 6.2, seed = cypressSeed++) {
   const g = new THREE.Group();
   const trunk = cyl(0.11, 0.16, 1.4, M(0x5e4a3a, 0.95), 7);
   trunk.position.y = 0.7;
@@ -289,7 +289,7 @@ function makeCypress(height = 6.2) {
   const core = cyl(0.05, 0.42, height * 0.82, M(0x1f3320, 0.95), 8);
   core.position.y = 1.0 + height * 0.41 - 0.2;
   g.add(core);
-  g.add(new THREE.Mesh(cypressGeometry(rng(cypressSeed++ * 31), height, 0.75), foliageMaterial('cypress')));
+  g.add(new THREE.Mesh(cypressGeometry(rng(seed * 31), height, 0.75), foliageMaterial('cypress')));
   shadowed(g);
   return g;
 }

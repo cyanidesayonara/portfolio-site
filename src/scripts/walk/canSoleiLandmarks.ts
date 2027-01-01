@@ -124,7 +124,7 @@ export function* buildCsLake(g: THREE.Object3D, ctx: LandmarkCtx, water: THREE.M
   }
   yield;
   const pads = [M(0x427c3a, 0.85), M(0x35692e, 0.85)], lotus = M(0xf2a7ba, 0.6);
-  for (const [i, [x, z, w]] of ([[-154.6, 236, 0.38], [-153.9, 236.8, 0.28], [-155.2, 237.2, 0.32], [-152.8, 243.4, 0.36], [-152.1, 242.7, 0.26], [-136.2, 234.4, 0.34], [-135.6, 235.1, 0.28], [-146.4, 232.4, 0.34]] as const).entries()) {
+  for (const [i, [x, z, w]] of ([[-262.6, 236, 0.38], [-261.9, 236.8, 0.28], [-263.2, 237.2, 0.32], [-260.8, 243.4, 0.36], [-260.1, 242.7, 0.26], [-244.2, 234.4, 0.34], [-243.6, 235.1, 0.28], [-254.4, 232.4, 0.34]] as const).entries()) {
     put(g, cyl(w, w, 0.025, pads[i % 2], 10), x, CS_WATER_Y + 0.02, z);
     if (i % 3 === 0) put(g, cyl(0.04, 0.11, 0.09, lotus, 7), x + 0.05, CS_WATER_Y + 0.07, z);
   }
@@ -132,7 +132,7 @@ export function* buildCsLake(g: THREE.Object3D, ctx: LandmarkCtx, water: THREE.M
     const x = csLakeSpan(z)![side] + (side ? -0.9 : 0.9);
     put(g, makeReeds(n), x, CS_WATER_Y - 0.05, z);
   }
-  for (const [i, [x, z, ry]] of ([[-150.4, 234.6, 0.6], [-149.5, 235.5, 0.9], [-147.8, 244.6, 3.4]] as const).entries()) put(g, makeDuck(i !== 1), x, CS_WATER_Y + 0.01, z, ry);
+  for (const [i, [x, z, ry]] of ([[-258.4, 234.6, 0.6], [-257.5, 235.5, 0.9], [-255.8, 244.6, 3.4]] as const).entries()) put(g, makeDuck(i !== 1), x, CS_WATER_Y + 0.01, z, ry);
   for (const b of csLakeBoxes()) ctx.addBox({ ...b, top: ctx.groundY + 0.45, kind: 'water' });
 }
 
