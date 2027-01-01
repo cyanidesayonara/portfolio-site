@@ -35,7 +35,7 @@ import { buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from '
 import { MILLIE_WALL } from './muralsGeom';
 import { standing } from './sideWalls';
 import { emitArt } from './streetArt';
-import { signTexture, masonryTextures, concreteTexture, waterNormalTexture } from './textures';
+import { ownRng, signTexture, masonryTextures, concreteTexture, waterNormalTexture } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import { HILL_DX } from './hillOffset';
@@ -152,7 +152,6 @@ export interface PlazaEnv {
     /** Shared by every lamp so day/night changes reach lamps built later. */
     lampGlass: THREE.MeshStandardMaterial;
   };
-  r: () => number;
 }
 
 /** The plaza as a streamable district. */
@@ -175,7 +174,7 @@ export function makePlazaDistrict(env: PlazaEnv): District {
 }
 
 function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, void> {
-  const { groundY: Y, grid, mats, r } = env;
+  const { groundY: Y, grid, mats } = env, r = ownRng(PLAZA.id);
   const root = d.root;
   const place = (o: THREE.Object3D, x: number, y: number, z: number, ry = 0) => {
     o.position.set(x, y, z);
@@ -209,9 +208,7 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
   // The way up to Dalt de la Vila, through the north side of Carrer Major at the foot of the climb.
   // The Museu's front stands back from the corner, so the paving runs on to its glass.
   root.add(env.ground(HILL_DX - 3.2, MUSEUM.x, 161, 173.2, Y + 0.001, mats.panot, mats.panotTile));
-  // Plaça de Pompeu Fabra, across from here, is a district of its own (pompeuFabra.ts). Two numbers its
-  // café tables used to draw are still drawn, so that everything after them stays as it was.
-  r(); r();
+  // Plaça de Pompeu Fabra, across from here, is a district of its own (pompeuFabra.ts).
   buildPompeuFabraAndCurbs(root, PLAZA.trees.slice(2), { groundY: Y, addBox, addCircle });
   // ---- Baetulo: excavated Roman town remains (Termes + Jardí de Quint Licini) on Carrer Major ----
   {
@@ -360,8 +357,6 @@ function* buildPlazaSteps(env: PlazaEnv, d: District): Generator<void, void, voi
     addCircle(x, z, 0.13, Y + 3.2, 'tree', true, true);
     yield;
   }
-  // Two planes used to stand here as well; their numbers are still drawn, as everything built later uses the same ones.
-  for (let i = PLAZA.trees.length; i < 8; i++) r();
   for (const [x, z] of PLAZA.lamps) {
     const lamp = makeLanternPost();
     lamp.group.traverse((o) => { const m = o as THREE.Mesh; if (m.material === lamp.glass) m.material = mats.lampGlass; });

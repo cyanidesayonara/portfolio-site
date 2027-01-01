@@ -22,6 +22,7 @@ import { emitArt } from './streetArt';
 import { rng } from './textures';
 import type { OccluderBlock } from './occlusion';
 import { emitClutter, emitWashing } from './clutter';
+import { emitFronts } from './fronts';
 import { balconyFlagGeo, balconyFlagMat } from './flags';
 
 export type Face = '+x' | '-x' | '+z' | '-z';
@@ -495,6 +496,7 @@ export function* buildDistrictBlocksSteps(district: DistrictData, ctx: BlockBuil
     if ((i + 1) % 6 === 0) yield 'Buildings';
   }
   emitClutter(ctx.inst, ctx.boxes, district.id, ctx.groundY);
+  yield* emitFronts(ctx.inst, ctx.boxes, district.id, ctx.groundY);
 
   function emitStanding(b: BlockDef, shown: BlockBuildCtx) {
     const y0 = shown.groundY + (b.baseY ?? 0);

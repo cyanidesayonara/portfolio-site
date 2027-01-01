@@ -119,6 +119,12 @@ function atlasMaterial(key: string, texture: () => THREE.Texture, cols: number, 
   const uAtlas = { value: texture() };
   partPatch(mat, key, axis, `
     ${atlasColor(cols, rows)}
+    // Some boards are newer than others: the sun bleaches the old ones, and grime runs down from their top edge.
+    vec2 sp = vec2(vPpos.x + vPpos.z, vPpos.y) * length(vec2(vPw, 0.35)) + vPseed.xz * vec2(0.73, 0.41) + vPseed.zy * 0.37;
+    vec4 wa = texture2D(uWear, sp / 2.3), wb = texture2D(uWear, sp / vec2(1.1, 4.6) + 0.3);
+    float age = fract(sin(dot(floor(vPseed.xz * 4.0), vec2(12.9898, 78.233))) * 43758.5453);
+    paint = mix(paint, vec3(dot(paint, vec3(0.3, 0.5, 0.2))) * 0.82 + 0.1, age * age * (0.34 + 0.3 * wa.r));
+    paint *= 1.0 - (0.16 + 0.3 * age) * smoothstep(0.35, 0.75, wb.r) * vPuv.y - 0.3 * age * wa.a - 0.25 * age * wa.g;
     diffuseColor.rgb = ${front} ? paint : vec3(0.05, 0.05, 0.055);`, [
     // Signs are lit after dark: nothing by day, a soft wash when the shop lights matter.
     ['emissivemap_fragment', 'totalEmissiveRadiance += diffuseColor.rgb * max(uShopLight - 0.3, 0.0) * 1.5;'],
@@ -231,18 +237,19 @@ function makeParts() {
       }
     }
     diffuseColor.rgb = wood;`);
+  const named = (name: string, g: THREE.BufferGeometry) => { g.name = name; return g; }; // tools/front-spots.mjs looks for these
   return {
     glass, awning, roller, door,
     sign: atlasMaterial('sign', signAtlas, COLS, ROWS, 2, 'vPnor.z > 0.5'),
     blade: atlasMaterial('blade', iconAtlas, 4, 3, 0, 'abs(vPnor.x) > 0.5 && abs(vPpos.y) < 0.29'),
     stone: M(0xc9c0b0, 0.88),
-    glassGeo: noBack(new THREE.BoxGeometry(1, 2.75, 0.08)),
+    glassGeo: named('front-shop', noBack(new THREE.BoxGeometry(1, 2.75, 0.08))),
     signGeo: noBack(new THREE.BoxGeometry(SIGN_W, SIGN_H, 0.07).translate(0, 0, 0.035)),
     // A sloping sheet with a hanging edge, hinged on the wall at y = 0.
     awningGeo: merge([boxAt(1, 0.03, 1.12, 0, -0.17, 0.53, 0.3), boxAt(1, 0.2, 0.02, 0, -0.42, 1.06)]),
     bladeGeo: merge([boxAt(0.05, 0.58, 0.58, 0, 0, 0.42), boxAt(0.03, 0.03, 0.72, 0, 0.32, 0.36)]),
-    rollerGeo: noBack(merge([boxAt(1, 2.72, 0.05, 0, -0.14, 0), boxAt(1.03, 0.3, 0.22, 0, 1.36, 0.06)])),
-    doorGeo: noBack(new THREE.BoxGeometry(DOOR_W, DOOR_H, 0.06)),
+    rollerGeo: named('front-roller', noBack(merge([boxAt(1, 2.72, 0.05, 0, -0.14, 0), boxAt(1.03, 0.3, 0.22, 0, 1.36, 0.06)]))),
+    doorGeo: named('front-door', noBack(new THREE.BoxGeometry(DOOR_W, DOOR_H, 0.06))),
     surroundGeo: noBack(merge([
       boxAt(0.18, DOOR_H + 0.05, 0.14, -(DOOR_W / 2 + 0.09), 0, 0.03),
       boxAt(0.18, DOOR_H + 0.05, 0.14, DOOR_W / 2 + 0.09, 0, 0.03),

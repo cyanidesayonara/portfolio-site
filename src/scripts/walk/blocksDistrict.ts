@@ -6,6 +6,7 @@
 */
 import { layAvenue } from './avenue';
 import { AVENUE_HALF } from './avenueGeom';
+import { ownRng } from './textures';
 import { AVENUE_BACK_MOUTHS, AVENUE_MOUTHS, AVENUE_ZEBRAS } from './townRoadsGeom';
 import { freeTree } from './world';
 import * as THREE from 'three';
@@ -35,7 +36,6 @@ export interface BlocksEnv {
   surface?: (x: number, z: number) => Surface;
   /** Extra build steps after the paving and blocks (squares, props, pipicàs), in world coordinates. */
   extra?: (root: THREE.Group, builder: DirectBuilder, inst: InstanceSink) => Generator<void, void, void>;
-  r: () => number;
   /** Where the bake's 36 m rows start (the middle of the district unless given), to avoid thin slivers. */
   bakeZ?: number;
 }
@@ -81,7 +81,7 @@ export function makeBlocksDistrict(env: BlocksEnv): District {
   d.root.name = L.id;
 
   function* build(): Generator<void, void, void> {
-    const { groundY: Y, grid, mats, r } = env;
+    const { groundY: Y, grid, mats } = env, r = ownRng(L.id);
     for (const [x0, x1, z0, z1] of streetRects(L)) {
       const holes = (env.metros ?? []).filter((m) => m.x0 > x0 && m.x1 < x1 && m.z0 > z0 && m.z1 < z1);
       const pieces = holes.length ? groundAroundMetro(x0, x1, z0, z1, holes[0]) : [[x0, x1, z0, z1] as [number, number, number, number]];

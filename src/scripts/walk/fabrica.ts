@@ -17,7 +17,7 @@ import { addWallMurals } from './murals';
 import { DirectBuilder } from './meshbuilder';
 import { bakeSteps } from './bake';
 import { SEAFRONT_LAYOUT, buildDistrictBlocksSteps, type DistrictData, type InstanceSink } from './layout';
-import { signTexture, brickTextures, slabTexture } from './textures';
+import { ownRng, signTexture, brickTextures, slabTexture } from './textures';
 import type { ColliderGrid, District } from './world';
 import type { BoxCollider, CircleCollider } from './level';
 import {
@@ -83,7 +83,6 @@ export interface FabricaEnv {
     iron: THREE.Material;
     lampGlass: THREE.MeshStandardMaterial;
   };
-  r: () => number;
 }
 
 /** La Fàbrica as a streamable district past the Rambla's +x end. */
@@ -159,7 +158,7 @@ function getMedianSlabMat() {
 }
 
 function* buildFabricaSteps(env: FabricaEnv, d: District): Generator<void, void, void> {
-  const { groundY: Y, grid, mats, r } = env;
+  const { groundY: Y, grid, mats } = env, r = ownRng(FABRICA.id);
   const root = d.root;
   const place = (o: THREE.Object3D, x: number, y: number, z: number, ry = 0) => {
     o.position.set(x, y, z);

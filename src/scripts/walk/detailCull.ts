@@ -12,6 +12,9 @@
 
   Anything standing wholly behind an apartment block goes to the same layer (occlusion.ts),
   unless it is where it could still throw a shadow into view: the shadow pass skips that layer.
+
+  Many small things in one mesh are as big as the ground they are spread over. Such a geometry names the
+  distance (m) past which it is not worth drawing, in `userData.reach`.
 */
 import * as THREE from 'three';
 import { isTrackedPerson } from './personShadows.ts';
@@ -93,6 +96,12 @@ export function updateDetailCull(scene: THREE.Scene, camera: THREE.PerspectiveCa
         dist = Math.max(0, group.center.distanceTo(camPos) - group.radius);
       }
       let drawn = bigEnough(sphere.radius, dist, camera.fov, heightPx);
+      const reach = geo.userData.reach as number | undefined;
+      if (drawn && reach !== undefined) {
+        const holder = im.isInstancedMesh ? im : geo;
+        if (!holder.boundingBox) holder.computeBoundingBox();
+        drawn = bounds.copy(holder.boundingBox!).applyMatrix4(m.matrixWorld).distanceToPoint(camPos) < reach;
+      }
       // Not skinned meshes (their box is the rest pose) or instances that move (their box is out of date).
       if (drawn && occ && !(m as THREE.SkinnedMesh).isSkinnedMesh && !(im.isInstancedMesh && im.instanceMatrix.version > 1)) {
         const holder = im.isInstancedMesh ? im : geo;
