@@ -4,6 +4,7 @@
   districts it runs through each lay their own length (blocksDistrict.ts, tarradellas.ts, ronda.ts, townEdges.ts).
 */
 import * as THREE from 'three';
+import { patchRoad, patchWorn } from './wear';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { M, box } from './models';
 import { asphaltTextures } from './textures';
@@ -18,6 +19,7 @@ export function avenueAsphalt() {
     const a = asphaltTextures();
     mat = new THREE.MeshStandardMaterial({ map: a.map, normalMap: a.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), roughnessMap: a.roughnessMap, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     mat.userData.noFade = true;
+    patchRoad(mat);
   }
   return mat;
 }
@@ -32,6 +34,7 @@ export function roadLines(y: number) {
     lay(root: THREE.Object3D) {
       if (!parts.length) return;
       paint ??= new THREE.MeshStandardMaterial({ color: 0xe4e1d6, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      if (!paint.userData.noFade) patchWorn(paint, 'paint', true);
       paint.userData.noFade = true;
       const m = new THREE.Mesh(mergeGeometries(parts), paint);
       m.receiveShadow = true;

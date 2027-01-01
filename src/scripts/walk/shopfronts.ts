@@ -6,6 +6,7 @@
   colors, trades and sign texts are picked per instance (shopTrades.ts `encode`).
 */
 import * as THREE from 'three';
+import { wearUniform } from './wear';
 import { NOISE, facadeUniforms, patch, patchWindowGlass } from './facadeShaders';
 import { M } from './models';
 import type { InstanceSink } from './layout';
@@ -84,6 +85,7 @@ const iconAtlas = () => canvasTexture(512, 384, (g) => {
 export function partPatch(mat: THREE.MeshStandardMaterial, key: string, axis: 0 | 2, color: string, extra: [string, string][] = []) {
   patch(mat, `shop-${key}`, (s) => {
     s.uniforms.uShopLight = facadeUniforms.uShopLight;
+    s.uniforms.uWear = wearUniform;
     const vars = 'varying vec2 vPuv; varying vec3 vPpos; varying vec3 vPnor; varying float vPk; varying vec3 vPseed; varying float vPw;';
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\n${vars}`)
@@ -98,7 +100,7 @@ export function partPatch(mat: THREE.MeshStandardMaterial, key: string, axis: 0 
           vPw = length(wm[0].xyz);
         }`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float uShopLight;\n${vars}\n${NOISE}`)
+      .replace('#include <common>', `#include <common>\nuniform float uShopLight;\nuniform sampler2D uWear;\n${vars}\n${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n{ float k = floor(vPk + 0.5);\n${color}\n}`);
     for (const [at, code] of extra) s.fragmentShader = s.fragmentShader.replace(`#include <${at}>`, `#include <${at}>\n${code}`);
   });
@@ -178,6 +180,8 @@ function makeParts() {
     float stripe = clamp((abs(fract(sx) - 0.5) - 0.25) / w + 0.5, 0.0, 1.0);
     if (mod(k, 2.0) > 0.5) cloth = mix(cloth, vec3(0.80, 0.76, 0.66), mix(stripe, 0.5, clamp(w * 1.5 - 0.5, 0.0, 1.0)));
     cloth *= 0.86 + 0.14 * facNoise(vPseed.xz + vPpos.xz * vec2(vPw, 1.0) * 3.0);
+    vec4 aw = texture2D(uWear, vec2(vPpos.x * vPw + vPseed.x + vPseed.z, vPpos.z) / 2.6);
+    cloth = mix(cloth, vec3(dot(cloth, vec3(0.34))) + 0.03, 0.3 * aw.r) * (1.0 - 0.3 * aw.g - 0.25 * aw.a);
     diffuseColor.rgb = cloth * (vPpos.z > 1.02 && vPpos.y < -0.36 ? 0.7 : 1.0);`);
   const roller = partPatch(new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.35 }), 'roller', 2, `
     vec3 tone = k < 0.5 ? vec3(0.33, 0.35, 0.37) : k < 1.5 ? vec3(0.52, 0.51, 0.47) : k < 2.5 ? vec3(0.06, 0.13, 0.11)
@@ -194,6 +198,14 @@ function makeParts() {
     // Street dirt along the bottom and streaks from the housing.
     float dirt = facFbm(vec2(vPpos.x * vPw * 2.0, y * 0.7) + vPseed.xz);
     tone = mix(tone, vec3(0.12, 0.10, 0.08), smoothstep(-0.4, -1.5, y) * dirt * 0.7);
+    // Scratched, bleached and rusting, each in its own way.
+    vec2 ruv = vec2(vPpos.x * vPw + vPseed.x * 0.73 + vPseed.z * 0.41, y);
+    vec4 rw = texture2D(uWear, ruv / 3.1), rb = texture2D(uWear, ruv / 8.3 + 0.21);
+    tone *= 0.82 + 0.34 * rb.r;
+    tone = mix(tone, vec3(0.16, 0.13, 0.1), 0.55 * rw.g * (0.4 + rb.r));
+    // Rust starts at the bottom bar and in the scratches, and runs.
+    float rust = 0.35 * rw.a * smoothstep(0.5, 0.7, rb.r) + 0.22 * rw.g * smoothstep(0.55, 0.75, rb.r) + 0.8 * smoothstep(0.5, 0.68, rw.r) * smoothstep(-1.1, -1.5, y);
+    tone = mix(tone, vec3(0.13, 0.062, 0.03), min(0.7, rust));
     diffuseColor.rgb = tone * (0.88 + 0.2 * dirt);`);
   const door = partPatch(new THREE.MeshStandardMaterial({ roughness: 0.6 }), 'door', 2, `
     vec3 wood = k < 0.5 ? vec3(0.13, 0.058, 0.028) : k < 1.5 ? vec3(0.016, 0.07, 0.05) : k < 2.5 ? vec3(0.03, 0.07, 0.14)

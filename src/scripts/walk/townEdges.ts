@@ -7,6 +7,7 @@ import { freeTree } from './world';
   street at the edge of town on the Montgat side, Carrer de Martí i Julià, which leads from La Rambla up to Carrer de Sant Bru.
 */
 import * as THREE from 'three';
+import { patchRoad } from './wear';
 import { M, box, cyl, makeBench, makePalm, makePlaneTree } from './models';
 import { makeCar } from './vehicles';
 import { asphaltTextures, rng } from './textures';
@@ -60,6 +61,7 @@ function road() {
     const a = asphaltTextures();
     asphalt = new THREE.MeshStandardMaterial({ map: a.map, normalMap: a.normalMap, roughnessMap: a.roughnessMap, roughness: 0.92 });
     asphalt.userData.noFade = true;
+    patchRoad(asphalt);
   }
   return asphalt;
 }

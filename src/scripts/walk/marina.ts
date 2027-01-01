@@ -10,6 +10,7 @@
 */
 import { freeTree } from './world';
 import * as THREE from 'three';
+import { patchRoad } from './wear';
 import {
   M, box, cyl, shadowed,
   makeBench, makeSeaLamp, makeWaterBowl, makeFountain, makeBollard, makeCafeSet, cafeChairs,
@@ -195,6 +196,7 @@ function getRoundaboutAsphaltMat() {
       roughnessMap: a.roughnessMap, roughness: 0.94,
     });
     cachedRoundaboutAsphaltMat.userData.noFade = true;
+    patchRoad(cachedRoundaboutAsphaltMat);
   }
   return cachedRoundaboutAsphaltMat;
 }

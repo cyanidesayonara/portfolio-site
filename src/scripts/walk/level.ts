@@ -20,6 +20,10 @@
   deep water.
 */
 import * as THREE from 'three';
+import { patchRoad } from './wear';
+import { layLitter } from './litter';
+import { manholesAlong } from './litterSpots';
+import { CEMETERY } from './montgatSideGeom';
 import { makePosterColumn } from './posterColumn';
 import { patchSea, patchSwash, patchBeachSand, setBeachShape } from './waterShaders';
 import { patchPavement, patchPlaster, patchSlats, patchWindowGlass } from './facadeShaders';
@@ -39,10 +43,10 @@ import { avenueAsphalt } from './avenue';
 import { AVENUE_HALF, AVENUE_Z } from './avenueGeom';
 import { makeXemeneiesShell, xemBeacons } from './xemeneies';
 import { layRoads } from './streetRoads';
-import { EDGE_END, FRONT_STREET, LAYRET_WEST, PONENT, TRACK_LANE, clampEdgeStreet, clampTownStreets, inEdgeStreet, inLayretWest, inTownStreets } from './townRoadsGeom';
+import { CIRCUITS, EDGE_END, FRONT_STREET, LAYRET_WEST, PONENT, TRACK_LANE, trafficDrop, clampEdgeStreet, clampTownStreets, inEdgeStreet, inLayretWest, inTownStreets } from './townRoadsGeom';
 import { makePujolDistrict } from './pujol';
 import { MAST, PUJOL_MASTS, clampPujol, inPujol } from './pujolGeom';
-import { POMPEU_LAMPS, POMPEU_LAMP_H, clampPompeu, inPompeu, lampHead, terrace } from './pompeuGeom';
+import { POMPEU_ARMCHAIR, POMPEU_LAMPS, POMPEU_LAMP_H, clampPompeu, inPompeu, lampHead, terrace } from './pompeuGeom';
 import { HILL, hillFloor, inHillPipica, makeChurchLandmark, makeHillDistrict } from './hill';
 import { CIUTAT_DRINK, CIUTAT_LAMPS, clampCiutatRomana, inCiutatRomana } from './ciutatRomanaGeom';
 import { MARINA, makeMarinaDistrict, marinaFloor } from './marina';
@@ -422,6 +426,7 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
     roughnessMap: asphalt.roughnessMap, roughness: 0.92,
   });
   asphaltMat.userData.noFade = true;
+  patchRoad(asphaltMat);
   wetMats.push(asphaltMat);
   const grassTex = grassTextures();
   const grassMat = new THREE.MeshStandardMaterial({
@@ -3665,6 +3670,43 @@ export function* buildLevelSteps(scene: THREE.Scene, opts: LevelOpts) {
   lampHalos.visible = false;
   root.add(lampHalos);
 
+  // The small things on the ground, last of all: they look at what the rest left free (litterSpots.ts).
+  {
+    const manholes = manholesAlong(CIRCUITS.flatMap((c) => c.legs)).filter(([x, z]) => trafficDrop(x, z) === 0 && roadFloor(x, z, -3) === undefined);
+    // Not round the armchair in memory of Frederic Xifré, nor at the old cemetery.
+    const keptClean = (x: number, z: number) => Math.hypot(x - POMPEU_ARMCHAIR.x, z - POMPEU_ARMCHAIR.z) < 4.5
+      || (x > CEMETERY.x0 - 4 && x < CEMETERY.x1 + 4 && z > CEMETERY.z0 - 5 && z < CEMETERY.z1 + 4);
+    // Only where one can walk: past the limits, and over the motorway, there may be nothing underneath.
+    const walkable = (x: number, z: number) => {
+      const p = { x, z, y: floor(x, z, GROUND_Y + 1) };
+      clampBounds(p);
+      return Math.hypot(p.x - x, p.z - z) < 0.05;
+    };
+    const litter = (d: District) => {
+      // Some districts reach out to the horizon; only what can be walked matters.
+      const B = { x0: Math.max(d.bounds.x0, -340), x1: Math.min(d.bounds.x1, FAR.x1), z0: Math.max(d.bounds.z0, -110), z1: Math.min(d.bounds.z1, 430) };
+      if (B.x0 >= B.x1 || B.z0 >= B.z1) return (function* () {})();
+      const cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2, half = Math.max(B.x1 - B.x0, B.z1 - B.z0) / 2;
+      const walls = new Set<BoxCollider>(), trees = new Set<CircleCollider>();
+      for (const b of grid.boxesNear(cx, cz, half)) if ((b.kind === 'building' || b.kind === 'wall') && b.top > GROUND_Y + 2.2 && b.minY === undefined) walls.add(b);
+      for (const c of grid.circlesNear(cx, cz, half)) if (c.kind === 'tree') trees.add(c);
+      return layLitter(d.root, {
+        bounds: B, walls: [...walls], trees: [...trees], manholes,
+        paved: (x, z) => districtAt(x, z) === d && d.surface(x, z, GROUND_Y + 1) === 'paving' && !keptClean(x, z) && walkable(x, z),
+        floor: (x, z) => floor(x, z, GROUND_Y + 1),
+        free: (x, z, rr) => {
+          const y = floor(x, z, GROUND_Y + 1);
+          return !grid.boxesNear(x, z, rr).some((b) => b.top > y + 0.05 && (b.minY === undefined || b.minY < y + 1)) && !grid.circlesNear(x, z, rr).some((c) => c.top > y + 0.05 && Math.hypot(c.x - x, c.z - z) < c.r + rr);
+        },
+      });
+    };
+    for (const d of districts) {
+      if (d.id.startsWith('metro-') || edges.includes(d)) continue;
+      const build = d.build;
+      if (build) d.build = function* () { yield* build(); yield* litter(d); };
+      else for (const _ of litter(d)) yield 'Litter';
+    }
+  }
   return {
     root, layout: SEAFRONT_LAYOUT, boxes, circles, poles, stops, mounds, lampSpots, lampGlass: [...new Set(lampGlass)], lampHalos, litWindowMat, wetMats,
     floor, surface, inPipica, pipicaAt, pipicaBenches, clampBounds, patiWaypoint, ramps: RAMPS.filter((x) => !inRise(x, -21)), showers: SHOWERS, grid, districts, districtAt, addRuntimeCircle,
