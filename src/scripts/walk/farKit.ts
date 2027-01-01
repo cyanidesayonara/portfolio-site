@@ -97,13 +97,32 @@ export function edgeRail(builder: DirectBuilder, addBox: (b: Omit<BoxCollider, '
 }
 const rockGeo = new THREE.IcosahedronGeometry(1, 0);
 const m4 = new THREE.Matrix4(), quat = new THREE.Quaternion(), eul = new THREE.Euler();
-/** Armor rocks along a line, `rows` deep to its right, for a walker to go round where they stand by a beach. */
-export function rocks(inst: InstanceSink, line: readonly Pt[], rows: number, waterY: number, solid?: (x: number, z: number, r: number, top: number) => void) {
+/** The circle round the widest part of a rock placed by `m` from ankle to shoulder height above `ground`, and its top; nothing if the ground covers it. */
+function rockAbove(m: THREE.Matrix4, ground: (x: number, z: number) => number): { x: number; z: number; r: number; top: number } | null {
+  const P = rockGeo.attributes.position, v = Array.from({ length: P.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(P, i).applyMatrix4(m));
+  const over = v.map((p) => p.y - ground(p.x, p.z)), top = Math.max(...v.map((p) => p.y));
+  let best: { x: number; z: number; r: number; top: number } | null = null;
+  for (let h = 0.12; h < 1; h += 0.2) {
+    const cut: THREE.Vector3[] = [];
+    for (let t = 0; t < v.length; t += 3) for (let e = 0; e < 3; e++) {
+      const a = t + e, b = t + ((e + 1) % 3);
+      if (over[a] > h !== over[b] > h) cut.push(v[a].clone().lerp(v[b], (h - over[a]) / (over[b] - over[a])));
+    }
+    if (!cut.length) continue;
+    const mid = new THREE.Box3().setFromPoints(cut).getCenter(new THREE.Vector3()), r = cut.reduce((s, p) => s + Math.hypot(p.x - mid.x, p.z - mid.z), 0) / cut.length;
+    if (!best || r > best.r) best = { x: mid.x, z: mid.z, r, top };
+  }
+  return best;
+}
+/** Armor rocks along a line, `rows` deep to its right. Where they stand by a beach, `solid` gets what shows of each above `ground`, for a walker to go round. */
+export function rocks(inst: InstanceSink, line: readonly Pt[], rows: number, waterY: number, solid?: (x: number, z: number, r: number, top: number) => void, ground: (x: number, z: number) => number = () => waterY) {
   const l = dense(line, 1.9);
   for (let k = 0; k < rows; k++) offsetLine(l, k * 1.5).forEach(([x, z], i) => {
     const h = Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1, h2 = Math.abs(Math.sin(i * 39.3 + k * 11.1) * 9631.7) % 1, s = 1.0 + h * 0.6, px = x + (h2 - 0.5) * 0.7, pz = z + (h - 0.5) * 0.7;
-    inst.add('mrock', () => rockGeo, () => getArmorRockMat(), m4.compose(V(px, waterY + s * 0.42 + (rows - 1 - k) * 0.35, pz), quat.setFromEuler(eul.set(h * 3, h2 * 6, h * 2)), V(s * 1.15, s * 0.9, s)).clone());
-    solid?.(px, pz, s * 0.9, waterY + s * 1.5);
+    const m = m4.compose(V(px, waterY + s * 0.42 + (rows - 1 - k) * 0.35, pz), quat.setFromEuler(eul.set(h * 3, h2 * 6, h * 2)), V(s * 1.15, s * 0.9, s)).clone();
+    inst.add('mrock', () => rockGeo, () => getArmorRockMat(), m);
+    const c = solid && rockAbove(m, ground);
+    if (c) solid!(c.x, c.z, c.r, c.top);
   });
 }
 /** A small light on a mast at the end of a pier: green on the right hand of whoever comes in, red on the left. */

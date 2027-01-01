@@ -97,8 +97,9 @@ export function makeFarPortDistrict(env: FarEnv & { layout: DistrictData }): Dis
     rail(PIER2.x0 + 0.2, PIER2.z0 + 0.2, PIER2.x0 + 0.2, YARD2.z0); rail(PIER2.x0 + 0.2, PIER2.z0 + 0.2, PIER2.x1 - 0.2, PIER2.z0 + 0.2);
     // Toward the open sea the pier has a wall, and rocks outside it.
     builder.addBox(PIER2.x1 - 0.55, Y, PIER2.z0 + 0.2, PIER2.x1, Y + 1.15, landEdge(640) + 1, 0xcfc8ba); addBox({ x0: PIER2.x1 - 0.6, x1: PIER2.x1 + 0.1, z0: PIER2.z0, z1: landEdge(640) + 1, top: Y + 1.9, kind: 'wall' });
+    const sand = (x: number, z: number) => beachY(x, z, Y, env.waterY);
     const stone = (x: number, z: number, rr: number, top: number) => { if (z > -84) addCircle(x, z, rr, top, 'rock', true); };
-    rocks(inst, [[PIER2.x1 + 1.3, landEdge(640) - 2], [PIER2.x1 + 1.3, PIER2.z0 - 1]], 2, env.waterY, stone);
+    rocks(inst, [[PIER2.x1 + 1.3, landEdge(640) - 2], [PIER2.x1 + 1.3, PIER2.z0 - 1]], 2, env.waterY, stone, sand);
     rocks(inst, [[PIER2.x1 + 1, PIER2.z0 - 1.6], [PIER2.x0 - 1.4, PIER2.z0 - 1.6], [PIER2.x0 - 1.6, PIER2.z0 + 6]], 1, env.waterY);
     rocks(inst, [[JETTY.x1 + 1.2, JETTY.z0 - 1.4], [JETTY.x0 - 1.2, JETTY.z0 - 1.4]], 1, env.waterY);
     place(makePierLight(0xc8322a), PIER2.x0 + 1.7, Y, PIER2.z0 + 1.9); addCircle(PIER2.x0 + 1.7, PIER2.z0 + 1.9, 0.7, Y + 4.4, 'post', true);
@@ -163,17 +164,16 @@ export function makeFarPortDistrict(env: FarEnv & { layout: DistrictData }): Dis
       addBox({ x0: H.x0, x1: H.x1, z0: H.z0, z1: H.z1, top: Y + H.h, kind: 'building' });
       const wood = M(0x8a6844, 0.9);
       for (const [x, z, ry, c, kind] of [[596, -31.4, 0, 0x284c75, 'sail'], [605.6, -31.8, 0.06, 0xc8322a, 'sail'], [615, -31.2, -0.05, 0x2f8fa8, 'fisher'], [613, -36.6, 0, 0x5f7a5a, 'sail']] as const) {
-        place(makeMooredBoat(c, kind), x, Y + 0.78, z, ry);
+        place(makeMooredBoat(c, kind), x, Y + 0.78, z, ry + Math.PI / 2); // along the yard, as its cradle stands
         for (const s of [-1.35, 0.95]) { place(box(0.2, 0.42, 1.5, wood), x + s, Y + 0.21, z); for (const e of [-1, 1]) place(box(0.12, 0.85, 0.12, wood), x + s, Y + 0.42, z + e * 0.72); }
-        addBox({ x0: x - 3.4, x1: x + 3.2, z0: z - 1.1, z1: z + 1.1, top: Y + 2.4, kind: 'boat' });
+        addBox({ x0: x - (kind === 'sail' ? 3.7 : 3.1), x1: x + (kind === 'sail' ? 2.6 : 2.9), z0: z - 1.1, z1: z + 1.1, top: Y + 2.4, kind: 'boat' });
       }
-      // The lift: a blue frame on wheels astride a boat in its slings.
+      // The lift: a blue frame on wheels astride a boat in its slings, high enough to walk under.
       const blue = M(0x2466a8, 0.5, 0.2), X = 592.4, Z = -20.5, wx = 1.9, wz = 3.4;
       for (const ex of [-1, 1]) { for (const ez of [-1, 1]) { place(box(0.34, 5.2, 0.34, blue), X + ex * wx, Y + 3.2, Z + ez * wz); const w = place(cyl(0.5, 0.5, 0.34, M(0x1c1e20, 0.9), 16), X + ex * wx, Y + 0.5, Z + ez * wz); w.rotation.z = Math.PI / 2; addCircle(X + ex * wx, Z + ez * wz, 0.45, Y + 5.6, 'pole', true, true); } place(box(0.36, 0.42, wz * 2 + 0.6, blue), X + ex * wx, Y + 5.8, Z); }
       place(box(wx * 2 + 0.3, 0.42, 0.36, blue), X, Y + 5.8, Z + wz);
-      const up = place(makeMooredBoat(0xd8dbdc, 'fisher'), X, Y + 1.9, Z, Math.PI / 2); up.userData.hung = true;
-      for (const ez of [-1.4, 1.2]) for (const ex of [-1, 1]) root.add(rod(V(X + ex * wx, Y + 5.7, Z + ez), V(X + ex * 0.8, Y + 2.2, Z + ez), 0.035, M(0xd8a52a, 0.8), 5));
-      addBox({ x0: X - 1.1, x1: X + 1.1, z0: Z - 2.8, z1: Z + 2.8, top: Y + 4, kind: 'boat' });
+      const up = place(makeMooredBoat(0xd8dbdc, 'fisher'), X, Y + 2.6, Z); up.userData.hung = true;
+      for (const ez of [-1.4, 1.2]) for (const ex of [-1, 1]) root.add(rod(V(X + ex * wx, Y + 5.7, Z + ez), V(X + ex * 0.9, Y + 2.9, Z + ez), 0.035, M(0xd8a52a, 0.8), 5));
     }
     yield;
     {
@@ -263,7 +263,7 @@ export function makeFarPortDistrict(env: FarEnv & { layout: DistrictData }): Dis
     // Rocks close the cove off on the far side.
     {
       const G = GROYNE, x = (G.x0 + G.x1) / 2;
-      rocks(inst, [[x + 1.6, G.z1], [x + 1.6, G.z0]], 3, env.waterY, stone); rocks(inst, [[x + 0.2, G.z1 + 1], [x + 0.2, G.z0 + 1]], 1, env.waterY + 0.7, stone);
+      rocks(inst, [[x + 1.6, G.z1], [x + 1.6, G.z0]], 3, env.waterY, stone, sand); rocks(inst, [[x + 0.2, G.z1 + 1], [x + 0.2, G.z0 + 1]], 1, env.waterY + 0.7, stone, sand);
     }
     for (const [x, z] of FAR_LAMPS) if (x < 680) lamp(x, z, Y, z < -20 ? -Math.PI / 2 : z > -12 ? -Math.PI / 2 : 0);
     for (const [i, x] of [550, 568, 591, 603, 615, 643, 655].entries()) { const t = makeTamarisk(8400 + i); place(t.group, x, Y, -10.4, i); addCircle(x, -10.4, t.radius, Y + 4, 'tree', true, true); builder.addBox(x - 0.6, Y + 0.004, -11, x + 0.6, Y + 0.02, -9.8, 0x7c6248, { cast: false }); if (i % 3 === 2) yield; }

@@ -83,10 +83,10 @@ export function makeChimneysDistrict(env: FarEnv): District {
       for (const [i, x] of XEM_TOWERS.entries()) {
         for (const [k, r] of [0.42, 0.3, 0.42].entries()) place(cyl(r, r, XEM_PASS.h, k === 1 ? gray : rust, 14), x - 4 + k * 4, Y + XEM_PASS.h / 2, XEM_PASS.z0 - r + 0.62);
         for (const e of [-1, 1]) { const px = x + e * 3.6, p = place(cyl(0.55, 0.55, 5.6, gray, 16), px, Y + 9.6, (H.z1 + B.z - B.d) / 2 + 0.6); p.rotation.x = Math.PI / 2; place(cyl(0.66, 0.66, 0.24, rust, 16), px, Y + 9.6, H.z1 + 0.62).rotation.x = Math.PI / 2; }
-        // A stair of steel up to a door on the land side, too rusty to climb: closed at its foot.
+        // A steel landing on two legs at a door on the land side, with no stair up to it.
         const sx = x + 5.2, sz = B.z + B.d - 0.2;
         place(box(1.4, 0.1, 3.4, rust), sx, Y + 4.4, sz); for (const f of [-1, 1]) place(cyl(0.06, 0.06, 4.4, rust, 6), sx + 0.6 * f, Y + 2.2, sz + 1.6);
-        addBox({ x0: sx - 0.75, x1: sx + 0.75, z0: sz, z1: sz + 1.75, top: Y + 4.6, kind: 'stair' });
+        for (const f of [-1, 1]) addCircle(sx + 0.6 * f, sz + 1.6, 0.08, Y + 4.4, 'post', true, false);
         if (i === 1) yield;
       }
     }
@@ -124,7 +124,7 @@ export function makeChimneysDistrict(env: FarEnv): District {
     }
     // Concrete blocks and benches in the forecourt, and rocks at the edge of the sand by the far fence.
     for (const [i, x] of [844, 858, 872.4, 893.6, 908, 922].entries()) { if (i % 2) { place(box(1.6, 0.9, 0.9, xemConcrete(0xb4aea2, 'fence')), x, Y + 0.45, -74 - (i % 3)).castShadow = true; addBox({ x0: x - 0.8, x1: x + 0.8, z0: -74.5 - (i % 3), z1: -73.5 - (i % 3), top: Y + 0.9, kind: 'crates' }); } else { place(makeBench(), x, Y, -75.5, Math.PI); addBox({ x0: x - 0.9, x1: x + 0.9, z0: -76, z1: -75, top: Y + 0.5, kind: 'bench', face: [0, -1] }); } }
-    rocks(inst, [[S.x1 - 2.2, -86], [S.x1 - 2.2, -104]], 2, env.waterY, (x, z, r, top) => addCircle(x, z, r, top, 'rock', true));
+    rocks(inst, [[S.x1 - 2.2, -86], [S.x1 - 2.2, -104]], 2, env.waterY, (x, z, r, top) => addCircle(x, z, r, top, 'rock', true), (x, z) => beachY(x, z, Y, env.waterY));
     for (const [x, z] of FAR_LAMPS) if (x >= S.x0) lamp(x, z, Y, -Math.PI / 2);
     for (const x of [856, 910, 932]) lamp(x, -9.4, Y, -Math.PI / 2);
 
