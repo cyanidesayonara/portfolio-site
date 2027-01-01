@@ -16,7 +16,7 @@ const UNTRANSLATED = new Set([
   'Streetball', 'Esmolet', 'La Neteja', 'Correfoc', 'Dimoni', 'Tabalers', 'Pipicà', 'Mercat', 'Carrer del Mar',
   'Museu', 'Torre Vella', 'Església', 'Port', 'Far del Port', 'Canal', 'Galeria', "Palau d'Esports", 'Canal i Galeria', 'Palau i Parc',
   'La Fàbrica', 'Sant Pau i Prim', 'Plaça del Mercat', 'Plaça de Pompeu Fabra', "Avinguda d'en Martí Pujol", 'Dalt de la Vila',
-  'Path of Leash Resistance', 'Path of Leash Resistance 2', 'Leash Fiesta', 'La Rambla', 'Montgat', 'Sant Adrià', 'Les Tres Xemeneies',
+  'Path of Leash Resistance', 'Path of Leash Resistance 2', 'Leash Fiesta', 'Glorious Intersection', 'Hill to Die On', 'Eschaton: Interdependence Day', 'La Rambla', 'Montgat', 'Sant Adrià', 'Les Tres Xemeneies',
   // Lens sizes on the Eat Prey Nap panel, and the off-map test district.
   '28 mm', '40 mm', '55 mm', 'Test district',
 ]);

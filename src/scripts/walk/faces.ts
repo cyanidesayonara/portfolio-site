@@ -1,15 +1,15 @@
 /*
-  What makes a face its own, and what it is feeling. The head is one shared mesh; the shader
-  (characterShaders.ts) bends it and draws on it per person. There is no uniform per person on a
-  shared material, so the numbers travel in the skeleton: four spare bones sit on the head joint,
-  and how far each is moved from it carries three numbers (or six, packed in pairs). It costs no
-  geometry and no extra draw calls.
+  What makes a face its own, and what it is feeling. The bones of a face are mixed once, from the
+  shapes in people.ts (`headFor`); the shader (characterShaders.ts) draws on it and moves it. There
+  is no uniform per person on a shared material, so those numbers travel in the skeleton: four spare
+  bones sit on the head joint, and how far each is moved from it carries three numbers (or six,
+  packed in pairs). It costs no extra draw calls.
 */
 import type { Object3D } from 'three';
+import type { HumanId } from './humanChoice';
+import type { HeadMix } from './people.ts';
 
 /** Spare bones after the body's own (JOINTS in humans.ts). */
-import type { HumanId } from './humanChoice';
-
 export const FACE_BONES = { mood: 14, gaze: 15, shapeA: 16, shapeB: 17 } as const;
 
 /** Beard or make-up, one at a time. */
@@ -60,6 +60,31 @@ export function faceFor(seed: number, build: 'f' | 'm' | 'k', hair: number, bald
   };
 }
 
+/**
+  The bones under that face, as a mix of the shapes in people.ts, and a name for the mix. Where
+  somebody's family comes from goes by their skin and hair, and most people are a bit of each.
+*/
+export function headFor(f: FaceShape, seed: number, build: 'f' | 'm' | 'k', skin: number, hair: number, girl = false): { id: string; mix: HeadMix } {
+  const r = (k: number) => hash(seed * 0.0219 + k * 3.31), s = (k: number) => r(k) + r(k + 40) - 1;
+  const red = (skin >> 16) & 255, dark = ((hair >> 16) & 255) < 0x50;
+  const [african, asian] = red < 0x80 ? [0.85 + 0.15 * r(1), 0]
+    : red < 0xb0 ? (r(2) < 0.5 ? [0.5 + 0.3 * r(1), 0] : [0.15, 0.1 + 0.25 * r(1)])
+    : red < 0xd4 ? [0.12 + 0.2 * r(1), 0.05 + 0.35 * r(3)]
+    : dark && r(2) < 0.2 ? [0, 0.75 + 0.25 * r(1)] : [0.06 * r(1), 0.12 * r(3)];
+  const old = Math.max(0, (f.age - 0.3) / 0.7), soft = build === 'k' ? 0.4 : 1;
+  const mix: HeadMix = {
+    african, asian, european: 1 - african - asian, old: old ** 1.3 * 0.95, girl: build === 'k' && girl ? 1 : 0,
+    fat: f.cheeks * 0.4, cheekFull: f.cheeks * 0.45, cheekBones: s(4) * 0.9 * soft, jaw: f.jaw * 0.8, chinWide: f.jaw * 0.35 + s(5) * 0.4 * soft,
+    round: Math.max(0, s(6)) * 0.9, square: Math.max(0, -s(6)) * 0.9, oval: s(7) * 0.6, chinLong: f.length * 0.3, chinOut: s(8) * 0.55 * soft, foreheadHigh: s(9) * 0.16 * soft,
+    noseLong: f.nose * 0.5, noseHump: s(10) * 1.1 * soft + f.nose * 0.3, noseCurve: s(11) * 0.9, noseWide: f.noseWidth * 0.5, noseBroad: f.noseWidth * 0.5 + s(12) * 0.5,
+    lipsFull: f.lips * 0.55, mouthWide: f.mouth * 0.7, mouthHigh: s(13) * 0.5 * soft, eyesBig: f.eyes * 0.9, eyesTilt: f.tilt * 0.7, brow: f.brow * 0.35,
+  };
+  // In steps, so the worker and the game mean the same head by the same name.
+  const keys = Object.keys(mix) as (keyof HeadMix)[];
+  for (const k of keys) mix[k] = Math.round(mix[k]! * 50) / 50;
+  return { id: keys.map((k) => Math.round(mix[k]! * 50)).join('.'), mix };
+}
+
 /** Millie's human, either one: a plain, friendly face. */
 export const HUMAN_FACES: Record<HumanId, FaceShape> = {
   him: { jaw: 0.25, length: 0.05, cheeks: -0.05, nose: 0.1, noseWidth: 0.1, brow: 0.25, eyes: 0.1, tilt: 0, lips: -0.1, mouth: 0.15, age: 0.15, trim: TRIM.none },
@@ -97,7 +122,7 @@ export class FaceMotion {
     this.blinkT += c.dt / 0.19;
     const lids = this.blinkT < 1 ? Math.sin(this.blinkT * Math.PI) : 0;
     // The upper lid follows the eyes down.
-    this.blink = c.asleep ? ease(this.blink, 1, 3) : Math.max(lids, Math.min(1, Math.max(0, -this.pitch) * 0.42));
+    this.blink = c.asleep ? ease(this.blink, 1, 3) : Math.max(lids, Math.min(1, Math.max(0, -this.pitch) * 0.16));
     this.dart.t -= c.dt;
     if (this.dart.t <= 0) { this.dart = { x: (this.rnd() - 0.5) * 0.3, y: (this.rnd() - 0.5) * 0.16, t: 0.5 + this.rnd() * 2.2 }; }
     this.yaw = ease(this.yaw, Math.max(-1, Math.min(1, c.yaw * 1.6 + this.dart.x)), 26);

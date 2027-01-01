@@ -1,7 +1,9 @@
 /*
-  Tofu at the arcade, in front of Eat Prey Nap's screen. With nobody about she naps on her
-  cushion. Company wakes her: she sits, follows the mouse with her head, and now and then she
-  crouches, wiggles and springs at it. While someone plays, she leaps to wherever they tap.
+  Tofu at the arcade, in front of Eat Prey Nap's screen. With nobody about she naps on the
+  carpet beside it. Company wakes her: she stretches, sits down and follows the mouse with her
+  head. Now and then she crouches, wiggles and springs at it, or stands up against the glass and
+  pats at one that is low enough. After a catch she washes. While someone plays, she leaps to
+  wherever they tap.
 */
 import * as THREE from 'three';
 import type { AnimalModel } from './animals';
@@ -12,15 +14,21 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const turnBy = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const angLerp = (a: number, b: number, t: number) => a + turnBy(b - a) * Math.min(1, t);
 
+/** How far off the glass she stands when her paws are on it. */
+const GLASS = 0.2;
+/** Curled up, her head comes round to her left: turned this way, her face is to whoever comes in. */
+const NAP_WAY = 2.1;
 const SPRING = 0.24, WAKE = 11, ASLEEP = 13;
-type Mode = 'nap' | 'watch' | 'stalk' | 'leap' | 'land';
+/** How long she stretches, pats and washes (s), and how low the mouse has to be for her to stand up at it. */
+const STRETCH = 1.9, PATS = 2.3, WASH = 3.4, REACH = 0.95;
+type Mode = 'nap' | 'wake' | 'watch' | 'stalk' | 'bat' | 'leap' | 'land' | 'wash';
 
 export interface ArcadeTofuOptions {
   model: AnimalModel;
   sim: EatPreyNapSim;
   screen: { x: number; y: number; z: number; w: number; h: number };
   home: { x: number; z: number };
-  /** Top of the cushion. */
+  /** Top of the carpet. */
   floorY: number;
   /** She reached the glass on a leap of her own; `caught` if the mouse was there. */
   onSwat: (caught: boolean) => void;
@@ -33,7 +41,7 @@ export class ArcadeTofu {
   mode: Mode = 'nap';
   private t = 0;
   private wait = 1.2;
-  private heading = -Math.PI / 2 + 0.7;
+  private heading = NAP_WAY;
   private look = 0;
   private lookUp = 0;
   private from = { x: 0, z: 0 };
@@ -42,6 +50,8 @@ export class ArcadeTofu {
   private hop = 0;
   private swatted = true;
   private stepping = false;
+  private caught = false;
+  private pats = 0;
 
   constructor(private o: ArcadeTofuOptions) {
     this.x = o.home.x;
@@ -59,6 +69,7 @@ export class ArcadeTofu {
     this.fall = Math.sqrt((2 * y) / 11);
     this.hop = this.y;
     this.swatted = played;
+    this.caught = false;
     this.set('leap');
   }
 
@@ -71,13 +82,27 @@ export class ArcadeTofu {
     this.wait -= dt;
     const mx = s.x + (ms.u - 0.5) * s.w, my = s.y + (0.5 - ms.v) * s.h;
     if (this.mode === 'nap') {
-      if (playing || near < WAKE) { this.set('watch'); this.wait = 1.6; }
+      if (playing) this.set('watch');
+      else if (near < WAKE) this.set('wake');
+    } else if (this.mode === 'wake') {
+      if (playing || this.t > STRETCH) { this.set('watch'); this.wait = 1.6; }
     } else if (this.mode === 'watch') {
       if (!playing && near > ASLEEP) { if (Math.abs(this.x - home.x) < 0.06) this.set('nap'); }
-      else if (!playing && ms.visible && this.wait <= 0 && this.t > 0.8) this.set('stalk');
+      else if (!playing && ms.visible && this.wait <= 0 && this.t > 0.8) {
+        if (my - this.o.floorY < REACH && Math.random() < 0.6) { this.pats = 0; this.caught = false; this.set('bat'); } else this.set('stalk');
+      }
     } else if (this.mode === 'stalk') {
       if (playing || !ms.visible) this.set('watch');
       else if (this.t > 0.95) this.leapAt(ms.u, ms.v, false);
+    } else if (this.mode === 'bat') {
+      // Up against the glass, following it along.
+      const at = clamp(mx, s.x - s.w / 2 + 0.15, s.x + s.w / 2 - 0.15);
+      this.x += clamp(at - this.x, -1.6 * dt, 1.6 * dt);
+      this.z = lerp(this.z, s.z + GLASS, Math.min(1, dt * 7));
+      if (ms.visible && this.t > 0.7 + this.pats * 0.55) { this.pats++; if (sim.pawAt((this.x - s.x) / s.w + 0.5, 0.94, true) === 'catch') { this.caught = true; this.o.onSwat(true); } }
+      if (playing || this.caught || this.t > PATS || (!ms.visible && this.t > 1)) { this.set('land'); this.wait = 2.2 + Math.random() * 3; }
+    } else if (this.mode === 'wash') {
+      if (playing || this.t > WASH) { this.set('watch'); this.wait = 1 + Math.random() * 2; }
     } else if (this.mode === 'leap') {
       const total = SPRING + 0.06 + this.fall;
       const up = clamp(this.t / SPRING, 0, 1), down = clamp((this.t - SPRING - 0.06) / this.fall, 0, 1);
@@ -87,15 +112,16 @@ export class ArcadeTofu {
       this.z = lerp(lerp(this.from.z, this.to.z, up), home.z, back);
       if (up >= 1 && !this.swatted) {
         this.swatted = true;
-        this.o.onSwat(sim.pawAt(ms.u + (Math.random() - 0.5) * 0.14, ms.v + (Math.random() - 0.5) * 0.14, true) === 'catch');
+        this.caught = sim.pawAt(ms.u + (Math.random() - 0.5) * 0.14, ms.v + (Math.random() - 0.5) * 0.14, true) === 'catch';
+        this.o.onSwat(this.caught);
       }
       if (this.t >= total) { this.y = 0; this.set('land'); this.wait = 2.6 + Math.random() * 3; }
-    } else if (this.t > 0.32) this.set('watch');
+    } else if (this.t > 0.32) this.set(this.caught && !playing ? 'wash' : 'watch');
 
     // On the ground she shifts along to stay with the mouse, a few steps at a time.
     let speed = 0, along = 0;
     if (this.mode === 'watch') {
-      const want = playing ? s.x - 0.5 : ms.visible && near < ASLEEP ? lerp(home.x, mx, 0.55) : home.x, off = want - this.x;
+      const want = playing ? s.x - 0.5 : ms.visible && near < ASLEEP ? lerp(s.x, mx, 0.6) : home.x, off = want - this.x;
       along = off;
       this.stepping = Math.abs(off) > (this.stepping ? 0.05 : 0.4);
       if (this.stepping) { speed = 0.75; this.x += Math.sign(off) * Math.min(Math.abs(off), speed * dt); }
@@ -104,7 +130,9 @@ export class ArcadeTofu {
     // She faces what she watches: the mouse, or whoever came to visit.
     const target = ms.visible || playing || this.mode !== 'watch' ? { x: mx, y: my, z: s.z } : { x: dog.x, y: this.o.floorY + 0.4, z: dog.z };
     const want = Math.atan2(target.z - this.z, target.x - this.x);
-    if (this.mode === 'nap') this.look = this.lookUp = 0;
+    if (this.mode === 'nap') this.heading = angLerp(this.heading, NAP_WAY, dt * 2);
+    if (this.mode === 'wake') this.heading = angLerp(this.heading, Math.atan2(dog.z - this.z, dog.x - this.x), dt * 4);
+    if (this.mode === 'nap' || this.mode === 'wake' || this.mode === 'wash') this.look = this.lookUp = 0;
     else {
       if (this.stepping && this.mode === 'watch') this.heading = angLerp(this.heading, want + turnBy((along > 0 ? 0 : Math.PI) - want) * 0.7, dt * 7);
       else if (this.mode !== 'watch' || Math.abs(turnBy(want - this.heading)) > 0.7) this.heading = angLerp(this.heading, want, dt * (this.mode === 'watch' ? 3.5 : 10));
@@ -116,8 +144,7 @@ export class ArcadeTofu {
 
   private pose(time: number, speed = 0, prey = false) {
     const { model, floorY } = this.o, air = this.mode === 'leap', rising = this.t < SPRING + 0.06;
-    // Asleep she lies on top of the padding.
-    model.group.position.set(this.x, floorY + this.y + (this.mode === 'nap' ? 0.03 * Math.min(1, this.t) : 0), this.z);
+    model.group.position.set(this.x, floorY + this.y, this.z);
     model.group.rotation.y = -this.heading;
     model.animate(time, {
       speed, air,
@@ -125,7 +152,10 @@ export class ArcadeTofu {
       crouch: this.mode === 'stalk' ? 1 : this.mode === 'land' ? 0.8 * (1 - this.t / 0.32) : 0,
       landT: this.mode === 'land' ? Math.max(0, 0.22 - this.t) : 0,
       wag: prey ? 0.5 : 0.15,
-      rest: this.mode === 'nap' ? 3 : 1,
+      rear: this.mode === 'bat' ? 1 : 0,
+      stretch: this.mode === 'wake' && this.t > 0.35 && this.t < STRETCH - 0.45 ? 1 : 0,
+      wash: this.mode === 'wash',
+      rest: this.mode === 'nap' ? 3 : this.mode === 'wake' || this.mode === 'bat' ? 0 : 1,
       look: this.look, lookUp: this.lookUp,
     });
   }

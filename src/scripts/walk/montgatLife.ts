@@ -4,7 +4,7 @@
   at the water's edge who need quiet for a bite.
 */
 import * as THREE from 'three';
-import { makePerson, makeFishingRod, makeTowel, makeBeachUmbrella, M, box, cyl, shadowed, placeInMouth, type MouthPose } from './models';
+import { makePerson, makeTowel, makeBeachUmbrella, M, box, cyl, shadowed, placeInMouth, type MouthPose } from './models';
 import { collapseRig } from './bake';
 import { DigSpotsState, QuietState } from './quietLogic';
 import type { Hud } from './hud';
@@ -163,13 +163,8 @@ export function createMontgatLife(ctx: MontgatCtx) {
 
   // ---- The anglers ----
   const anglers = Q.anglers.map((a, i) => person(
-    { top: i ? 0x667a5c : 0x4c6185, trousers: 0x3a3f4a, hair: 0x8a8a8a, hairStyle: i ? 'bald' : 'short', prop: 'none' },
+    { top: i ? 0x667a5c : 0x4c6185, trousers: 0x3a3f4a, hair: 0x8a8a8a, hairStyle: i ? 'bald' : 'short', prop: 'rod' },
     a, -Math.PI / 2,
-    (g) => {
-      const rod = makeFishingRod();
-      rod.position.set(0.3, 1.0, 0);
-      g.add(rod);
-    },
   ));
   const fishing = new QuietState(ANGLER_QUIET.radius, ANGLER_QUIET.time, ANGLER_QUIET.startle);
 

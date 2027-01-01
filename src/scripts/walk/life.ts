@@ -6,8 +6,8 @@
     playing palas, swimmers and a paddle boarder.
   - Neighbors sitting out on chairs in the side streets, kids playing tag on
     the Rambla.
-  - On the promenade: people on the benches, couples out for their evening
-    stroll, a skater, and bathers rinsing off at the beach showers (Millie can
+  - On the promenade: people on the benches, couples hand in hand on their
+    evening stroll, a skater, people on roller skates, and bathers rinsing off at the beach showers (Millie can
     stand under the water too).
 
   Everyone beyond VIEW meters of Millie is hidden and skipped, so the crowd
@@ -16,9 +16,10 @@
 import * as THREE from 'three';
 import type { Hud } from './hud';
 import type { WalkAudio } from './audio';
-import { makeDog, makePerson, NPC_HAIRS, NPC_SKINS, NPC_TOPS, M, type DogLook } from './models';
+import { holdAt, makeDog, makePerson, NPC_HAIRS, NPC_SKINS, NPC_TOPS, M, type DogLook } from './models';
 import { collapseRig } from './bake';
 import { makeSkateboard } from './props';
+import { asPair, joined, joinHands } from './companions';
 
 const VIEW = 48;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -63,6 +64,8 @@ export interface LifeLayout {
   strollPaths?: Path[];
   /** A skater cruising the promenade, back and forth. */
   skaterPath?: Path;
+  /** People on roller skates, back and forth: in-line, or a pair on old-fashioned ones. */
+  bladers?: { path: Path; kind: 'inline' | 'pair' }[];
   /** The lifeguard tower that has a lifeguard on duty (seat facing the sea). */
   lifeguard?: P;
 }
@@ -90,16 +93,22 @@ export const V1_LIFE_LAYOUT: LifeLayout = {
     { x: -24, z: 50.6, face: 1 }, { x: 24, z: 55.4, face: -1 }, { x: -8, z: 73.4, face: -1 }, { x: 8, z: 86.6, face: 1 }, { x: -22, z: 91.4, face: -1 },
   ],
   tag: { x: -44, z: 26.5 },
-  // On the concrete benches at x -48, -12, 12 and 72 (level.ts), seat top 0.48 m.
-  benchSitters: [{ x: -48.4, z: -8.55 }, { x: -11.2, z: -8.55 }, { x: -12.2, z: -8.55 }, { x: 12.3, z: -8.55 }, { x: 71.6, z: -8.55 }],
+  // On the concrete benches at x -60, -12, 12 and 72 (level.ts), seat top 0.48 m.
+  benchSitters: [{ x: -60.4, z: -8.55 }, { x: -11.2, z: -8.55 }, { x: -12.2, z: -8.55 }, { x: 12.3, z: -8.55 }, { x: 71.6, z: -8.55 }],
   // Between the cycle lane (z -4.5) and the joggers' lines, clear of the underpass at x 0.
   strollPaths: [
     [[-84, -2.3], [-46, -2.1], [-8, -2.3]],
     [[8, -2.4], [24, -2.6], [40, -2.4]],
-    [[-70, -3.3], [-30, -3.4]],
   ],
   // Between the second couple and the cycle lane; the light masts stand on z -1.5.
   skaterPath: [[8, -3.4], [40, -3.4]],
+  // Long clear lines: by the cycle lane, toward the port, past the port and on the Montgat side.
+  bladers: [
+    { path: [[-84, -3.3], [-8, -3.3]], kind: 'inline' },
+    { path: [[112, -12.9], [200, -12.9], [294, -12.9]], kind: 'inline' },
+    { path: [[682, -8.2], [800, -8.2], [918, -8.2]], kind: 'inline' },
+    { path: [[-304, -7], [-250, -7], [-208, -7]], kind: 'pair' },
+  ],
   lifeguard: { x: 8, z: -46 },
 };
 
@@ -201,23 +210,29 @@ export function createLife(ctx: LifeCtx) {
 
   // ---- Joggers ----------------------------------------------------------------------------
   const joggers = [0, 1, 2].map((k) => {
-    const p = anyone({ shorts: true, top: pickOne([0xe5487a, 0x1fc9b7, 0xffb020, 0xf4f1ea, 0x3d73c7]), shoes: 0xf4f1ea, hairStyle: pickOne(['ponytail', 'short', 'bun']) });
+    const p = anyone({ shorts: true, sport: true, top: pickOne([0xe5487a, 0x1fc9b7, 0xffb020, 0xf4f1ea, 0x3d73c7]), casual: true, hairStyle: pickOne(['ponytail', 'short', 'bun']) });
     const path = layout.joggerPaths[k];
     const i = k % 2;
     return { p, id: `jg${k}`, saidT: 0, w: { x: path[i][0], z: path[i][1], heading: 0, path, i: 1 - i, dir: 1, speed: rand(2.6, 3.1), pause: 0 } as Pather };
   });
 
   // ---- The coconut seller -----------------------------------------------------------------
+  /** Held out from the leg, so it swings free. */
+  const PAIL = [holdAt(0.05, 0.86, -0.38, [1, 0, 0]), null] as const;
   const seller = (() => {
     const p = anyone({ top: 0xf4f1ea, trousers: 0xc7bda8, hair: 0x1a1a1a, hairStyle: 'short' });
-    const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.32, 12), M(0x1fc9b7, 0.6));
-    bucket.position.set(0.05, 0.55, -0.34);
-    p.group.add(bucket);
+    // A bucket by its wire handle, with the coconuts on top.
+    const pail = new THREE.Group(), bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.125, 0.26, 18), M(0x1fc9b7, 0.6)), wire = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.005, 5, 20, Math.PI), M(0x9aa0a8, 0.4, 0.6)), grip = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.1, 8), M(0xf4f1ea, 0.6));
+    bucket.position.y = -0.29;
+    wire.position.y = -0.15;
+    grip.rotation.z = Math.PI / 2;
+    pail.add(bucket, wire, grip);
     for (let k = 0; k < 3; k++) {
       const c = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), M(0x6b4a2a, 0.9));
-      c.position.set(-0.06 + k * 0.06, 0.74, -0.34 + (k - 1) * 0.04);
-      p.group.add(c);
+      c.position.set(-0.065 + k * 0.065, -0.15 + (k % 2) * 0.01, (k % 2 ? 0.05 : -0.035));
+      pail.add(c);
     }
+    p.hang(0, pail);
     const path = layout.sellerPath;
     const i = layout.sellerStart;
     // v1 starts her between path points, at x 0 on the long straight.
@@ -226,14 +241,22 @@ export function createLife(ctx: LifeCtx) {
   })();
 
   // ---- Palas on the beach -----------------------------------------------------------------
+  const batAt = holdAt(0, 0, 0, [1, 0, 0]);
+  /** The bat: waiting in front, or forward and up to the ball. */
+  const palasHold = (k: number) => { batAt.set(0.3 + k * 0.24, 1.08 + k * 0.24, 0.3 - k * 0.14); batAt.thumb.set(0.35 - k * 0.2, 1, 0.25 - k * 0.55).normalize(); return batAt; };
   const palas = (() => {
     const [a, b] = layout.palas;
     const players = [a, b].map((pos, k) => {
       const p = anyone({ swim: true, top: k ? 0x1fc9b7 : 0xffb020, trousers: k ? 0x2a5aa8 : 0xe5487a });
-      const bat = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.03, 14), M(k ? 0xe5487a : 0x3d73c7, 0.5));
-      bat.rotation.x = Math.PI / 2;
-      bat.position.set(0.12, -0.38, 0);
-      (p.arms[1].getObjectByName('fore') as THREE.Group).add(bat);
+      // A wooden bat: the handle runs through the fist, the blade stands past the thumb.
+      const blade = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.014, 20), M(k ? 0xe5487a : 0x3d73c7, 0.5)), handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.17, 8), M(0xb98a5a, 0.7));
+      blade.rotation.x = Math.PI / 2;
+      blade.scale.x = 1.12;
+      blade.position.x = 0.19;
+      handle.rotation.z = Math.PI / 2;
+      handle.position.x = 0.03;
+      p.palms[1].add(blade, handle);
+      p.closed[1] = 1;
       p.group.position.set(pos.x, floorAt(pos.x, pos.z), pos.z);
       p.group.rotation.y = k ? Math.PI : 0;
       return p;
@@ -268,6 +291,7 @@ export function createLife(ctx: LifeCtx) {
     scene.add(collapseRig(p.group));
     return { p, x: rand(SW.x0 + 5, SW.x1 - 5), z: rand(SW.z0, SW.z1), dir: Math.random() < 0.5 ? 1 : -1, speed: rand(0.3, 0.6), seed: rand(0, 6) };
   });
+  const supHold = [holdAt(0, 0, 0, [0, 1, 0]), holdAt(0, 0, 0, [0, 1, 0])];
   const sup = (() => {
     const p = anyone({ swim: true, top: 0x3d3d45 });
     p.animate(0, { speed: 0, pose: 'stand' });
@@ -275,7 +299,11 @@ export function createLife(ctx: LifeCtx) {
     board.position.y = -0.05;
     p.group.add(board);
     const paddle = new THREE.Group();
-    paddle.add(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.9, 6), M(0x2a2f3d, 0.5)));
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.72, 7), M(0x2a2f3d, 0.5)), top = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.11, 7), M(0x2a2f3d, 0.5));
+    shaft.position.y = -0.09;
+    top.position.y = 0.77;
+    top.rotation.z = Math.PI / 2;
+    paddle.add(shaft, top);
     const blade = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.42, 0.2), M(0xffb020, 0.5));
     blade.position.y = -0.95;
     paddle.add(blade);
@@ -330,7 +358,7 @@ export function createLife(ctx: LifeCtx) {
     const pair = [anyone(look()), anyone(look())];
     const i = 1 + (k % Math.max(1, path.length - 1));
     const [x, z] = path[i - 1];
-    return { pair, id: `st${k}`, saidT: rand(3, 9), turn: 0, stopT: 0, metT: 0, w: { x, z, heading: 0, path, i, dir: 1, speed: old ? 0.72 : 0.9, pause: 0 } as Pather };
+    return { pair, hands: joined(), id: `st${k}`, saidT: rand(3, 9), turn: 0, stopT: 0, metT: 0, w: { x, z, heading: 0, path, i, dir: 1, speed: old ? 0.72 : 0.9, pause: 0 } as Pather };
   });
 
   // ---- A skater on the promenade ---------------------------------------------------------
@@ -348,6 +376,20 @@ export function createLife(ctx: LifeCtx) {
     scene.add(collapseRig(root));
     return { root, board, p, id: 'sk0', saidT: 0, pushT: rand(1, 3), push: 0, speed: 0, w: { x: path[0][0], z: path[0][1], heading: 0, path, i: 1, dir: 1, speed: 4.2, pause: 0 } as Pather };
   })();
+
+  // ---- Roller skaters ---------------------------------------------------------------------
+  const bladers = (layout.bladers ?? []).map(({ path, kind }, k) => {
+    const on = (skates: 'inline' | 'quad', extra: Partial<Parameters<typeof makePerson>[0]> = {}) => makePerson({
+      top: pickOne([0xe5487a, 0x1fc9b7, 0xffb020, 0x3d73c7, 0xeeebe2, 0x1f2a44]), hair: pickOne(NPC_HAIRS), skin: pickOne(NPC_SKINS), hairStyle: pickOne(['ponytail', 'short', 'short', 'long']),
+      prop: 'none', height: rand(0.95, 1.05), casual: true, sport: true, skates, ...extra,
+    });
+    const m = kind === 'pair'
+      ? asPair(on('quad', { shoes: 0xf2ede0 }), on('quad', { shoes: pickOne([0x6d3b47, 0xf2ede0]) }), 0.84)
+      : on('inline', { shoes: pickOne([0x2b2b30, 0xd8d2c4]), ...(k % 2 ? {} : { hatKind: 'helmet' as const, hatColor: pickOne([0x2b2b30, 0xeeebe2, 0x1fc9b7]) }) });
+    scene.add(collapseRig(m.group));
+    const x = rand(Math.min(path[0][0], path[path.length - 1][0]), Math.max(path[0][0], path[path.length - 1][0]));
+    return { m, kind, id: `bl${k}`, saidT: 0, speed: 0, w: { x, z: path[0][1], heading: 0, path, i: path.findIndex(([px]) => px > x), dir: 1, speed: kind === 'pair' ? 2.2 : rand(3.4, 4.4), pause: 0 } as Pather };
+  });
 
   // ---- Bathers rinsing off at the beach showers -----------------------------------------
   // Two showers near the start each get a bather who comes up from the sand, rinses, and
@@ -511,7 +553,7 @@ export function createLife(ctx: LifeCtx) {
         const fy = floorAt(s.w.x, s.w.z);
         s.p.group.position.set(s.w.x, fy, s.w.z);
         s.p.group.rotation.y = -s.w.heading;
-        s.p.animate(time, { speed: sp, pose: 'walk' });
+        s.p.animate(time, { speed: sp, pose: 'walk', reach: PAIL });
         bubbles.push({ id: s.id, x: s.w.x, y: fy + 2.1, z: s.w.z });
       }
     }
@@ -548,7 +590,7 @@ export function createLife(ctx: LifeCtx) {
           // Swing as the ball arrives (or just left).
           const mine = (pl.from === k ? 1 - t : t);
           const swing = pl.paused > 0 ? 0 : Math.max(0, mine - 0.82) * 5.5;
-          p.arms[1].rotation.set(0, 0, 0.9 + swing * 1.1);
+          p.take(1, palasHold(swing));
         });
         bubbles.push({ id: 'pal0', x: pl.a.x, y: floorAt(pl.a.x, pl.a.z) + 2.1, z: pl.a.z });
       }
@@ -576,8 +618,17 @@ export function createLife(ctx: LifeCtx) {
         sup.p.group.rotation.y = sup.dir > 0 ? 0 : Math.PI;
         sup.p.group.rotation.x = Math.sin(time * 0.9) * 0.03;
         const stroke = time * 1.3;
-        sup.paddle.rotation.z = Math.sin(stroke) * 0.6;
-        sup.paddle.position.z = Math.sin(stroke * 0.5) > 0 ? 0.35 : -0.35;
+        // Two strokes a side: reach ahead, pull back, and the upper hand over the board.
+        const side = Math.sin(stroke * 0.5) > 0 ? 1 : -1, pull = Math.sin(stroke);
+        sup.paddle.rotation.set(-side * 0.3, 0, pull * 0.34);
+        sup.paddle.position.set(0.3, 0.82 + Math.max(0, Math.cos(stroke)) * 0.1, side * 0.34);
+        sup.paddle.updateMatrix();
+        for (const [i, y] of [[side > 0 ? 1 : 0, 0.05], [side > 0 ? 0 : 1, 0.77]] as const) {
+          const h = supHold[i];
+          h.set(0, y, 0).applyMatrix4(sup.paddle.matrix);
+          if (y > 0.5) h.thumb.set(0, 0, side).applyQuaternion(sup.paddle.quaternion); else h.thumb.set(0, 1, 0).applyQuaternion(sup.paddle.quaternion);
+          sup.p.take(i, h);
+        }
       }
     }
 
@@ -649,9 +700,11 @@ export function createLife(ctx: LifeCtx) {
         const fy = floorAt(x, z);
         p.group.position.set(x, fy, z);
         p.group.rotation.y = -st.turn;
-        p.animate(time * 0.9 + k * 0.4, { speed: sp, pose: 'walk' });
         bubbles.push({ id: `${st.id}${k ? 'b' : 'a'}`, x, y: fy + 2.0, z });
       });
+      // Hand in hand.
+      const r = joinHands(st.pair[0], st.pair[1], time, sp, st.hands);
+      st.pair.forEach((p, k) => p.animate(time * 0.9 + k * 0.4, { speed: sp, pose: 'walk', reach: k ? r.b : r.a }));
     }
 
     // The skater: cruises, kicks every few seconds, swerves round Millie, turns at the ends.
@@ -680,6 +733,28 @@ export function createLife(ctx: LifeCtx) {
         sk.p.group.position.y = 0.11;
         bubbles.push({ id: sk.id, x: sk.w.x, y: fy + 2.1, z: sk.w.z });
       }
+    }
+
+    // Roller skaters: long strokes, and round Millie in a wide curve.
+    for (const b of bladers) {
+      const vis = streetOut && near(b.w.x, b.w.z);
+      b.m.group.visible = vis;
+      if (b.saidT > 0) b.saidT -= dt;
+      const md = Math.hypot(dog.x - b.w.x, dog.z - b.w.z), [ex] = b.w.path[b.w.i], end = Math.abs(ex - b.w.x);
+      // Slower before turning round.
+      const last = b.w.i === (b.w.dir > 0 ? b.w.path.length - 1 : 0);
+      const want = Math.min(md < 3.5 ? 1.8 : b.w.speed, last ? 0.9 + end * 0.6 : 99);
+      b.speed += clamp(want - b.speed, -5 * dt, 1.3 * dt);
+      const sp = walkPath(b.w, dt, b.speed);
+      giveWay(b.w, ctx, dt * 2.2, 1.8);
+      ctx.collide(b.w, 0.4, floorAt(b.w.x, b.w.z));
+      if (!vis) continue;
+      if (md < 3 && b.saidT <= 0) { say(b.id, pickOne(['Ep!', 'Compte, guapa!', 'Uep, perdona!']), 1.2); b.saidT = 9; }
+      const fy = floorAt(b.w.x, b.w.z);
+      b.m.group.position.set(b.w.x, fy, b.w.z);
+      b.m.group.rotation.y = -b.w.heading;
+      b.m.animate(time, { speed: sp, pose: 'glide' });
+      bubbles.push({ id: b.id, x: b.w.x, y: fy + 2.2, z: b.w.z });
     }
 
     // The lifeguard.
@@ -801,6 +876,7 @@ export function createLife(ctx: LifeCtx) {
     /** Where the promenade people are (walktest). */
     debug: () => ({
       strollers: strollers.map((st) => ({ x: st.w.x, z: st.w.z })),
+      bladers: bladers.map((b) => ({ x: b.w.x, z: b.w.z, h: b.w.heading, kind: b.kind })),
       skater: skater && { x: skater.w.x, z: skater.w.z, h: skater.w.heading },
       bathers: bathers.map((b) => ({ x: b.x, z: b.z, state: b.state, sh: b.sh })),
     }),

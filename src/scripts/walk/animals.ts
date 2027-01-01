@@ -71,6 +71,12 @@ export interface AnimalState {
   rest?: 0 | 1 | 2 | 3;
   /** Crouched to spring, 0 to 1: chest down, haunches up and wiggling (cats). */
   crouch?: number;
+  /** Up on the hind legs with both front paws against something upright ahead, patting at it, 0 to 1 (cats). */
+  rear?: number;
+  /** A long stretch, chest down and haunches up, 0 to 1. */
+  stretch?: number;
+  /** Sitting, licks a paw and draws it over the ear (cats). */
+  wash?: boolean;
   /** In the air: how steeply it climbs (radians), front paws reaching ahead (cats). */
   leap?: number;
   /** Turn of the head up or down toward something (radians, + is up). */
@@ -523,7 +529,7 @@ function animalGeometry(look: AnimalLook, fine: boolean) {
   let harnessFrom = skin.position.length / 3;
   if (look.harness !== undefined) {
     const vest = harnessRegion(b, p);
-    parts.push(buildSurface(prims, { step: 0.0105, offset: 0.0075, region: (x, y, z) => vest(x, y, z).d }));
+    parts.push(buildSurface(prims, { step: b.cat ? 0.0088 : 0.0105, offset: b.cat ? 0.0045 : 0.0075, region: (x, y, z) => vest(x, y, z).d }));
   }
   const all = joinSurfaces(parts);
   const n = all.position.length / 3;
@@ -536,8 +542,8 @@ function animalGeometry(look: AnimalLook, fine: boolean) {
     const bone = strongest(all, v);
     if (v >= harnessFrom) {
       const r = vest!(x, y, z);
-      // The shader draws the black binding from the distance to the rim, so it stays crisp.
-      spot.col.set(r.strap ? 0x17171a : look.harness!); spot.len = r.d; spot.kind = 2; spot.lay = 1; spot.grizzle = 0;
+      // The shader draws the binding from the distance to the rim, so it stays crisp.
+      spot.col.set(r.strap ? 0x17171a : look.harness!); spot.len = r.d; spot.kind = 2; spot.lay = 1; spot.grizzle = b.cat ? 1 : 0;
     } else {
       coatAt(look, b, p, x, y, z, bone, nn[1], spot);
       // Pink inside a cat's or a prick-eared dog's ears.
@@ -573,18 +579,22 @@ function strapDistance(x: number, y: number, ax: number, ay: number, bx: number,
 /**
   Where a harness lies: negative inside. Dogs wear a saddle over the withers with a strap
   round the chest and a girth behind the elbows (`strap`, plain black); cats a soft vest that
-  goes all the way round, with holes for the front legs.
+  goes all the way round, with holes for the front legs and a binding of its own color.
 */
 function harnessRegion(b: Build, p: Plan) {
   if (b.cat) {
     const dx = p.head[0] - p.neck[0], dy = p.head[1] - p.neck[1], l = Math.hypot(dx, dy);
     const leg = p.legs[1];
     return (x: number, y: number, z: number) => {
-      const neckline = ((x - p.neck[0]) * dx + (y - p.neck[1]) * dy) / l - (collarAt(b) * l - 0.032);
-      const back = p.X(-0.005) + (p.Y(0.5) - y) * 0.12 - x;
-      // Round each front leg, from the shoulder down.
+      // Cut low at the throat, so the collar has the neck to itself.
+      const scoop = 0.034 + 0.022 * smooth(p.Y(0.5), p.Y(0.42), y);
+      const neckline = ((x - p.neck[0]) * dx + (y - p.neck[1]) * dy) / l - (collarAt(b) * l - scoop);
+      // The hem: longest along the spine, cut away over the flanks, and a band under the chest behind the elbows.
+      const flank = smooth(p.Y(0.56), p.Y(0.47), y), under = smooth(p.Y(0.41), p.Y(0.35), y);
+      const back = p.X(-0.005) + 0.046 * flank - 0.016 * under - x;
+      // Roomy round each front leg, from the shoulder down, so that it can swing.
       const t = Math.max(0, Math.min(1, (leg.hip[1] - 0.012 - y) / (leg.hip[1] - leg.mid[1])));
-      const hole = 0.07 - Math.hypot(x - (leg.hip[0] + (leg.mid[0] - leg.hip[0]) * t), Math.max(0, y - leg.hip[1] + 0.012), Math.max(0, 0.1 - Math.abs(z)) * 0.6);
+      const hole = 0.074 - Math.hypot(x - 0.004 - (leg.hip[0] + (leg.mid[0] - leg.hip[0]) * t), Math.max(0, y - leg.hip[1] + 0.006) * 0.86, Math.max(0, 0.1 - Math.abs(z)) * 0.6);
       return { d: Math.max(neckline, back, hole, p.Y(0.27) - y), strap: false };
     };
   }
@@ -812,7 +822,7 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
   const foot = legRest.map(() => ({ x: 0, y: 0, meta: 0, toe: 0, out: 0 }));
   const seed = Math.random() * 50;
   let lastT = Number.NaN, cycle = Math.random(), wagP = 0, swimP = 0;
-  let sitK = 0, lieK = 0, curlK = 0, crouchK = 0, leapK = 0, upK = 0, moveK = 0, airK = 0, swimK = 0, digK = 0, peeK = 0, turnK = 0, lookK = 0, vK = 0;
+  let sitK = 0, lieK = 0, curlK = 0, crouchK = 0, leapK = 0, rearK = 0, upK = 0, moveK = 0, airK = 0, swimK = 0, digK = 0, peeK = 0, turnK = 0, lookK = 0, vK = 0;
   const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   const chance = (k: number) => { const n = Math.sin(k * 127.1 + seed * 31.7) * 43758.5453; return n - Math.floor(n); };
   // Loose parts trail behind the body on springs: the tail joint by joint, and the ears.
@@ -838,6 +848,7 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
     curlK = to(curlK, !busy && !s.crouch && s.rest === 3 ? 1 : 0, s.rest === 3 ? 1.6 : 6);
     crouchK = to(crouchK, busy ? 0 : (s.crouch ?? 0), 9);
     leapK = to(leapK, s.air && s.leap !== undefined ? 1 : 0, 18);
+    rearK = to(rearK, busy ? 0 : (s.rear ?? 0), 9);
     upK = to(upK, Math.max(-0.7, Math.min(0.9, s.lookUp ?? 0)), 6);
     moveK = to(moveK, moving && !s.swim && !s.air ? 1 : 0, 12);
     airK = to(airK, s.air && !s.swim ? 1 : 0, 16);
@@ -869,8 +880,8 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
     const turnOf = Math.floor((t + seed) / 5.5), whim = chance(turnOf), into = ((t + seed) / 5.5) % 1;
     const spell = idleT > 2.5 && !s.crouch && s.rest !== 3 && into > 0.1 && into < 0.72 && !s.look;
     sniffK = to(sniffK, spell && !resting && !b.cat && whim < 0.26 ? 1 : 0, 4);
-    bowK = to(bowK, spell && !resting && whim > 0.9 && into < 0.55 ? 1 : 0, 3.2);
-    washK = to(washK, spell && b.cat && resting === 1 && whim > 0.55 ? 1 : 0, 4);
+    bowK = to(bowK, s.stretch ?? (spell && !resting && whim > 0.9 && into < 0.55 ? 1 : 0), s.stretch === undefined ? 3.2 : 5);
+    washK = to(washK, b.cat && resting === 1 && (s.wash || (spell && whim > 0.55)) ? 1 : 0, 4);
     // Glances jump from one thing to the next and stay there a while.
     const gazeOf = Math.floor((t + seed) / (1.6 + chance(3) * 1.8));
     gazeK = to(gazeK, chance(gazeOf + 0.5) < 0.35 ? 0 : (chance(gazeOf) - 0.5) * 1.5, 7);
@@ -888,7 +899,8 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
     const bx = -0.02 * sit - yk * 0.05;
     let pitch = sitTip * sit + 0.02 * lie + moveK * st.gallop * Math.sin(cy + 2.2) * 0.12 + 0.12 * swimK - 0.24 * digK + 0.1 * yk + airK * 0.08;
     pitch += breath * 0.002 + rush * 0.09 * (1 - sit) * (1 - lie) - sniffK * 0.16 - bowK * 0.42;
-    by -= crouchK * 0.085; pitch -= crouchK * 0.17;
+    by -= crouchK * 0.125; pitch -= crouchK * 0.1;
+    by += rearK * 0.1; pitch += rearK * (1.12 + Math.sin(t * 7.4) * 0.03 - pitch);
     pitch += leapK * ((s.leap ?? 0) - pitch);
     by -= sniffK * 0.012 + bowK * 0.045 + Math.abs(rush) * 0.012;
     const roll = moveK * (1 - st.gallop) * Math.sin(cy + 0.5) * (b.cat ? 0.03 : 0.045), stand = still * (1 - sit) * (1 - lie);
@@ -943,6 +955,12 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
         else blend(curl, p.X(0.13), py + 0.012, -1.45, -0.6);
       }
       if (crouchK > 0.001) x += crouchK * (hind ? 0.045 + wiggle * l.side * 0.012 : 0.035);
+      if (rearK > 0.001) {
+        // The front paws pat in turn: up, and down the glass.
+        const u = Math.max(0, Math.sin(t * 7.4 + (l.side > 0 ? Math.PI : 0)));
+        if (hind) blend(rearK, px + 0.1, py, 0.05, 0);
+        else blend(rearK, px + 0.13 - u * 0.05, by + 0.3 + u * 0.13, 1.1 + u * 0.35, 1.45);
+      }
       if (leapK > 0.001) {
         // Front paws out ahead of the nose, hind legs trailing, all turned with the body.
         const lx = hind ? px - 0.17 : px + 0.27, ly = hind ? 0.1 - hipY : -0.13, c = Math.cos(pitch), n = Math.sin(pitch);
@@ -966,7 +984,7 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
       if (washK > 0.001 && i === 1) {
         // A paw to the mouth, licked and drawn over the ear.
         const w = Math.sin(t * 5.2), k = washK * sit;
-        blend(k, px + 0.045 + w * 0.012, 0.2 + w * 0.025, -1.5, -1.6);
+        blend(k, px + 0.085 + w * 0.012, 0.3 + w * 0.03, 0.5, 0.2 - w * 0.3);
       }
       f.x = x; f.y = y; f.meta = meta; f.toe = toe; f.out = out;
     });
@@ -975,7 +993,7 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
     // ---- Head and neck: steady while the body moves ----
     const nk = bones[B.neck], hd = bones[B.head];
     const nod = moveK * (1 - st.gallop) * Math.sin(cy * 2 + 0.7) * (b.cat ? 0.02 : 0.045);
-    const carry = 0.22 * swimK - 0.95 * digK - 0.12 * moveK * smooth(1.5, 4.5, vK) + 0.28 * bark + 0.35 * yk - 0.22 * lie - (b.cat ? 0.42 : 0.38) * sit - sniffK * (1.5 + Math.sin(t * 9) * 0.02) + bowK * 0.5 - washK * 0.5 + upK * 0.55 + crouchK * 0.12 - curl * 0.2;
+    const carry = 0.22 * swimK - 0.95 * digK - 0.12 * moveK * smooth(1.5, 4.5, vK) + 0.28 * bark + 0.35 * yk - 0.22 * lie - (b.cat ? 0.42 : 0.38) * sit - sniffK * (1.5 + Math.sin(t * 9) * 0.02) + bowK * 0.5 - washK * 0.5 + upK * 0.55 - crouchK * 0.2 - rearK * 0.75 - curl * 0.2;
     const idle = still * (0.05 * Math.sin(t * 0.9 + seed) + 0.03 * Math.sin(t * 0.37 + seed * 2));
     const glance = (still * gazeK * (1 - Math.max(sniffK, washK)) + lookK) * (1 - 0.4 * lie) * (1 - curl) + Math.max(-0.35, Math.min(0.35, yawRate * 0.07)) * moveK
       + sniffK * Math.sin(t * 1.7) * 0.22;
@@ -987,14 +1005,14 @@ export function buildAnimal(look: AnimalLook, parts: Parts, fine = false): Anima
 
     // ---- Tail ----
     const wag = Math.sin(wagP) * (0.1 + s.wag * 0.4) * (b.cat ? 0.35 : 1) * (1 - curl);
-    const lift = (b.carry[0] * (0.55 + 0.45 * s.wag) + 0.15 * moveK) * (1 - 0.9 * lie) * (1 - 0.6 * swimK) * (1 - st.gallop * 0.6 * moveK) + (b.cat ? 0.5 * moveK : 0) - crouchK * 0.15;
+    const lift = (b.carry[0] * (0.55 + 0.45 * s.wag) + 0.15 * moveK) * (1 - 0.9 * lie) * (1 - 0.6 * swimK) * (1 - st.gallop * 0.6 * moveK) * (1 - 0.95 * Math.max(crouchK, rearK)) + (b.cat ? 0.5 * moveK : 0) - crouchK * 0.1 + rearK * 0.7;
     // Each joint chases the one before it, so a wag or a turn runs down to the tip.
     const swing = Math.max(-0.5, Math.min(0.5, -yawRate * 0.13)), tip = b.cat ? Math.pow(Math.max(0, Math.sin(t * 1.3 + seed)), 6) * Math.sin(t * 7) * 0.5 * (1 - moveK) * (1 - curl) + crouchK * Math.sin(t * 9) * 0.35 : 0;
     for (let i = 0; i < TAILS; i++) {
       const o = bones[B.tail + i], w = 17 - i * 1.4;
       const side = i === 0 ? wag * (1 - 0.4 * sit) + swing + (b.cat ? 0.75 * sit * (1 - crouchK) : 0) - curl * 1.05 : Math.sin(wagP - i * 0.55) * (0.05 + s.wag * 0.15) * (b.cat ? 0.6 : 1) + swing * 0.45 + (sit + lie) * (b.cat ? (i < 5 ? 0.46 : 0.2) : 0.12) * (1 - curl) - curl * 0.5 + (i > 3 ? tip : 0);
       const up = i === 0 ? -lift + sit * (b.cat ? -0.06 : 0.3) - pitch * 0.4 * moveK + pitch * sit * -0.72 + bowK * 0.1
-        : -b.carry[1] * (1 - 0.95 * Math.max(sit, lie)) + moveK * Math.sin(cy * 2 - i * 0.6) * 0.03 - rush * 0.12;
+        : -b.carry[1] * (1 - 0.95 * Math.max(sit, lie, crouchK * 0.8)) + moveK * Math.sin(cy * 2 - i * 0.6) * 0.03 - rush * 0.12;
       if (dt > 0) o.rotation.set(0, pull(tailYaw[i], side, w, 0.42, dt), pull(tailLift[i], up, w * 0.7, 0.5, dt));
       else { tailYaw[i].x = side; tailLift[i].x = up; o.rotation.set(0, side, up); }
     }

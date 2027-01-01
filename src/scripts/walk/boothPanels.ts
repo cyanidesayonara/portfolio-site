@@ -206,7 +206,7 @@ export function createBoothPanels(opts: BoothPanelsOpts) {
       void podcast.open();
       if (!podToastDone) {
         podToastDone = true;
-        hud.toast('dopepod', podLabels.toast, '#d94ca6');
+        hud.toast('dopepod', podLabels.toast, '#00bfa5');
       }
     }
     syncPanels();

@@ -4,16 +4,14 @@
   when it clears.
 */
 import * as THREE from 'three';
+import { holdAt, type PersonModel } from './models';
 
 /** Black twice over: most people own a plain one. */
 const COLORS = [0x23262e, 0x23262e, 0x2b4a78, 0xa8323a, 0xd8a53a, 0x2f7a68, 0xe8e2d4];
 const SHAFT = 0.82, RADIUS = 0.6;
 
-export interface UmbrellaOwner {
-  group: THREE.Object3D;
-  /** Left, then right; each has a child named `fore`, the forearm. The right hand may be carrying something. */
-  arms: THREE.Object3D[];
-}
+/** The left hand holds it; the right may be carrying something. */
+export type UmbrellaOwner = Pick<PersonModel, 'group' | 'palms' | 'take'>;
 
 /** An eight-panel canopy, dipping between the ribs, on a thin shaft with the grip at the origin. */
 function umbrellaGeometry() {
@@ -62,9 +60,8 @@ export function createUmbrellas(scene: THREE.Scene, owners: UmbrellaOwner[]) {
   const c = new THREE.Color();
   owners.forEach((_, i) => mesh.setColorAt(i, c.setHex(COLORS[(i * 5) % COLORS.length])));
   scene.add(mesh);
-  const fores = owners.map((o) => o.arms[0].getObjectByName('fore')!);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), lean = new THREE.Vector3(), p = new THREE.Vector3(), s = new THREE.Vector3();
-  const open = owners.map(() => 0);
+  const open = owners.map(() => 0), grip = holdAt(0, 0, 0, [0, 1, 0]);
 
   return {
     mesh,
@@ -76,11 +73,13 @@ export function createUmbrellas(scene: THREE.Scene, owners: UmbrellaOwner[]) {
         const want = rain > 0.15 + ((i * 7) % 10) * 0.06 ? 1 : 0;
         open[i] += (want - open[i]) * Math.min(1, dt * 5);
         if (open[i] < 0.02 || !o.group.visible) return;
-        const k = open[i], arm = o.arms[0], fore = fores[i];
-        arm.rotation.set(arm.rotation.x * (1 - k), arm.rotation.y, arm.rotation.z + (0.12 - arm.rotation.z) * k);
-        fore.rotation.z += (2.3 - fore.rotation.z) * k;
-        fore.updateWorldMatrix(true, false);
-        fore.localToWorld(p.set(0.01, -0.29, 0));
+        // The hand comes up from the side to just below the shoulder, round the grip.
+        const k = open[i];
+        grip.set(0.05 + 0.18 * k, 0.9 + 0.38 * k, -0.24 + 0.09 * k);
+        grip.thumb.set(1 - k, 0.2 + k, 0).normalize();
+        o.take(0, grip);
+        o.palms[0].updateWorldMatrix(true, false);
+        p.setFromMatrixPosition(o.palms[0].matrixWorld);
         // Leaning over its owner's head and a little into the wind (the rain drifts toward +x), swaying.
         const dx = o.group.position.x - p.x, dz = o.group.position.z - p.z, d = Math.hypot(dx, dz) || 1;
         lean.set((dx / d) * 0.2 - 0.05 + Math.sin(time * 2.3 + i * 2) * 0.03, 1, (dz / d) * 0.2 + Math.sin(time * 1.9 + i) * 0.03).normalize();

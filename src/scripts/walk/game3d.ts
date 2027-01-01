@@ -30,6 +30,9 @@ import { createGoalSystem } from './goals';
 import { shutIn, wayOut } from './pocket';
 import { Trail, alongLeash, clearLine, wayRound } from './trail';
 import { createBoothPanels } from './boothPanels';
+import { createArcadeLife } from './arcadeLife';
+import { lookFrom } from './inView';
+import { createBoothLife } from './boothLife';
 import { ArcadeTofu } from './arcadeTofu';
 import { TelegraphPool, FeelState, inRing } from './telegraph';
 import {
@@ -47,14 +50,17 @@ import { makeTrain, VEHICLE_GLASS } from './vehicles';
 import { CHURCH_GLASS } from './church';
 import { buildLevelSteps, runSliced, LEVEL_STEPS, PIPICA, WATER_Y, RAMBLA_Y, GROUND_Y, TRAIN_Y, TRAIN_Z, type Level, type PedPoint } from './level';
 import { Streamer, type District, freeTree } from './world';
+import peopleUrl from './data/people.bin?url';
+import { loadPeople, unpackPeople } from './people';
 import {
   makeDog, makeTofu, makePerson, setBodyWorker, makeBike, makeSweeper, makeBird, makeBone, makeBall, makeFruitCrate, SAFETY_FLAG_MAT,
-  makeFishingRod, blobShadow, MILLIE, HUMAN_LOOKS, NPC_TOPS, NPC_HAIRS, NPC_SKINS, M, sphere, setAttention, placeInMouth,
-  type DogModel, type PersonModel, type Pose, type BikeStyle, type MouthPose,
+  blobShadow, MILLIE, HUMAN_LOOKS, NPC_TOPS, NPC_HAIRS, NPC_SKINS, M, sphere, setAttention, placeInMouth,
+  type DogModel, type PersonModel, type Pose, type BikeStyle, type MouthPose, type Reach,
 } from './models';
 import { makeDevil } from './props';
 import { Minimap, type MapMarker } from './minimap';
 import { createLife, V1_LIFE_LAYOUT } from './life';
+import { makePasserby } from './companions';
 import { createFootprints } from './footprints';
 import { createUmbrellas } from './umbrellas';
 import { Cinema, type View } from './cinema';
@@ -82,7 +88,7 @@ import { createMontgatLife, MONTGAT_QUESTS, type MontgatItem } from './montgatLi
 import { createFarCoastLife, type FarCoastItem } from './farCoastLife';
 import { FAR_QUESTS } from './farCoastLogic';
 import { createDimoniBoss } from './dimoniBoss';
-import { createTabalers } from './tabalers';
+import { createTabalers, playDrum, wearDrum } from './tabalers';
 import { buildFurgoneta } from './furgoneta';
 import { FURGONETA_WORD_TIME } from './furgonetaGeom';
 import { createToppleSystem } from './topple';
@@ -215,6 +221,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const walktest = searchParams.has('walktest');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const transit = createTransitOverlay(host, { viaTrain, viaMetro, night: skySys.getMode() === 'night', reduced: reducedMotion, walktest });
+  const peopleFile = fetch(peopleUrl).then((r) => { if (!r.ok) throw new Error(`people.bin: ${r.status}`); return r.arrayBuffer(); }).then(unpackPeople);
   const buildT0 = performance.now();
   let stepsDone = 0;
   // Longest single step (the page can't respond during one): what to split next.
@@ -233,6 +240,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       yield r.value;
     }
   };
+  const people = await peopleFile;
+  loadPeople(people);
   const level: Level = await runSliced(counted(buildLevelSteps(scene, { coriolisTex, boothScreens: boothScreens.textures })), () => {
     transit.setProgress(Math.min(70, (stepsDone / LEVEL_STEPS) * 70));
   }, 14);
@@ -291,7 +300,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const dogShadow = blobShadow(0.45);
   scene.add(dogShadow);
   try {
-    setBodyWorker(new Worker(new URL('./humans.worker.ts', import.meta.url), { type: 'module' }));
+    const worker = new Worker(new URL('./humans.worker.ts', import.meta.url), { type: 'module' });
+    worker.postMessage({ people });
+    setBodyWorker(worker);
   } catch { setBodyWorker(null); }
   // Either human, built the first time they are picked; `humanM` is the one out for the walk.
   let humanId = loadHuman();
@@ -508,23 +519,21 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   let begT = 0;
 
   // ---- NPCs ---------------------------------------------------------------------------
-  interface Walker { m: PersonModel; path: PedPoint[]; i: number; x: number; z: number; speed: number; pause: number; dir: number; saidT: number; id: string }
+  interface Walker { m: PersonModel; free: boolean; path: PedPoint[]; i: number; x: number; z: number; speed: number; pause: number; dir: number; saidT: number; id: string }
   const walkers: Walker[] = [];
   level.pedPaths.forEach((path, pi) => {
     const n = level.pedSources[pi].length > 4 ? 3 : 2;
+    // Prams and people side by side keep to La Rambla, the promenade and the seafront.
+    const roomy = path.every(([, z]) => z > -16 && z < 32);
     for (let k = 0; k < n; k++) {
-      const m = makePerson({
-        top: pickOne(NPC_TOPS), hair: pickOne(NPC_HAIRS), skin: pickOne(NPC_SKINS),
-        hairStyle: pickOne(['short', 'ponytail', 'short', 'bun', 'long', 'short', 'ponytail', 'bald', 'long']), prop: pickOne(['phone', 'coffee', 'bag', 'none']),
-        height: rand(0.92, 1.06), trousers: pickOne([0x40455c, 0x2a2f3d, 0x6b5a48, 0x3d73c7]),
-      });
+      const { m, speed, free } = makePasserby(walkers.length, roomy);
       scene.add(collapseRig(m.group));
       const i = Math.floor(Math.random() * path.length);
-      walkers.push({ m, path, i, x: path[i][0], z: path[i][1], speed: rand(1.0, 1.5), pause: 0, dir: Math.random() < 0.5 ? 1 : -1, saidT: 0, id: `w${pi}-${k}` });
+      walkers.push({ m, path, i, x: path[i][0], z: path[i][1], speed, free, pause: 0, dir: Math.random() < 0.5 ? 1 : -1, saidT: 0, id: `w${pi}-${k}` });
     }
   });
   // Three in four have an umbrella for the rain; the rest get wet.
-  const umbrellas = createUmbrellas(scene, walkers.filter((_, i) => i % 4 !== 3).map((w) => w.m));
+  const umbrellas = createUmbrellas(scene, walkers.filter((w, i) => w.free && i % 4 !== 3).map((w) => w.m));
   // Ambient life: dog walkers, joggers, the beach, neighbors, kids (life.ts).
   const life = createLife({
     scene, layout: V1_LIFE_LAYOUT, floor: level.floor, addCircle: level.addRuntimeCircle, showers: level.showers, hud, audio, dog, human,
@@ -824,17 +833,14 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const correfocRing = { active: false, x: 0, z: 0, t: 0, dur: 1.4, cd: 1.0, singed: false };
   const drummers = [0, 1].map((i) => {
     const p = makePerson({ top: 0x8a2f2c, trousers: 0x2a1a1a, hair: 0x1a1010, hairStyle: 'short', prop: 'none' });
-    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.5, 14), M(0xc9a26b, 0.6));
-    drum.rotation.z = Math.PI / 2;
-    drum.position.set(0.3, 1.0, 0);
-    p.group.add(drum);
+    wearDrum(p, 0xc9a26b);
     p.group.position.set(level.correfoc.x0 + 4, GROUND_Y, level.correfoc.z - 1 + i * 2.4);
     p.group.rotation.y = Math.PI;
     scene.add(collapseRig(p.group));
     return p;
   });
   // People who stay put: at the café terraces, on the sand and fishing off the pier.
-  const loungers: { p: PersonModel; pose: 'sit' | 'lie' | 'fish' }[] = [];
+  const loungers: { p: PersonModel; pose: 'sit' | 'lie' | 'fish' | 'stand'; reach?: Reach }[] = [];
   for (const seat of level.terraceSeats) {
     const p = makePerson({ top: pickOne(NPC_TOPS), hair: pickOne(NPC_HAIRS), skin: pickOne(NPC_SKINS), hairStyle: pickOne(['short', 'ponytail', 'short', 'bun', 'long', 'short', 'ponytail', 'bald', 'long']), prop: pickOne(['phone', 'coffee', 'none']) });
     loungers.push({ p, pose: 'sit' });
@@ -954,15 +960,14 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     p.group.rotation.set(0, Math.PI / 2 + s.ry, s.tilt);
     beachers.add(collapseRig(p.group));
   }
+  const arcadeLife = createArcadeLife(scene, { x: level.arcade.x, y: level.arcade.y, z: level.arcade.front, parts: level.arcade.parts });
+  const boothLife = createBoothLife(scene, { booths: level.booths, parts: level.boothParts });
   for (const f of level.fishers) {
-    const p = makePerson({ top: pickOne([0x667a5c, 0x4c6185, 0x6b5a48]), hair: 0x8a8a8a, hairStyle: pickOne(['short', 'bald']), prop: 'none' });
+    const p = makePerson({ top: pickOne([0x667a5c, 0x4c6185, 0x6b5a48]), hair: 0x8a8a8a, hairStyle: pickOne(['short', 'bald']), prop: 'rod' });
     loungers.push({ p, pose: 'fish' });
     p.animate(0, { speed: 0, pose: 'fish' });
     p.group.position.set(f.x, level.floor(f.x, f.z, 3), f.z);
     p.group.rotation.y = f.ry;
-    const rodM = makeFishingRod();
-    rodM.position.set(0.3, 1.0, 0);
-    p.group.add(rodM);
     scene.add(collapseRig(p.group));
   }
   bakeStatic(statics);
@@ -1280,7 +1285,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     }
   };
   const arcadeTofu = new ArcadeTofu({
-    model: boothTofuM, sim: catSim, screen: level.catScreen, home: level.boothTofuAnchor, floorY: GROUND_Y + 0.05,
+    model: boothTofuM, sim: catSim, screen: level.catScreen, home: level.boothTofuAnchor, floorY: GROUND_Y + 0.018,
     onSwat: (caught) => {
       const near = Math.hypot(dog.x - arcadeTofu.x, dog.z - arcadeTofu.z);
       if (caught && near < 8) hud.say('booth-tofu', 'Gotcha!', 1.1, 'win');
@@ -2565,12 +2570,13 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       else if (level.grid.circlesNear(dog.x, dog.z, 1.2).some((c) => c.obstacle && Math.hypot(c.x - dog.x, c.z - dog.z) < 1.1)) { audio.sniff(); dogNoiseT = 4; }
     }
 
+    lookFrom(camera);
     // Coriolis texture, only when nearby or focused.
     if (coriolis.tick(time * 1000) && (panels.coriolisFocus || Math.abs(camPos.z - level.coriolis.z) < 45)) {
       coriolis.renderToCanvas(cCtx, 4, 1);
       coriolisTex.needsUpdate = true;
     }
-    // Podcasts fade with the distance from the radio station. iOS ignores volume, so past earshot they stop.
+    // Podcasts fade with the distance from dopepod's booth. iOS ignores volume, so past earshot they stop.
     const podDist = Math.hypot(dog.x - level.dopepod.x, dog.z - level.dopepod.z);
     if (podcast.status !== 'stopped') {
       if (podDist > 34) podcast.stop();
@@ -2583,7 +2589,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     level.dopepod.beacon.emissiveIntensity = skyMode === 'night' || skyMode === 'sunset'
       ? 0.45 + 1.25 * Math.max(0, Math.sin(time * 2.4))
       : 0.35;
-    // Live idling UIs and 2D mirror across the boardwalk pavilions and Rambla radio station.
+    // Live idling UIs and 2D mirror across the boardwalk pavilions.
     stemmaBarkPulse = Math.max(0, stemmaBarkPulse - dt * 2.2);
     const activeBoothId = panels.catFocus || Math.hypot(dog.x - level.catScreen.viewX, dog.z - level.catScreen.viewZ) < 16
       ? 'eat-prey-nap'
@@ -2880,7 +2886,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const at = l.p.group.position;
       const d = Math.hypot(at.x - dog.x, at.z - dog.z);
       l.p.group.visible = d < 75;
-      if (d < 45) l.p.animate(time, { speed: 0, pose: l.pose });
+      if (d < 45) l.p.animate(time, { speed: 0, pose: l.pose, reach: l.reach });
     }
     for (const r of riders) {
       const blocked = [dog, human].some((p) => Math.abs(p.z - r.z) < 1.0 && (p.x - r.x) * r.dir > 0 && (p.x - r.x) * r.dir < 5);
@@ -3209,7 +3215,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     }
     drummers.forEach((d, i) => {
       d.animate(time, { speed: 0, pose: 'stand' });
-      d.arms.forEach((a, k) => { a.rotation.z = 1.2 + Math.sin(time * 14 + k * Math.PI + i) * 0.4; });
+      playDrum(d, (time * 2.3 + i * 0.5) % 1);
     });
     // Birds.
     for (const b of birds) {
@@ -3487,7 +3493,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     rope.visible = !offLeash && dogM.group.visible && humanM.group.visible;
     if (rope.visible) {
       dogM.collarAnchor.getWorldPosition(collarPos);
-      humanM.hand.getWorldPosition(handPos);
+      humanM.palms[0].getWorldPosition(handPos);
       const N = leash.N;
       const slack = clamp(1 - leash.stretch, 0, 1);
       // Ease the sag in and out rather than popping it over the last 5% of stretch.
@@ -3592,6 +3598,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     prints.human(human.x, level.floor(human.x, human.z, human.y + 0.3) + 0.012, human.z, human.heading,
       !humanSwimming && !human.seated && level.surface(human.x, human.z, human.y) === 'sand');
     level.updateSailboats(time);
+    level.arcade.update(time);
+    arcadeLife.update(time, dog);
+    boothLife.update(time, dog, { music: audio.level('drums') + audio.level('other') > 0.02, podcast: podcast.status === 'playing' });
     level.lampHalos.visible = SKY[skyModeNow].lampsOn;
     (level.lampHalos.material as THREE.PointsMaterial).opacity = skyModeNow === 'night' ? 0.62 : skyModeNow === 'sunset' ? 0.42 : 0.34;
 

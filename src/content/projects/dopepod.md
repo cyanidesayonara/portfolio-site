@@ -17,7 +17,7 @@ links:
   - label: Leave a tip on Ko-fi
     href: https://ko-fi.com/santtunykanen
 order: 10
-color: magenta
+color: turquoise
 ---
 
 A podcast player that began as a Django web app, became a mobile app with a full backend, and now runs as a static site with no server to look after.

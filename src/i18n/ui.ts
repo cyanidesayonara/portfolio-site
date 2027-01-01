@@ -140,7 +140,30 @@ export interface UiDictionary {
     lede: string;
     statsAria: string;
     stats: { value: string; label: string }[];
+    moreStats: { releases: string; medianWait: string };
     statsNote: string;
+    charts: {
+      heading: string;
+      intro: string;
+      website: string;
+      weeksTitle: string;
+      weeksText: string;
+      weekOf: string;
+      total: string;
+      scale: string;
+      waitsTitle: string;
+      waitsText: string;
+      overADay: string;
+      partsTitle: string;
+      partsText: string;
+      parts: { tests: string; changelog: string; code: string; docs: string; tooling: string };
+      testsTitle: string;
+      testsText: string;
+      testFiles: string;
+      weekEnding: string;
+      asTable: string;
+      source: string;
+    };
     s1Heading: string;
     s1BodyBeforeP: string;
     s1BodyMiddle: string;
@@ -166,6 +189,7 @@ export interface UiDictionary {
     heading: string;
     lede: string;
     creditsPrefix: string;
+    creditsPeople: string;
     creditBy: string;
   };
   notFound: {
@@ -312,7 +336,7 @@ export const UI: Record<Locale, UiDictionary> = {
       navAria: 'Main',
       themeToggleAria: 'Switch color theme',
       langSwitcherAria: 'Language',
-      walkCta: 'Walk the site',
+      walkCta: 'Go for walkies on the site',
       nav: {
         projects: 'Projects',
         howIBuild: 'How I build',
@@ -456,7 +480,30 @@ export const UI: Record<Locale, UiDictionary> = {
         { value: '350', label: 'test files guarding the game' },
         { value: '55', label: 'hand-built walks in and around Barcelona' },
       ],
+      moreStats: { releases: 'versions released', medianWait: 'minutes from first commit to merge, for the median change' },
       statsNote: 'Path of Leash Resistance, as of {date}.',
+      charts: {
+        heading: 'The work, measured',
+        intro: 'These charts come straight from the public git histories of my projects. A script measures them again every week, so they move when the work does.',
+        website: 'This website',
+        weeksTitle: 'Half a year, week by week',
+        weeksText: 'One square is one week of one project, and the stronger the color, the more commits. Several projects move in the same week because the agents do.',
+        weekOf: 'commits in the week of {date}',
+        total: 'Total',
+        scale: 'Commits in a week:',
+        waitsTitle: 'Small changes, merged quickly',
+        waitsText: 'Half of the pull requests in Path of Leash Resistance are merged within {median} minutes of their first commit. This is how long {measured} of them took.',
+        overADay: 'over a day',
+        partsTitle: 'What a pull request brings along',
+        partsText: 'The share of all {pulls} pull requests in the same game that change each part of it. {tests} come with a change to the tests.',
+        parts: { tests: 'Tests', changelog: 'Changelog entry', code: 'Game code', docs: 'Plans, docs and agent rules', tooling: 'Tools and CI' },
+        testsTitle: 'The tests grow with the game',
+        testsText: 'Test files in Path of Leash Resistance at the end of each week. There are {now} now.',
+        testFiles: 'Test files',
+        weekEnding: 'Week ending',
+        asTable: 'Show as a table',
+        source: 'Measured on {date} by a script in this site’s repository.',
+      },
       s1Heading: '1. Write it down first',
       s1BodyBeforeP: 'Every project has a ',
       s1BodyMiddle: ' with its design pillars and roadmap, and an ',
@@ -491,8 +538,9 @@ export const UI: Record<Locale, UiDictionary> = {
       eyebrow: 'Path of Leash Resistance · 3D experiment',
       heading: 'Take Millie into 3D.',
       lede:
-        "An experiment in how Path of Leash Resistance could look and feel in 3D. Millie and her human start on the seafront, beside the boardwalk pavilions and the arcade. From there, head down to the beach and the old pier, or under the railway into town, where La Rambla has the dopepod radio station and Carrer del Mar's side streets hide favors to do. The leash plays by the real game's rules, and [M] opens the map.",
+        "This started as an experiment in how Path of Leash Resistance could look and feel in 3D, and it grew into a town. Millie and her human set out on the seafront, where every booth stands for one of my projects and my games line the back wall of the arcade. From there, head down to the beach and the old pier, or under the railway into town, where La Rambla fills up with people and the side streets of Carrer del Mar hide favors to do. The leash plays by the real game's rules, and [M] opens the map.",
       creditsPrefix: 'Music: real songs split into stems by stemma, from its demo set.',
+      creditsPeople: 'People: shaped from the base mesh of MakeHuman (CC0).',
       creditBy: 'by',
     },
     notFound: {
@@ -567,7 +615,7 @@ export const UI: Record<Locale, UiDictionary> = {
         { id: 'stemma', label: 'stemma', short: 'stemma', kind: 'Music app', path: '/projects/stemma', color: '#1fc9b7', ink: '#0b1430' },
         { id: 'coriolis', label: 'Coriolis', short: 'Coriolis', kind: 'LED wall', path: '/projects/coriolis', color: '#0b0b0b', ink: '#5eea8c' },
         { id: 'eat-prey-nap', label: 'Eat Prey Nap', short: 'Eat Prey Nap', kind: 'Cat game', path: '/projects/eat-prey-nap', color: '#f0c44d', ink: '#0b1430' },
-        { id: 'dopepod', label: 'dopepod', short: 'dopepod', kind: 'Podcasts', path: '/projects/dopepod', color: '#d94ca6', ink: '#f4f1ea' },
+        { id: 'dopepod', label: 'dopepod', short: 'dopepod', kind: 'Podcasts', path: '/projects/dopepod', color: '#00bfa5', ink: '#0b1430' },
         { id: 'blog', label: 'Blog', short: 'Blog', kind: '', path: '/blog', color: '#e5487a', ink: '#0b1430' },
         { id: 'how', label: 'How I build', short: 'How I build', kind: '', path: '/how-i-build', color: '#14203d', ink: '#f4f1ea' },
         { id: 'about', label: 'About', short: 'About', kind: '', path: '/about', color: '#8bcb3c', ink: '#0b1430' },
@@ -716,7 +764,7 @@ export const UI: Record<Locale, UiDictionary> = {
       navAria: 'Principal',
       themeToggleAria: 'Cambiar tema de color',
       langSwitcherAria: 'Idioma',
-      walkCta: 'Pasea la web',
+      walkCta: 'De paseo por la web',
       nav: {
         projects: 'Proyectos',
         howIBuild: 'Cómo construyo',
@@ -860,7 +908,30 @@ export const UI: Record<Locale, UiDictionary> = {
         { value: '350', label: 'archivos de pruebas protegiendo el juego' },
         { value: '55', label: 'paseos hechos a mano por Barcelona y alrededores' },
       ],
+      moreStats: { releases: 'versiones publicadas', medianWait: 'minutos del primer commit a la fusión, en la mediana de los cambios' },
       statsNote: 'Path of Leash Resistance, a {date}.',
+      charts: {
+        heading: 'El trabajo, medido',
+        intro: 'Estos gráficos salen directamente del historial de git público de mis proyectos. Un script los vuelve a medir cada semana, así que se mueven cuando se mueve el trabajo.',
+        website: 'Esta web',
+        weeksTitle: 'Medio año, semana a semana',
+        weeksText: 'Cada cuadro es una semana de un proyecto, y cuanto más intenso el color, más commits. Varios proyectos avanzan en la misma semana porque los agentes también.',
+        weekOf: 'commits en la semana del {date}',
+        total: 'Total',
+        scale: 'Commits en una semana:',
+        waitsTitle: 'Cambios pequeños, fusionados pronto',
+        waitsText: 'La mitad de las pull requests de Path of Leash Resistance se fusiona antes de {median} minutos desde su primer commit. Esto es lo que tardaron {measured} de ellas.',
+        overADay: 'más de un día',
+        partsTitle: 'Qué trae consigo una pull request',
+        partsText: 'Qué parte de las {pulls} pull requests del mismo juego cambia cada cosa. El {tests} trae un cambio en las pruebas.',
+        parts: { tests: 'Pruebas', changelog: 'Entrada en el registro de cambios', code: 'Código del juego', docs: 'Planes, documentación y reglas para agentes', tooling: 'Herramientas y CI' },
+        testsTitle: 'Las pruebas crecen con el juego',
+        testsText: 'Archivos de pruebas de Path of Leash Resistance al final de cada semana. Ahora hay {now}.',
+        testFiles: 'Archivos de pruebas',
+        weekEnding: 'Semana hasta el',
+        asTable: 'Ver como tabla',
+        source: 'Medido el {date} por un script del repositorio de esta web.',
+      },
       s1Heading: '1. Dejarlo escrito primero',
       s1BodyBeforeP: 'Cada proyecto tiene un ',
       s1BodyMiddle: ' con sus pilares de diseño y hoja de ruta, y un ',
@@ -895,8 +966,9 @@ export const UI: Record<Locale, UiDictionary> = {
       eyebrow: 'Path of Leash Resistance · Experimento 3D',
       heading: 'Saca a Millie al 3D.',
       lede:
-        'Un experimento sobre cómo podría verse y sentirse Path of Leash Resistance en 3D. Millie y su humano empiezan en el paseo marítimo, junto a los pabellones de la pasarela y el salón recreativo. Desde ahí, bajad a la playa y al viejo muelle, o cruzad por debajo de la vía del tren hacia el pueblo, donde La Rambla acoge la emisora de radio dopepod y las callejuelas de Carrer del Mar esconden favores por hacer. La correa sigue las reglas del juego real y con [M] se abre el mapa.',
+        'Empezó como un experimento sobre cómo podría verse y sentirse Path of Leash Resistance en 3D y ha crecido hasta ser un pueblo. Millie y su humano salen del paseo marítimo, donde cada caseta representa uno de mis proyectos y mis juegos ocupan la pared del fondo del salón recreativo. Desde ahí, bajad a la playa y al viejo muelle, o cruzad por debajo de la vía del tren hacia el pueblo, donde La Rambla se llena de gente y las callejuelas de Carrer del Mar esconden favores por hacer. La correa sigue las reglas del juego real y con [M] se abre el mapa.',
       creditsPrefix: 'Música: canciones reales separadas en stems con stemma, de su repertorio de demostración.',
+      creditsPeople: 'Personas: modeladas a partir de la malla base de MakeHuman (CC0).',
       creditBy: 'de',
     },
     notFound: {
@@ -971,7 +1043,7 @@ export const UI: Record<Locale, UiDictionary> = {
         { id: 'stemma', label: 'stemma', short: 'stemma', kind: 'App de música', path: '/projects/stemma', color: '#1fc9b7', ink: '#0b1430' },
         { id: 'coriolis', label: 'Coriolis', short: 'Coriolis', kind: 'Mural LED', path: '/projects/coriolis', color: '#0b0b0b', ink: '#5eea8c' },
         { id: 'eat-prey-nap', label: 'Eat Prey Nap', short: 'Eat Prey Nap', kind: 'Juego gato', path: '/projects/eat-prey-nap', color: '#f0c44d', ink: '#0b1430' },
-        { id: 'dopepod', label: 'dopepod', short: 'dopepod', kind: 'Podcasts', path: '/projects/dopepod', color: '#d94ca6', ink: '#f4f1ea' },
+        { id: 'dopepod', label: 'dopepod', short: 'dopepod', kind: 'Podcasts', path: '/projects/dopepod', color: '#00bfa5', ink: '#0b1430' },
         { id: 'blog', label: 'Blog', short: 'Blog', kind: '', path: '/blog', color: '#e5487a', ink: '#0b1430' },
         { id: 'how', label: 'Cómo construyo', short: 'Cómo construyo', kind: '', path: '/how-i-build', color: '#14203d', ink: '#f4f1ea' },
         { id: 'about', label: 'Sobre mí', short: 'Sobre mí', kind: '', path: '/about', color: '#8bcb3c', ink: '#0b1430' },
@@ -1120,7 +1192,7 @@ export const UI: Record<Locale, UiDictionary> = {
       navAria: 'Principal',
       themeToggleAria: 'Canvia el tema de color',
       langSwitcherAria: 'Idioma',
-      walkCta: 'Passeja el web',
+      walkCta: 'De passeig pel web',
       nav: {
         projects: 'Projectes',
         howIBuild: 'Com construeixo',
@@ -1264,7 +1336,30 @@ export const UI: Record<Locale, UiDictionary> = {
         { value: '350', label: 'fitxers de proves protegint el joc' },
         { value: '55', label: 'passeigs fets a mà per Barcelona i rodalies' },
       ],
+      moreStats: { releases: 'versions publicades', medianWait: 'minuts del primer commit a la fusió, en la mediana dels canvis' },
       statsNote: 'Path of Leash Resistance, a {date}.',
+      charts: {
+        heading: 'La feina, mesurada',
+        intro: 'Aquests gràfics surten directament de l’historial de git públic dels meus projectes. Un script els torna a mesurar cada setmana, així que es mouen quan es mou la feina.',
+        website: 'Aquest web',
+        weeksTitle: 'Mig any, setmana a setmana',
+        weeksText: 'Cada quadre és una setmana d’un projecte, i com més intens el color, més commits. Diversos projectes avancen la mateixa setmana perquè els agents també.',
+        weekOf: 'commits la setmana del {date}',
+        total: 'Total',
+        scale: 'Commits en una setmana:',
+        waitsTitle: 'Canvis petits, fusionats aviat',
+        waitsText: 'La meitat de les pull requests de Path of Leash Resistance es fusiona abans de {median} minuts des del primer commit. Això és el que van trigar {measured} d’elles.',
+        overADay: 'més d’un dia',
+        partsTitle: 'Què porta una pull request',
+        partsText: 'Quina part de les {pulls} pull requests del mateix joc canvia cada cosa. El {tests} porta un canvi a les proves.',
+        parts: { tests: 'Proves', changelog: 'Entrada al registre de canvis', code: 'Codi del joc', docs: 'Plans, documentació i regles per a agents', tooling: 'Eines i CI' },
+        testsTitle: 'Les proves creixen amb el joc',
+        testsText: 'Fitxers de proves de Path of Leash Resistance al final de cada setmana. Ara n’hi ha {now}.',
+        testFiles: 'Fitxers de proves',
+        weekEnding: 'Setmana fins al',
+        asTable: 'Mostra com a taula',
+        source: 'Mesurat el {date} per un script del repositori d’aquest web.',
+      },
       s1Heading: '1. Deixar-ho escrit primer',
       s1BodyBeforeP: 'Cada projecte té un ',
       s1BodyMiddle: ' amb els seus pilars de disseny i full de ruta, i un ',
@@ -1299,8 +1394,9 @@ export const UI: Record<Locale, UiDictionary> = {
       eyebrow: 'Path of Leash Resistance · Experiment 3D',
       heading: 'Treu la Millie al 3D.',
       lede:
-        'Un experiment sobre com podria veure’s i sentir-se Path of Leash Resistance en 3D. La Millie i el seu humà comencen al passeig marítim, vora els pavellons de la passarel·la i la sala recreativa. Des d’allà, baixeu fins a la platja i el vell moll, o passeu per sota de la via cap al poble, on La Rambla acull l’emissora de ràdio dopepod i els carrerons del Carrer del Mar amaguen favors per fer. La corretja segueix les regles del joc real i amb [M] s’obre el mapa.',
+        'Va començar com un experiment sobre com podria veure’s i sentir-se Path of Leash Resistance en 3D i ha crescut fins a ser un poble. La Millie i el seu humà surten del passeig marítim, on cada caseta representa un dels meus projectes i els meus jocs omplen la paret del fons de la sala recreativa. Des d’allà, baixeu fins a la platja i el vell moll, o passeu per sota de la via cap al poble, on La Rambla s’omple de gent i els carrerons del Carrer del Mar amaguen favors per fer. La corretja segueix les regles del joc real i amb [M] s’obre el mapa.',
       creditsPrefix: 'Música: cançons reals separades en stems amb stemma, del seu repertori de demostració.',
+      creditsPeople: 'Persones: modelades a partir de la malla base de MakeHuman (CC0).',
       creditBy: 'de',
     },
     notFound: {
@@ -1375,7 +1471,7 @@ export const UI: Record<Locale, UiDictionary> = {
         { id: 'stemma', label: 'stemma', short: 'stemma', kind: 'App de música', path: '/projects/stemma', color: '#1fc9b7', ink: '#0b1430' },
         { id: 'coriolis', label: 'Coriolis', short: 'Coriolis', kind: 'Mural LED', path: '/projects/coriolis', color: '#0b0b0b', ink: '#5eea8c' },
         { id: 'eat-prey-nap', label: 'Eat Prey Nap', short: 'Eat Prey Nap', kind: 'Joc de gat', path: '/projects/eat-prey-nap', color: '#f0c44d', ink: '#0b1430' },
-        { id: 'dopepod', label: 'dopepod', short: 'dopepod', kind: 'Podcasts', path: '/projects/dopepod', color: '#d94ca6', ink: '#f4f1ea' },
+        { id: 'dopepod', label: 'dopepod', short: 'dopepod', kind: 'Podcasts', path: '/projects/dopepod', color: '#00bfa5', ink: '#0b1430' },
         { id: 'blog', label: 'Blog', short: 'Blog', kind: '', path: '/blog', color: '#e5487a', ink: '#0b1430' },
         { id: 'how', label: 'Com construeixo', short: 'Com construeixo', kind: '', path: '/how-i-build', color: '#14203d', ink: '#f4f1ea' },
         { id: 'about', label: 'Sobre mi', short: 'Sobre mi', kind: '', path: '/about', color: '#8bcb3c', ink: '#0b1430' },

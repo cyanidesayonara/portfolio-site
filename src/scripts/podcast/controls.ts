@@ -156,7 +156,6 @@ export function mountPodControls(box: HTMLElement, o: PodControlsOpts): () => vo
     }
     seek.setAttribute('aria-valuetext', clockText(Number(seek.value)));
     Array.from(shows.children).forEach((b, i) => b.setAttribute('aria-pressed', String(i === player.showIdx)));
-    box.style.setProperty('--pod', player.accent);
     if (link.href !== player.link) link.href = player.link;
   };
   sync();

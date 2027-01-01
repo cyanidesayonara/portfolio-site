@@ -29,12 +29,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           node tools/sync-projects.mjs --github --apply --markdown > sync-report.md
+          node tools/build-stats.mjs >> sync-report.md
           cat sync-report.md
 
       - name: Verify Astro check and build when files changed
         id: changes
         run: |
-          if [ -n "$(git status --porcelain public src/data/project-meta.json)" ]; then
+          if [ -n "$(git status --porcelain public src/data)" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
             npm ci
             npm run build
@@ -51,7 +52,7 @@ jobs:
           git config user.email "santtu.nykanen@gofore.com"
           BRANCH="chore/sync-projects"
           git checkout -B "$BRANCH"
-          git add public src/data/project-meta.json
+          git add public src/data
           git commit -m "Sync project metadata and assets"
           # The branch belongs to this job and is rebuilt from main on every run. The
           # checkout has no tracking ref for it, so --force-with-lease would reject.

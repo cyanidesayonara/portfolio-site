@@ -1,5 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
+import BuildCharts from '../BuildCharts.astro';
+import buildStats from '../../data/build-stats.json';
 import projectMeta from '../../data/project-meta.json';
 import { BCP47, type Locale } from '../../i18n/utils';
 import { getUi } from '../../i18n/ui';
@@ -11,13 +13,18 @@ const { locale } = Astro.props;
 const ui = getUi(locale).howIBuild;
 const fmtNum = new Intl.NumberFormat(BCP47[locale]);
 const leash = projectMeta.projects['path-of-leash-resistance'];
-const liveValues = [leash.commits, leash.mergedPrs, leash.testFiles, leash.mainWalks];
+// Measured together with the charts below (tools/build-stats.mjs), so that the two agree.
+const { asOf, main, projects } = buildStats;
+const liveValues = [projects[0].total, main.pulls, main.tests.at(-1), leash.mainWalks];
 const stats = ui.stats.map((s, idx) => ({
-  value: typeof liveValues[idx] === 'number' ? fmtNum.format(liveValues[idx]) : s.value,
+  value: typeof liveValues[idx] === 'number' ? fmtNum.format(liveValues[idx]!) : s.value,
   label: s.label,
-}));
+})).concat([
+  { value: fmtNum.format(main.releases), label: ui.moreStats.releases },
+  { value: fmtNum.format(main.medianWaitMinutes), label: ui.moreStats.medianWait },
+]);
 // The stats note and the closing paragraph quote the same synced figures, so they cannot drift.
-const syncedMonth = new Intl.DateTimeFormat(BCP47[locale], { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(leash.latestCommitDate));
+const syncedMonth = new Intl.DateTimeFormat(BCP47[locale], { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(asOf));
 const statsNote = ui.statsNote.replace('{date}', syncedMonth);
 const s5Body = ui.s5Body.replace('{walks}', fmtNum.format(leash.mainWalks));
 ---
@@ -42,6 +49,8 @@ const s5Body = ui.s5Body.replace('{walks}', fmtNum.format(leash.mainWalks));
     </ul>
     <p class="note">{statsNote}</p>
   </section>
+
+  <BuildCharts locale={locale} />
 
   <section class="wrap section">
     <div class="prose">
@@ -90,7 +99,7 @@ const s5Body = ui.s5Body.replace('{walks}', fmtNum.format(leash.mainWalks));
   }
   .stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
     gap: 16px;
     margin: 0;
     padding: 0;

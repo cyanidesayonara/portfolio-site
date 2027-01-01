@@ -9,9 +9,9 @@
     -184,
     -152,
     -120,
-    -64,
-    -40,
-    -23,
+    -67.5,
+    -46,
+    -20.5,
     6,
     16.5,
     38.5,
@@ -332,12 +332,13 @@
         {"x0":258.5,"x1":271.5,"z0":-10,"z1":-4,"floors":4,"color":"#e6e2d8","roofColor":"#a87561","shutterColor":"#5b4636","facadeStyle":"rambla","faces":["-z","-x","+x","+z"],"groundFloor":true,"own":true}
       ],
       "pavilions": [
-        {"id":"arcade","title":"Arcade","sub":"Games","href":"/projects","color":"#c9553f","x":-31,"w":14,"z0":-19.4,"z1":-12.4},
+        {"id":"arcade","title":"Arcade","sub":"Games","href":"/projects","color":"#c9553f","x":-33.2,"w":22,"z0":-25.5,"z1":-10.9},
         {"id":"stemma","title":"stemma","sub":"Music studio","href":"/projects/stemma","color":"#1fc9b7","x":-14,"w":10,"z0":-19.4,"z1":-12.4},
-        {"id":"coriolis","title":"Coriolis","sub":"LED gallery","href":"/projects/coriolis","color":"#5eea8c","x":-47,"w":10,"z0":-19.4,"z1":-12.4,"dark":true},
-        {"id":"about","title":"About","sub":"Café","href":"/about","color":"#8bcb3c","x":-71.5,"w":10,"z0":-19.4,"z1":-12.4},
-        {"id":"blog","title":"Blog","sub":"Newsstand","href":"/blog","color":"#e5487a","x":-58.5,"w":6,"z0":-19.4,"z1":-12.4},
-        {"id":"how","title":"How I build","sub":"Studio","href":"/how-i-build","color":"#3d73c7","x":-84,"w":10,"z0":-19.4,"z1":-12.4}
+        {"id":"coriolis","title":"Coriolis","sub":"LED gallery","href":"/projects/coriolis","color":"#5eea8c","x":-52.5,"w":10,"z0":-19.4,"z1":-12.4,"dark":true},
+        {"id":"about","title":"About","sub":"Café","href":"/about","color":"#8bcb3c","x":-75,"w":10,"z0":-19.4,"z1":-12.4},
+        {"id":"blog","title":"Blog","sub":"Newsstand","href":"/blog","color":"#e5487a","x":-62.5,"w":6,"z0":-19.4,"z1":-12.4},
+        {"id":"how","title":"How I build","sub":"Studio","href":"/how-i-build","color":"#3d73c7","x":-87,"w":10,"z0":-19.4,"z1":-12.4},
+        {"id":"dopepod","title":"dopepod","sub":"Podcasts · X","href":"/projects/dopepod","color":"#00bfa5","x":-2.2,"w":10,"z0":-19.4,"z1":-12.4}
       ],
       "landmarks": [
         {"id":"distillery","label":"Fàbrica del Mono","x0":188,"x1":212,"z0":-9,"z1":-4,"height":9,"color":"#e6dcc6","roofColor":"#b2563a"},
@@ -360,9 +361,7 @@
         {"id":"underpass","name":"Underpass","width":4,"surface":"paving","points":[[0,-4],[0,22]]}
       ],
       "blocks": [],
-      "pavilions": [
-        {"id":"dopepod","title":"dopepod","sub":"Podcasts · X","href":"/projects/dopepod","color":"#d94ca6","x":-11.5,"w":7.2,"z0":14.6,"z1":18.8}
-      ],
+      "pavilions": [],
       "landmarks": [
         {"id":"station","label":"Estació","x0":58,"x1":74,"z0":14.2,"z1":19.4,"height":8.2,"color":"#8e2f2c","roofColor":"#e9ddc2"}
       ],

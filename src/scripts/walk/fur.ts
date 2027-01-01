@@ -91,8 +91,14 @@ export function furMaterial() {
           } else {
             float weave = sin(vFuP.x * 1500.0) * sin(vFuP.y * 1500.0) * (1.0 - smoothstep(0.0008, 0.002, foot));
             diffuseColor.rgb *= 0.96 + 0.08 * weave;
-            // Black binding along the rim (here vFur.x is the distance to it, negative inside).
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.009), smoothstep(-0.0095, -0.0085, len));
+            // Binding along the rim (here vFur.x is the distance to it, negative inside): black webbing on a
+            // dog's harness; on a cat's vest (vFur.z 1) a narrow one of its own color, a row of stitches and a strap down the back.
+            vec3 cloth = diffuseColor.rgb;
+            float seam = smoothstep(0.0008, 0.0, abs(len + 0.0092) - 0.0005) * step(0.0, sin((vFuP.x + vFuP.y) * 900.0)) * (1.0 - smoothstep(0.001, 0.003, foot));
+            float webbing = smoothstep(0.0075, 0.0068, abs(vFuP.z)) * step(0.41, vFuP.y);
+            vec3 vest = mix(cloth, cloth * 0.5, max(webbing * 0.8, smoothstep(-0.0062, -0.0054, len)));
+            vest = mix(vest, cloth * 1.5 + 0.1, seam * 0.6 * (1.0 - webbing));
+            diffuseColor.rgb = mix(mix(cloth, vec3(0.009), smoothstep(-0.0095, -0.0085, len)), vest, vFur.z);
             fuRough = 0.8; fuSheen = 0.1;
           }
         }`)

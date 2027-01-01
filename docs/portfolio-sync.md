@@ -72,3 +72,7 @@ Standalone GitHub Pages sites can embed the script below inside their blog/build
   })();
 </script>
 ```
+
+## The charts on How I build
+
+`tools/build-stats.mjs` clones the public repositories of all projects without file contents, measures commits a week, how long pull requests wait, what they change and how the tests grew, and writes `src/data/build-stats.json`. The same weekly workflow runs it. `src/components/BuildCharts.astro` draws it. Times of day and weekdays of commits are left out on purpose. A new project goes into `PROJECTS` in that file and `REPOS` in `tools/sync-projects.mjs`.
