@@ -43,8 +43,8 @@ export function makeRacer(color: number, number: number) {
     c.fillStyle = '#fff'; for (const [y, t] of [[0.55, 0.01], [0.66, 0.018], [0.84, 0.03]]) c.fillRect(w * (0.505 - (y - 0.5) * 0.12 - t / 2), h * y, w * t, h * 0.07);
     c.fillStyle = '#d9403a'; c.beginPath(); c.moveTo(w * 0.24, h); c.lineTo(w * 0.34, h * 0.86); c.lineTo(w * 0.6, h * 0.86); c.lineTo(w * 0.7, h); c.fill();
     shout(c, `${number}º`, w * 0.14, h * 0.15, h * 0.17, '#fff3d8');
-  }), 0, 1.52, -1.58, -0.08);
-  put(signboard(W - 0.06, 0.24, 'CURSES', `#${color.toString(16).padStart(6, '0')}`, '#fff3d8'), 0, 1.97, -1.595);
+  }), 0, 1.52, -1.555, -0.08);
+  put(signboard(W - 0.06, 0.24, 'CURSES', `#${color.toString(16).padStart(6, '0')}`, '#fff3d8'), 0, 1.97, -1.58);
   put(box(W - 0.06, 0.3, 0.34, dark), 0, 0.78, -1.3, 0.35);
   const wheel = new THREE.Group(), turn = into(wheel);
   turn(new THREE.Mesh(new THREE.TorusGeometry(RACER.wheel.r, 0.018, 8, 26), M(0x1b1b1f, 0.6)));
