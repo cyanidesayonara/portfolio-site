@@ -72,15 +72,15 @@ export function makeDancer() {
     const arrow = new THREE.Mesh(new THREE.CircleGeometry(0.1, 3), glow(0x141a2c));
     put(arrow, x * 0.33, 0.116, -0.6 + z * 0.33, -Math.PI / 2, 0, Math.atan2(-z, x));
   });
-  for (const s of [-1, 1]) { put(cyl(0.025, 0.025, 0.95, STEEL(), 10), s * 0.55, 0.55, -1.1); put(box(0.42, 1.75, 0.5, pink), s * 0.62, 0.9, -1.45); for (const y of [0.5, 0.95, 1.4]) put(cyl(0.14, 0.14, 0.02, dark, 20), s * 0.62, y, -1.195, Math.PI / 2); }
+  for (const s of [-1, 1]) { put(cyl(0.025, 0.025, 0.95, STEEL(), 10), s * 0.55, 0.55, -1.1); put(box(0.42, 1.75, 0.5, pink), s * 0.635, 0.9, -1.45); for (const y of [0.5, 0.95, 1.4]) put(cyl(0.14, 0.14, 0.02, dark, 20), s * 0.635, y, -1.195, Math.PI / 2); }
   put(cyl(0.025, 0.025, 1.1, STEEL(), 10), 0, 1.02, -1.1, 0, 0, Math.PI / 2);
   put(box(0.84, 1.75, 0.45, dark), 0, 0.9, -1.48);
   put(picture(0.76, 0.86, (c, w, h) => {
     const a = c.createLinearGradient(0, 0, w, h); a.addColorStop(0, '#3a1d6e'); a.addColorStop(1, '#c2337a'); c.fillStyle = a; c.fillRect(0, 0, w, h);
     for (let i = 0; i < 9; i++) { const x = w * (0.2 + 0.2 * ((i * 7) % 4)), y = h * (0.16 + 0.095 * i), r = w * 0.066, q = (i * 7) % 4; c.save(); c.translate(x, y); c.rotate([0, Math.PI / 2, Math.PI, -Math.PI / 2][q]); c.fillStyle = ['#ff8fb4', '#7af0e2', '#ffd57a', '#c0b4ff'][q]; c.beginPath(); c.moveTo(0, -r); c.lineTo(r, r * 0.2); c.lineTo(r * 0.4, r * 0.2); c.lineTo(r * 0.4, r); c.lineTo(-r * 0.4, r); c.lineTo(-r * 0.4, r * 0.2); c.lineTo(-r, r * 0.2); c.fill(); c.restore(); }
-  }), 0, 1.36, -1.25);
+  }), 0, 1.36, -1.24);
   put(box(1.66, 0.4, 0.42, dark), 0, 1.98, -1.47);
-  put(signboard(1.6, 0.34, 'BALLA!', '#4a2a8c', '#ffc552'), 0, 1.98, -1.255);
+  put(signboard(1.6, 0.34, 'BALLA!', '#4a2a8c', '#ffc552'), 0, 1.98, -1.245);
   return { group: g, pads };
 }
 
@@ -92,13 +92,13 @@ export function makeHoops() {
   put(box(W, 0.5, 0.06, blue), 0, 0.42, -0.03);
   put(box(W, 2.45, 0.08, dark), 0, 1.25, -D);
   put(box(0.8, 0.56, 0.03, M(0xf4f1ea, 0.5)), 0, 1.98, -D + 0.1);
-  put(box(0.3, 0.22, 0.032, M(0xd9403a, 0.5)), 0, 1.9, -D + 0.102); put(box(0.25, 0.17, 0.034, M(0xf4f1ea, 0.5)), 0, 1.9, -D + 0.104);
+  put(box(0.3, 0.22, 0.012, M(0xd9403a, 0.5)), 0, 1.9, -D + 0.122); put(box(0.25, 0.17, 0.012, M(0xf4f1ea, 0.5)), 0, 1.9, -D + 0.132);
   put(new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.014, 8, 26), M(0xff7a2f, 0.4, 0.4)), 0, 1.76, -D + 0.34, Math.PI / 2);
   const net = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.12, 0.3, 12, 3, true), new THREE.MeshBasicMaterial({ color: 0xf4f1ea, wireframe: true }));
   put(net, 0, 1.6, -D + 0.34);
   const orange = M(0xe0752d, 0.75);
   for (const [x, z] of [[-0.3, -0.2], [-0.02, -0.17], [0.28, -0.21], [-0.14, -0.43], [0.16, -0.45]]) put(sphere(0.115, orange, 16, 12), x, 0.86 + 0.115 + (-D / 2 - z) * -0.14, z);
-  put(signboard(W, 0.34, 'CISTELLA', '#d9403a', '#fff3d8'), 0, 2.64, -0.03);
+  put(signboard(W, 0.34, 'CISTELLA', '#d9403a', '#fff3d8'), 0, 2.64, -0.025);
   put(box(W + 0.06, 0.38, 0.06, dark), 0, 2.64, -0.07);
   return g;
 }
@@ -118,7 +118,7 @@ export function makeMoles() {
     moles.push(put(mole, x, 0.76, z));
   }
   put(box(W, 0.95, 0.1, M(0x2f6b4f, 0.5)), 0, 1.2, -0.86);
-  put(signboard(W - 0.08, 0.42, 'CAÇA TALPS', '#8a5a34', '#ffc552'), 0, 1.38, -0.805);
+  put(signboard(W - 0.08, 0.42, 'CAÇA TALPS', '#8a5a34', '#ffc552'), 0, 1.38, -0.795);
   // The soft hammer, on its string.
   const red = M(0xd9403a, 0.5);
   put(cyl(0.055, 0.055, 0.17, red, 14), 0.44, 0.87, -0.05, 0, 0.5, Math.PI / 2); put(cyl(0.014, 0.014, 0.26, M(0xffc552, 0.5), 8), 0.36, 0.86, -0.14, Math.PI / 2, 0.4);
@@ -135,11 +135,11 @@ export function makePinball(title: string, color: string) {
     c.fillStyle = '#fff3d8'; for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; c.beginPath(); c.arc(w / 2 + Math.cos(a) * w * 0.42, h * 0.3 + Math.sin(a) * w * 0.42, 5, 0, 7); c.fill(); }
     [[0.32, 0.22, '#e5487a'], [0.68, 0.22, '#1fc9b7'], [0.5, 0.38, '#ffb020']].forEach(([x, y, k]) => { c.fillStyle = '#2a1710'; c.beginPath(); c.arc(w * (x as number), h * (y as number), w * 0.12, 0, 7); c.fill(); c.fillStyle = k as string; c.beginPath(); c.arc(w * (x as number), h * (y as number), w * 0.092, 0, 7); c.fill(); });
     c.strokeStyle = '#ffc552'; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath(); c.moveTo(w * 0.24, h * 0.8); c.lineTo(w * 0.44, h * 0.88); c.moveTo(w * 0.76, h * 0.8); c.lineTo(w * 0.56, h * 0.88); c.stroke();
-  }), 0, 0.998, -0.64);
+  }), 0, 1.004, -0.64);
   top.rotation.set(-Math.PI / 2 + 0.09, 0, 0);
   for (const s of [-1, 1]) put(box(0.03, 0.06, 1.25, STEEL()), s * (W / 2), 1.0, -0.64, 0.09);
   put(box(W + 0.06, 0.66, 0.2, body), 0, 1.45, -1.2);
-  put(signboard(W - 0.02, 0.56, title, color, '#fff3d8'), 0, 1.46, -1.095);
+  put(signboard(W - 0.02, 0.56, title, color, '#fff3d8'), 0, 1.46, -1.085);
   return g;
 }
 
@@ -148,8 +148,8 @@ export function makePhotoBooth() {
   const g = new THREE.Group(), put = into(g), W = 1.7, D = 0.95, teal = M(0x1fa5a0, 0.45), cream = M(0xf2e7cf, 0.6), dark = M(INK, 0.5);
   put(box(W, 0.1, D, dark), 0, 0.05, -D / 2); put(box(W, 2.0, 0.05, cream), 0, 1.05, -D + 0.03);
   for (const s of [-1, 1]) put(box(0.05, 2.0, D, teal), s * (W / 2 - 0.025), 1.05, -D / 2);
-  put(box(0.72, 2.0, D - 0.06, teal), W / 2 - 0.36, 1.05, -D / 2);
-  put(box(W, 0.3, D, teal), 0, 2.15, -D / 2); put(signboard(W - 0.08, 0.27, 'FOTOS', '#e5487a', '#fff3d8'), 0, 2.15, 0.008);
+  put(box(0.66, 2.0, D - 0.06, teal), W / 2 - 0.385, 1.05, -D / 2);
+  put(box(W, 0.3, D, teal), 0, 2.15, -D / 2); put(signboard(W - 0.08, 0.27, 'FOTOS', '#e5487a', '#fff3d8'), 0, 2.15, 0.015);
   put(cyl(0.16, 0.16, 0.05, M(0xd9403a, 0.5), 20), -0.36, 0.52, -0.5); put(cyl(0.03, 0.03, 0.42, STEEL(), 10), -0.36, 0.3, -0.5);
   // The curtain hangs in folds to knee height.
   const red = M(0xc23a5e, 0.85); put(cyl(0.012, 0.012, 0.92, STEEL(), 8), -0.37, 1.97, -0.05, 0, 0, Math.PI / 2);
@@ -165,7 +165,7 @@ export function makePhotoBooth() {
       else { c.fillStyle = '#4a2f1e'; c.beginPath(); c.arc(x + q * 0.5 + lean, y + h * 0.1, q * 0.29, Math.PI, 0); c.fill(); }
       c.fillStyle = dog ? '#f4f1ea' : '#2a1710'; for (const e of [-1, 1]) { c.beginPath(); c.arc(x + q * (0.5 + e * 0.1) + lean, y + h * 0.105, q * 0.035, 0, 7); c.fill(); }
     }
-  }, 200), W / 2 - 0.36, 1.25, 0.006);
+  }, 200), W / 2 - 0.385, 1.25, 0.006);
   return g;
 }
 
@@ -192,18 +192,18 @@ export const HOCKEY = { x: 1.15, z: 0.6, y: 0.74, goalX: 0.9 };
 export function makeHockey() {
   const g = new THREE.Group(), put = into(g), { x: L, z: H, y: Y } = HOCKEY, rim = M(0xd9403a, 0.4);
   put(box(L * 2 - 0.3, Y - 0.16, H * 2 - 0.3, M(0x26336b, 0.5)), 0, (Y - 0.16) / 2, 0);
-  put(box(L * 2, 0.14, H * 2, M(0xf4f1ea, 0.35)), 0, Y - 0.08, 0);
+  put(box(L * 2, 0.14, H * 2, M(0xf4f1ea, 0.35)), 0, Y - 0.088, 0);
   const ice = put(picture(L * 2 - 0.12, H * 2 - 0.12, (c, w, h) => {
     c.fillStyle = '#f2f7fb'; c.fillRect(0, 0, w, h); c.strokeStyle = '#d9403a'; c.lineWidth = 5; c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2, h); c.stroke();
     c.strokeStyle = '#3d73c7'; c.beginPath(); c.arc(w / 2, h / 2, h * 0.2, 0, 7); c.stroke(); for (const x of [0, w]) { c.beginPath(); c.arc(x, h / 2, h * 0.27, 0, 7); c.stroke(); }
     c.fillStyle = 'rgba(40,60,90,0.25)'; for (let i = 6; i < w; i += 14) for (let j = 6; j < h; j += 14) c.fillRect(i, j, 1.6, 1.6);
   }, 512), 0, Y - 0.005, 0);
   ice.rotation.x = -Math.PI / 2;
-  for (const s of [-1, 1]) { put(box(L * 2 + 0.06, 0.075, 0.07, rim), 0, Y + 0.02, s * H); put(box(0.07, 0.075, H * 2, rim), s * L, Y + 0.02, 0); put(box(0.075, 0.03, 0.36, M(0x10131a, 0.6)), s * (L - 0.002), Y + 0.004, 0); }
+  for (const s of [-1, 1]) { put(box(L * 2 + 0.06, 0.075, 0.07, rim), 0, Y + 0.02, s * H); put(box(0.07, 0.075, H * 2 - 0.07, rim), s * L, Y + 0.02, 0); put(box(0.075, 0.03, 0.36, M(0x10131a, 0.6)), s * (L - 0.002), Y + 0.004, 0); }
   // The scoreboard, on two posts over the middle.
   for (const s of [-1, 1]) put(cyl(0.02, 0.02, 0.95, STEEL(), 8), 0, Y + 0.47, s * (H + 0.02));
   const board = (ry: number, z: number) => put(signboard(0.7, 0.24, '3 : 2', '#141a2c', '#ff6a5a'), 0, Y + 0.98, z, 0, ry);
-  put(box(0.76, 0.28, 0.1, M(INK, 0.5)), 0, Y + 0.98, 0); board(0, 0.055); board(Math.PI, -0.055);
+  put(box(0.76, 0.28, 0.1, M(INK, 0.5)), 0, Y + 0.98, 0); board(0, 0.062); board(Math.PI, -0.062);
   put(box(0.06, 0.05, H * 2 + 0.08, STEEL()), 0, Y + 0.84, 0);
   const moving = <T extends THREE.Object3D>(o: T) => { o.userData.dynamic = true; return o; };
   const puck = moving(put(cyl(0.045, 0.045, 0.016, M(0x10131a, 0.4), 20), 0, Y + 0.006, 0));
@@ -216,7 +216,7 @@ export const FUTBOL = { x: 0.7, z: 0.38, rodY: 0.86, rods: 8, gap: 0.157, grip: 
 export function makeFutbolin() {
   const g = new THREE.Group(), put = into(g), { x: L, z: H, rodY, gap } = FUTBOL, wood = M(0x8a5630, 0.5), dark = M(0x4a2c18, 0.6);
   for (const x of [-1, 1]) for (const z of [-1, 1]) put(box(0.1, 0.62, 0.1, dark), x * (L - 0.08), 0.31, z * (H - 0.06));
-  for (const s of [-1, 1]) { put(box(L * 2, 0.34, 0.05, wood), 0, 0.77, s * H); put(box(0.05, 0.34, H * 2, wood), s * L, 0.77, 0); }
+  for (const s of [-1, 1]) { put(box(L * 2, 0.34, 0.05, wood), 0, 0.77, s * H); put(box(0.05, 0.34, H * 2 - 0.05, wood), s * L, 0.77, 0); }
   const field = put(picture(L * 2, H * 2, (c, w, h) => { c.fillStyle = '#2f8f4e'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,0.07)'; for (let i = 0; i < 10; i += 2) c.fillRect((i * w) / 10, 0, w / 10, h); c.strokeStyle = '#eef5ea'; c.lineWidth = 3; c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2, h); c.stroke(); c.beginPath(); c.arc(w / 2, h / 2, h * 0.17, 0, 7); c.stroke(); for (const x of [-1, w - h * 0.25 + 1]) c.strokeRect(x, h * 0.24, h * 0.25, h * 0.52); }, 384), 0, 0.7, 0);
   field.rotation.x = -Math.PI / 2;
   const SIDES = [0, 0, 1, 0, 1, 0, 1, 1], MEN = [1, 2, 3, 5, 5, 3, 2, 1], kit = [M(0xc8322b, 0.5), M(0xf4f1ea, 0.5)], legs = M(0x2a1a10, 0.6), head = M(0xd8a77e, 0.6), grip = M(0x1b1b1f, 0.5);
@@ -238,7 +238,7 @@ export function makePool() {
   const g = new THREE.Group(), put = into(g), { x: L, z: H, y: Y } = POOL, wood = M(0x6b3a22, 0.4), felt = M(0x1c7a5a, 0.95);
   for (const x of [-1, 1]) for (const z of [-1, 1]) put(cyl(0.07, 0.05, 0.6, wood, 12), x * (L - 0.18), 0.3, z * (H - 0.16));
   put(box(L * 2 - 0.1, 0.18, H * 2 - 0.1, wood), 0, Y - 0.15, 0); put(box(L * 2 - 0.16, 0.02, H * 2 - 0.16, felt), 0, Y - 0.045, 0);
-  for (const s of [-1, 1]) { put(box(L * 2, 0.07, 0.11, wood), 0, Y - 0.02, s * (H - 0.05)); put(box(0.11, 0.07, H * 2, wood), s * (L - 0.05), Y - 0.02, 0); put(box(L * 2 - 0.34, 0.045, 0.04, felt), 0, Y - 0.018, s * (H - 0.12)); put(box(0.04, 0.045, H * 2 - 0.34, felt), s * (L - 0.12), Y - 0.018, 0); }
+  for (const s of [-1, 1]) { put(box(L * 2, 0.07, 0.11, wood), 0, Y - 0.02, s * (H - 0.05)); put(box(0.11, 0.07, H * 2 - 0.22, wood), s * (L - 0.05), Y - 0.02, 0); put(box(L * 2 - 0.34, 0.045, 0.04, felt), 0, Y - 0.018, s * (H - 0.12)); put(box(0.04, 0.045, H * 2 - 0.34, felt), s * (L - 0.12), Y - 0.018, 0); }
   const hole = M(0x080808, 1); for (const x of [-1, 0, 1]) for (const z of [-1, 1]) put(cyl(0.055, 0.055, 0.006, hole, 16), x * (L - 0.105), Y + 0.014, z * (H - 0.105));
   const balls = [0xf4f1ea, 0xffb020, 0x3d73c7, 0xd9403a, 0x6b3a8c, 0xff7a2f, 0x2f8f4e, 0x8a2f2c, 0x10131a];
   [[-0.62, 0.08], [0.3, 0.02], [0.52, -0.22], [0.66, 0.24], [0.12, -0.34], [0.44, 0.1], [0.82, -0.06], [-0.1, 0.3], [0.58, 0.02]].forEach(([x, z], i) => put(sphere(0.028, M(balls[i], 0.15), 14, 10), x, Y - 0.007, z));

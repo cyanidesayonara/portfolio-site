@@ -261,13 +261,13 @@ function upright(game: ArcadeGame, live: Record<string, THREE.Texture>) {
   }
   // Screen, leaning back in a black surround.
   const lean = Math.atan2(0.12, 1.05);
-  add(box(inner, 1.08, 0.05, M(0x07090e, 0.35, 0.2)), 0, 1.8, -0.39, -lean);
+  add(box(inner, 1.08, 0.05, M(0x07090e, 0.35, 0.2)), 0, 1.8, -0.405, -lean);
   const screen = add(new THREE.Mesh(new THREE.PlaneGeometry(1.46, 1.46 / 1.6), screenMaterial(game, live)), 0, 1.8, -0.36, -lean);
   screen.name = `booth-${game.id}`;
   // Lit marquee over it, on a lip that shades the screen.
   add(box(inner, 0.44, 0.3, dark), 0, 2.64, -0.27);
   const top = marquee(game, inner - 0.02, 0.4);
-  top.position.set(0, 2.64, -0.112);
+  top.position.set(0, 2.64, -0.105);
   g.add(top);
   // Coin door and a worn metal kick plate.
   add(box(0.5, 0.42, 0.03, M(0x2b334c, 0.45, 0.4)), 0, 0.56, -0.13);
@@ -290,11 +290,11 @@ function floorTablet(game: ArcadeGame, live: Record<string, THREE.Texture>) {
   put(box(w + 0.5, 0.36, 0.9, wood), 0, 0.18, -0.46);
   put(box(w + 0.22, h + 0.2, 0.16, frame), 0, y, 0);
   put(box(w + 0.1, 1.9, 0.5, M(0x2b334c, 0.6)), 0, 1.3, -0.4);
-  const screen = put(new THREE.Mesh(new THREE.PlaneGeometry(w, h), screenMaterial(game, live)), 0, y, 0.09);
+  const screen = put(new THREE.Mesh(new THREE.PlaneGeometry(w, h), screenMaterial(game, live)), 0, y, 0.095);
   screen.name = `booth-${game.id}`;
   put(box(w + 0.22, 0.44, 0.3, frame), 0, 2.64, -0.1);
   const top = marquee(game, w * 0.94, 0.4);
-  top.position.set(0, 2.64, 0.055);
+  top.position.set(0, 2.64, 0.065);
   g.add(top);
   // Two ears on top, so nobody takes it for a television.
   for (const s of [-1, 1]) {
@@ -387,7 +387,7 @@ function prizeCounter(front: number) {
   const put = (o: THREE.Object3D, x: number, y: number, z: number, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; g.add(o); return o; };
   for (let i = 0; i < 7; i++) put(box(W / 7, 0.98, 0.5, i % 2 ? M(0xf0e8d8, 0.7) : coral), (i - 3) * (W / 7), 0.49, -0.25);
   put(box(W + 0.06, 0.05, 0.56, M(0xffb020, 0.4)), 0, 1.0, -0.25);
-  const sign = lettering('PREMIS', 1.1, 0.3, '#14203d', '#ffc552', 260); put(sign, 0, 0.62, 0.006);
+  const sign = lettering('PREMIS', 1.1, 0.3, '#14203d', '#ffc552', 260); put(sign, 0, 0.62, 0.015);
   // The shelves stand against the side of the tent.
   const back = -(PRIZES.x1 - front), deep = PRIZES.x1 - PRIZES.x0, sw = PRIZES.z1 - PRIZES.z0;
   put(box(sw, 2.7, 0.05, dark), 0, 1.35, back + 0.025);
@@ -471,7 +471,7 @@ export function makeArcade(live: Record<string, THREE.Texture>, skirt: number) {
     add(box(w, 0.34, 0.09, coral), 0.17, 0);
     const t = mural.clone(); t.wrapS = THREE.RepeatWrapping; t.repeat.set(2, 1); t.needsUpdate = true;
     const art = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.02, high - 0.36), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 }));
-    add(art, 0.34 + (high - 0.36) / 2, 0.034);
+    add(art, 0.34 + (high - 0.36) / 2, 0.045);
     put(side, x, 0, z, ry);
   };
   const long = D - HALL.open;

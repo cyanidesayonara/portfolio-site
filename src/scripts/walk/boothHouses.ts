@@ -81,7 +81,7 @@ function door(put: Put, x: number, m: THREE.Material, pane = true) {
 const posts = (put: Put, w: number, h: number, m: THREE.Material) => { for (const s of [-1, 1]) { put(cyl(0.06, 0.06, h, m, 12), (s * w) / 2, h / 2, BOOTH.post); put(cyl(0.1, 0.12, 0.1, m, 12), (s * w) / 2, 0.05, BOOTH.post); } };
 /** The booth's live screen (booths.ts), in a dark frame. */
 function screen(put: Put, id: string, tex: THREE.Texture | undefined, x: number, y: number, z: number, w: number) {
-  put(box(w + 0.16, w / 1.6 + 0.16, 0.06, M(0x0b1224, 0.45, 0.35)), x, y, z - 0.035);
+  put(box(w + 0.16, w / 1.6 + 0.16, 0.06, M(0x0b1224, 0.45, 0.35)), x, y, z - 0.045);
   if (tex) put(new THREE.Mesh(new THREE.PlaneGeometry(w, w / 1.6), new THREE.MeshBasicMaterial({ map: tex })), x, y, z).name = `booth-${id}`;
 }
 
@@ -248,7 +248,7 @@ function cafe(w: number, tex?: THREE.Texture): BuiltBooth {
   shell(put, w, [hatch], cream, M(0xe6dcc6, 0.9), 0x9c6a44, 0xb98a58);
   sash(put, hatch, deep); door(put, 3.55, leaf);
   // Green tiles up to the counter.
-  const tiles = picture(w - 0.02, 0.84, (c, W, Hh) => { const s = Hh / 4; c.fillStyle = '#e9e2cf'; c.fillRect(0, 0, W, Hh); for (let j = 0; j < 4; j++) for (let i = -1; i < W / s / 1.9; i++) { c.fillStyle = `hsl(${98 + ((i * 7 + j * 5) % 9)} 42% ${34 + ((i * 11 + j * 7) % 8)}%)`; c.fillRect((i + (j % 2) / 2) * s * 1.9 + 2, j * s + 2, s * 1.9 - 4, s - 4); } }, 1024); put(tiles, 0, F + 0.42, 0.004);
+  const tiles = picture(w - 0.02, 0.84, (c, W, Hh) => { const s = Hh / 4; c.fillStyle = '#e9e2cf'; c.fillRect(0, 0, W, Hh); for (let j = 0; j < 4; j++) for (let i = -1; i < W / s / 1.9; i++) { c.fillStyle = `hsl(${98 + ((i * 7 + j * 5) % 9)} 42% ${34 + ((i * 11 + j * 7) % 8)}%)`; c.fillRect((i + (j % 2) / 2) * s * 1.9 + 2, j * s + 2, s * 1.9 - 4, s - 4); } }, 1024); put(tiles, 0, F + 0.42, 0.015);
   // The counter, with cakes under glass and the machine behind.
   put(box(3.95, 0.08, 0.72, wood), 0.52, 1.12, 0.1); for (const x of [-1.2, 0.5, 2.2]) put(box(0.07, 0.3, 0.28, wood), x, 0.95, 0.24, 0.5);
   put(coffeeMachine(), 1.65, 1.16, -0.4, 0, Math.PI);
@@ -301,7 +301,7 @@ function newsstand(w: number, tex?: THREE.Texture): BuiltBooth {
   for (let r = 0; r < 3; r++) { const y = 0.24 + r * 0.33, z = 0.34 - r * 0.1; put(box(3.15, 0.07, 0.03, wood), -1.25, y - 0.13, z + 0.06, -0.3); for (let i = 0; i < 11; i++) mag(i * 5 + r * 3, 0.235, -2.62 + i * 0.274, y, z + 0.02, -0.3); }
   // The counter and what is behind it.
   put(box(2.35, 0.08, 0.6, wood), 1.67, 1.05, 0.12); put(box(2.2, 0.8, 0.06, cream), 1.67, F + 0.42, 0.03);
-  for (let i = 0; i < 7; i++) mag(i * 3 + 1, 0.25, 0.78 + i * 0.295, 0.78, 0.066); for (let i = 0; i < 7; i++) mag(i * 7 + 2, 0.25, 0.78 + i * 0.295, 0.42, 0.066);
+  for (let i = 0; i < 7; i++) mag(i * 3 + 1, 0.25, 0.78 + i * 0.295, 0.78, 0.075); for (let i = 0; i < 7; i++) mag(i * 7 + 2, 0.25, 0.78 + i * 0.295, 0.42, 0.075);
   [[0.85, 5], [1.25, 3], [2.5, 6]].forEach(([x, n], k) => { for (let i = 0; i < n; i++) put(box(0.3, 0.018, 0.4, M(i % 3 ? 0xf1ead9 : 0xdcd3bf, 0.95)), x + ((i * 7) % 3) * 0.006, 1.1 + i * 0.019, 0.14, 0, k * 0.15 + i * 0.02); mag(k * 6 + 3, 0.28, x, 1.1 + n * 0.019 - 0.006, 0.14, -Math.PI / 2, 0); });
   for (let r = 0; r < 4; r++) { put(box(w - 0.5, 0.03, 0.2, wood), 0, 1.05 + r * 0.5, -room + 0.14); for (let i = 0; i < 17; i++) mag(i * 5 + r * 7, 0.28, -2.55 + i * 0.32, 1.27 + r * 0.5, -room + 0.17, -0.12); }
   // Papers pegged along the top of the hatch.
@@ -433,7 +433,7 @@ function radioStudio(w: number, tex?: THREE.Texture): BuiltBooth {
   for (const s of [-1, 0, 1]) put(cyl(0.025, 0.025, TILE + 0.16, ink, 8), s * (rail / 2), H + 0.24 + TILE / 2, 1.88);
   [...'dopepod'].forEach((ch, i) => {
     const x = (i - 3) * (TILE + GAP), y = H + 0.3 + TILE / 2, sign = picture(TILE, TILE, (c, W) => { c.fillStyle = POD.teal; c.fillRect(0, 0, W, W); c.strokeStyle = POD.ink; const k = W * 0.44; podLetter(c, ch, W / 2 - 0.4 * k, W / 2 - 0.4 * k, k); }, 160, true);
-    put(box(TILE, TILE, 0.09, teal), x, y, 1.93); put(sign, x, y, 1.98);
+    put(box(TILE, TILE, 0.09, teal), x, y, 1.93); put(sign, x, y, 1.99);
   });
   // A thin mast at the back.
   const mx = -3.9, mz = -4.6; put(box(0.34, 0.1, 0.34, ink), mx, H + 0.24, mz); put(cyl(0.018, 0.035, 1.9, steel(), 8), mx, H + 1.2, mz);
@@ -442,12 +442,12 @@ function radioStudio(w: number, tex?: THREE.Texture): BuiltBooth {
   // ON AIR, over the window.
   const cx = (win.x0 + win.x1) / 2, sign = picture(0.98, 0.26, (c, W, h) => { c.fillStyle = '#d8343f'; c.fillRect(0, 0, W, h); c.fillStyle = '#fff7f2'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 ${h * 0.66}px system-ui, sans-serif`; c.fillText('ON AIR', W / 2, h * 0.54); }, 256);
   const onAir = sign.material as THREE.MeshStandardMaterial; onAir.emissive.set(0xff5a5a); onAir.emissiveMap = onAir.map; onAir.emissiveIntensity = 0.5; sign.userData.dynamic = true;
-  put(box(1.08, 0.36, 0.12, ink), cx, 3.35, 0.07); put(sign, cx, 3.35, 0.135);
+  put(box(1.08, 0.36, 0.12, ink), cx, 3.35, 0.07); put(sign, cx, 3.35, 0.145);
 
   // ---- The studio: oak slats, the live screen, the desk with two microphones.
   for (let i = 0; i < 9; i++) for (const s of [-1, 1]) put(box(0.07, 2.7, 0.05, oak), scr.x + s * (1.55 + i * 0.14), 1.75, -room + 0.07);
   for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) put(box(0.4, 0.4, 0.05, (i + k) % 2 ? teal : deep), 2.6 + i * 0.44, 1.1 + k * 0.44, -room + 0.07);
-  put(box(scr.w + 0.16, scr.h + 0.16, 0.06, ink), scr.x, scr.y, scr.z - 0.035);
+  put(box(scr.w + 0.16, scr.h + 0.16, 0.06, ink), scr.x, scr.y, scr.z - 0.045);
   if (tex) put(new THREE.Mesh(new THREE.PlaneGeometry(scr.w, scr.h), new THREE.MeshBasicMaterial({ map: tex })), scr.x, scr.y, scr.z).name = 'booth-dopepod';
   const { x: DX, y: DY, z: DZ } = desk;
   put(box(desk.w, 0.07, desk.d, oak), DX, DY, DZ); for (const s of [-1, 1]) put(box(0.1, DY - F, desk.d - 0.14, cream), DX + s * (desk.w / 2 - 0.12), (DY + F) / 2, DZ);

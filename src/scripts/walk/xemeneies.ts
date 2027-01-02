@@ -214,7 +214,7 @@ export function makeXemeneiesShell(Y: number, waterY: number): THREE.Group {
     for (const e of [-1, 1]) hall.box(a + w / 2 + e * 1.0 - 0.1, H.h + 0.45, rz0 - 0.2, a + w / 2 + e * 1.0 + 0.1, H.h + 0.95, rz1 + 0.2);
     for (const z of [rz0 - 0.1, rz1 + 0.1]) hall.box(a + w / 2 - 1.1, H.h + 0.45, z - 0.1, a + w / 2 + 1.1, H.h + 0.95, z + 0.1);
   }
-  for (let i = 0; i <= XEM_BAYS; i++) { const x = Math.min(H.x1 - 0.2, Math.max(H.x0 + 0.2, H.x0 + i * XEM_BAY)); red.box(x - 0.2, H.h + 0.45, H.z0 + 0.1, x + 0.2, H.h + 0.6, H.z1 - 0.1); }
+  for (let i = 1; i < XEM_BAYS; i++) { const x = H.x0 + i * XEM_BAY; red.box(x - 0.2, H.h + 0.45, H.z0 + 0.1, x + 0.2, H.h + 0.6, H.z1 - 0.1); }
   // The low edge round it.
   for (const [a, b, c, d] of [[H.x0, H.z0, H.x1, H.z0 + 0.3], [H.x0, H.z1 - 0.3, H.x1, H.z1], [H.x0, H.z0, H.x0 + 0.3, H.z1], [H.x1 - 0.3, H.z0, H.x1, H.z1]]) hall.box(a, H.h + 0.4, b, c, H.h + 0.9, d);
 
