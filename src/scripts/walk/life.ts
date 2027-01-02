@@ -21,6 +21,7 @@ import { collapseRig } from './bake';
 import { makeSkateboard } from './props';
 import { asPair, joined, joinHands } from './companions';
 import { classifyGate, GATE_BANDS, gateDuckScale, gateJumpY, type RopeCrossing } from './leashGate';
+import { sidestepAround } from './giveWay';
 
 const VIEW = 48;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -161,11 +162,8 @@ function walkPath(w: Pather, dt: number, speed: number) {
 }
 
 /** Sidestep around Millie and her human. */
-function giveWay(w: P, ctx: LifeCtx, dt: number, r = 1.0) {
-  for (const p of [ctx.dog, ctx.human]) {
-    const ox = w.x - p.x, oz = w.z - p.z, od = Math.hypot(ox, oz);
-    if (od < r && od > 1e-3) { w.x += (ox / od) * dt * 1.8; w.z += (oz / od) * dt * 1.8; }
-  }
+function giveWay(w: Pather, ctx: LifeCtx, dt: number, r = 1.0) {
+  sidestepAround(w, [ctx.dog, ctx.human], dt, r);
 }
 
 const handOf = (x: number, z: number, h: number) => ({ x: x + 0.3 * Math.cos(h) + 0.25 * Math.sin(h), z: z + 0.3 * Math.sin(h) - 0.25 * Math.cos(h) });
@@ -390,7 +388,12 @@ export function createLife(ctx: LifeCtx) {
       ? asPair(on('quad', { shoes: 0xf2ede0 }), on('quad', { shoes: pickOne([0x6d3b47, 0xf2ede0]) }), 0.84)
       : on('inline', { shoes: pickOne([0x2b2b30, 0xd8d2c4]), ...(k % 2 ? {} : { hatKind: 'helmet' as const, hatColor: pickOne([0x2b2b30, 0xeeebe2, 0x1fc9b7]) }) });
     scene.add(collapseRig(m.group));
-    const x = rand(Math.min(path[0][0], path[path.length - 1][0]), Math.max(path[0][0], path[path.length - 1][0]));
+    const lo = Math.min(path[0][0], path[path.length - 1][0]);
+    const hi = Math.max(path[0][0], path[path.length - 1][0]);
+    let x = rand(lo, hi);
+    if (Math.abs(path[0][1] - dog.z) < 4 && Math.abs(x - dog.x) < 14) {
+      x = Math.abs(lo - dog.x) > Math.abs(hi - dog.x) ? rand(lo, Math.min(hi, dog.x - 16)) : rand(Math.max(lo, dog.x + 16), hi);
+    }
     return { m, kind, id: `bl${k}`, saidT: 0, speed: 0, gate: { kind: null as 'jump' | 'duck' | null, t: 0, dur: 0, cd: 0 }, w: { x, z: path[0][1], heading: 0, path, i: path.findIndex(([px]) => px > x), dir: 1, speed: kind === 'pair' ? 2.2 : rand(3.4, 4.4), pause: 0 } as Pather };
   });
 
