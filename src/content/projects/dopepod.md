@@ -20,11 +20,11 @@ order: 10
 color: turquoise
 ---
 
-A podcast player that began as a Django web app, became a mobile app with a full backend, and now runs as a static site with no server to look after.
+A podcast player that began as a Django web app, became a mobile app with a full backend and now runs as a static site with no server to look after.
 
 ## Today: a static player
 
-The current version is written in Svelte and TypeScript and hosted on GitHub Pages. Browse a hand-picked catalog in four languages and a searchable directory of about 27,000 more shows in one list, with grid or list layout. Queue episodes in Up next and reorder them, mark episodes played, keep favorites (directory shows too), and pick up where you left off in Continue listening. Change speed, set a sleep timer, and keep everything in your browser. It also installs as an app from the browser.
+The current version is written in Svelte and TypeScript and hosted on GitHub Pages. Browse a hand-picked catalog in four languages and a searchable directory of about 27,000 more shows in one list, with grid or list layout. Queue episodes in Up next and reorder them, mark episodes played, keep favorites (directory shows too) and pick up where you left off in Continue listening. Change speed, set a sleep timer and keep everything in your browser. It also installs as an app from the browser.
 
 - **No backend:** a daily GitHub Action reads the catalog's feeds and publishes small JSON files and cover thumbnails.
 - **A directory and charts from Podcast Index:** once a week the same Action rebuilds the searchable directory from Podcast Index's public data dump, and once a day it fetches the New and rising charts by category and language. Its API key stays in the Action; the site never sees it.

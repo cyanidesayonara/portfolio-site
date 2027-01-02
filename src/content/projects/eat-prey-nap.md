@@ -29,13 +29,13 @@ You can [play it in the browser](https://cyanidesayonara.github.io/eat-prey-nap/
 
 ## Built for how cats actually see and hunt
 
-Instead of bouncing bright arcade sprites across a dark screen, the game borrows what works in real cat prey behavior: one calm, plain surface, fixed hiding places a cat can stake out, and long stillness followed by sudden bursts of motion.
+Instead of bouncing bright arcade sprites across a dark screen, the game borrows what works in real cat prey behavior: one calm, plain surface, fixed hiding places a cat can stake out and long stillness followed by sudden bursts of motion.
 
 - **Three prey types and a mix mode:** the mouse hides under mounds, shows its ears, peeks, sniffs, freezes and bolts; the bug darts from under leaves in short straight runs, stops dead and plays dead on a near miss; the fish glides between lily pads, sinks and fades.
-- **Dichromatic palettes and real-world sizing:** cats see brightness contrast first and blue against yellow best. The game includes three high-contrast palettes (straw with ink blue, ink blue with pale yellow, and mid-gray with near black) and three calibrated prey sizes, paired with an on-screen 50 mm ruler on the start screen so physical size stays accurate across tablets.
+- **Dichromatic palettes and real-world sizing:** cats see brightness contrast first and blue against yellow best. The game includes three high-contrast palettes (straw with ink blue, ink blue with pale yellow and mid-gray with near black) and three calibrated prey sizes, paired with an on-screen 50 mm ruler on the start screen so physical size stays accurate across tablets.
 - **Adaptive catch rate and boldness:** catch odds lean toward roughly one catch in three good tries (with a guaranteed catch after five misses so a cat does not walk away frustrated), while ignored prey gradually grows bolder and ventures farther out.
-- **Full hunt, treat and nap sessions:** set the hunt length on the start screen (or run open-ended / watch-only mode), finish on a catch with a treat prompt for the human, and settle into a dimmed rest screen.
-- **Multi-touch and cat-proof exit:** every finger or paw acts independently, resting paw pads are ignored, Android pins the screen automatically (optional), browsers run fullscreen, and leaving requires holding two opposite corners for two seconds.
+- **Full hunt, treat and nap sessions:** set the hunt length on the start screen (or run open-ended / watch-only mode), finish on a catch with a treat prompt for the human and settle into a dimmed rest screen.
+- **Multi-touch and cat-proof exit:** every finger or paw acts independently, resting paw pads are ignored, Android pins the screen automatically (optional), browsers run fullscreen and leaving requires holding two opposite corners for two seconds.
 
 <div class="gallery">
 

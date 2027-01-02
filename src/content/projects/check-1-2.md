@@ -21,7 +21,7 @@ color: magenta
 
 *Working title.* A browser comedy game where you are the roadie, not the star.
 
-A song plays as real, separate audio tracks on stage. Mid-song, something cuts out, crackles, goes dull or droops. You listen, sneak or sprint onto the stage, fix the right amp or cable, and vanish before the singer spots you. When it breaks, the singer blames you. When you fix it, the singer takes the credit.
+A song plays as real, separate audio tracks on stage. Mid-song, something cuts out, crackles, goes dull or droops. You listen, sneak or sprint onto the stage, fix the right amp or cable and vanish before the singer spots you. When it breaks, the singer blames you. When you fix it, the singer takes the credit.
 
 ## How it works
 

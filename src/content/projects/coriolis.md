@@ -43,7 +43,7 @@ The desktop simulator is the main development environment, and the exact same C+
 
 </div>
 
-- **Clocks & schedule**: digital, analog and word clocks, weather and calendar, scheduled Night Mode with auto-dimming, and a movable, resizable clock overlay on top of any scene.
+- **Clocks & schedule**: digital, analog and word clocks, weather and calendar, scheduled Night Mode with auto-dimming and a movable, resizable clock overlay on top of any scene.
 - **Ambient art**: aurora, lava, fireplace, rain, starfield, mandala, an aquarium, spirographs and the Game of Life, with smooth slide and crossfade scene transitions.
 - **Fitness**: bilateral yoga flows and guided exercise routines with smoothed kinematic figures, tabata, breathing, focus timers and a DFPlayer Mini voice pack for spoken cues.
 - **Games & hardware**: Tetris, snake, pong and a raycast labyrinth, plus an NEC IR remote driver and dynamic frame brightness limiting for the Teensy 4.1 hardware.
