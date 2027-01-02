@@ -49,7 +49,7 @@ interface Hole { x0: number; x1: number; y0: number; y1: number; glazed?: boolea
 function shell(put: Put, w: number, holes: Hole[], wall: THREE.Material, side: THREE.Material, inside: number, floorColor: number) {
   const { h, depth, room, floor } = BOOTH, t = 0.2;
   put(box(w, h, depth - room, side), 0, h / 2, -(depth + room) / 2);
-  for (const s of [-1, 1]) put(box(t, h, room, side), s * (w / 2 - t / 2), h / 2, -room / 2);
+  for (const s of [-1, 1]) put(box(t, h, room - t, side), s * (w / 2 - t / 2), h / 2, -(room + t) / 2);
   put(box(w + 0.1, floor, depth + 0.1, M(0x8d8a84, 0.9)), 0, floor / 2, -depth / 2);
   put(box(w - 0.3, 0.02, room, M(floorColor, 0.8)), 0, floor + 0.01, -room / 2);
   // The room has its own light: what one sees of it must not go black under the roof.
@@ -368,23 +368,10 @@ function workshop(w: number, tex?: THREE.Texture): BuiltBooth {
   const tooth = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(D / 3, 0), new THREE.Vector2(D / 3, 1.0)]);
   for (let i = 0; i < 3; i++) { put(new THREE.Mesh(new THREE.ExtrudeGeometry(tooth, { depth: w, bevelEnabled: false }).rotateY(-Math.PI / 2), blue), w / 2, H + 0.2, -D + (i * D) / 3); put(box(w - 0.4, 0.66, 0.03, M(0xcfe6f5, 0.15, 0.2)), 0, H + 0.68, -D + ((i + 1) * D) / 3 + 0.01); for (let k = 0; k < 9; k++) put(box(0.05, 0.7, 0.05, tin), -w / 2 + 0.25 + k * ((w - 0.5) / 8), H + 0.68, -D + ((i + 1) * D) / 3 + 0.02); }
   put(box(w + 0.5, 0.16, 2.3, tin), 0, H - 0.08, 1.15);
-  put(picture(w + 0.5, 0.42, (c, W, h) => { c.fillStyle = '#ffb020'; c.fillRect(0, 0, W, h); c.fillStyle = '#141a2c'; for (let x = -h; x < W + h; x += h * 1.5) { c.beginPath(); c.moveTo(x, h); c.lineTo(x + h, 0); c.lineTo(x + h * 1.75, 0); c.lineTo(x + h * 0.75, h); c.fill(); } }, 1024), 0, H - 0.1, 2.31);
+  put(box(w + 0.52, 0.22, 0.08, blue), 0, H - 0.08, 2.31);
   posts(put, w, H - 0.16, saffron);
-  put(box(6.3, 1.16, 0.14, blue), -1.3, H + 0.72, 1.9); put(lettering('HOW I BUILD', 6.1, 0.96, '#1d4a90', '#fff3d8', 160), -1.3, H + 0.72, 1.98); for (const x of [-3.6, 1]) put(cyl(0.05, 0.05, 0.5, ink, 8), x, H + 0.2, 1.85);
-  // The crane: a lattice mast on the roof, and a jib that swings its load.
-  const mx = 3.7, mz = -1.2, MH = 3.9, beam = (a: THREE.Vector3, b: THREE.Vector3, r: number, to: THREE.Object3D = g) => to.add(rod(a, b, r, saffron, 6));
-  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) beam(V(mx + x * 0.24, H + 0.1, mz + z * 0.24), V(mx + x * 0.24, H + MH, mz + z * 0.24), 0.035);
-  for (let i = 0; i < 6; i++) { const y0 = H + 0.2 + i * 0.6, y1 = y0 + 0.6, f = i % 2 ? 1 : -1; for (const s of [-1, 1]) { beam(V(mx - f * 0.24, y0, mz + s * 0.24), V(mx + f * 0.24, y1, mz + s * 0.24), 0.02); beam(V(mx + s * 0.24, y0, mz - f * 0.24), V(mx + s * 0.24, y1, mz + f * 0.24), 0.02); } }
-  const jib = new THREE.Group(), J = 6.2, B = 2.1, load = new THREE.Group();
-  jib.add(box(0.7, 0.16, 0.7, ink)); const cab = box(0.55, 0.6, 0.5, saffron); cab.position.set(-0.45, -0.25, 0.35); const pane = box(0.57, 0.3, 0.4, M(0x9fd0e8, 0.15)); pane.position.set(-0.46, -0.16, 0.38); jib.add(cab, pane);
-  for (const z of [-0.18, 0.18]) beam(V(B, 0.15, z), V(-J, 0.15, z), 0.03, jib); beam(V(0, 0.55, 0), V(-J, 0.42, 0), 0.025, jib); beam(V(0, 0.15, 0), V(0, 1.35, 0), 0.045, jib); beam(V(0, 1.33, 0), V(-J * 0.72, 0.45, 0), 0.015, jib); beam(V(0, 1.33, 0), V(B, 0.2, 0), 0.015, jib);
-  for (let i = 0; i < 12; i++) { const a = -(i / 12) * J, b = -((i + 1) / 12) * J; for (const z of [-0.18, 0.18]) beam(V(a, 0.15, z), V((a + b) / 2, 0.5, 0), 0.014, jib), beam(V((a + b) / 2, 0.5, 0), V(b, 0.15, z), 0.014, jib); }
-  const weight = box(0.6, 0.55, 0.44, M(0x8d9097, 0.9)); weight.position.set(B - 0.3, -0.1, 0); jib.add(weight);
-  const LX = -4.6; load.position.set(LX, 0.1, 0); load.add(box(0.3, 0.1, 0.3, ink)); for (const z of [-0.05, 0.05]) load.add(rod(V(0, 0, z), V(0, -0.75, z), 0.01, ink, 5)); const hook = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.022, 6, 14, 4.6), steel()); hook.position.y = -0.84; load.add(hook);
-  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) load.add(rod(V(0, -0.9, 0), V(x * 0.38, -1.35, z * 0.38), 0.01, ink, 5));
-  const crate = box(0.9, 0.9, 0.9, M(0xe5487a, 0.6)); crate.position.y = -1.8; load.add(crate); for (let k = 0; k < 4; k++) { const face = lettering('{ }', 0.84, 0.84, '#d23b6b', '#fff3d8', 180); face.position.set(Math.sin((k * Math.PI) / 2) * 0.455, -1.8, Math.cos((k * Math.PI) / 2) * 0.455); face.rotation.y = (k * Math.PI) / 2; load.add(face); }
-  jib.add(load); jib.userData.dynamic = true; shadowed(jib); put(jib, mx, H + MH + 0.08, mz);
-  return { group: shadowed(g), juts: [], parts: { jib, arm } };
+  put(box(6.3, 1.16, 0.14, blue), 0, H + 0.72, 1.9); put(lettering('HOW I BUILD', 6.1, 0.96, '#1d4a90', '#fff3d8', 160), 0, H + 0.72, 1.98); for (const x of [-2.3, 2.3]) put(cyl(0.05, 0.05, 0.5, ink, 8), x, H + 0.2, 1.85);
+  return { group: shadowed(g), juts: [], parts: { arm } };
 }
 
 // ---------- dopepod: the radio studio ----------
