@@ -40,6 +40,7 @@ import {
   YANK_TIME, YANK_SHORTEN, YANK_REACT, YANK_HUMAN_MASS, yankRest, yankReact, reelToward,
 } from './leash';
 import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube, loopRadius, slackLoop, slideTo, layRound, layOver, easeKinks } from './ropeTube';
+import { classifyGate, GATE_BANDS, gateDuckScale, gateJumpY, ropeAcrossPath, ropeShadowIndex, writeRopeShadow } from './leashGate';
 import { stepTop } from './stepTops';
 import { Ending } from './ending';
 import { PadReader, isPlaystation, padButton } from './gamepad';
@@ -374,6 +375,20 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   rope.frustumCulled = false; // rewritten every frame and always right beside Millie
   rope.userData.noFade = true;
   scene.add(rope);
+  // Flat ground shadow ribbon directly beneath the taut rope so its height reads clearly from the third-person camera.
+  const ropeShadowGeo = new THREE.BufferGeometry();
+  const ropeShadowPos = new THREE.BufferAttribute(new Float32Array(ropeRings * 2 * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  ropeShadowGeo.setAttribute('position', ropeShadowPos);
+  ropeShadowGeo.setIndex(new THREE.BufferAttribute(ropeShadowIndex(ropeRings), 1));
+  const ropeShadowMat = new THREE.MeshBasicMaterial({
+    color: 0x16202a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  });
+  const ropeShadow = new THREE.Mesh(ropeShadowGeo, ropeShadowMat);
+  ropeShadow.frustumCulled = false;
+  ropeShadow.userData.noFade = true;
+  ropeShadow.visible = false;
+  scene.add(ropeShadow);
   let ropeTautVis = 0;
   let loopR = 0, loopSide = 1, ropeObs: Obstacle[] = [];
   const NO_POLES: Obstacle[] = [];
@@ -381,6 +396,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const ropeGround = (x: number, z: number, t: number) => stepTop(x, z, level.floor(x, z, lerp(dog.y, human.y, t) + 0.3));
   const loopSpot = { x: 0, z: 0 }, loopAt = { along: 0, side: 0, low: 0, turn: 0 };
   let offLeash = false;
+  const gateCheck = (x: number, z: number, dx: number, dz: number, floorY: number, lookAhead: number) =>
+    ropeAcrossPath(ropeCtl, leash.N, leash.taut, offLeash, x, z, dx, dz, floorY, lookAhead);
 
   // Orbiting dizzy stars shown above the human while stumbling after a fling.
   const dizzyStars = new THREE.Group();
@@ -551,6 +568,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     dogInSea: () => dogSwimming || level.surface(dog.x, dog.z, dog.y) === 'water',
     collide: (p, r, y) => collide(p, r, y),
     onFriend: (name) => { addBones(1); hud.shout('NEW FRIEND', 'good'); humanSay(`Aww, hi ${name}!`, 1.6); },
+    gateCheck,
   });
   const distCenter = (id: string, fallback: { x: number; z: number }) => {
     const b = level.districts.find((d) => d.id === id)?.bounds;
@@ -761,7 +779,13 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     straysL.restore(doneKeys);
   }
   // Cyclists on the Rambla bike lane.
-  interface Rider { g: THREE.Group; wheels: THREE.Object3D[]; rider: PersonModel; x: number; z: number; dir: number; speed: number; max: number; rang: number; light: THREE.MeshStandardMaterial }
+  interface Rider {
+    g: THREE.Group; wheels: THREE.Object3D[]; rider: PersonModel;
+    x: number; z: number; dir: number; speed: number; max: number; rang: number;
+    light: THREE.MeshStandardMaterial;
+    kind: 'scooter' | 'bike';
+    gate: { kind: 'jump' | 'duck' | null; t: number; dur: number; cd: number };
+  }
   const riders: Rider[] = [];
   const styles: BikeStyle[] = ['shared', 'city', 'road', 'scooter', 'courier', 'city'];
   styles.forEach((st, i) => {
@@ -770,7 +794,13 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     rider.animate(0, { speed: 2, pose: st === 'scooter' ? 'scoot' : 'ride' });
     scene.add(collapseRig(b.group));
     const dir = i % 2 ? 1 : -1;
-    riders.push({ g: b.group, wheels: b.wheels, rider, x: rand(-70, 36), z: dir > 0 ? -5.2 : -6.2, dir, speed: 0, max: st === 'road' ? 7.5 : st === 'scooter' ? 5 : 5.5, rang: 0, light: b.light });
+    riders.push({
+      g: b.group, wheels: b.wheels, rider,
+      x: rand(-70, 36), z: dir > 0 ? -5.2 : -6.2, dir, speed: 0,
+      max: st === 'road' ? 7.5 : st === 'scooter' ? 5 : 5.5, rang: 0, light: b.light,
+      kind: st === 'scooter' ? 'scooter' : 'bike',
+      gate: { kind: null, t: 0, dur: 0, cd: 0 },
+    });
   });
   // La Neteja, the street sweeper.
   const sweeper = makeSweeper();
@@ -2943,9 +2973,33 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       if (d < 35) l.p.animate(time, { speed: 0, pose: l.pose, reach: l.reach });
     }
     for (const r of riders) {
-      const blocked = [dog, human].some((p) => Math.abs(p.z - r.z) < 1.0 && (p.x - r.x) * r.dir > 0 && (p.x - r.x) * r.dir < 5);
+      if (r.gate.cd > 0) r.gate.cd -= dt;
+      const bodyBlocked = [dog, human].some((p) => Math.abs(p.z - r.z) < 1.0 && (p.x - r.x) * r.dir > 0 && (p.x - r.x) * r.dir < 5);
+      const rVis = Math.hypot(r.x - dog.x, r.z - dog.z) < 60;
+      const gBand = GATE_BANDS[r.kind];
+      const gateHit = rVis ? gateCheck(r.x, r.z, r.dir, 0, RAMBLA_Y, 4.4) : null;
+      const gateAct = gateHit ? classifyGate(r.kind, gateHit.height) : 'ignore';
+      let ropeBlocked = false;
+      if (gateHit && !r.gate.kind) {
+        if (gateAct === 'stop') {
+          ropeBlocked = true;
+        } else if (gateAct === 'jump' && gateHit.dist <= gBand.jumpDist && r.gate.cd <= 0 && r.speed > 1.5) {
+          r.gate.kind = 'jump'; r.gate.t = 0; r.gate.dur = gBand.jumpDur; r.gate.cd = 1.4;
+          audio.jump();
+          if (Math.abs(r.x - dog.x) < 18) hud.say(`r${r.x | 0}`, 'Hop!', 1);
+        } else if (gateAct === 'duck' && gateHit.dist <= gBand.duckDist && r.gate.cd <= 0 && r.speed > 1.2) {
+          r.gate.kind = 'duck'; r.gate.t = 0; r.gate.dur = gBand.duckDur; r.gate.cd = 1.4;
+          audio.whoosh(0.85);
+          if (Math.abs(r.x - dog.x) < 18) hud.say(`r${r.x | 0}`, 'Ajup-te!', 1);
+        }
+      }
+      const blocked = bodyBlocked || ropeBlocked;
       r.speed += clamp((blocked ? 0 : r.max) - r.speed, -10 * dt, 3 * dt);
-      if (blocked && r.rang <= 0 && Math.abs(r.x - dog.x) < 15) { audio.bell({ x: r.x, z: r.z }); r.rang = 3; hud.say(`r${r.x | 0}`, 'Ring ring!', 1); }
+      if (blocked && r.rang <= 0 && Math.abs(r.x - dog.x) < 15) {
+        audio.bell({ x: r.x, z: r.z });
+        r.rang = 3;
+        hud.say(`r${r.x | 0}`, ropeBlocked ? 'Ep, la corretja!' : 'Ring ring!', 1);
+      }
       if (r.rang > 0) r.rang -= dt;
       r.x += r.dir * r.speed * dt;
       // Round and back again where the lane ends, on its other side.
@@ -2953,12 +3007,26 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       if (r.x < -80) r.dir = 1;
       const side = r.dir > 0 ? -5.2 : -6.2, turn = r.dir > 0 ? 0 : Math.PI;
       r.z += (side - r.z) * Math.min(1, dt * 2.5);
-      r.g.position.set(r.x, RAMBLA_Y, r.z);
+      let jumpY = 0, duckS = 1;
+      if (r.gate.kind) {
+        r.gate.t += dt;
+        const u = r.gate.t / r.gate.dur;
+        if (u >= 1) {
+          if (r.gate.kind === 'jump') audio.land();
+          r.gate.kind = null;
+        } else if (r.gate.kind === 'jump') {
+          jumpY = gateJumpY(u, gBand.jumpPeak);
+        } else {
+          duckS = gateDuckScale(u);
+        }
+      }
+      r.g.position.set(r.x, RAMBLA_Y + jumpY, r.z);
       r.g.rotation.y += (turn - r.g.rotation.y) * Math.min(1, dt * 4);
-      r.g.visible = Math.hypot(r.x - dog.x, r.z - dog.z) < 60;
-      if (r.g.visible) {
+      r.g.visible = rVis;
+      if (rVis) {
+        r.rider.group.scale.y = duckS;
         r.wheels.forEach((wh) => { wh.rotation.z -= r.speed * dt * 3; });
-        r.rider.animate(time, { speed: Math.max(0, r.speed), pose: r.max === 5 ? 'scoot' : 'ride' });
+        r.rider.animate(time, { speed: Math.max(0, r.speed), pose: r.kind === 'scooter' ? 'scoot' : 'ride' });
       }
       // A fast rider who hits the human knocks them down.
       if (r.speed > 2 && touching(r.g, human, HUMAN_R + 0.02) && human.state !== 'stumble' && !whirl) {
@@ -3606,6 +3674,15 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       writeTube(ropeCenter, ropeRings, 0.018, ropePosAttr.array as Float32Array, ropeNorAttr.array as Float32Array);
       ropePosAttr.needsUpdate = true;
       ropeNorAttr.needsUpdate = true;
+      const shAlpha = clamp((ropeTautVis - 0.15) / 0.55, 0, 1) * 0.34;
+      ropeShadow.visible = shAlpha > 0.01;
+      if (ropeShadow.visible) {
+        ropeShadowMat.opacity = shAlpha;
+        writeRopeShadow(ropeCenter, ropeTops, ropeRings, 0.036, ropeShadowPos.array as Float32Array);
+        ropeShadowPos.needsUpdate = true;
+      }
+    } else {
+      ropeShadow.visible = false;
     }
 
     // Stemma window bars, exterior speaker cones, and panel.
