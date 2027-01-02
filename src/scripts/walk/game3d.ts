@@ -178,6 +178,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   }
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   // Pixel ratio, tone mapping and exposure belong to the post-processing tier (postfx.ts).
   renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -275,8 +277,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const blockShown = (id: string) => { const d = level.districts.find((q) => q.id === id); return !!d && (d.root.visible || !!d.standin?.visible); };
   // The rest of the scene gets this once at the end of loading; districts keep arriving after that.
   streamer.onReady = (d) => applyNearFade(d.root);
-  // Warm immediate surroundings (50 m) during the loading screen; farther districts stream in under the 4 ms budget.
-  await runSliced(streamer.warm(startDog.x, startDog.z, 50), (f) => {
+  // Warm immediate surroundings (28 m) during the loading screen; farther districts stream in under the 4 ms budget.
+  await runSliced(streamer.warm(startDog.x, startDog.z, 28), (f) => {
     transit.setProgress(70 + (f ?? 0) * 30);
   }, 24);
   const people = await peopleFile;
@@ -553,7 +555,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   interface Walker { m: PersonModel; free: boolean; path: PedPoint[]; i: number; x: number; z: number; speed: number; pause: number; dir: number; saidT: number; id: string }
   const walkers: Walker[] = [];
   level.pedPaths.forEach((path, pi) => {
-    const n = level.pedSources[pi].length > 4 ? 3 : 2;
+    const farPath = Math.hypot(path[0][0] - startDog.x, path[0][1] - startDog.z) > 65;
+    const n = farPath ? 1 : level.pedSources[pi].length > 4 ? 3 : 2;
     // Prams and people side by side keep to La Rambla, the promenade and the seafront.
     const roomy = path.every(([, z]) => z > -16 && z < 32);
     for (let k = 0; k < n; k++) {
@@ -4083,11 +4086,14 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     const i = renderer.info;
     perfEl.textContent = `${fps.toFixed(0)} fps · worst ${perf.worst.toFixed(0)} ms · ${i.render.calls} calls · ${(i.render.triangles / 1000).toFixed(0)}k tris · ${i.memory.geometries} geos · fx ${fx.tier} · build ${buildMs.toFixed(0)} ms · ${level.districtAt(dog.x, dog.z).label} · stream ${streamer.stats.maxSliceMs.toFixed(1)} ms${streamer.busy ? ' …' : ''}`;
   };
+  let shadowFrame = 0;
   const loop = (now: number) => {
     const frameMs = now - prev;
     const dt = Math.min(0.05, Math.max(0.001, frameMs / 1000));
     prev = now;
     update(dt);
+    shadowFrame = (shadowFrame + 1) & 1;
+    if (shadowFrame === 0) renderer.shadowMap.needsUpdate = true;
     fx.render();
     fx.frame(frameMs);
     perfTick(frameMs, now);

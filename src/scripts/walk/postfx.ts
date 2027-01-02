@@ -139,17 +139,17 @@ const FUR_QUALITY: Record<FxTier, number> = { high: 1, medium: 0.8, low: 0.55, o
 const TIER_SPEC: Record<FxTier, TierSpec> = {
   high: { pixelRatio: 1.5, msaa: 4, ao: 'Medium', aoHalfRes: true, bloom: true, fxaa: false },
   medium: { pixelRatio: 1.25, msaa: 4, ao: 'Low', aoHalfRes: true, bloom: true, fxaa: false },
-  low: { pixelRatio: 1.25, msaa: 0, ao: 'Performance', aoHalfRes: true, bloom: false, fxaa: true },
+  low: { pixelRatio: 1.25, msaa: 0, ao: null, aoHalfRes: true, bloom: false, fxaa: true },
   off: { pixelRatio: 1.25, msaa: 0, ao: null, aoHalfRes: true, bloom: false, fxaa: false },
 };
 
-/** The tier a device starts on: phones and tablets get `medium`, the rest `high`. */
+/** The tier a device starts on: phones and tablets render directly (`off`), desktop starts on `high`. */
 export function defaultTier(): FxTier {
   const pinned = new URLSearchParams(location.search).get('fx');
   if (pinned && (FX_TIERS as readonly string[]).includes(pinned)) return pinned as FxTier;
   const coarse = matchMedia('(pointer: coarse)').matches;
   const small = Math.min(screen.width, screen.height) < 820;
-  return coarse || small ? 'medium' : 'high';
+  return coarse || small ? 'off' : 'high';
 }
 
 const GRADE_FRAG = /* glsl */ `
@@ -392,7 +392,7 @@ export function createPostFx(
     frame(frameMs) {
       if (!adaptive || tier === 'off') return;
       if (!budget.push(frameMs)) return;
-      fx.setTier(FX_TIERS[FX_TIERS.indexOf(tier) + 1]);
+      fx.setTier(tier === 'high' ? 'low' : 'off');
     },
     aoView(on) {
       if (ao) (ao.configuration as unknown as { renderMode: number }).renderMode = on ? 1 : 0;
