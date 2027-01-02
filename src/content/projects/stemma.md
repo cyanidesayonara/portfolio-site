@@ -25,15 +25,15 @@ order: 2
 color: turquoise
 ---
 
-Import a song, separate it into stems (vocals, drums, bass, guitar, piano, other), mute or solo any of them, and play along with your instrument. No account, no subscription: everything runs on your own machine.
+Import a song, separate it into stems (vocals, drums, bass, guitar, piano, other), mute or solo any of them and play along with your instrument. No account, no subscription: everything runs on your own machine.
 
 ## The practice cockpit
 
 - A tall stacked waveform with one colored lane per stem, sharing the playhead and the A-B loop region. The waveform itself acts as a keyboard-accessible position slider, and session state (song, position, mixer, loop, speed, metronome and takes) is restored on launch.
-- **Chord Lane & Song Sections**: the whole song's chords along the timeline with a live look-ahead readout, plus an editable sections ruler on bar lines where you can click to jump, double-click (`Shift+L`) to loop bar-accurately, or rename, split, merge and drag boundaries.
+- **Chord Lane & Song Sections**: the whole song's chords along the timeline with a live look-ahead readout, plus an editable sections ruler on bar lines where you can click to jump, double-click (`Shift+L`) to loop bar-accurately or rename, split, merge and drag boundaries.
 - **Named Loops & Loop Trainer**: save up to 20 named loops per song (`Shift+S`) and step through them (`Shift+N` / `Shift+P`), or turn on Loop Trainer to step speed up one preset on each repeat until you're playing at full tempo.
 - **Per-stem Pan & 3-band EQ**: stereo balance plus low, mid and high bands on every stem and recording take, remembered per song and included in Export Mix.
-- Live pitch-preserving speed, transposition of ±7 semitones, automatic tempo, key and beat detection, a synced metronome with count-in, hideable practice panels, and light and dark themes.
+- Live pitch-preserving speed, transposition of ±7 semitones, automatic tempo, key and beat detection, a synced metronome with count-in, hideable practice panels and light and dark themes.
 
 ![Recording takes over the stems](/img/projects/stemma-takes.webp)
 

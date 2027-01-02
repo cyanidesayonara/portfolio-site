@@ -30,8 +30,11 @@ const rows = stats.projects.map((p) => ({
   name: titles.get(p.slug) ?? ui.website,
   href: titles.has(p.slug) ? localePath(locale, `/projects/${p.slug}`) : undefined,
   commits: p.commits,
-  sum: p.commits.reduce((a, b) => a + b, 0),
+  sum: p.total,
 }));
+const byProject = [...rows].sort((a, b) => b.sum - a.sum);
+const maxProjectCommits = Math.max(...byProject.map((r) => r.sum), 1);
+const totalAllCommits = byProject.reduce((acc, r) => acc + r.sum, 0);
 const starts = weeks.map((w) => new Date(w));
 // A month is named over the first of its weeks.
 const months: { name: string; span: number }[] = [];
@@ -101,6 +104,24 @@ const values = { pulls: num.format(main.pulls), measured: num.format(main.measur
       <span class="s0"><i></i>0</span>
       {scale.map((s, i) => <span class={`s${i + 1}`}><i></i>{s}</span>)}
     </p>
+  </figure>
+
+  <figure class="card wide">
+    <figcaption>
+      <h3>{ui.byProjectTitle}</h3>
+      <p>{fill(ui.byProjectText, { total: num.format(totalAllCommits), count: num.format(byProject.length) })}</p>
+    </figcaption>
+    <ul class="bars">
+      {
+        byProject.map((r) => (
+          <li data-tip={num.format(r.sum)} data-of={r.name}>
+            <span>{r.href ? <a href={r.href}>{r.name}</a> : r.name}</span>
+            <i><em style={`width: ${Math.max(1.5, (r.sum / maxProjectCommits) * 100).toFixed(1)}%`} /></i>
+            <b>{num.format(r.sum)}</b>
+          </li>
+        ))
+      }
+    </ul>
   </figure>
 
   <figure class="card">

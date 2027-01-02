@@ -1,7 +1,7 @@
 ---
 title: Path of Leash Resistance
 tagline: Una comèdia de físiques sobre un passeig amb gos. Tu ets el gos; el teu humà va enganxat al mòbil.
-summary: Una comèdia zenital de físiques amb corretja ambientada a Barcelona i rodalies, feta amb Godot 4 i publicada al web, CrazyGames, itch.io i Microsoft Store.
+summary: Una comèdia zenital de físiques amb corretja ambientada a Barcelona i rodalies, feta amb Godot 4 i publicada al web, itch.io i Microsoft Store.
 kind: Game
 stack: [Godot 4, GDScript, Física Verlet de corda, Àudio sintetitzat, GitHub Actions]
 years: "2026"
@@ -10,8 +10,6 @@ coverAlt: Un gos estira el seu humà distret amb el mòbil pel paviment ondulat 
 links:
   - label: Juga al navegador
     href: https://cyanidesayonara.github.io/path-of-leash-resistance/play/
-  - label: Juga a CrazyGames
-    href: https://www.crazygames.com/game/path-of-leash-resistance
   - label: Web del joc
     href: https://cyanidesayonara.github.io/path-of-leash-resistance/ca/
   - label: itch.io

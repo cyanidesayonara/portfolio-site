@@ -1,6 +1,6 @@
 ---
 title: Glorious Intersection
-tagline: Ets l'Agent de Trànsit núm. 7 a Standstill. Gairebé no hi ha cotxes, l'estàtua ho veu tot i això és una abella.
+tagline: Ets l'Agent de Trànsit núm. 7 a Standstill. Gairebé no hi ha cotxes, l'estàtua ho veu tot i la feina més dura del país és quedar-se quiet.
 summary: Una comèdia breu en 3D per al navegador feta amb TypeScript i Three.js, on els dos sticks són els teus braços i el més difícil és quedar-se quiet.
 kind: Game
 stack: [TypeScript, Three.js, Vite, Web Audio, Vibració de comandament]
@@ -19,7 +19,7 @@ order: 7
 color: saffron
 ---
 
-Ets l'Agent de Trànsit núm. 7 a Standstill, capital de l'Estat de la Inèrcia. Gairebé no passen cotxes, una estàtua gegant de bronze vigila tota la cruïlla i tens una abella al nas. Queda't quiet.
+Ets l'Agent de Trànsit núm. 7 a Standstill, capital de l'Estat de la Inèrcia. Gairebé no passen cotxes, una estàtua gegant de bronze vigila tota la cruïlla i la teva feina és mantenir la compostura al podi mentre tot conspira per fer-te moure. Queda't quiet.
 
 ## La premissa
 

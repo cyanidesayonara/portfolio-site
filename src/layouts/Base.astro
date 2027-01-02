@@ -51,6 +51,7 @@ const xDefaultHref = noHreflang ? null : new URL(switchLocalePath(Astro.url.path
     {alternates.map((alt) => <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />)}
     {xDefaultHref && <link rel="alternate" hreflang="x-default" href={xDefaultHref} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/img/avatar.png" />
     <link rel="alternate" type="application/rss+xml" title={ui.site.rssTitle} href={localePath(locale, '/rss.xml')} />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />

@@ -13,8 +13,6 @@ links:
     href: https://cyanidesayonara.github.io/path-of-leash-resistance-2-demo/
   - label: Código en GitHub
     href: https://github.com/cyanidesayonara/path-of-leash-resistance-2
-  - label: Diario de desarrollo de PoLR 2
-    href: https://santtu.fyi/es/blog/building-polr-2-why-a-sequel/
   - label: Deja una propina en Ko-fi
     href: https://ko-fi.com/santtunykanen
 order: 4

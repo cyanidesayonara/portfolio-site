@@ -148,6 +148,8 @@ export interface UiDictionary {
       website: string;
       weeksTitle: string;
       weeksText: string;
+      byProjectTitle: string;
+      byProjectText: string;
       weekOf: string;
       total: string;
       scale: string;
@@ -473,21 +475,23 @@ export const UI: Record<Locale, UiDictionary> = {
       heading: 'I direct, the agents type.',
       lede:
         'I build my projects the way a small studio works. I write the plan and the briefs, coding agents build in parallel, each on its own branch, automated tests and CI gate every merge, and I play and accept every player-facing change. The judgment stays mine; the typing is shared.',
-      statsAria: 'Path of Leash Resistance in numbers',
+      statsAria: 'Projects in numbers',
       stats: [
-        { value: '2,872', label: 'commits since the first one in July 2026' },
-        { value: '870', label: 'pull requests merged' },
-        { value: '350', label: 'test files guarding the game' },
-        { value: '55', label: 'hand-built walks in and around Barcelona' },
+        { value: '4,707', label: 'commits across active and shipped repos' },
+        { value: '881', label: 'pull requests merged on the flagship game alone' },
+        { value: '229', label: 'test files guarding the main game' },
+        { value: '12', label: 'public repositories tracked here: games, audio tools, firmware and web apps' },
       ],
-      moreStats: { releases: 'versions released', medianWait: 'minutes from first commit to merge, for the median change' },
-      statsNote: 'Path of Leash Resistance, as of {date}.',
+      moreStats: { releases: 'versions released automatically', medianWait: 'minutes from first commit to merge, for the median change' },
+      statsNote: 'Measured across public repositories, as of {date}.',
       charts: {
         heading: 'The work, measured',
         intro: 'These charts come straight from the public git histories of my projects. A script measures them again every week, so they move when the work does.',
         website: 'This website',
         weeksTitle: 'Half a year, week by week',
         weeksText: 'One square is one week of one project, and the stronger the color, the more commits. Several projects move in the same week because the agents do.',
+        byProjectTitle: 'Commits by project',
+        byProjectText: '{total} commits across {count} repositories: games, desktop audio tools, LED firmware, web apps and this site.',
         weekOf: 'commits in the week of {date}',
         total: 'Total',
         scale: 'Commits in a week:',
@@ -901,21 +905,23 @@ export const UI: Record<Locale, UiDictionary> = {
       heading: 'Yo dirijo, los agentes escriben.',
       lede:
         'Construyo mis proyectos como lo haría un pequeño estudio. Yo redacto el plan y los encargos, los agentes programan en paralelo cada uno en su propia rama, las pruebas automáticas y CI filtran cada fusión, y yo juego y acepto cada cambio visible para el jugador. El criterio sigue siendo mío; teclear es trabajo compartido.',
-      statsAria: 'Path of Leash Resistance en cifras',
+      statsAria: 'Proyectos en cifras',
       stats: [
-        { value: '2,872', label: 'commits desde el primero en julio de 2026' },
-        { value: '870', label: 'pull requests fusionadas' },
-        { value: '350', label: 'archivos de pruebas protegiendo el juego' },
-        { value: '55', label: 'paseos hechos a mano por Barcelona y alrededores' },
+        { value: '4,707', label: 'commits repartidos entre repositorios activos y publicados' },
+        { value: '881', label: 'pull requests fusionadas solo en el juego principal' },
+        { value: '229', label: 'archivos de pruebas protegiendo el juego principal' },
+        { value: '12', label: 'repositorios públicos medidos aquí: juegos, audio, firmware y apps web' },
       ],
-      moreStats: { releases: 'versiones publicadas', medianWait: 'minutos del primer commit a la fusión, en la mediana de los cambios' },
-      statsNote: 'Path of Leash Resistance, a {date}.',
+      moreStats: { releases: 'versiones publicadas automáticamente', medianWait: 'minutos del primer commit a la fusión, en la mediana de los cambios' },
+      statsNote: 'Medido en repositorios públicos, a {date}.',
       charts: {
         heading: 'El trabajo, medido',
         intro: 'Estos gráficos salen directamente del historial de git público de mis proyectos. Un script los vuelve a medir cada semana, así que se mueven cuando se mueve el trabajo.',
         website: 'Esta web',
         weeksTitle: 'Medio año, semana a semana',
         weeksText: 'Cada cuadro es una semana de un proyecto, y cuanto más intenso el color, más commits. Varios proyectos avanzan en la misma semana porque los agentes también.',
+        byProjectTitle: 'Commits por proyecto',
+        byProjectText: '{total} commits entre {count} repositorios: juegos, herramientas de audio, firmware LED, apps web y esta web.',
         weekOf: 'commits en la semana del {date}',
         total: 'Total',
         scale: 'Commits en una semana:',
@@ -1329,21 +1335,23 @@ export const UI: Record<Locale, UiDictionary> = {
       heading: 'Jo dirigeixo, els agents escriuen.',
       lede:
         "Construeixo els meus projectes com ho faria un petit estudi. Jo redacto el pla i els encàrrecs, els agents programen en paral·lel cadascú en la seva branca, les proves automàtiques i CI filtren cada fusió, i jo jugo i accepto cada canvi visible per al jugador. El criteri continua sent meu; picar codi és feina compartida.",
-      statsAria: 'Path of Leash Resistance en xifres',
+      statsAria: 'Projectes en xifres',
       stats: [
-        { value: '2,872', label: 'commits des del primer el juliol de 2026' },
-        { value: '870', label: 'pull requests fusionades' },
-        { value: '350', label: 'fitxers de proves protegint el joc' },
-        { value: '55', label: 'passeigs fets a mà per Barcelona i rodalies' },
+        { value: '4,707', label: 'commits repartits entre repositoris actius i publicats' },
+        { value: '881', label: 'pull requests fusionades només al joc principal' },
+        { value: '229', label: 'fitxers de proves protegint el joc principal' },
+        { value: '12', label: 'repositoris públics mesurats aquí: jocs, àudio, firmware i apps web' },
       ],
-      moreStats: { releases: 'versions publicades', medianWait: 'minuts del primer commit a la fusió, en la mediana dels canvis' },
-      statsNote: 'Path of Leash Resistance, a {date}.',
+      moreStats: { releases: 'versions publicades automàticament', medianWait: 'minuts del primer commit a la fusió, en la mediana dels canvis' },
+      statsNote: 'Mesurat a repositoris públics, a {date}.',
       charts: {
         heading: 'La feina, mesurada',
         intro: 'Aquests gràfics surten directament de l’historial de git públic dels meus projectes. Un script els torna a mesurar cada setmana, així que es mouen quan es mou la feina.',
         website: 'Aquest web',
         weeksTitle: 'Mig any, setmana a setmana',
         weeksText: 'Cada quadre és una setmana d’un projecte, i com més intens el color, més commits. Diversos projectes avancen la mateixa setmana perquè els agents també.',
+        byProjectTitle: 'Commits per projecte',
+        byProjectText: '{total} commits entre {count} repositoris: jocs, eines d’àudio, firmware LED, apps web i aquest web.',
         weekOf: 'commits la setmana del {date}',
         total: 'Total',
         scale: 'Commits en una setmana:',
