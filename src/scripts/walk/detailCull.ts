@@ -60,10 +60,17 @@ function hidden(box: THREE.Box3, m: THREE.Matrix4, casts: boolean, occ: Occlusio
   return !casts || !shadow || !shadow.intersectsBox(bounds.expandByScalar(SHADOW_SLACK));
 }
 const PERSON_BOX = new THREE.Box3(new THREE.Vector3(-0.8, 0, -0.8), new THREE.Vector3(0.8, 2.2, 0.8));
+const camFrustum = new THREE.Frustum();
+const projScreen = new THREE.Matrix4();
 
 /** Re-sort the scene into drawn and too-small-to-draw. Returns how many meshes are culled. */
 export function updateDetailCull(scene: THREE.Scene, camera: THREE.PerspectiveCamera, heightPx: number, occ?: Occlusion, shadow: THREE.Frustum | null = null): number {
   camera.getWorldPosition(camPos);
+  const pxPerRad = heightPx / (2 * Math.tan((camera.fov * Math.PI) / 360));
+  if (occ) {
+    projScreen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    camFrustum.setFromProjectionMatrix(projScreen);
+  }
   let culled = 0;
   const visit = (o: THREE.Object3D) => {
     if (!o.visible) return; // hidden by the game anyway; leave its layers alone
@@ -72,8 +79,14 @@ export function updateDetailCull(scene: THREE.Scene, camera: THREE.PerspectiveCa
       o.getWorldPosition(tmp);
       tmp.y += 0.9;
       const d = tmp.distanceTo(camPos);
-      const px = (PERSON_R * 2 / Math.max(d, 0.01)) * (heightPx / (2 * Math.tan((camera.fov * Math.PI) / 360)));
-      const drawn = px >= DETAIL_MIN_PX && !(occ && hidden(PERSON_BOX, o.matrixWorld, true, occ, shadow));
+      const px = (PERSON_R * 2 / Math.max(d, 0.01)) * pxPerRad;
+      let drawn = px >= DETAIL_MIN_PX;
+      if (drawn && occ) {
+        sphere.center.copy(tmp);
+        sphere.radius = PERSON_R + SLACK;
+        // Meshes outside the camera frustum are already skipped by three's frustum culling.
+        if (camFrustum.intersectsSphere(sphere) && hidden(PERSON_BOX, o.matrixWorld, true, occ, shadow)) drawn = false;
+      }
       // The body swaps to a coarser shape as it shrinks, and small things held or worn drop out.
       const detail = (o.userData.detail as ((px: number) => boolean) | undefined)?.(px) ?? true;
       o.traverse((c) => {
@@ -95,7 +108,7 @@ export function updateDetailCull(scene: THREE.Scene, camera: THREE.PerspectiveCa
         group.copy(im.boundingSphere!).applyMatrix4(im.matrixWorld);
         dist = Math.max(0, group.center.distanceTo(camPos) - group.radius);
       }
-      let drawn = bigEnough(sphere.radius, dist, camera.fov, heightPx);
+      let drawn = dist <= sphere.radius || (2 * sphere.radius / dist) * pxPerRad >= DETAIL_MIN_PX;
       const reach = geo.userData.reach as number | undefined;
       if (drawn && reach !== undefined) {
         const holder = im.isInstancedMesh ? im : geo;
@@ -104,9 +117,12 @@ export function updateDetailCull(scene: THREE.Scene, camera: THREE.PerspectiveCa
       }
       // Not skinned meshes (their box is the rest pose) or instances that move (their box is out of date).
       if (drawn && occ && !(m as THREE.SkinnedMesh).isSkinnedMesh && !(im.isInstancedMesh && im.instanceMatrix.version > 1)) {
-        const holder = im.isInstancedMesh ? im : geo;
-        if (!holder.boundingBox) holder.computeBoundingBox();
-        drawn = !hidden(holder.boundingBox!, m.matrixWorld, m.castShadow, occ, shadow);
+        const testSphere = im.isInstancedMesh ? group : sphere;
+        if (camFrustum.intersectsSphere(testSphere)) {
+          const holder = im.isInstancedMesh ? im : geo;
+          if (!holder.boundingBox) holder.computeBoundingBox();
+          drawn = !hidden(holder.boundingBox!, m.matrixWorld, m.castShadow, occ, shadow);
+        }
       }
       setDrawn(m, drawn);
       if (!drawn) culled++;

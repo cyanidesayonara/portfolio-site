@@ -247,11 +247,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       yield r.value;
     }
   };
-  const people = await peopleFile;
-  loadPeople(people);
   const level: Level = await runSliced(counted(buildLevelSteps(scene, { coriolisTex, boothScreens: boothScreens.textures })), () => {
     transit.setProgress(Math.min(70, (stepsDone / LEVEL_STEPS) * 70));
-  }, 14);
+  }, 24);
   const atParam = searchParams.get('at') ?? '';
   const metroIn = level.metroOrder.includes(atParam) ? level.metros[atParam] : level.metros[level.metroOrder[0]];
   const startDog = viaTrain ? { x: level.station.x, z: 21.8 } : viaMetro ? metroIn.dog : level.start.dog;
@@ -259,10 +257,15 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const startHeading = viaTrain ? Math.PI : viaMetro ? metroIn.heading : -Math.PI / 2;
   const streamer = new Streamer(level.districts, level.grid);
   const occlusion = new Occlusion(occludersFor(solidBlocks(SEAFRONT_LAYOUT, GROUND_Y)));
+  const cullFrustum = new THREE.Frustum();
+  const cullProj = new THREE.Matrix4();
   /** Leave out what is too small to see and, unless a house front is cut away, what stands behind a block. */
   const cullUnseen = (behindBlocks: boolean, scenic = false) => {
-    if (behindBlocks) occlusion.aim(camera.position, scenic ? null : fadeUniforms.uFadeB.value, blockShown);
-    else occlusion.off();
+    if (behindBlocks) {
+      cullProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      cullFrustum.setFromProjectionMatrix(cullProj);
+      occlusion.aim(camera.position, scenic ? null : fadeUniforms.uFadeB.value, blockShown, cullFrustum);
+    } else occlusion.off();
     // The sun's shadow box as it is now, not as last drawn: Millie may have jumped across town.
     skySys.sun.updateMatrixWorld();
     skySys.sun.shadow.updateMatrices(skySys.sun);
@@ -273,9 +276,12 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const blockShown = (id: string) => { const d = level.districts.find((q) => q.id === id); return !!d && (d.root.visible || !!d.standin?.visible); };
   // The rest of the scene gets this once at the end of loading; districts keep arriving after that.
   streamer.onReady = (d) => applyNearFade(d.root);
-  await runSliced(streamer.warm(startDog.x, startDog.z), (f) => {
+  // Warm immediate surroundings (50 m) during the loading screen; farther districts stream in under the 4 ms budget.
+  await runSliced(streamer.warm(startDog.x, startDog.z, 50), (f) => {
     transit.setProgress(70 + (f ?? 0) * 30);
-  }, 14);
+  }, 24);
+  const people = await peopleFile;
+  loadPeople(people);
   const buildMs = performance.now() - buildT0;
   const audio = new WalkAudio();
   const hud = new Hud(host);
@@ -3870,7 +3876,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     // Things too small on screen to see, or behind a block, skip their draw call (detailCull.ts). A few
     // frames apart is plenty, unless the camera has jumped or moves fast.
     const camMoved = camera.position.distanceToSquared(culledFrom);
-    if (++detailCullFrame % 6 === 0 || camMoved > 0.36) {
+    if (++detailCullFrame % 6 === 0 || camMoved > 1.0) {
       // After a jump, look again next frame: the sun and the districts on show follow a frame behind.
       if (camMoved > 9) detailCullFrame = 5;
       culledFrom.copy(camera.position);

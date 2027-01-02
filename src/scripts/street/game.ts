@@ -166,7 +166,7 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
   let camX = 0;
   // The train and the metro both link to the 3D walk: a short cutscene, then a page change.
   type Ride = 'train' | 'metro';
-  const BOARD_S: Record<Ride, number> = { train: 0.45, metro: 1.25 };
+  const BOARD_S: Record<Ride, number> = { train: 0.45, metro: 0.75 };
   const ARRIVE_S: Record<Ride, number> = { train: 0.45, metro: 1.1 };
   let boarding: { href: string; t: number; sent: boolean; ride: Ride } | null = null;
   // Coming back with the browser's Back button can restore this page mid-boarding.
@@ -2720,8 +2720,16 @@ export function startStreet(fig: HTMLElement, stops: Stop[]) {
       if (wantSound) url.searchParams.set('sound', '1');
       if (fsMode !== 'off') url.searchParams.set('fs', fsMode);
       if (!reduced && !streetTest) {
+        const href = url.pathname + url.search + url.hash;
+        if (!document.head.querySelector(`link[rel="prefetch"][href="${url.pathname}"]`)) {
+          const link = document.createElement('link');
+          link.rel = 'prefetch';
+          link.as = 'document';
+          link.href = url.pathname;
+          document.head.appendChild(link);
+        }
         sound.stationChime();
-        boarding = { href: url.pathname + url.search + url.hash, t: 0, sent: false, ride: near.stop.id === 'metro' ? 'metro' : 'train' };
+        boarding = { href, t: 0, sent: false, ride: near.stop.id === 'metro' ? 'metro' : 'train' };
         return;
       }
       location.href = url.pathname + url.search + url.hash;
