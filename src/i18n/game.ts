@@ -135,6 +135,9 @@ export const GAME_TEXT: Record<string, Entry> = {
 
   // ---- Prompts (keycap pills) ----
   'Dig': ['Cavar', 'Cava'],
+  'Hold to slingshot': ['Mantener para lanzar', 'Mantén per llançar'],
+  'Release to fling': ['Soltar para salir disparada', 'Deixa anar per sortir disparada'],
+  'SLINGSHOT!': ['¡TIRACHINAS!', 'TIRADOR!'],
   'Pick up': ['Recoger', 'Agafa'],
   'Drop': ['Soltar', 'Deixa'],
   'Metro to 2D street': ['Metro a la calle 2D', 'Metro al carrer 2D'],
