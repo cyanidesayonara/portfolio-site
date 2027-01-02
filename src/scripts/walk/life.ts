@@ -20,6 +20,7 @@ import { holdAt, makeDog, makePerson, NPC_HAIRS, NPC_SKINS, NPC_TOPS, M, type Do
 import { collapseRig } from './bake';
 import { makeSkateboard } from './props';
 import { asPair, joined, joinHands } from './companions';
+import { classifyGate, GATE_BANDS, gateDuckScale, gateJumpY, type RopeCrossing } from './leashGate';
 
 const VIEW = 48;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -134,6 +135,8 @@ export interface LifeCtx {
   dogInSea?: () => boolean;
   /** Millie made a new friend (first sniff with each dog). */
   onFriend: (name: string) => void;
+  /** Query whether a taut leash crosses ahead of a wheeled passerby. */
+  gateCheck?: (x: number, z: number, dx: number, dz: number, floorY: number, lookAhead: number) => RopeCrossing | null;
 }
 
 const collarAt = new THREE.Vector3();
@@ -374,7 +377,7 @@ export function createLife(ctx: LifeCtx) {
     p.group.rotation.y = Math.PI / 2;
     root.add(p.group);
     scene.add(collapseRig(root));
-    return { root, board, p, id: 'sk0', saidT: 0, pushT: rand(1, 3), push: 0, speed: 0, w: { x: path[0][0], z: path[0][1], heading: 0, path, i: 1, dir: 1, speed: 4.2, pause: 0 } as Pather };
+    return { root, board, p, id: 'sk0', saidT: 0, pushT: rand(1, 3), push: 0, speed: 0, gate: { kind: null as 'jump' | 'duck' | null, t: 0, dur: 0, cd: 0 }, w: { x: path[0][0], z: path[0][1], heading: 0, path, i: 1, dir: 1, speed: 4.2, pause: 0 } as Pather };
   })();
 
   // ---- Roller skaters ---------------------------------------------------------------------
@@ -388,7 +391,7 @@ export function createLife(ctx: LifeCtx) {
       : on('inline', { shoes: pickOne([0x2b2b30, 0xd8d2c4]), ...(k % 2 ? {} : { hatKind: 'helmet' as const, hatColor: pickOne([0x2b2b30, 0xeeebe2, 0x1fc9b7]) }) });
     scene.add(collapseRig(m.group));
     const x = rand(Math.min(path[0][0], path[path.length - 1][0]), Math.max(path[0][0], path[path.length - 1][0]));
-    return { m, kind, id: `bl${k}`, saidT: 0, speed: 0, w: { x, z: path[0][1], heading: 0, path, i: path.findIndex(([px]) => px > x), dir: 1, speed: kind === 'pair' ? 2.2 : rand(3.4, 4.4), pause: 0 } as Pather };
+    return { m, kind, id: `bl${k}`, saidT: 0, speed: 0, gate: { kind: null as 'jump' | 'duck' | null, t: 0, dur: 0, cd: 0 }, w: { x, z: path[0][1], heading: 0, path, i: path.findIndex(([px]) => px > x), dir: 1, speed: kind === 'pair' ? 2.2 : rand(3.4, 4.4), pause: 0 } as Pather };
   });
 
   // ---- Bathers rinsing off at the beach showers -----------------------------------------
@@ -713,25 +716,61 @@ export function createLife(ctx: LifeCtx) {
       const vis = streetOut && near(sk.w.x, sk.w.z);
       sk.root.visible = vis;
       if (sk.saidT > 0) sk.saidT -= dt;
+      if (sk.gate.cd > 0) sk.gate.cd -= dt;
       const md = Math.hypot(dog.x - sk.w.x, dog.z - sk.w.z);
-      const want = md < 3.5 ? 1.6 : sk.w.speed;
-      sk.speed += clamp(want - sk.speed, -6 * dt, 1.5 * dt);
+      const fy = floorAt(sk.w.x, sk.w.z);
+      const skBand = GATE_BANDS.skater;
+      const gateHit = vis && ctx.gateCheck
+        ? ctx.gateCheck(sk.w.x, sk.w.z, Math.cos(sk.w.heading), Math.sin(sk.w.heading), fy, 3.4)
+        : null;
+      const gateAct = gateHit ? classifyGate('skater', gateHit.height) : 'ignore';
+      let want = md < 3.5 ? 1.6 : sk.w.speed;
+      if (gateHit && !sk.gate.kind) {
+        if (gateAct === 'stop') {
+          want = 0;
+          if (sk.saidT <= 0) { say(sk.id, pickOne(['Frena!', 'Ep, la corretja!', 'Uep!']), 1.3); sk.saidT = 3.5; }
+        } else if (gateAct === 'jump' && gateHit.dist <= skBand.jumpDist && sk.gate.cd <= 0 && sk.speed > 1.2) {
+          sk.gate.kind = 'jump'; sk.gate.t = 0; sk.gate.dur = skBand.jumpDur; sk.gate.cd = 1.4;
+          audio.jump();
+          say(sk.id, pickOne(['Ollie!', 'Upa!', 'Hop!']), 1.1); sk.saidT = 3;
+        } else if (gateAct === 'duck' && gateHit.dist <= skBand.duckDist && sk.gate.cd <= 0 && sk.speed > 1.0) {
+          sk.gate.kind = 'duck'; sk.gate.t = 0; sk.gate.dur = skBand.duckDur; sk.gate.cd = 1.4;
+          audio.whoosh(0.85);
+          say(sk.id, pickOne(['Ajup-te!', 'Whoa!', 'Compte!']), 1.1); sk.saidT = 3;
+        }
+      }
+      sk.speed += clamp(want - sk.speed, -(gateAct === 'stop' ? 10 : 6) * dt, 1.8 * dt);
       walkPath(sk.w, dt, sk.speed);
       giveWay(sk.w, ctx, dt * 2.2, 1.8);
-      ctx.collide(sk.w, 0.4, floorAt(sk.w.x, sk.w.z));
+      ctx.collide(sk.w, 0.4, fy);
       if (vis && md < 3 && sk.saidT <= 0) { say(sk.id, pickOne(['Ep, ep!', 'Perdona, guapa!', 'Uaaa, quin gos!']), 1.2); sk.saidT = 8; }
       sk.pushT -= dt;
       if (sk.pushT <= 0) { sk.push = 0.6; sk.pushT = rand(2.5, 4.5); }
       if (sk.push > 0) sk.push -= dt;
+      let jumpY = 0, duckS = 1, olliePitch = 0;
+      if (sk.gate.kind) {
+        sk.gate.t += dt;
+        const u = sk.gate.t / sk.gate.dur;
+        if (u >= 1) {
+          if (sk.gate.kind === 'jump') audio.land();
+          sk.gate.kind = null;
+        } else if (sk.gate.kind === 'jump') {
+          jumpY = gateJumpY(u, skBand.jumpPeak);
+          olliePitch = Math.sin(Math.PI * u) * 0.24 * (1 - u * 0.8);
+        } else {
+          duckS = gateDuckScale(u);
+        }
+      }
       if (vis) {
-        const fy = floorAt(sk.w.x, sk.w.z);
-        sk.root.position.set(sk.w.x, fy, sk.w.z);
+        sk.root.position.set(sk.w.x, fy + jumpY, sk.w.z);
         sk.root.rotation.y = -sk.w.heading;
         // Carve a little: the board rolls with the turns and a lazy weave.
         sk.root.rotation.x = Math.sin(time * 1.3) * 0.05;
-        sk.p.animate(time, { speed: 0, pose: 'skate', kick: sk.push > 0 ? (0.6 - sk.push) / 0.6 : 0 });
+        sk.root.rotation.z = olliePitch;
+        sk.p.animate(time, { speed: 0, pose: 'skate', kick: sk.push > 0 && !sk.gate.kind ? (0.6 - sk.push) / 0.6 : 0 });
         sk.p.group.position.y = 0.11;
-        bubbles.push({ id: sk.id, x: sk.w.x, y: fy + 2.1, z: sk.w.z });
+        sk.p.group.scale.y = duckS;
+        bubbles.push({ id: sk.id, x: sk.w.x, y: fy + jumpY + 2.1 * duckS, z: sk.w.z });
       }
     }
 
@@ -740,21 +779,55 @@ export function createLife(ctx: LifeCtx) {
       const vis = streetOut && near(b.w.x, b.w.z);
       b.m.group.visible = vis;
       if (b.saidT > 0) b.saidT -= dt;
+      if (b.gate.cd > 0) b.gate.cd -= dt;
       const md = Math.hypot(dog.x - b.w.x, dog.z - b.w.z), [ex] = b.w.path[b.w.i], end = Math.abs(ex - b.w.x);
+      const fy = floorAt(b.w.x, b.w.z);
+      const blBand = GATE_BANDS.blader;
+      const gateHit = vis && ctx.gateCheck
+        ? ctx.gateCheck(b.w.x, b.w.z, Math.cos(b.w.heading), Math.sin(b.w.heading), fy, 3.2)
+        : null;
+      const gateAct = gateHit ? classifyGate('blader', gateHit.height) : 'ignore';
       // Slower before turning round.
       const last = b.w.i === (b.w.dir > 0 ? b.w.path.length - 1 : 0);
-      const want = Math.min(md < 3.5 ? 1.8 : b.w.speed, last ? 0.9 + end * 0.6 : 99);
-      b.speed += clamp(want - b.speed, -5 * dt, 1.3 * dt);
+      let want = Math.min(md < 3.5 ? 1.8 : b.w.speed, last ? 0.9 + end * 0.6 : 99);
+      if (gateHit && !b.gate.kind) {
+        if (gateAct === 'stop') {
+          want = 0;
+          if (b.saidT <= 0) { say(b.id, pickOne(['Frena!', 'Ep, la corretja!', 'Compte!']), 1.3); b.saidT = 3.5; }
+        } else if (gateAct === 'jump' && gateHit.dist <= blBand.jumpDist && b.gate.cd <= 0 && b.speed > 1.0) {
+          b.gate.kind = 'jump'; b.gate.t = 0; b.gate.dur = blBand.jumpDur; b.gate.cd = 1.4;
+          audio.jump();
+          say(b.id, pickOne(['Hop!', 'Upa!']), 1.0); b.saidT = 3;
+        } else if (gateAct === 'duck' && gateHit.dist <= blBand.duckDist && b.gate.cd <= 0 && b.speed > 0.9) {
+          b.gate.kind = 'duck'; b.gate.t = 0; b.gate.dur = blBand.duckDur; b.gate.cd = 1.4;
+          audio.whoosh(0.85);
+          say(b.id, pickOne(['Ajup-te!', 'Whoa!']), 1.0); b.saidT = 3;
+        }
+      }
+      b.speed += clamp(want - b.speed, -(gateAct === 'stop' ? 9 : 5) * dt, 1.5 * dt);
       const sp = walkPath(b.w, dt, b.speed);
       giveWay(b.w, ctx, dt * 2.2, 1.8);
-      ctx.collide(b.w, 0.4, floorAt(b.w.x, b.w.z));
+      ctx.collide(b.w, 0.4, fy);
+      let jumpY = 0, duckS = 1;
+      if (b.gate.kind) {
+        b.gate.t += dt;
+        const u = b.gate.t / b.gate.dur;
+        if (u >= 1) {
+          if (b.gate.kind === 'jump') audio.land();
+          b.gate.kind = null;
+        } else if (b.gate.kind === 'jump') {
+          jumpY = gateJumpY(u, blBand.jumpPeak);
+        } else {
+          duckS = gateDuckScale(u);
+        }
+      }
       if (!vis) continue;
       if (md < 3 && b.saidT <= 0) { say(b.id, pickOne(['Ep!', 'Compte, guapa!', 'Uep, perdona!']), 1.2); b.saidT = 9; }
-      const fy = floorAt(b.w.x, b.w.z);
-      b.m.group.position.set(b.w.x, fy, b.w.z);
+      b.m.group.position.set(b.w.x, fy + jumpY, b.w.z);
       b.m.group.rotation.y = -b.w.heading;
+      b.m.group.scale.y = duckS;
       b.m.animate(time, { speed: sp, pose: 'glide' });
-      bubbles.push({ id: b.id, x: b.w.x, y: fy + 2.2, z: b.w.z });
+      bubbles.push({ id: b.id, x: b.w.x, y: fy + jumpY + 2.2 * duckS, z: b.w.z });
     }
 
     // The lifeguard.
