@@ -514,10 +514,10 @@ export function makePerson(asked: PersonLook): PersonModel {
     const screen = new THREE.Mesh(G('phoneScreen', () => new THREE.PlaneGeometry(0.064, 0.125)), phoneScreen);
     screen.position.z = 0.007;
     phone.add(screen);
-    // On the fingers, its screen away from the palm, the thumb over its edge.
-    phone.position.set(0.004, 0.006, -0.012);
-    phone.rotation.set(0, Math.PI, -0.5, 'ZYX');
-    closed[1] = 0.42;
+    // Seated in the right palm, upright toward the eyes, fingers curled round the back.
+    phone.position.set(0.004, -0.022, -0.016);
+    phone.rotation.set(Math.PI, 0, 0, 'XYZ');
+    closed[1] = 0.56;
     phoneAt.pos.copy(phone.position); phoneAt.rot.copy(phone.quaternion);
     propHand.add(phone);
   } else if (look.prop === 'coffee') {
@@ -652,8 +652,8 @@ export function makePerson(asked: PersonLook): PersonModel {
   };
   /** A hand laid flat on something (a thigh): palm down, thumb in. */
   const lay = (i: number, x: number, y: number, z: number, ex: number, ey: number, ez: number) => hold(i, x, y, z, 0.45, 0, i ? -1 : 1, 0.12, ex, ey, ez);
-  /** The phone in front of them, its screen to the face. */
-  const readPhone = (bob: number) => hold(1, 0.27 + figure.belly, 0.36 + bob, 0.08, -0.1, 0.4, 1, closed[1], -0.3, -1, 0.35, true);
+  /** The phone in front of them, its screen angled up to the face. */
+  const readPhone = (bob: number) => hold(1, 0.25 + figure.belly, 0.30 + bob, 0.10, 0.15, 0.45, 0.88, closed[1], -0.25, -1, 0.38, true);
   const bump = (x: number) => (x <= 0 || x >= 1 ? 0 : Math.min(1, Math.min(x, 1 - x) * 5));
   /** Now and then lift the cup and drink. */
   const coffee = (t: number, sitting: boolean) => {
@@ -949,9 +949,10 @@ export function makePerson(asked: PersonLook): PersonModel {
         };
         armLag += ((leashed ? swingOf(0, 0) : 0) - armLag) * Math.min(1, dtA * 10);
         if (leashed) {
-          // The leash hand stays forward, giving a little, and reaches toward the dog when pulled.
-          arms[0].rotation.set(0.1, 0, 0.5 + armLag * 0.3 * (1 - pull) + pull * 0.85 + (s.scared ? 0.28 : 0));
-          lf.rotation.z = 0.62 * (1 - pull) + 0.1 + armLag * 0.15;
+          // The leash arm hangs relaxed by the hip when slack and reaches toward the dog when pulled.
+          arms[0].rotation.set(0.08, 0, 0.08 + armLag * 0.25 * (1 - pull) + pull * 1.05 + (s.scared ? 0.25 : 0));
+          lf.rotation.z = 0.48 * (1 - pull) + 0.12 + armLag * 0.14;
+          wrists[0].rotation.set(0, 0.18 * (1 - pull), -0.18 * (1 - pull));
         } else hang(0);
         if (s.pose === 'selfie') {
           arms[1].rotation.set(0.15, 0.2, 1.35 + Math.sin(tt * 1.4) * 0.02);
