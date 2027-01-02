@@ -103,6 +103,7 @@ import { createTransitOverlay, playDepartureDoors } from './transit';
 import { createFullscreen } from './fullscreen';
 import { areaOfDistrict } from './progress';
 import { createStrays } from './strays';
+import { createLazyLife } from './lazyLife';
 import {
   EatPreyNapSim, DopepodSim, createBoardwalkBoothScreens,
 } from './booths';
@@ -556,11 +557,16 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     collide: (p, r, y) => collide(p, r, y),
     onFriend: (name) => { addBones(1); hud.shout('NEW FRIEND', 'good'); humanSay(`Aww, hi ${name}!`, 1.6); },
   });
-  let marina!: ReturnType<typeof createMarinaLife>;
-  let gorg!: ReturnType<typeof createGorgLife>;
-  let ronda!: ReturnType<typeof createRondaLife>;
-  let fabrica!: ReturnType<typeof createFabricaLife>;
-  let santpau!: ReturnType<typeof createSantPauLife>;
+  const distCenter = (id: string, fallback: { x: number; z: number }) => {
+    const b = level.districts.find((d) => d.id === id)?.bounds;
+    return b ? { x: (b.x0 + b.x1) / 2, z: (b.z0 + b.z1) / 2 } : fallback;
+  };
+  const lazyGroup = (name: string) => {
+    const g = new THREE.Group();
+    g.name = `life-${name}`;
+    scene.add(g);
+    return g;
+  };
   let dimoniBoss!: ReturnType<typeof createDimoniBoss>;
   // Plaça del Mercat: its people, quests, Castellers tower, and the butcher (plazaLife.ts).
   const plaza = createPlazaLife({
@@ -571,130 +577,160 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     chaseEnded: () => { chaseCooldown = 10; },
     collide: (p, r, y) => collide(p, r, y),
   });
+  const anyDistrictBusy = (): boolean =>
+    !!(hillL.live?.busy() || marinaL.live?.busy() || gorgL.live?.busy() || rondaL.live?.busy() || fabricaL.live?.busy() || santpauL.live?.busy());
   // Dalt de la Vila: hilltop people, church bell, mirador, Museu Guardian, and wild boars (hillLife.ts).
-  const hill = createHillLife({
-    scene, hud, audio, telegraphs, feel, dog, addBones, completeGoal, bumpGoal, burst,
-    onDone: markDone,
-    humanSay: (t, ttl, tone) => humanSay(t, ttl, tone),
-    offLeash: () => offLeash,
-    canStartThreat: () => !chase && chaseCooldown <= 0 && !plaza.chasing() && !marina.busy() && !gorg.busy() && !ronda.busy() && !fabrica.busy() && !santpau.busy() && !dimoniBoss.active && !offLeash,
-    onHitDog: (vx, vz, vy = 2.0) => {
-      dog.vx += vx;
-      dog.vz += vz;
-      dog.vy = Math.max(dog.vy, vy);
-      dog.onGround = false;
-    },
-  });
+  const hillL = createLazyLife(distCenter('hill', HILL.center), 145, () => {
+    const g = lazyGroup('hill');
+    return createHillLife({
+      scene: g as unknown as THREE.Scene, hud, audio, telegraphs, feel, dog, addBones, completeGoal, bumpGoal, burst,
+      onDone: markDone,
+      humanSay: (t, ttl, tone) => humanSay(t, ttl, tone),
+      offLeash: () => offLeash,
+      canStartThreat: () => !chase && chaseCooldown <= 0 && !plaza.chasing() && !anyDistrictBusy() && !dimoniBoss.active && !offLeash,
+      onHitDog: (vx, vz, vy = 2.0) => {
+        dog.vx += vx;
+        dog.vz += vz;
+        dog.vy = Math.max(dog.vy, vy);
+        dog.onGround = false;
+      },
+    });
+  }, () => applyNearFade(scene.getObjectByName('life-hill')!));
   const hillDistrict = level.districts.find((d) => d.id === HILL.id)!;
   // The Marina & Breakwater: moored boats, lighthouse, buoy, crate gulls, the kids' kickabout and the Llevant swell.
-  // The port's runtime works in the marina's local frame (marinaOffset.ts); it sees the world through these views.
-  const marinaFrame = localFrame(scene, MARINA_DX);
-  marina = createMarinaLife({
-    scene: marinaFrame.scene, hud, audio: marinaFrame.audio(audio), telegraphs: marinaFrame.telegraphs(telegraphs), feel,
-    dog: marinaFrame.view(dog), human: marinaFrame.view(human), addBones, completeGoal, bumpGoal, burst: marinaFrame.burst(burst),
-    onDone: markDone,
-    humanSay: (t, ttl, tone) => humanSay(t, ttl, tone),
-    offLeash: () => offLeash,
-    canStartThreat: () => !chase && chaseCooldown <= 0 && !plaza.chasing() && !dimoniBoss.active && !hill.busy() && !gorg.busy() && !ronda.busy() && !fabrica.busy() && !santpau.busy() && !offLeash,
-    onWet: () => { dog.wet = 1; },
-    onHitDog: (vx, vz, vy = 2.0) => {
-      dog.vx += vx;
-      dog.vz += vz;
-      dog.vy = Math.max(dog.vy, vy);
-      dog.onGround = false;
-    },
-  });
+  const marinaL = createLazyLife(distCenter('marina', MARINA.center), 175, () => {
+    const g = lazyGroup('marina');
+    const marinaFrame = localFrame(g as unknown as THREE.Scene, MARINA_DX);
+    return createMarinaLife({
+      scene: marinaFrame.scene, hud, audio: marinaFrame.audio(audio), telegraphs: marinaFrame.telegraphs(telegraphs), feel,
+      dog: marinaFrame.view(dog), human: marinaFrame.view(human), addBones, completeGoal, bumpGoal, burst: marinaFrame.burst(burst),
+      onDone: markDone,
+      humanSay: (t, ttl, tone) => humanSay(t, ttl, tone),
+      offLeash: () => offLeash,
+      canStartThreat: () => !chase && chaseCooldown <= 0 && !plaza.chasing() && !dimoniBoss.active && !anyDistrictBusy() && !offLeash,
+      onWet: () => { dog.wet = 1; },
+      onHitDog: (vx, vz, vy = 2.0) => {
+        dog.vx += vx;
+        dog.vz += vz;
+        dog.vy = Math.max(dog.vy, vy);
+        dog.onGround = false;
+      },
+    });
+  }, () => applyNearFade(scene.getObjectByName('life-marina')!));
   // Canal i Galeria / Gorg: turquoise canal, tram, streetball court, Nala & runaway shopping carts.
-  // Canal i Galeria and Palau i Parc share the port's frame (marinaOffset.ts).
-  const gorgFrame = localFrame(scene, GORG_DX);
-  gorg = createGorgLife({
-    scene: gorgFrame.scene, hud, audio: gorgFrame.audio(audio), telegraphs: gorgFrame.telegraphs(telegraphs), feel,
-    dog: gorgFrame.view(dog), addBones, completeGoal, bumpGoal, burst: gorgFrame.burst(burst),
-    onDone: markDone,
-    humanSay: (t, ttl, tone) => humanSay(t, ttl, tone),
-    offLeash: () => offLeash,
-    canStartThreat: () => !chase && chaseCooldown <= 0 && !plaza.chasing() && !dimoniBoss.active && !hill.busy() && !marina.busy() && !ronda.busy() && !fabrica.busy() && !santpau.busy() && !offLeash,
-    onHitDog: (vx, vz, vy = 2.0) => {
-      dog.vx += vx;
-      dog.vz += vz;
-      dog.vy = Math.max(dog.vy, vy);
-      dog.onGround = false;
-    },
-  });
+  const gorgL = createLazyLife(distCenter('gorg', GORG.center), 165, () => {
+    const g = lazyGroup('gorg');
+    const gorgFrame = localFrame(g as unknown as THREE.Scene, GORG_DX);
+    return createGorgLife({
+      scene: gorgFrame.scene, hud, audio: gorgFrame.audio(audio), telegraphs: gorgFrame.telegraphs(telegraphs), feel,
+      dog: gorgFrame.view(dog), addBones, completeGoal, bumpGoal, burst: gorgFrame.burst(burst),
+      onDone: markDone,
+      humanSay: (t, ttl, tone) => humanSay(t, ttl, tone),
+      offLeash: () => offLeash,
+      canStartThreat: () => !chase && chaseCooldown <= 0 && !plaza.chasing() && !dimoniBoss.active && !anyDistrictBusy() && !offLeash,
+      onHitDog: (vx, vz, vy = 2.0) => {
+        dog.vx += vx;
+        dog.vz += vz;
+        dog.vy = Math.max(dog.vy, vy);
+        dog.onGround = false;
+      },
+    });
+  }, () => applyNearFade(scene.getObjectByName('life-gorg')!));
   // Palau i Parc: the avenue and its crossing, skate park, pipica 6 & delivery scooters.
-  const rondaFrame = localFrame(scene, RONDA_DX, RONDA_DZ);
-  ronda = createRondaLife({
-    scene: rondaFrame.scene, hud, audio: rondaFrame.audio(audio), telegraphs: rondaFrame.telegraphs(telegraphs), feel,
-    dog: rondaFrame.view(dog), human: rondaFrame.view(human), addBones, completeGoal, bumpGoal, burst: rondaFrame.burst(burst),
-    onDone: markDone,
-    humanSay: (t, ttl, tone) => humanSay(t, ttl, tone),
-    offLeash: () => offLeash,
-    canStartThreat: () => !chase && chaseCooldown <= 0 && !plaza.chasing() && !dimoniBoss.active && !hill.busy() && !marina.busy() && !gorg.busy() && !fabrica.busy() && !santpau.busy() && !offLeash,
-    onHitDog: (vx, vz, vy = 2.0) => {
-      dog.vx += vx;
-      dog.vz += vz;
-      dog.vy = Math.max(dog.vy, vy);
-      dog.onGround = false;
-    },
-  });
+  const rondaL = createLazyLife(distCenter('ronda', RONDA.center), 165, () => {
+    const g = lazyGroup('ronda');
+    const rondaFrame = localFrame(g as unknown as THREE.Scene, RONDA_DX, RONDA_DZ);
+    return createRondaLife({
+      scene: rondaFrame.scene, hud, audio: rondaFrame.audio(audio), telegraphs: rondaFrame.telegraphs(telegraphs), feel,
+      dog: rondaFrame.view(dog), human: rondaFrame.view(human), addBones, completeGoal, bumpGoal, burst: rondaFrame.burst(burst),
+      onDone: markDone,
+      humanSay: (t, ttl, tone) => humanSay(t, ttl, tone),
+      offLeash: () => offLeash,
+      canStartThreat: () => !chase && chaseCooldown <= 0 && !plaza.chasing() && !dimoniBoss.active && !anyDistrictBusy() && !offLeash,
+      onHitDog: (vx, vz, vy = 2.0) => {
+        dog.vx += vx;
+        dog.vz += vz;
+        dog.vy = Math.max(dog.vy, vy);
+        dog.onGround = false;
+      },
+    });
+  }, () => applyNearFade(scene.getObjectByName('life-ronda')!));
   // Cars and buses going round their circuits through town.
   const traffic = createTownTrafficLife({
-    scene, groundY: GROUND_Y, dog, human, walkers: () => walkers, others: () => ronda.inRoad(), santPauShut: () => santpau.bottlesActive(), honk: (at) => audio.honk(at), lightsOn: () => skySys.getMode() === 'rain' || SKY[skySys.getMode()].lampsOn,
+    scene, groundY: GROUND_Y, dog, human, walkers: () => walkers, others: () => rondaL.live?.inRoad() ?? [], santPauShut: () => santpauL.live?.bottlesActive() ?? false, honk: (at) => audio.honk(at), lightsOn: () => skySys.getMode() === 'rain' || SKY[skySys.getMode()].lampsOn,
   });
   // La Fàbrica: Avinguda de la Fàbrica, the chimney square, pipicà 7 & runaway recycling bins.
-  fabrica = createFabricaLife({
-    scene, hud, audio, telegraphs, feel, dog, addBones, completeGoal, bumpGoal, burst,
-    onDone: markDone,
-    humanSay: (t, ttl, tone) => humanSay(t, ttl, tone),
-    offLeash: () => offLeash,
-    canStartThreat: () => !chase && chaseCooldown <= 0 && !plaza.chasing() && !dimoniBoss.active && !hill.busy() && !marina.busy() && !gorg.busy() && !ronda.busy() && !santpau.busy() && !offLeash,
-    onHitDog: (vx, vz, vy = 2.0) => {
-      dog.vx += vx;
-      dog.vz += vz;
-      dog.vy = Math.max(dog.vy, vy);
-      dog.onGround = false;
-    },
-  });
+  const fabricaL = createLazyLife(distCenter('fabrica', FABRICA.center), 150, () => {
+    const g = lazyGroup('fabrica');
+    return createFabricaLife({
+      scene: g as unknown as THREE.Scene, hud, audio, telegraphs, feel, dog, addBones, completeGoal, bumpGoal, burst,
+      onDone: markDone,
+      humanSay: (t, ttl, tone) => humanSay(t, ttl, tone),
+      offLeash: () => offLeash,
+      canStartThreat: () => !chase && chaseCooldown <= 0 && !plaza.chasing() && !dimoniBoss.active && !anyDistrictBusy() && !offLeash,
+      onHitDog: (vx, vz, vy = 2.0) => {
+        dog.vx += vx;
+        dog.vz += vz;
+        dog.vy = Math.max(dog.vy, vy);
+        dog.onGround = false;
+      },
+    });
+  }, () => applyNearFade(scene.getObjectByName('life-fabrica')!));
   // Sant Pau i Prim: the bedsheet, the accordion, the knife sharpener & runaway butane bottles.
-  santpau = createSantPauLife({
-    scene, hud, audio, telegraphs, feel, dog, addBones, completeGoal, bumpGoal, burst,
-    onDone: markDone,
-    humanSay: (t, ttl, tone) => humanSay(t, ttl, tone),
-    offLeash: () => offLeash,
-    canStartThreat: () => traffic.santPauClear() && !chase && chaseCooldown <= 0 && !plaza.chasing() && !dimoniBoss.active && !hill.busy() && !marina.busy() && !gorg.busy() && !ronda.busy() && !fabrica.busy() && !offLeash,
-    onHitDog: (vx, vz, vy = 2.0) => {
-      dog.vx += vx;
-      dog.vz += vz;
-      dog.vy = Math.max(dog.vy, vy);
-      dog.onGround = false;
-    },
-  });
+  const santpauL = createLazyLife(distCenter('santpau', SANTPAU.center), 145, () => {
+    const g = lazyGroup('santpau');
+    return createSantPauLife({
+      scene: g as unknown as THREE.Scene, hud, audio, telegraphs, feel, dog, addBones, completeGoal, bumpGoal, burst,
+      onDone: markDone,
+      humanSay: (t, ttl, tone) => humanSay(t, ttl, tone),
+      offLeash: () => offLeash,
+      canStartThreat: () => traffic.santPauClear() && !chase && chaseCooldown <= 0 && !plaza.chasing() && !dimoniBoss.active && !anyDistrictBusy() && !offLeash,
+      onHitDog: (vx, vz, vy = 2.0) => {
+        dog.vx += vx;
+        dog.vz += vz;
+        dog.vy = Math.max(dog.vy, vy);
+        dog.onGround = false;
+      },
+    });
+  }, () => applyNearFade(scene.getObjectByName('life-santpau')!));
   // Pep Ventura (district progres) and the Montgat end of the beach: three quests each.
-  const pepVentura = createPepVenturaLife({
-    scene, hud, audio, telegraphs, dog, addBones, bumpGoal, burst, onDone: markDone,
-    floor: (x, z) => level.floor(x, z, 3),
-  });
-  const montgat = createMontgatLife({
-    scene, hud, audio, telegraphs, dog, addBones, bumpGoal, burst, onDone: markDone,
-    floor: (x, z) => level.floor(x, z, 3),
-    waterY: WATER_Y,
-    block: (x, z, r, top) => level.grid.addCircle({ x, z, r, top, kind: 'sandcastle', canPee: false, canWhirl: false, marked: false, district: 'seafront' }),
-  });
-  const farCoast = createFarCoastLife({
-    scene, hud, audio, telegraphs, dog, human, addBones, completeGoal, bumpGoal, burst, onDone: markDone,
-    floor: (x, z, y = 2) => level.floor(x, z, y),
-    collide: (p, r, y) => collide(p, r, y),
-    onFriend: (name) => { addBones(1); hud.shout('NEW FRIEND', 'good'); humanSay(`Aww, hi ${name}!`, 1.6); },
-  });
+  const pepVenturaL = createLazyLife(distCenter('progres', PV_QUESTS.kid), 150, () => {
+    const g = lazyGroup('pepVentura');
+    return createPepVenturaLife({
+      scene: g as unknown as THREE.Scene, hud, audio, telegraphs, dog, addBones, bumpGoal, burst, onDone: markDone,
+      floor: (x, z) => level.floor(x, z, 3),
+    });
+  }, () => applyNearFade(scene.getObjectByName('life-pepVentura')!));
+  const montgatL = createLazyLife(MONTGAT_QUESTS.castle, 160, () => {
+    const g = lazyGroup('montgat');
+    return createMontgatLife({
+      scene: g as unknown as THREE.Scene, hud, audio, telegraphs, dog, addBones, bumpGoal, burst, onDone: markDone,
+      floor: (x, z) => level.floor(x, z, 3),
+      waterY: WATER_Y,
+      block: (x, z, r, top) => level.grid.addCircle({ x, z, r, top, kind: 'sandcastle', canPee: false, canWhirl: false, marked: false, district: 'seafront' }),
+    });
+  }, () => applyNearFade(scene.getObjectByName('life-montgat')!));
+  const farCoastL = createLazyLife({ x: 740, z: -20 }, 270, () => {
+    const g = lazyGroup('farCoast');
+    return createFarCoastLife({
+      scene: g as unknown as THREE.Scene, hud, audio, telegraphs, dog, human, addBones, completeGoal, bumpGoal, burst, onDone: markDone,
+      floor: (x, z, y = 2) => level.floor(x, z, y),
+      collide: (p, r, y) => collide(p, r, y),
+      onFriend: (name) => { addBones(1); hud.shout('NEW FRIEND', 'good'); humanSay(`Aww, hi ${name}!`, 1.6); },
+    });
+  }, () => applyNearFade(scene.getObjectByName('life-farCoast')!));
 
   // Old-town stray cats on the hill (strays.ts).
-  const strays = createStrays({
-    scene, audio, dog,
-    floor: (x, z, y) => level.floor(x, z, y),
-    collide: (p, r, y) => collide(p, r, y),
-    onScared: (n) => bumpGoal('cats', n),
-    onDone: markDone,
-  });
+  const straysL = createLazyLife(distCenter('hill', HILL.center), 145, () => {
+    const g = lazyGroup('strays');
+    return createStrays({
+      scene: g as unknown as THREE.Scene, audio, dog,
+      floor: (x, z, y) => level.floor(x, z, y),
+      collide: (p, r, y) => collide(p, r, y),
+      onScared: (n) => bumpGoal('cats', n),
+      onDone: markDone,
+    });
+  }, () => applyNearFade(scene.getObjectByName('life-strays')!));
   if (doneKeys.size) {
     for (const k of ['ball', 'tofu', 'crate', 'bakery', 'selfie'] as const) {
       if (!doneKeys.has(`town:${k}`)) continue;
@@ -718,16 +754,16 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       h.cleared = true; hurdlesGot++;
     });
     plaza.restore(doneKeys);
-    hill.restore(doneKeys);
-    marina.restore(doneKeys);
-    gorg.restore(doneKeys);
-    ronda.restore(doneKeys);
-    fabrica.restore(doneKeys);
-    santpau.restore(doneKeys);
-    pepVentura.restore(doneKeys);
-    montgat.restore(doneKeys);
-    farCoast.restore(doneKeys);
-    strays.restore(doneKeys);
+    hillL.restore(doneKeys);
+    marinaL.restore(doneKeys);
+    gorgL.restore(doneKeys);
+    rondaL.restore(doneKeys);
+    fabricaL.restore(doneKeys);
+    santpauL.restore(doneKeys);
+    pepVenturaL.restore(doneKeys);
+    montgatL.restore(doneKeys);
+    farCoastL.restore(doneKeys);
+    straysL.restore(doneKeys);
   }
   // Cyclists on the Rambla bike lane.
   interface Rider { g: THREE.Group; wheels: THREE.Object3D[]; rider: PersonModel; x: number; z: number; dir: number; speed: number; max: number; rang: number; light: THREE.MeshStandardMaterial }
@@ -793,7 +829,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     },
     onVictory: () => { fireworksT = 12; },
     fireworksT: () => fireworksT,
-    canStart: () => !chase && chaseCooldown <= 0 && !offLeash && !plaza.chasing() && !marina.busy() && !hill.busy() && !gorg.busy() && !ronda.busy() && !fabrica.busy() && !santpau.busy(),
+    canStart: () => !chase && chaseCooldown <= 0 && !offLeash && !plaza.chasing() && !anyDistrictBusy(),
   });
   const tabalers = createTabalers({
     scene,
@@ -814,7 +850,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       dog.vy = Math.max(dog.vy, vy);
       dog.onGround = false;
     },
-    busy: () => !!chase || offLeash || dimoniBoss.active || marina.busy() || hill.busy() || gorg.busy() || ronda.busy() || fabrica.busy() || santpau.busy(),
+    busy: () => !!chase || offLeash || dimoniBoss.active || anyDistrictBusy(),
   });
   const furgoneta = buildFurgoneta(GROUND_Y, {
     onHonk: (firstTime, at) => {
@@ -871,7 +907,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   let chase: null | { kind: ChaseKind; t: number; speed: number } = null;
   let chaseCooldown = 0;
   // What each prompt offers and what the key then does go by the same check, so none is offered in vain.
-  const chaseReady = () => !(chase || chaseCooldown > 0 || offLeash || plaza.chasing() || marina.busy() || hill.busy() || gorg.busy() || ronda.busy() || fabrica.busy() || santpau.busy() || dimoniBoss.active);
+  const chaseReady = () => !(chase || chaseCooldown > 0 || offLeash || plaza.chasing() || anyDistrictBusy() || dimoniBoss.active);
   const chaseNear = (kind: ChaseKind) => (kind === 'gulls' ? Math.hypot(dog.x - level.fishBucket.x, dog.z - level.fishBucket.z) < 5
     : kind === 'neteja' ? Math.hypot(dog.x - sw.x, dog.z - sw.z) < 7
       : Math.hypot(dog.x - cf.x, dog.z - level.correfoc.z) < 9);
@@ -1185,16 +1221,16 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     else audio.bark();
     life.bark();
     plaza.bark();
-    hill.bark();
-    marina.bark();
-    gorg.bark();
-    ronda.bark();
-    fabrica.bark();
-    santpau.bark();
-    pepVentura.bark();
-    montgat.bark();
-    farCoast.bark();
-    strays.bark();
+    hillL.live?.bark();
+    marinaL.live?.bark();
+    gorgL.live?.bark();
+    rondaL.live?.bark();
+    fabricaL.live?.bark();
+    santpauL.live?.bark();
+    pepVenturaL.live?.bark();
+    montgatL.live?.bark();
+    farCoastL.live?.bark();
+    straysL.live?.bark();
     furgoneta.bark(dog.x, dog.z, time);
     if (canCounterBark()) {
       gullThreat.active = false;
@@ -1239,14 +1275,14 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       // Drop.
       const fx = dog.x + Math.cos(dog.heading) * 0.55, fz = dog.z + Math.sin(dog.heading) * 0.55;
       if (plaza.drop(fx, fz)) return;
-      if (marina.drop(fx - MARINA_DX, fz)) return;
-      if (gorg.drop(fx - GORG_DX, fz)) return;
-      if (ronda.drop(fx - RONDA_DX, fz - RONDA_DZ)) return;
-      if (fabrica.drop(fx, fz)) return;
-      if (santpau.drop(fx, fz)) return;
-      if (pepVentura.drop(fx, fz)) return;
-      if (montgat.drop(fx, fz)) return;
-      if (farCoast.drop(fx, fz)) return;
+      if (marinaL.live?.drop(fx - MARINA_DX, fz)) return;
+      if (gorgL.live?.drop(fx - GORG_DX, fz)) return;
+      if (rondaL.live?.drop(fx - RONDA_DX, fz - RONDA_DZ)) return;
+      if (fabricaL.live?.drop(fx, fz)) return;
+      if (santpauL.live?.drop(fx, fz)) return;
+      if (pepVenturaL.live?.drop(fx, fz)) return;
+      if (montgatL.live?.drop(fx, fz)) return;
+      if (farCoastL.live?.drop(fx, fz)) return;
       if (dog.carrying === 'questBall') {
         questBall.held = false;
         questBall.x = fx; questBall.z = fz;
@@ -1272,14 +1308,14 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       return;
     }
     if (plaza.pickup()) return;
-    if (marina.pickup()) return;
-    if (gorg.pickup()) return;
-    if (ronda.pickup()) return;
-    if (fabrica.pickup()) return;
-    if (santpau.pickup()) return;
-    if (pepVentura.pickup()) return;
-    if (montgat.pickup()) return;
-    if (farCoast.pickup()) return;
+    if (marinaL.live?.pickup()) return;
+    if (gorgL.live?.pickup()) return;
+    if (rondaL.live?.pickup()) return;
+    if (fabricaL.live?.pickup()) return;
+    if (santpauL.live?.pickup()) return;
+    if (pepVenturaL.live?.pickup()) return;
+    if (montgatL.live?.pickup()) return;
+    if (farCoastL.live?.pickup()) return;
     if (!ball.held && Math.hypot(ball.x - dog.x, ball.z - dog.z) < 0.9) { ball.held = true; dog.carrying = 'ball'; audio.pickup(); return; }
     if (!questBall.held && !questBall.done && Math.hypot(questBall.x - dog.x, questBall.z - dog.z) < 0.9) {
       questBall.held = true; dog.carrying = 'questBall'; audio.pickup();
@@ -1457,16 +1493,16 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     followYaw = startHeading; camPitch = 1; camZoom = 1; camHandsOff = 0; camRecenter = false; steadyWalk = 0;
     camSnap = true;
     plaza.reset();
-    hill.reset();
-    marina.reset();
-    gorg.reset();
-    ronda.reset();
+    hillL.live?.reset();
+    marinaL.live?.reset();
+    gorgL.live?.reset();
+    rondaL.live?.reset();
     traffic.reset();
-    fabrica.reset();
-    santpau.reset();
-    pepVentura.reset();
-    montgat.reset();
-    farCoast.reset();
+    fabricaL.live?.reset();
+    santpauL.live?.reset();
+    pepVenturaL.live?.reset();
+    montgatL.live?.reset();
+    farCoastL.live?.reset();
     dimoniBoss.reset();
     tabalers.reset();
     hud.banner('Back where we started', 'news');
@@ -2069,7 +2105,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         // Scared too: they keep right up with Millie.
         wantX = dx / d; wantZ = dz / d; speed = 3.2;
       }
-      if ((plaza.chasing() || marina.wakeActive() || hill.senglarsActive() || hill.tripActive() || gorg.cartsActive() || ronda.scootersActive() || fabrica.binsActive() || santpau.bottlesActive()) && d > 1.6) {
+      if ((plaza.chasing() || marinaL.live?.wakeActive() || hillL.live?.senglarsActive() || hillL.live?.tripActive() || gorgL.live?.cartsActive() || rondaL.live?.scootersActive() || fabricaL.live?.binsActive() || santpauL.live?.bottlesActive()) && d > 1.6) {
         // Hurry along behind Millie during active district threats & chases.
         wantX = dx / d; wantZ = dz / d; speed = 3.4;
       }
@@ -2185,8 +2221,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     humanSay('Wheee!', 1.4, 'loud');
     hud.shout('POLE SWING', 'loud');
     addCombo('POLE SWING', 10);
-    marina.onWhirl(pole.x, pole.z);
-    hill.onWhirl(pole.x, pole.z);
+    marinaL.live?.onWhirl(pole.x, pole.z);
+    hillL.live?.onWhirl(pole.x, pole.z);
   };
   let whooshAcc = 0;
   const updateWhirl = (dt: number, tension: number) => {
@@ -2636,7 +2672,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     if (dog.peeing > 0) dog.peeing -= dt;
     if (streakT > 0) streakT -= dt;
     else streak = 0;
-    for (const f of [...level.fountains, ...level.bowls]) {
+    for (const f of level.fountains) {
+      if (pee < 0.97 && Math.hypot(f.x - dog.x, f.z - dog.z) < 1.0) { pee = 1; audio.slurp(); hud.shout('SLURP', 'plain'); }
+    }
+    for (const f of level.bowls) {
       if (pee < 0.97 && Math.hypot(f.x - dog.x, f.z - dog.z) < 1.0) { pee = 1; audio.slurp(); hud.shout('SLURP', 'plain'); }
     }
     if (level.surface(dog.x, dog.z, dog.y) === 'water') {
@@ -2856,17 +2895,17 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     // ---- NPCs ----
     life.update(dt, time, skySys.getMode());
     plaza.update(dt, time);
-    hill.update(dt, time);
-    marina.update(dt, time);
-    gorg.update(dt, time);
-    ronda.update(dt, time);
+    hillL.wake(dog.x, dog.z)?.update(dt, time);
+    marinaL.wake(dog.x, dog.z)?.update(dt, time);
+    gorgL.wake(dog.x, dog.z)?.update(dt, time);
+    rondaL.wake(dog.x, dog.z)?.update(dt, time);
     traffic.update(dt);
-    fabrica.update(dt, time);
-    santpau.update(dt, time);
-    pepVentura.update(dt, time);
-    montgat.update(dt, time);
-    farCoast.update(dt, time, skySys.getMode());
-    strays.update(dt, time);
+    fabricaL.wake(dog.x, dog.z)?.update(dt, time);
+    santpauL.wake(dog.x, dog.z)?.update(dt, time);
+    pepVenturaL.wake(dog.x, dog.z)?.update(dt, time);
+    montgatL.wake(dog.x, dog.z)?.update(dt, time);
+    farCoastL.wake(dog.x, dog.z)?.update(dt, time, skySys.getMode());
+    straysL.wake(dog.x, dog.z)?.update(dt, time);
     tabalers.update(dt, time);
     dimoniBoss.update(dt, time);
     furgoneta.update(dt, time, dog.x, dog.y, dog.z, skySys.getMode() === 'night' ? 1 : skySys.getMode() === 'sunset' ? 0.45 : 0);
@@ -2878,13 +2917,15 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const [tx, tz] = w.path[w.i];
       const dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz);
       let speed = w.speed;
-      // Step around Millie and her human.
-      const hx = w.x - human.x, hz = w.z - human.z, hd = Math.hypot(hx, hz);
-      if (hd < 0.9) { w.x += (hx / (hd || 1)) * dt * 1.5; w.z += (hz / (hd || 1)) * dt * 1.5; }
-      const ddx = w.x - dog.x, ddz = w.z - dog.z, dd = Math.hypot(ddx, ddz);
-      if (dd < 1.4) {
-        w.x += (ddx / (dd || 1)) * dt * 1.5; w.z += (ddz / (dd || 1)) * dt * 1.5;
-        if (w.saidT <= 0 && Math.random() < dt * 0.8) { hud.say(w.id, pickOne(['Hola, guapa!', 'Quin gos més maco!', 'Compte!', 'Aww']), 1.6); w.saidT = 6; }
+      if (wVis) {
+        // Step around Millie and her human.
+        const hx = w.x - human.x, hz = w.z - human.z, hd = Math.hypot(hx, hz);
+        if (hd < 0.9) { w.x += (hx / (hd || 1)) * dt * 1.5; w.z += (hz / (hd || 1)) * dt * 1.5; }
+        const ddx = w.x - dog.x, ddz = w.z - dog.z, dd = Math.hypot(ddx, ddz);
+        if (dd < 1.4) {
+          w.x += (ddx / (dd || 1)) * dt * 1.5; w.z += (ddz / (dd || 1)) * dt * 1.5;
+          if (w.saidT <= 0 && Math.random() < dt * 0.8) { hud.say(w.id, pickOne(['Hola, guapa!', 'Quin gos més maco!', 'Compte!', 'Aww']), 1.6); w.saidT = 6; }
+        }
       }
       if (w.pause > 0) { w.pause -= dt; speed = 0; }
       else if (d < 0.3) {
@@ -2895,16 +2936,18 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       } else {
         w.x += (dx / d) * speed * dt; w.z += (dz / d) * speed * dt;
       }
-      const head = Math.atan2(dz, dx);
-      w.m.group.position.set(w.x, level.floor(w.x, w.z, 0.5), w.z);
-      w.m.group.rotation.y = angLerp(w.m.group.rotation.y, -head, Math.min(1, dt * 6));
-      if (wVis) w.m.animate(time, { speed: speed > 0 && d > 0.3 ? speed : 0, pose: 'walk' });
+      if (wVis) {
+        const head = Math.atan2(dz, dx);
+        w.m.group.position.set(w.x, level.floor(w.x, w.z, 0.5), w.z);
+        w.m.group.rotation.y = angLerp(w.m.group.rotation.y, -head, Math.min(1, dt * 6));
+        w.m.animate(time, { speed: speed > 0 && d > 0.3 ? speed : 0, pose: 'walk' });
+      }
     }
     for (const l of loungers) {
       const at = l.p.group.position;
       const d = Math.hypot(at.x - dog.x, at.z - dog.z);
-      l.p.group.visible = d < 75;
-      if (d < 45) l.p.animate(time, { speed: 0, pose: l.pose, reach: l.reach });
+      l.p.group.visible = d < 55;
+      if (d < 35) l.p.animate(time, { speed: 0, pose: l.pose, reach: l.reach });
     }
     for (const r of riders) {
       const blocked = [dog, human].some((p) => Math.abs(p.z - r.z) < 1.0 && (p.x - r.x) * r.dir > 0 && (p.x - r.x) * r.dir < 5);
@@ -3351,22 +3394,22 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     if (!dog.carrying && ((!ball.held && Math.hypot(ball.x - dog.x, ball.z - dog.z) < 0.9) || (!questBall.done && Math.hypot(questBall.x - dog.x, questBall.z - dog.z) < 0.9))) prompts.push({ key: 'G', label: 'Pick up' });
     { const pl = plaza.prompt(); if (pl) prompts.push({ key: 'G', label: pl }); }
     { const bp = plaza.barkPrompt(); if (bp) prompts.push({ key: 'E', label: bp }); }
-    { const hl = hill.prompt(); if (hl) prompts.push(hl); }
-    { const ml = marina.prompt(); if (ml) prompts.push(ml); }
-    { const gp = gorg.prompt(); if (gp) prompts.push({ key: 'G', label: gp }); }
-    { const gbp = gorg.barkPrompt(); if (gbp) prompts.push({ key: 'E', label: gbp }); }
-    { const rp = ronda.prompt(); if (rp) prompts.push({ key: 'G', label: rp }); }
-    { const rbp = ronda.barkPrompt(); if (rbp) prompts.push({ key: 'E', label: rbp }); }
-    { const fp = fabrica.prompt(); if (fp) prompts.push({ key: 'G', label: fp }); }
-    { const fbp = fabrica.barkPrompt(); if (fbp) prompts.push({ key: 'E', label: fbp }); }
-    { const sp = santpau.prompt(); if (sp) prompts.push({ key: 'G', label: sp }); }
-    { const sbp = santpau.barkPrompt(); if (sbp) prompts.push({ key: 'E', label: sbp }); }
+    { const hl = hillL.live?.prompt(); if (hl) prompts.push(hl); }
+    { const ml = marinaL.live?.prompt(); if (ml) prompts.push(ml); }
+    { const gp = gorgL.live?.prompt(); if (gp) prompts.push({ key: 'G', label: gp }); }
+    { const gbp = gorgL.live?.barkPrompt(); if (gbp) prompts.push({ key: 'E', label: gbp }); }
+    { const rp = rondaL.live?.prompt(); if (rp) prompts.push({ key: 'G', label: rp }); }
+    { const rbp = rondaL.live?.barkPrompt(); if (rbp) prompts.push({ key: 'E', label: rbp }); }
+    { const fp = fabricaL.live?.prompt(); if (fp) prompts.push({ key: 'G', label: fp }); }
+    { const fbp = fabricaL.live?.barkPrompt(); if (fbp) prompts.push({ key: 'E', label: fbp }); }
+    { const sp = santpauL.live?.prompt(); if (sp) prompts.push({ key: 'G', label: sp }); }
+    { const sbp = santpauL.live?.barkPrompt(); if (sbp) prompts.push({ key: 'E', label: sbp }); }
     { const fgp = furgoneta.barkPrompt(dog.x, dog.z); if (fgp) prompts.push({ key: 'E', label: fgp }); }
-    { const pp = pepVentura.prompt(); if (pp) prompts.push({ key: 'G', label: pp }); }
-    { const mp = montgat.prompt(); if (mp) prompts.push({ key: 'G', label: mp }); }
-    { const fcp = farCoast.prompt(); if (fcp) prompts.push({ key: 'G', label: fcp }); }
-    { const fcb = farCoast.barkPrompt(); if (fcb) prompts.push({ key: 'E', label: fcb }); }
-    if (montgat.digPrompt() || farCoast.digPrompt()) prompts.push({ key: 'Space', label: 'Dig' });
+    { const pp = pepVenturaL.live?.prompt(); if (pp) prompts.push({ key: 'G', label: pp }); }
+    { const mp = montgatL.live?.prompt(); if (mp) prompts.push({ key: 'G', label: mp }); }
+    { const fcp = farCoastL.live?.prompt(); if (fcp) prompts.push({ key: 'G', label: fcp }); }
+    { const fcb = farCoastL.live?.barkPrompt(); if (fcb) prompts.push({ key: 'E', label: fcb }); }
+    if (montgatL.live?.digPrompt() || farCoastL.live?.digPrompt()) prompts.push({ key: 'Space', label: 'Dig' });
     if (dog.carrying) prompts.push({ key: 'G', label: 'Drop' });
     { const dp = dimoniBoss.prompt(); if (dp) prompts.push(dp); }
     { const tp = tabalers.prompt(); if (tp) prompts.push(tp); }
@@ -3398,7 +3441,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     }
     if (chase) banner = chase.kind === 'neteja' ? 'La Neteja is coming. Get clear!' : chase.kind === 'gulls' ? 'Gavines! Dodge the dive rings or bark [E] as they swoop!' : 'Correfoc! Run for the underpass!';
     else if (dimoniBoss.active) banner = 'El Dimoni Gegant: soak in the waves, then bark [E] near the bonfire!';
-    else { const tb = marina.banner() ?? hill.banner() ?? gorg.banner() ?? ronda.banner() ?? fabrica.banner() ?? santpau.banner(); if (tb) banner = tb; }
+    else { const tb = marinaL.live?.banner() ?? hillL.live?.banner() ?? gorgL.live?.banner() ?? rondaL.live?.banner() ?? fabricaL.live?.banner() ?? santpauL.live?.banner(); if (tb) banner = tb; }
     if (delivery && !banner) banner = delivery.text;
     if (inTunnel && !banner) banner = pass.id === 'mar' ? 'Carrer del Mar ↔ the beach' : pass.id === 'road' ? 'The avenue ↔ the beach' : 'La Rambla ↔ the beach';
     if (offLeash && !banner) banner = 'Off the leash. Run!';
@@ -3425,42 +3468,42 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         if (!pq.paper) { const p = dog.carrying === 'paper' ? PLAZA.grandpa : PLAZA.paper; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Newspaper', kind: 'quest' }); }
         if (!pq.terrace) marks.push({ x: (PLAZA.terrace.x0 + PLAZA.terrace.x1) / 2, z: (PLAZA.terrace.z0 + PLAZA.terrace.z1) / 2, color: '#ffc93c', label: 'Terrace', kind: 'quest' });
         if (!pq.fetch) marks.push({ x: PLAZA.regular.x, z: PLAZA.regular.z, color: '#ffc93c', label: 'Fetch', kind: 'quest' }); }
-      { const hq = hill.quests();
-        if (!hq.bell) marks.push({ x: HILL.portal.x, z: HILL.portal.z, color: '#ffc93c', label: 'Church bell', kind: 'quest' });
-        if (!hq.mirador) marks.push({ x: miradorPos.x, z: miradorPos.z, color: '#ffc93c', label: 'Mirador', kind: 'quest' });
-        if (!hq.home) marks.push({ x: HILL.home.x, z: HILL.home.z, color: '#ffc93c', label: 'Home', kind: 'quest' }); }
-      { const mq = marina.quests();
-        if (!mq.buoy) { const p = dog.carrying === 'buoy' ? MARINA.sailor : MARINA.buoyPos; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Lifebuoy', kind: 'quest' }); }
-        if (!mq.gulls) marks.push({ x: MARINA.cratePos.x, z: MARINA.cratePos.z, color: '#ffc93c', label: 'Crate gulls', kind: 'quest' });
-        if (!mq.playmate) marks.push({ x: harborTagPos.x, z: harborTagPos.z, color: '#ffc93c', label: 'Harbor tag', kind: 'quest' }); }
-      { const gq = gorg.quests();
-        if (!gq.bag) { const p = dog.carrying === 'gorgBag' ? GORG.shopper : GORG.bagPos; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Bag', kind: 'quest' }); }
-        if (!gq.hoop) marks.push({ x: GORG.ballPos.x, z: GORG.ballPos.z, color: '#ffc93c', label: 'Streetball', kind: 'quest' });
-        if (!gq.tram) marks.push({ x: GORG.commuter.x, z: GORG.commuter.z, color: '#ffc93c', label: 'Tramvia', kind: 'quest' }); }
-      { const rq = ronda.quests();
-        if (!rq.deck) { const p = dog.carrying === 'rondaDeck' ? RONDA.skater : RONDA.deckPos; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Skateboard', kind: 'quest' }); }
-        if (!rq.bridge) marks.push({ x: RONDA.timid.x, z: RONDA.timid.z, color: '#ffc93c', label: 'Crossing', kind: 'quest' });
-        if (!rq.fetch) marks.push({ x: RONDA.ballPos.x, z: RONDA.ballPos.z, color: '#ffc93c', label: 'Park fetch', kind: 'quest' }); }
-      { const fq = fabrica.quests();
-        if (!fq.bread) { const p = dog.carrying === 'fabricaBread' ? FABRICA.baker : FABRICA.breadPos; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Bread bag', kind: 'quest' }); }
-        if (!fq.ball) marks.push({ x: FABRICA.ballPos.x, z: FABRICA.ballPos.z, color: '#ffc93c', label: 'Kid\'s ball', kind: 'quest' });
-        if (!fq.shutter) marks.push({ x: FABRICA.shop.x, z: FABRICA.shop.z - 2, color: '#ffc93c', label: 'Ferreteria', kind: 'quest' }); }
-      { const sq = santpau.quests();
-        if (!sq.sheet) { const p = dog.carrying === 'santpauSheet' ? SANTPAU.neighbor : SANTPAU.sheetPos; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Bedsheet', kind: 'quest' }); }
-        if (!sq.music) marks.push({ x: SANTPAU.musician.x, z: SANTPAU.musician.z, color: '#ffc93c', label: 'Accordion', kind: 'quest' });
-        if (!sq.esmolet) marks.push({ x: SANTPAU.esmolet.x, z: SANTPAU.esmolet.z, color: '#ffc93c', label: 'Esmolet', kind: 'quest' }); }
-      { const pq = pepVentura.quests();
-        if (!pq.toy) { const p = dog.carrying === 'pvToy' ? PV_QUESTS.kid : PV_QUESTS.toy; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Lost toy', kind: 'quest' }); }
-        if (!pq.pigeons) marks.push({ x: PV_QUESTS.pigeons.x, z: PV_QUESTS.pigeons.z, color: '#ffc93c', label: 'Pigeon feeder', kind: 'quest' });
-        if (!pq.card) { const p = dog.carrying === 'pvCard' ? PV_QUESTS.commuter : PV_QUESTS.card; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Metro card', kind: 'quest' }); } }
-      { const mq = montgat.quests();
-        if (!mq.moat) marks.push({ x: MONTGAT_QUESTS.castle.x, z: MONTGAT_QUESTS.castle.z, color: '#ffc93c', label: 'Sandcastle', kind: 'quest' });
-        if (!mq.flipflop) { const f = dog.carrying === 'mgFlipflop' ? MONTGAT_QUESTS.sunbather : montgat.flipflopAt(); marks.push({ x: f.x, z: f.z, color: '#ffc93c', label: 'Flip-flop', kind: 'quest' }); }
-        if (!mq.anglers) marks.push({ x: MONTGAT_QUESTS.quiet.x, z: MONTGAT_QUESTS.quiet.z, color: '#ffc93c', label: 'Anglers', kind: 'quest' }); }
-      { const fq = farCoast.quests();
-        if (!fq.cap) { const p = dog.carrying === 'fcCap' ? FAR_QUESTS.rower : FAR_QUESTS.cap; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Rowing cap', kind: 'quest' }); }
-        if (!fq.dig) marks.push({ x: FAR_QUESTS.digSpots[1].x, z: FAR_QUESTS.digSpots[1].z, color: '#ffc93c', label: 'Buried ball', kind: 'quest' });
-        if (!fq.echo) marks.push({ x: FAR_QUESTS.recordist.x, z: FAR_QUESTS.recordist.z, color: '#ffc93c', label: 'Chimney echoes', kind: 'quest' }); }
+      { const hq = hillL.live?.quests();
+        if (!(hq ? hq.bell : doneKeys.has('hill:bell'))) marks.push({ x: HILL.portal.x, z: HILL.portal.z, color: '#ffc93c', label: 'Church bell', kind: 'quest' });
+        if (!(hq ? hq.mirador : doneKeys.has('hill:mirador'))) marks.push({ x: miradorPos.x, z: miradorPos.z, color: '#ffc93c', label: 'Mirador', kind: 'quest' });
+        if (!(hq ? hq.home : doneKeys.has('hill:home'))) marks.push({ x: HILL.home.x, z: HILL.home.z, color: '#ffc93c', label: 'Home', kind: 'quest' }); }
+      { const mq = marinaL.live?.quests();
+        if (!(mq ? mq.buoy : doneKeys.has('marina:buoy'))) { const p = dog.carrying === 'buoy' ? MARINA.sailor : MARINA.buoyPos; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Lifebuoy', kind: 'quest' }); }
+        if (!(mq ? mq.gulls : doneKeys.has('marina:gulls'))) marks.push({ x: MARINA.cratePos.x, z: MARINA.cratePos.z, color: '#ffc93c', label: 'Crate gulls', kind: 'quest' });
+        if (!(mq ? mq.playmate : doneKeys.has('marina:playmate'))) marks.push({ x: harborTagPos.x, z: harborTagPos.z, color: '#ffc93c', label: 'Harbor tag', kind: 'quest' }); }
+      { const gq = gorgL.live?.quests();
+        if (!(gq ? gq.bag : doneKeys.has('gorg:bag'))) { const p = dog.carrying === 'gorgBag' ? GORG.shopper : GORG.bagPos; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Bag', kind: 'quest' }); }
+        if (!(gq ? gq.hoop : doneKeys.has('gorg:hoop'))) marks.push({ x: GORG.ballPos.x, z: GORG.ballPos.z, color: '#ffc93c', label: 'Streetball', kind: 'quest' });
+        if (!(gq ? gq.tram : doneKeys.has('gorg:tram'))) marks.push({ x: GORG.commuter.x, z: GORG.commuter.z, color: '#ffc93c', label: 'Tramvia', kind: 'quest' }); }
+      { const rq = rondaL.live?.quests();
+        if (!(rq ? rq.deck : doneKeys.has('ronda:deck'))) { const p = dog.carrying === 'rondaDeck' ? RONDA.skater : RONDA.deckPos; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Skateboard', kind: 'quest' }); }
+        if (!(rq ? rq.bridge : doneKeys.has('ronda:bridge'))) marks.push({ x: RONDA.timid.x, z: RONDA.timid.z, color: '#ffc93c', label: 'Crossing', kind: 'quest' });
+        if (!(rq ? rq.fetch : doneKeys.has('ronda:fetch'))) marks.push({ x: RONDA.ballPos.x, z: RONDA.ballPos.z, color: '#ffc93c', label: 'Park fetch', kind: 'quest' }); }
+      { const fq = fabricaL.live?.quests();
+        if (!(fq ? fq.bread : doneKeys.has('fabrica:bread'))) { const p = dog.carrying === 'fabricaBread' ? FABRICA.baker : FABRICA.breadPos; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Bread bag', kind: 'quest' }); }
+        if (!(fq ? fq.ball : doneKeys.has('fabrica:ball'))) marks.push({ x: FABRICA.ballPos.x, z: FABRICA.ballPos.z, color: '#ffc93c', label: 'Kid\'s ball', kind: 'quest' });
+        if (!(fq ? fq.shutter : doneKeys.has('fabrica:shutter'))) marks.push({ x: FABRICA.shop.x, z: FABRICA.shop.z - 2, color: '#ffc93c', label: 'Ferreteria', kind: 'quest' }); }
+      { const sq = santpauL.live?.quests();
+        if (!(sq ? sq.sheet : doneKeys.has('santpau:sheet'))) { const p = dog.carrying === 'santpauSheet' ? SANTPAU.neighbor : SANTPAU.sheetPos; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Bedsheet', kind: 'quest' }); }
+        if (!(sq ? sq.music : doneKeys.has('santpau:music'))) marks.push({ x: SANTPAU.musician.x, z: SANTPAU.musician.z, color: '#ffc93c', label: 'Accordion', kind: 'quest' });
+        if (!(sq ? sq.esmolet : doneKeys.has('santpau:esmolet'))) marks.push({ x: SANTPAU.esmolet.x, z: SANTPAU.esmolet.z, color: '#ffc93c', label: 'Esmolet', kind: 'quest' }); }
+      { const pq = pepVenturaL.live?.quests();
+        if (!(pq ? pq.toy : doneKeys.has('pv:toy'))) { const p = dog.carrying === 'pvToy' ? PV_QUESTS.kid : PV_QUESTS.toy; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Lost toy', kind: 'quest' }); }
+        if (!(pq ? pq.pigeons : doneKeys.has('pv:pigeons'))) marks.push({ x: PV_QUESTS.pigeons.x, z: PV_QUESTS.pigeons.z, color: '#ffc93c', label: 'Pigeon feeder', kind: 'quest' });
+        if (!(pq ? pq.card : doneKeys.has('pv:card'))) { const p = dog.carrying === 'pvCard' ? PV_QUESTS.commuter : PV_QUESTS.card; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Metro card', kind: 'quest' }); } }
+      { const mq = montgatL.live?.quests();
+        if (!(mq ? mq.moat : doneKeys.has('mg:moat'))) marks.push({ x: MONTGAT_QUESTS.castle.x, z: MONTGAT_QUESTS.castle.z, color: '#ffc93c', label: 'Sandcastle', kind: 'quest' });
+        if (!(mq ? mq.flipflop : doneKeys.has('mg:flipflop'))) { const f = dog.carrying === 'mgFlipflop' ? MONTGAT_QUESTS.sunbather : (montgatL.live?.flipflopAt() ?? MONTGAT_QUESTS.sunbather); marks.push({ x: f.x, z: f.z, color: '#ffc93c', label: 'Flip-flop', kind: 'quest' }); }
+        if (!(mq ? mq.anglers : doneKeys.has('mg:anglers'))) marks.push({ x: MONTGAT_QUESTS.quiet.x, z: MONTGAT_QUESTS.quiet.z, color: '#ffc93c', label: 'Anglers', kind: 'quest' }); }
+      { const fq = farCoastL.live?.quests();
+        if (!(fq ? fq.cap : doneKeys.has('fc:cap'))) { const p = dog.carrying === 'fcCap' ? FAR_QUESTS.rower : FAR_QUESTS.cap; marks.push({ x: p.x, z: p.z, color: '#ffc93c', label: 'Rowing cap', kind: 'quest' }); }
+        if (!(fq ? fq.dig : doneKeys.has('fc:dig'))) marks.push({ x: FAR_QUESTS.digSpots[1].x, z: FAR_QUESTS.digSpots[1].z, color: '#ffc93c', label: 'Buried ball', kind: 'quest' });
+        if (!(fq ? fq.echo : doneKeys.has('fc:echo'))) marks.push({ x: FAR_QUESTS.recordist.x, z: FAR_QUESTS.recordist.z, color: '#ffc93c', label: 'Chimney echoes', kind: 'quest' }); }
       marks.push({ x: plaza.debug.butcher.x, z: plaza.debug.butcher.z, color: '#ff6b5a', label: 'Butcher', kind: 'threat' });
       marks.push({ x: sw.x, z: sw.z, color: '#5ab4ff', label: 'La Neteja', kind: 'threat' });
       marks.push({ x: cf.x, z: level.correfoc.z, color: '#ff8a2a', label: 'Correfoc', kind: 'threat' });
@@ -3634,43 +3677,45 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       const w = host.clientWidth, h = host.clientHeight;
       return { x: (tmpV.x * 0.5 + 0.5) * w, y: (-tmpV.y * 0.5 + 0.5) * h, vis: tmpV.z < 1 && tmpV.z > -1 };
     };
-    const place = (id: string, x: number, y: number, z: number) => {
-      if (!hud.hasBubble(id)) return;
-      // Whoever the bubble belongs to moves their mouth.
-      if (id !== 'dog' && !id.includes('tofu')) for (const q of PEOPLE) {
-        const e = q.head.matrixWorld.elements;
-        if (Math.abs(e[12] - x) < 0.6 && Math.abs(e[14] - z) < 0.6 && Math.abs(e[13] - y) < 0.9 && q.group.visible) { q.talk(0.15); break; }
-      }
-      const p = proj(x, y, z);
-      hud.placeBubble(id, p.x, p.y, p.vis);
-    };
-    place('human', human.x, human.y + (humanSwimming ? 1.15 : 2.1), human.z);
-    place('dog', dog.x, dog.y + 1.1, dog.z);
-    place('kid', Q.kid.x, Q.kid.y + 1.4, Q.kid.z);
-    place('tofu', tofu.x, GROUND_Y + 0.7, tofu.z);
-    arcadeTofu.bubble(bubbleV);
-    place('booth-tofu', bubbleV.x, bubbleV.y, bubbleV.z);
-    for (const dv of devils) place(dv.id, dv.x, GROUND_Y + 2.3, dv.z);
-    for (const bd of beachDevils) place(bd.id, bd.x, level.floor(bd.x, bd.z, 0) + 2.3, bd.z);
-    place('grocer', Q.grocer.x, RAMBLA_Y + 2.1, Q.grocer.z);
-    place('baker', Q.baker.x, RAMBLA_Y + 2.1, Q.baker.z);
-    place('sweeper', sw.x, RAMBLA_Y + 2.8, sw.z);
-    place('dimoni', level.dimoni.x, level.floor(level.dimoni.x, level.dimoni.z, 0) + 4.8, level.dimoni.z);
-    place('tabalers', tabalers.state.x, GROUND_Y + 2.2, tabalers.state.z);
-    { const fp = furgoneta.bubblePos(); place('furgoneta', fp.x, fp.y, fp.z); }
-    for (const w of walkers) place(w.id, w.x, w.m.group.position.y + 2.1, w.z);
-    for (const r of riders) place(`r${r.x | 0}`, r.x, 2.3, r.z);
-    for (const b of life.bubbles()) place(b.id, b.x, b.y, b.z);
-    for (const b of plaza.bubbles()) place(b.id, b.x, b.y, b.z);
-    for (const b of hill.bubbles()) place(b.id, b.x, b.y, b.z);
-    for (const b of marina.bubbles()) place(b.id, b.x + MARINA_DX, b.y, b.z);
-    for (const b of gorg.bubbles()) place(b.id, b.x + GORG_DX, b.y, b.z);
-    for (const b of ronda.bubbles()) place(b.id, b.x + RONDA_DX, b.y, b.z + RONDA_DZ);
-    for (const b of fabrica.bubbles()) place(b.id, b.x, b.y, b.z);
-    for (const b of santpau.bubbles()) place(b.id, b.x, b.y, b.z);
-    for (const b of pepVentura.bubbles()) place(b.id, b.x, b.y, b.z);
-    for (const b of montgat.bubbles()) place(b.id, b.x, b.y, b.z);
-    for (const b of farCoast.bubbles()) place(b.id, b.x, b.y, b.z);
+    if (hud.hasAnyBubble()) {
+      const place = (id: string, x: number, y: number, z: number) => {
+        if (!hud.hasBubble(id)) return;
+        // Whoever the bubble belongs to moves their mouth.
+        if (id !== 'dog' && !id.includes('tofu')) for (const q of PEOPLE) {
+          const e = q.head.matrixWorld.elements;
+          if (Math.abs(e[12] - x) < 0.6 && Math.abs(e[14] - z) < 0.6 && Math.abs(e[13] - y) < 0.9 && q.group.visible) { q.talk(0.15); break; }
+        }
+        const p = proj(x, y, z);
+        hud.placeBubble(id, p.x, p.y, p.vis);
+      };
+      place('human', human.x, human.y + (humanSwimming ? 1.15 : 2.1), human.z);
+      place('dog', dog.x, dog.y + 1.1, dog.z);
+      place('kid', Q.kid.x, Q.kid.y + 1.4, Q.kid.z);
+      place('tofu', tofu.x, GROUND_Y + 0.7, tofu.z);
+      arcadeTofu.bubble(bubbleV);
+      place('booth-tofu', bubbleV.x, bubbleV.y, bubbleV.z);
+      for (const dv of devils) place(dv.id, dv.x, GROUND_Y + 2.3, dv.z);
+      for (const bd of beachDevils) place(bd.id, bd.x, level.floor(bd.x, bd.z, 0) + 2.3, bd.z);
+      place('grocer', Q.grocer.x, RAMBLA_Y + 2.1, Q.grocer.z);
+      place('baker', Q.baker.x, RAMBLA_Y + 2.1, Q.baker.z);
+      place('sweeper', sw.x, RAMBLA_Y + 2.8, sw.z);
+      place('dimoni', level.dimoni.x, level.floor(level.dimoni.x, level.dimoni.z, 0) + 4.8, level.dimoni.z);
+      place('tabalers', tabalers.state.x, GROUND_Y + 2.2, tabalers.state.z);
+      { const fp = furgoneta.bubblePos(); place('furgoneta', fp.x, fp.y, fp.z); }
+      for (const w of walkers) place(w.id, w.x, w.m.group.position.y + 2.1, w.z);
+      for (const r of riders) place(`r${r.x | 0}`, r.x, 2.3, r.z);
+      for (const b of life.bubbles()) place(b.id, b.x, b.y, b.z);
+      for (const b of plaza.bubbles()) place(b.id, b.x, b.y, b.z);
+      if (hillL.live) for (const b of hillL.live.bubbles()) place(b.id, b.x, b.y, b.z);
+      if (marinaL.live) for (const b of marinaL.live.bubbles()) place(b.id, b.x + MARINA_DX, b.y, b.z);
+      if (gorgL.live) for (const b of gorgL.live.bubbles()) place(b.id, b.x + GORG_DX, b.y, b.z);
+      if (rondaL.live) for (const b of rondaL.live.bubbles()) place(b.id, b.x + RONDA_DX, b.y, b.z + RONDA_DZ);
+      if (fabricaL.live) for (const b of fabricaL.live.bubbles()) place(b.id, b.x, b.y, b.z);
+      if (santpauL.live) for (const b of santpauL.live.bubbles()) place(b.id, b.x, b.y, b.z);
+      if (pepVenturaL.live) for (const b of pepVenturaL.live.bubbles()) place(b.id, b.x, b.y, b.z);
+      if (montgatL.live) for (const b of montgatL.live.bubbles()) place(b.id, b.x, b.y, b.z);
+      if (farCoastL.live) for (const b of farCoastL.live.bubbles()) place(b.id, b.x, b.y, b.z);
+    }
 
     if (delivery) {
       const meters = Math.hypot(delivery.x - dog.x, delivery.z - dog.z);
@@ -4032,11 +4077,22 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       i18nMisses: gameTextMisses,
       get dogSwimming() { return dogSwimming; },
       get humanSwimming() { return humanSwimming; },
-      plaza, hill, marina, gorg, ronda, fabrica, santpau, strays, pepVentura, montgat, farCoast, townTraffic: traffic.traffic,
-      get kickabout() { return marina.debug.kickabout; },
-      get swell() { return marina.debug.swell; },
-      get trip() { return hill.debug.trip; },
-      get senglars() { return hill.debug.senglars; },
+      plaza,
+      get hill() { return hillL.ensure(); },
+      get marina() { return marinaL.ensure(); },
+      get gorg() { return gorgL.ensure(); },
+      get ronda() { return rondaL.ensure(); },
+      get fabrica() { return fabricaL.ensure(); },
+      get santpau() { return santpauL.ensure(); },
+      get strays() { return straysL.ensure(); },
+      get pepVentura() { return pepVenturaL.ensure(); },
+      get montgat() { return montgatL.ensure(); },
+      get farCoast() { return farCoastL.ensure(); },
+      townTraffic: traffic.traffic,
+      get kickabout() { return marinaL.ensure().debug.kickabout; },
+      get swell() { return marinaL.ensure().debug.swell; },
+      get trip() { return hillL.ensure().debug.trip; },
+      get senglars() { return hillL.ensure().debug.senglars; },
       dimoni: dimoniBoss,
       get castellers() { return plaza.debug.castellers; },
       tabalers,

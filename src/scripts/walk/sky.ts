@@ -332,7 +332,8 @@ export function createSkySystem(
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 2);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  const shadowRes = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 820 ? 1024 : 2048;
+  sun.shadow.mapSize.set(shadowRes, shadowRes);
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 120;
   sun.shadow.camera.left = -34;
