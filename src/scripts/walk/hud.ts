@@ -277,6 +277,10 @@ export class Hud {
     return this.bubbles.has(id);
   }
 
+  hasAnyBubble() {
+    return this.bubbles.size > 0;
+  }
+
   /** Place a bubble at screen coordinates (CSS px inside the stage). */
   placeBubble(id: string, x: number, y: number, visible: boolean) {
     const b = this.bubbles.get(id);

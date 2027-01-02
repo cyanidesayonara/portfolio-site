@@ -601,7 +601,7 @@ export function createLife(ctx: LifeCtx) {
       s.x += s.dir * s.speed * dt;
       if (s.x > SW.x1) s.dir = -1;
       if (s.x < SW.x0) s.dir = 1;
-      const vis = beachOut && (near(s.x, s.z) || Math.abs(dog.z - s.z) < 60);
+      const vis = beachOut && Math.hypot(s.x - dog.x, s.z - dog.z) < 62;
       s.p.group.visible = vis;
       if (!vis) continue;
       s.p.group.position.set(s.x, WATER_Y - 0.68, s.z);
@@ -612,7 +612,7 @@ export function createLife(ctx: LifeCtx) {
       sup.x += sup.dir * 0.6 * dt;
       if (sup.x > layout.sup.x1) sup.dir = -1;
       if (sup.x < layout.sup.x0) sup.dir = 1;
-      sup.p.group.visible = beachOut && Math.abs(dog.z - sup.z) < 70;
+      sup.p.group.visible = beachOut && Math.hypot(sup.x - dog.x, sup.z - dog.z) < 70;
       if (sup.p.group.visible) {
         sup.p.group.position.set(sup.x, WATER_Y + 0.1 + Math.sin(time * 1.1) * 0.05, sup.z);
         sup.p.group.rotation.y = sup.dir > 0 ? 0 : Math.PI;
