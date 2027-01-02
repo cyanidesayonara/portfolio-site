@@ -13,8 +13,6 @@ links:
     href: https://cyanidesayonara.github.io/polr-roblox/
   - label: Código en GitHub
     href: https://github.com/cyanidesayonara/polr-roblox
-  - label: Llevar la cuerda 3D a Luau
-    href: https://santtu.fyi/es/blog/polr-roblox-porting-the-3d-rope-to-luau/
   - label: Deja una propina en Ko-fi
     href: https://ko-fi.com/santtunykanen
 order: 5

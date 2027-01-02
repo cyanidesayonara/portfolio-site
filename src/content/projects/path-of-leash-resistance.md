@@ -1,7 +1,7 @@
 ---
 title: Path of Leash Resistance
 tagline: A physics comedy about a dog walk. You are the dog; your human is glued to their phone.
-summary: A top-down leash-physics comedy set in and around Barcelona, built in Godot 4 and released on the web, CrazyGames, itch.io and the Microsoft Store.
+summary: A top-down leash-physics comedy set in and around Barcelona, built in Godot 4 and released on the web, itch.io and the Microsoft Store.
 kind: Game
 stack: [Godot 4, GDScript, Verlet rope physics, Synthesized audio, GitHub Actions]
 years: "2026"
@@ -10,8 +10,6 @@ coverAlt: A dog pulling its phone-distracted human along La Rambla's wavy paving
 links:
   - label: Play in the browser
     href: https://cyanidesayonara.github.io/path-of-leash-resistance/play/
-  - label: Play on CrazyGames
-    href: https://www.crazygames.com/game/path-of-leash-resistance
   - label: Website
     href: https://cyanidesayonara.github.io/path-of-leash-resistance/
   - label: itch.io

@@ -1,6 +1,6 @@
 ---
 title: Glorious Intersection
-tagline: Eres el Agente de Tráfico n.º 7 en Standstill. Apenas hay coches, la estatua lo ve todo y eso es una abeja.
+tagline: Eres el Agente de Tráfico n.º 7 en Standstill. Apenas hay coches, la estatua lo ve todo y el trabajo más duro del país es quedarse quieto.
 summary: Una comedia breve en 3D para el navegador hecha con TypeScript y Three.js, donde los dos sticks son tus brazos y lo más difícil es quedarse quieto.
 kind: Game
 stack: [TypeScript, Three.js, Vite, Web Audio, Vibración de mando]
@@ -19,7 +19,7 @@ order: 7
 color: saffron
 ---
 
-Eres el Agente de Tráfico n.º 7 en Standstill, capital del Estado de la Inercia. Apenas pasan coches, una estatua gigante de bronce vigila todo el cruce y tienes una abeja en la nariz. Quédate quieto.
+Eres el Agente de Tráfico n.º 7 en Standstill, capital del Estado de la Inercia. Apenas pasan coches, una estatua gigante de bronce vigila todo el cruce y tu trabajo consiste en mantener la compostura en el podio mientras todo conspira para hacerte pestañear. Quédate quieto.
 
 ## La premisa
 

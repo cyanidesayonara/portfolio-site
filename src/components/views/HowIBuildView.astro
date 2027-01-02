@@ -15,7 +15,8 @@ const fmtNum = new Intl.NumberFormat(BCP47[locale]);
 const leash = projectMeta.projects['path-of-leash-resistance'];
 // Measured together with the charts below (tools/build-stats.mjs), so that the two agree.
 const { asOf, main, projects } = buildStats;
-const liveValues = [projects[0].total, main.pulls, main.tests.at(-1), leash.mainWalks];
+const totalCommits = projects.reduce((sum, p) => sum + p.total, 0);
+const liveValues = [totalCommits, main.pulls, main.tests.at(-1), projects.length];
 const stats = ui.stats.map((s, idx) => ({
   value: typeof liveValues[idx] === 'number' ? fmtNum.format(liveValues[idx]!) : s.value,
   label: s.label,

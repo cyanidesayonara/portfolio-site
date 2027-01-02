@@ -1,6 +1,6 @@
 ---
 title: Glorious Intersection
-tagline: You are Traffic Conductor No. 7 in Standstill. There are hardly any cars, the statue sees everything, and that is a bee.
+tagline: You are Traffic Conductor No. 7 in Standstill. There are hardly any cars, the statue sees everything and the hardest job in the country is holding still.
 summary: A short 3D comedy game for the browser built in TypeScript and Three.js, where both thumbsticks are your arms and the hardest task is holding still.
 kind: Game
 stack: [TypeScript, Three.js, Vite, Web Audio, Gamepad rumble]
@@ -19,7 +19,7 @@ order: 7
 color: saffron
 ---
 
-You are Traffic Conductor No. 7 in Standstill, capital of the State of Inertia. There are hardly any cars, a giant bronze statue watches the whole intersection, and there is a bee on your nose. Hold still.
+You are Traffic Conductor No. 7 in Standstill, capital of the State of Inertia. There are hardly any cars, a giant bronze statue watches the whole intersection and your job is to stand on your podium and look composed while everything conspires to make you flinch. Hold still.
 
 ## The premise
 

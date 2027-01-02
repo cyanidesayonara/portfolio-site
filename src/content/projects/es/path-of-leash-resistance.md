@@ -1,7 +1,7 @@
 ---
 title: Path of Leash Resistance
 tagline: Una comedia de físicas sobre un paseo con perro. Tú eres el perro; tu humano va pegado al móvil.
-summary: Una comedia cenital de físicas con correa ambientada en Barcelona y alrededores, hecha con Godot 4 y publicada en web, CrazyGames, itch.io y Microsoft Store.
+summary: Una comedia cenital de físicas con correa ambientada en Barcelona y alrededores, hecha con Godot 4 y publicada en web, itch.io y Microsoft Store.
 kind: Game
 stack: [Godot 4, GDScript, Física Verlet de cuerda, Audio sintetizado, GitHub Actions]
 years: "2026"
@@ -10,8 +10,6 @@ coverAlt: Un perro tira de su humano distraído con el móvil sobre el pavimento
 links:
   - label: Jugar en el navegador
     href: https://cyanidesayonara.github.io/path-of-leash-resistance/play/
-  - label: Jugar en CrazyGames
-    href: https://www.crazygames.com/game/path-of-leash-resistance
   - label: Web del juego
     href: https://cyanidesayonara.github.io/path-of-leash-resistance/es/
   - label: itch.io

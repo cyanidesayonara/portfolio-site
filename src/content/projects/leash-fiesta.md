@@ -13,8 +13,6 @@ links:
     href: https://cyanidesayonara.github.io/polr-roblox/
   - label: Source on GitHub
     href: https://github.com/cyanidesayonara/polr-roblox
-  - label: Porting the 3D rope to Luau
-    href: https://santtu.fyi/blog/polr-roblox-porting-the-3d-rope-to-luau/
   - label: Leave a tip on Ko-fi
     href: https://ko-fi.com/santtunykanen
 order: 5

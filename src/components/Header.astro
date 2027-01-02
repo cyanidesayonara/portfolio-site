@@ -18,6 +18,8 @@ const nav = [
 ];
 const path = stripLocale(Astro.url.pathname);
 const isCurrent = (base: string) => path === base || path.startsWith(base + '/');
+const isExact = (base: string) => path === base || path === base + '/';
+const onWalk = isCurrent('/walk');
 ---
 
 <header class="site-header wrap">
@@ -30,9 +32,13 @@ const isCurrent = (base: string) => path === base || path.startsWith(base + '/')
       {
         nav.map((item) => (
           <li>
-            <a href={localePath(locale, item.base)} aria-current={isCurrent(item.base) ? 'page' : undefined}>
-              {item.label}
-            </a>
+            {isExact(item.base) ? (
+              <span class="nav-current" aria-current="page">{item.label}</span>
+            ) : (
+              <a href={localePath(locale, item.base)} aria-current={isCurrent(item.base) ? 'page' : undefined}>
+                {item.label}
+              </a>
+            )}
           </li>
         ))
       }
@@ -59,7 +65,7 @@ const isCurrent = (base: string) => path === base || path.startsWith(base + '/')
         <path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z"></path>
       </svg>
     </button>
-    <a class="btn btn-primary walk" href={localePath(locale, '/walk')}>{ui.header.walkCta}</a>
+    {!onWalk && <a class="btn btn-primary walk" href={localePath(locale, '/walk')}>{ui.header.walkCta}</a>}
   </div>
 </header>
 
@@ -111,7 +117,8 @@ const isCurrent = (base: string) => path === base || path.startsWith(base + '/')
     padding: 0;
     list-style: none;
   }
-  nav a {
+  nav a,
+  nav .nav-current {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -121,9 +128,11 @@ const isCurrent = (base: string) => path === base || path.startsWith(base + '/')
     text-decoration: none;
     border-radius: 10px;
   }
-  nav a[aria-current='page'] {
+  nav a[aria-current='page'],
+  nav .nav-current {
     background: var(--accent);
     color: var(--on-accent);
+    cursor: default;
   }
   .actions {
     display: flex;
