@@ -42,6 +42,7 @@ import {
 import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube, loopRadius, slackLoop, slideTo, layRound, layOver, easeKinks } from './ropeTube';
 import { classifyGate, GATE_BANDS, gateDuckScale, gateJumpY, ropeAcrossPath, ropeShadowIndex, writeRopeShadow } from './leashGate';
 import { SlingshotState } from './leashSlingshot';
+import { createTowProps } from './towProps';
 import { stepTop } from './stepTops';
 import { Ending } from './ending';
 import { PadReader, isPlaystation, padButton } from './gamepad';
@@ -571,6 +572,14 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     collide: (p, r, y) => collide(p, r, y),
     onFriend: (name) => { addBones(1); hud.shout('NEW FRIEND', 'good'); humanSay(`Aww, hi ${name}!`, 1.6); },
     gateCheck,
+  });
+  const tow = createTowProps({
+    scene,
+    floor: level.floor,
+    surface: level.surface,
+    waterY: WATER_Y,
+    collide: (p, r, y) => collide(p, r, y),
+    audio,
   });
   const distCenter = (id: string, fallback: { x: number; z: number }) => {
     const b = level.districts.find((d) => d.id === id)?.bounds;
@@ -1347,7 +1356,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     if (!questBall.held && !questBall.done && Math.hypot(questBall.x - dog.x, questBall.z - dog.z) < 0.9) {
       questBall.held = true; dog.carrying = 'questBall'; audio.pickup();
       hud.banner('Take the ball back to the kid on the balcony', 'news');
+      return;
     }
+    tow.toggleHook(dog.x, dog.z);
   };
 
   // ---- Toolbar & boardwalk booth panels -----------------------------------------------
@@ -1515,7 +1526,11 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const resetWalk = () => {
     dog.x = level.start.dog.x; dog.z = level.start.dog.z; dog.y = RAMBLA_Y; dog.vx = dog.vz = dog.vy = 0; dog.onGround = true; dogSwimming = false;
     unseat(); human.x = level.start.human.x; human.z = level.start.human.z; human.y = RAMBLA_Y; human.vx = human.vz = 0; humanSwimming = false;
+<<<<<<< HEAD
     human.state = 'walk'; whirl = null; yank = null; slingshot.reset(); offLeash = false; dog.carrying = null; ball.held = false; questBall.held = false;
+=======
+    human.state = 'walk'; whirl = null; yank = null; tow.reset(); offLeash = false; dog.carrying = null; ball.held = false; questBall.held = false;
+>>>>>>> 5bf737e (Prototype leash towing (2c) for chair, market cart and beach boat)
     leash.reset(dog, handXZ());
     followYaw = startHeading; camPitch = 1; camZoom = 1; camHandsOff = 0; camRecenter = false; steadyWalk = 0;
     camSnap = true;
@@ -3508,6 +3523,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     { const fcb = farCoastL.live?.barkPrompt(); if (fcb) prompts.push({ key: 'E', label: fcb }); }
     if (montgatL.live?.digPrompt() || farCoastL.live?.digPrompt()) prompts.push({ key: 'Space', label: 'Dig' });
     if (dog.carrying) prompts.push({ key: 'G', label: 'Drop' });
+    else { const twp = tow.prompt(dog.x, dog.z); if (twp) prompts.push({ key: 'G', label: twp }); }
     { const dp = dimoniBoss.prompt(); if (dp) prompts.push(dp); }
     { const tp = tabalers.prompt(); if (tp) prompts.push(tp); }
     if (chaseReady() && chaseNear('gulls')) prompts.push({ key: 'E', label: 'Raid the fish bucket' });
@@ -3648,9 +3664,10 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     }
 
     // Rope mesh: hand to collar with a sag that disappears as it goes taut.
+    dogM.collarAnchor.getWorldPosition(collarPos);
+    tow.update(dog, collarPos, time, dt);
     rope.visible = !offLeash && dogM.group.visible && humanM.group.visible;
     if (rope.visible) {
-      dogM.collarAnchor.getWorldPosition(collarPos);
       humanM.palms[0].getWorldPosition(handPos);
       const N = leash.N;
       const slack = clamp(1 - leash.stretch, 0, 1);
