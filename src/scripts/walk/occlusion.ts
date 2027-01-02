@@ -54,23 +54,41 @@ export function lineMeets(o: Occluder, ax: number, ay: number, az: number, bx: n
   return Math.max(t0, Math.min(p, q)) <= Math.min(t1, Math.max(p, q));
 }
 
+export interface FrustumLike {
+  intersectsBox(box: { min: P3; max: P3 }): boolean;
+}
+
+interface LiveOccluder extends Occluder {
+  /** Squared distance from camera to the nearest point on the occluder. */
+  minDistSq: number;
+}
+
 export class Occlusion {
-  private live: Occluder[] = [];
+  private live: LiveOccluder[] = [];
   private cam: P3 = { x: 0, y: 0, z: 0 };
   readonly occluders: Occluder[];
   constructor(occluders: Occluder[]) { this.occluders = occluders; }
 
   /** Pick the blocks that hide things from `cam` now. `keepClear` is what the camera looks through walls at. */
-  aim(cam: P3, keepClear: P3 | null, shown: (district: string) => boolean): void {
+  aim(cam: P3, keepClear: P3 | null, shown: (district: string) => boolean, frustum?: FrustumLike | null): void {
     this.cam = { x: cam.x, y: cam.y, z: cam.z };
     this.live.length = 0;
+    const box = frustum ? { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } } : null;
     for (const o of this.occluders) {
       const dx = Math.max(o.x0 - cam.x, 0, cam.x - o.x1), dz = Math.max(o.z0 - cam.z, 0, cam.z - o.z1), dy = Math.max(o.y0 - cam.y, 0, cam.y - o.y1);
-      const d = Math.hypot(dx, dy, dz);
-      if (d < NEAR_CAMERA || d > 160) continue;
+      const dSq = dx * dx + dy * dy + dz * dz;
+      if (dSq < NEAR_CAMERA * NEAR_CAMERA || dSq > 160 * 160) continue;
+      if (box) {
+        box.min.x = o.x0; box.min.y = o.y0; box.min.z = o.z0;
+        box.max.x = o.x1; box.max.y = o.y1; box.max.z = o.z1;
+        if (!frustum!.intersectsBox(box)) continue;
+      }
       if (keepClear && lineMeets(o, cam.x, cam.y, cam.z, keepClear.x, keepClear.y, keepClear.z, NEAR_LINE)) continue;
-      if (o.districts.every(shown)) this.live.push(o);
+      if (o.districts.every(shown)) this.live.push({ ...o, minDistSq: dSq });
     }
+    // Nearest blocks hide the largest solid angle, so checking them first exits hides() early.
+    this.live.sort((a, b) => a.minDistSq - b.minDistSq);
+    if (this.live.length > 36) this.live.length = 36;
   }
 
   /** Hide nothing until the next `aim`. */
@@ -79,7 +97,14 @@ export class Occlusion {
   /** Whether one block hides all of `corners` (x, y, z in a row), the first point being the middle of them. */
   hides(corners: ArrayLike<number>): boolean {
     const { x, y, z } = this.cam;
-    next: for (const o of this.live) {
+    const n = this.live.length;
+    if (!n) return false;
+    const cx = corners[0] - x, cy = corners[1] - y, cz = corners[2] - z;
+    const centerDistSq = cx * cx + cy * cy + cz * cz;
+    next: for (let k = 0; k < n; k++) {
+      const o = this.live[k];
+      // Because live is sorted nearest-first, once the occluder is farther than the box center it cannot hide the center.
+      if (o.minDistSq > centerDistSq) break;
       for (let i = 0; i < corners.length; i += 3) if (!lineMeets(o, x, y, z, corners[i], corners[i + 1], corners[i + 2])) continue next;
       return true;
     }

@@ -45,12 +45,12 @@ const mergeable = (o: THREE.Object3D): o is THREE.Mesh => {
   const m = o as THREE.Mesh;
   if (!m.isMesh || (m as unknown as THREE.SkinnedMesh).isSkinnedMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh || o.userData.dynamic || o.userData.baked) return false;
   if (Array.isArray(m.material)) return false;
-  const mat = m.material as THREE.MeshStandardMaterial;
-  if (!mat || mat.transparent || !(mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) return false;
-  return true;
+  const mat = m.material as THREE.MeshStandardMaterial | THREE.MeshBasicMaterial;
+  if (!mat || mat.transparent) return false;
+  return !!(mat as THREE.MeshStandardMaterial).isMeshStandardMaterial || !!(mat as THREE.MeshBasicMaterial).isMeshBasicMaterial;
 };
 
-interface Part { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial; matrix: THREE.Matrix4 }
+interface Part { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial | THREE.MeshBasicMaterial; matrix: THREE.Matrix4 }
 interface Bucket { mat: THREE.Material; vc: boolean; parts: Part[]; cast: boolean; receive: boolean }
 
 /**
@@ -58,11 +58,15 @@ interface Bucket { mat: THREE.Material; vc: boolean; parts: Part[]; cast: boolea
  * not, so a joint with skin, a shoe sole and a coffee cup is still one draw call.
  */
 function bucketKey(mesh: THREE.Mesh, rig = false) {
-  const mat = mesh.material as THREE.MeshStandardMaterial;
-  const keepMat = !!(mat.map || mat.normalMap || mat.bumpMap || isEmissive(mat));
-  const base = keepMat ? `mat|${mat.uuid}`
-    : surfaceOf(mat) || (rig && !isMetal(mat)) ? `vcs|${mat.side}|${mat.flatShading}`
-    : `vc|${mat.side}|${mat.flatShading}|${isMetal(mat)}`;
+  const mat = mesh.material as THREE.MeshStandardMaterial | THREE.MeshBasicMaterial;
+  if ((mat as THREE.MeshBasicMaterial).isMeshBasicMaterial) {
+    return `mat|${mat.uuid}|${mesh.castShadow}|${mesh.receiveShadow}`;
+  }
+  const sm = mat as THREE.MeshStandardMaterial;
+  const keepMat = !!(sm.map || sm.normalMap || sm.bumpMap || isEmissive(sm));
+  const base = keepMat ? `mat|${sm.uuid}`
+    : surfaceOf(sm) || (rig && !isMetal(sm)) ? `vcs|${sm.side}|${sm.flatShading}`
+    : `vc|${sm.side}|${sm.flatShading}|${isMetal(sm)}`;
   return `${base}|${mesh.castShadow}|${mesh.receiveShadow}`;
 }
 

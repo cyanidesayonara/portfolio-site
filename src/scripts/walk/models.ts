@@ -65,7 +65,8 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export function shadowed<T extends THREE.Object3D>(o: T, cast = true, receive = false): T {
   o.traverse((c) => {
     if ((c as THREE.Mesh).isMesh) {
-      c.castShadow = cast;
+      const m = (c as THREE.Mesh).material as THREE.Material | undefined;
+      c.castShadow = cast && !(m && ((m as THREE.MeshBasicMaterial).isMeshBasicMaterial || m.transparent));
       c.receiveShadow = receive;
     }
   });

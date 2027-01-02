@@ -28,8 +28,8 @@ export interface TransitOverlay {
 
 const LOGICAL_W = 560;
 const LOGICAL_H = 290;
-const DWELL_MS = 1450;
-const DOOR_MS = 380;
+const DWELL_MS = 750;
+const DOOR_MS = 260;
 
 export function createTransitOverlay(host: HTMLElement, opts: TransitOpts): TransitOverlay {
   const el = document.createElement('div');

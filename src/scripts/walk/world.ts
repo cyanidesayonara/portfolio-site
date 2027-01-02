@@ -156,8 +156,8 @@ export class Streamer {
     this.stats.maxSliceMs = Math.max(this.stats.maxSliceMs, ms);
   }
 
-  /** Steps that build and bake everything within `near` of (x, z): for the loading screen. */
-  *warm(x: number, z: number): Generator<number, void, void> {
+  /** Steps that build and bake everything within `radius` (defaults to `near`) of (x, z): for the loading screen. */
+  *warm(x: number, z: number, radius = this.near): Generator<number, void, void> {
     // Finish whatever update() was in the middle of first, so no district is built twice.
     if (this.job) {
       finishSlices();
@@ -165,7 +165,7 @@ export class Streamer {
       this.finish(this.job);
       this.job = null;
     }
-    const todo = this.districts.filter((d) => distToBounds(d.bounds, x, z) < this.near && (!d.built || !d.baked));
+    const todo = this.districts.filter((d) => distToBounds(d.bounds, x, z) < radius && (!d.built || !d.baked));
     let done = 0;
     for (const d of todo) {
       if (!d.built && d.build) { const g = d.build(); while (!g.next().done) yield done / todo.length; d.built = true; this.stats.built++; }

@@ -60,4 +60,14 @@ describe('what the blocks hide', () => {
       }
     }
   });
+
+  it('skips occluders outside the view frustum when one is given', () => {
+    const o = new Occlusion(occludersFor([block(-10, 10, 20, 30)]));
+    const rejectsAll = { intersectsBox: () => false };
+    const acceptsAll = { intersectsBox: () => true };
+    o.aim(eye, null, all, rejectsAll);
+    assert.ok(!o.hides(box(0, 1, 50)));
+    o.aim(eye, null, all, acceptsAll);
+    assert.ok(o.hides(box(0, 1, 50)));
+  });
 });

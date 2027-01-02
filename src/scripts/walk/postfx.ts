@@ -137,8 +137,8 @@ interface TierSpec {
 const FUR_QUALITY: Record<FxTier, number> = { high: 1, medium: 0.8, low: 0.55, off: 0.4 };
 
 const TIER_SPEC: Record<FxTier, TierSpec> = {
-  high: { pixelRatio: 1.75, msaa: 4, ao: 'Medium', aoHalfRes: false, bloom: true, fxaa: false },
-  medium: { pixelRatio: 1.5, msaa: 4, ao: 'Low', aoHalfRes: true, bloom: true, fxaa: false },
+  high: { pixelRatio: 1.5, msaa: 4, ao: 'Medium', aoHalfRes: true, bloom: true, fxaa: false },
+  medium: { pixelRatio: 1.25, msaa: 4, ao: 'Low', aoHalfRes: true, bloom: true, fxaa: false },
   low: { pixelRatio: 1.25, msaa: 0, ao: 'Performance', aoHalfRes: true, bloom: false, fxaa: true },
   off: { pixelRatio: 1.25, msaa: 0, ao: null, aoHalfRes: true, bloom: false, fxaa: false },
 };

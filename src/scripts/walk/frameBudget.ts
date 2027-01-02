@@ -12,13 +12,13 @@ export class FrameBudget {
   readonly warmup: number;
   /** Frames averaged per verdict. */
   readonly window: number;
-  /** Average frame time, in ms, above which the tier steps down (24 ms is about 42 fps). */
+  /** Average frame time, in ms, above which the tier steps down (22 ms is about 45 fps). */
   readonly limitMs: number;
   private sum = 0;
   private n = 0;
   private skip: number;
 
-  constructor(warmup = 90, window = 150, limitMs = 24) {
+  constructor(warmup = 40, window = 60, limitMs = 22) {
     this.warmup = warmup;
     this.window = window;
     this.limitMs = limitMs;
