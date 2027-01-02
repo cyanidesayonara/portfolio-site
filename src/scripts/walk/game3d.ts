@@ -1526,11 +1526,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const resetWalk = () => {
     dog.x = level.start.dog.x; dog.z = level.start.dog.z; dog.y = RAMBLA_Y; dog.vx = dog.vz = dog.vy = 0; dog.onGround = true; dogSwimming = false;
     unseat(); human.x = level.start.human.x; human.z = level.start.human.z; human.y = RAMBLA_Y; human.vx = human.vz = 0; humanSwimming = false;
-<<<<<<< HEAD
-    human.state = 'walk'; whirl = null; yank = null; slingshot.reset(); offLeash = false; dog.carrying = null; ball.held = false; questBall.held = false;
-=======
-    human.state = 'walk'; whirl = null; yank = null; tow.reset(); offLeash = false; dog.carrying = null; ball.held = false; questBall.held = false;
->>>>>>> 5bf737e (Prototype leash towing (2c) for chair, market cart and beach boat)
+    human.state = 'walk'; whirl = null; yank = null; slingshot.reset(); tow.reset(); offLeash = false; dog.carrying = null; ball.held = false; questBall.held = false;
     leash.reset(dog, handXZ());
     followYaw = startHeading; camPitch = 1; camZoom = 1; camHandsOff = 0; camRecenter = false; steadyWalk = 0;
     camSnap = true;
