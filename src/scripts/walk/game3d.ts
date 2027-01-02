@@ -41,6 +41,7 @@ import {
 } from './leash';
 import { ROPE_SIDES, ropeRingCount, tubeIndex, sampleCatmullRom, writeTube, loopRadius, slackLoop, slideTo, layRound, layOver, easeKinks } from './ropeTube';
 import { classifyGate, GATE_BANDS, gateDuckScale, gateJumpY, ropeAcrossPath, ropeShadowIndex, writeRopeShadow } from './leashGate';
+import { SlingshotState } from './leashSlingshot';
 import { stepTop } from './stepTops';
 import { Ending } from './ending';
 import { PadReader, isPlaystation, padButton } from './gamepad';
@@ -350,6 +351,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   };
   let whirl: null | { pole: Obstacle; theta: number; omega: number; swept: number; budget: number; dir: number; r: number; t: number; extra: number } = null;
   const whirlDet = new WhirlDetector();
+  const slingshot = new SlingshotState();
 
   // Leash correction in progress: the reel eases from `from` to `to` (leash.ts yankRest).
   let yank: null | { t: number; from: number; to: number } = null;
@@ -1513,7 +1515,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const resetWalk = () => {
     dog.x = level.start.dog.x; dog.z = level.start.dog.z; dog.y = RAMBLA_Y; dog.vx = dog.vz = dog.vy = 0; dog.onGround = true; dogSwimming = false;
     unseat(); human.x = level.start.human.x; human.z = level.start.human.z; human.y = RAMBLA_Y; human.vx = human.vz = 0; humanSwimming = false;
-    human.state = 'walk'; whirl = null; yank = null; offLeash = false; dog.carrying = null; ball.held = false; questBall.held = false;
+    human.state = 'walk'; whirl = null; yank = null; slingshot.reset(); offLeash = false; dog.carrying = null; ball.held = false; questBall.held = false;
     leash.reset(dog, handXZ());
     followYaw = startHeading; camPitch = 1; camZoom = 1; camHandsOff = 0; camRecenter = false; steadyWalk = 0;
     camSnap = true;
@@ -2342,22 +2344,54 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     if (running && !freeZoom) dog.zoom = Math.max(0, dog.zoom - 0.16 * dt);
     else if (!running) dog.zoom = Math.min(1, dog.zoom + 0.07 * dt);
     if (digPulse > 0) digPulse = Math.max(0, digPulse - dt);
-    dog.planted = held.has('Space') && inp.mag === 0 && !offLeash;
-    dog.digging = held.has('Space') || digPulse > 0;
     const surf = level.surface(dog.x, dog.z, dog.y);
     const depth = Math.max(0, WATER_Y - level.floor(dog.x, dog.z, dog.y));
     dogSwimming = surf === 'water' && depth > SWIM_DEPTH;
+    const slingLaunch = slingshot.step({
+      pole: leash.nearestPole,
+      coil: leash.nearestPoleCoil,
+      taut: leash.taut,
+      plantHeld: held.has('Space') && !panels.anyOpen(),
+      steerX: inp.x,
+      steerZ: inp.z,
+      dogX: dog.x,
+      dogZ: dog.z,
+      blocked: offLeash || !!whirl || dogSwimming || !dog.onGround || ending.active || panels.anyOpen(),
+    }, dt);
+    if (slingLaunch) {
+      dog.vx = slingLaunch.dx * slingLaunch.speed;
+      dog.vz = slingLaunch.dz * slingLaunch.speed;
+      dog.vy = slingLaunch.vy;
+      dog.onGround = false;
+      dog.heading = Math.atan2(slingLaunch.dz, slingLaunch.dx);
+      leash.freeSlip = 1.25;
+      audio.fling();
+      feel.kick(0.16);
+      hud.shout('SLINGSHOT!', 'good');
+      burst(dog.x, dog.y + 0.12, dog.z, 0xffe0a3, 10, 2.4, 2.4, 0.45, 7);
+    }
+    dog.planted = (held.has('Space') && inp.mag === 0 && !offLeash) || slingshot.charging;
+    dog.digging = (held.has('Space') || digPulse > 0) && !slingshot.charging;
+    if (slingshot.charging) {
+      const aimLen = 2.6 + slingshot.charge * 6.4;
+      telegraphs.lane(
+        dog.x, dog.z,
+        dog.x + slingshot.aimX * aimLen, dog.z + slingshot.aimZ * aimLen,
+        dog.y + 0.05, 0.55, 0.32 + slingshot.charge * 0.68, 0xffb020,
+      );
+    }
     const surfMul = surf === 'sand' ? 0.82 : dogSwimming ? 0.52 : surf === 'water' ? clamp(0.75 - depth, 0.35, 0.75) : 1;
-    const target = (dog.digging ? 1.0 : running ? RUN : WALK) * surfMul * inp.mag;
+    const target = slingshot.charging ? 0 : (dog.digging ? 1.0 : running ? RUN : WALK) * surfMul * inp.mag;
     const tvx = inp.x * target, tvz = inp.z * target;
     // While a yank pulls her back, her own steering barely counts and she swings toward the human.
     const yanking = !!yank && yank.t < YANK_TIME && !offLeash;
-    const acc = (inp.mag > 0 ? 12 : 9) * (yanking ? 0.2 : 1);
+    const acc = slingshot.flightT > 0 ? 2.6 : (inp.mag > 0 ? 12 : 9) * (yanking ? 0.2 : 1);
     if (dog.onGround) {
       dog.vx += (tvx - dog.vx) * Math.min(1, dt * acc);
       dog.vz += (tvz - dog.vz) * Math.min(1, dt * acc);
     }
-    if (inp.mag > 0) dog.heading = angLerp(dog.heading, Math.atan2(inp.z, inp.x), Math.min(1, dt * (yanking ? 1.5 : 12)));
+    if (slingshot.charging) dog.heading = angLerp(dog.heading, Math.atan2(slingshot.aimZ, slingshot.aimX), Math.min(1, dt * 10));
+    else if (inp.mag > 0) dog.heading = angLerp(dog.heading, Math.atan2(inp.z, inp.x), Math.min(1, dt * (yanking ? 1.5 : 12)));
     if (yanking) dog.heading = angLerp(dog.heading, Math.atan2(human.z - dog.z, human.x - dog.x), Math.min(1, dt * 4));
 
     // Human desires.
@@ -3451,7 +3485,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       }
       banner = banner ?? `${found.label} · ${found.kind}`;
     }
-    if (!panels.coriolisFocus && !panels.catFocus && !panels.podOpen && level.mounds.some(canDig)) prompts.push({ key: 'Space', label: 'Dig' });
+    if (slingshot.charging) prompts.push({ key: 'Space', label: 'Release to fling' });
+    else if (slingshot.ready) prompts.push({ key: 'Space', label: 'Hold to slingshot' });
+    else if (!panels.coriolisFocus && !panels.catFocus && !panels.podOpen && level.mounds.some(canDig)) prompts.push({ key: 'Space', label: 'Dig' });
     if (!dog.carrying && ((!ball.held && Math.hypot(ball.x - dog.x, ball.z - dog.z) < 0.9) || (!questBall.done && Math.hypot(questBall.x - dog.x, questBall.z - dog.z) < 0.9))) prompts.push({ key: 'G', label: 'Pick up' });
     { const pl = plaza.prompt(); if (pl) prompts.push({ key: 'G', label: pl }); }
     { const bp = plaza.barkPrompt(); if (bp) prompts.push({ key: 'E', label: bp }); }
@@ -3847,7 +3883,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
         if (held.has('KeyI')) orbitBy(0, dt * 1.4);
         if (held.has('KeyK')) orbitBy(0, -dt * 1.4);
       }
-      const movingSteadily = sp2() > 0.45 && !whirl && Math.abs(dogTurn) < 0.35;
+      const movingSteadily = sp2() > 0.45 && !whirl && slingshot.flightT <= 0 && Math.abs(dogTurn) < 0.35;
       steadyWalk = movingSteadily ? Math.min(3, steadyWalk + dt) : Math.max(0, steadyWalk - dt * 3);
       if (camRecenter) {
         const k = Math.min(1, dt * 7);
