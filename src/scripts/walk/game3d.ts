@@ -94,8 +94,8 @@ import { FURGONETA_WORD_TIME } from './furgonetaGeom';
 import { createToppleSystem } from './topple';
 import { bakeStatic, collapseRig } from './bake';
 import { DirectBuilder } from './meshbuilder';
-import { applyNearFade, fadeUniforms, knowWholePeople, setWhole } from './fade';
-import { FRONTS, isFront, Manners, Sightline, type Front } from './sightline';
+import { applyNearFade, fadeUniforms, setWhole } from './fade';
+import { Sightline } from './sightline';
 import { makeOutline } from './outline';
 import { SKY } from './theme';
 import { loadHuman, otherHuman, saveHuman, type HumanId } from './humanChoice';
@@ -222,11 +222,6 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const viaMetro = searchParams.get('via') === 'metro';
   const walktest = searchParams.has('walktest');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // An experiment, off unless asked for: people who cross in front of Millie (sightline.ts).
-  const comparing = searchParams.has('front');
-  const asked = searchParams.get('front');
-  let front: Front = isFront(asked) ? asked : 'hole';
-  if (comparing) knowWholePeople();
   const transit = createTransitOverlay(host, { viaTrain, viaMetro, night: skySys.getMode() === 'night', reduced: reducedMotion, walktest });
   const peopleFile = fetch(peopleUrl).then((r) => { if (!r.ok) throw new Error(`people.bin: ${r.status}`); return r.arrayBuffer(); }).then(unpackPeople);
   const buildT0 = performance.now();
@@ -304,8 +299,8 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   const dogM: DogModel = makeDog(MILLIE);
   dogM.group.userData.noCull = true;
   scene.add(collapseRig(dogM.group));
-  const sightline = comparing ? new Sightline() : null, manners = new Manners();
-  const showOutline = comparing ? makeOutline(dogM.group) : null;
+  const sightline = new Sightline();
+  const showOutline = makeOutline(dogM.group);
   const dogShadow = blobShadow(0.45);
   scene.add(dogShadow);
   try {
@@ -1599,7 +1594,6 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   host.addEventListener('pointerdown', () => ending.skip());
 
   q('[data-restart]')?.addEventListener('click', resetWalk);
-  let nextFront: (() => void) | null = null;
   const PROMPT_CODE: Record<string, string> = { X: 'KeyX', Enter: 'Enter', G: 'KeyG', E: 'KeyE', Space: 'Space', 1: 'Digit1', 2: 'Digit2', 3: 'Digit3' };
   let digPulse = 0;
   let digSfxCd = 0;
@@ -1662,7 +1656,6 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
       case 'KeyE': doBark(); break;
       case 'KeyG': case 'PageDown': doPickup(); break;
       case 'KeyC': cycleCam(); break;
-      case 'KeyB': nextFront?.(); break;
       case 'Tab': hud.toggleGoals(); break;
       case 'KeyM': minimap.toggle(); break;
       case 'KeyN': void panels.nextSong(); break;
@@ -3485,7 +3478,6 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     humanPull += (towing - humanPull) * Math.min(1, dt * 6);
     // Whoever walks into the pair goes round them.
     stepAside([{ x: dog.x, z: dog.z, y: dog.y, r: DOG_R }, { x: human.x, z: human.z, y: human.y, r: 0.24 }], notThem);
-    if (front === 'aside') manners.step(dt, nearBodies, fadeUniforms.uFadeA.value, fadeUniforms.uFadeB.value, (x, z) => level.grid.boxesNear(x, z, 0.3).some((b) => b.top > dog.y + 0.4 && (b.minY === undefined || b.minY < dog.y + 1.6) && x > b.x0 - 0.25 && x < b.x1 + 0.25 && z > b.z0 - 0.25 && z < b.z1 + 0.25), notThem);
     setAttention(dog.x, dog.z); // people nearby glance at Millie
     updatePersonShadows(dog.x, dog.z); // only people near Millie draw shadows (personShadows.ts)
     personBlobs.update(); // and the rest get one instanced blob each
@@ -3862,11 +3854,9 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
     // An idle view isn't about Millie: only things brushing the camera turn see-through.
     if (scenic && Math.hypot(camera.position.x - dog.x, camera.position.z - dog.z) > 6) camera.getWorldDirection(fadeUniforms.uFadeB.value).add(camera.position);
     fadeUniforms.uFadeC.value.set(human.x, human.y, human.z);
-    if (sightline && showOutline) {
-      sightline.step(dt, scenic || camMode === 'overhead' ? 'hole' : front, nearBodies, camera.position, fadeUniforms.uFadeB.value, (o) => o !== dogM.group, (o) => o === humanM.group);
-      setWhole(sightline.whole);
-      showOutline(sightline.outline, dog.y);
-    }
+    sightline.step(dt, !scenic && camMode !== 'overhead', nearBodies, camera.position, fadeUniforms.uFadeB.value, (o) => o !== dogM.group, (o) => o === humanM.group);
+    setWhole(sightline.whole);
+    showOutline(sightline.outline, dog.y);
     // Things too small on screen to see, or behind a block, skip their draw call (detailCull.ts). A few
     // frames apart is plenty, unless the camera has jumped or moves fast.
     const camMoved = camera.position.distanceToSquared(culledFrom);
@@ -3898,17 +3888,6 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   let rafId = 0;
   let engaged = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Perf readout (?walktest): frame rate, worst frame, render cost, build time, district.
-  if (comparing) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'compare';
-    const names: Record<Front, string> = { hole: '1/4 As it is now: a hole', aside: '2/4 They keep out of the way', fade: '3/4 They fade as a whole', outline: '4/4 Millie shows through' };
-    const say = () => { btn.textContent = `${names[front]} (B: next)`; };
-    nextFront = () => { front = FRONTS[(FRONTS.indexOf(front) + 1) % FRONTS.length]; say(); };
-    btn.addEventListener('click', () => { nextFront?.(); host.focus({ preventScroll: true }); });
-    say();
-    host.appendChild(btn);
-  }
   const perfEl = new URLSearchParams(location.search).has('walktest') ? document.createElement('pre') : null;
   const perf = { frames: 0, worst: 0, t: 0, worstWindow: 0 };
   if (perfEl) {
@@ -4020,7 +3999,7 @@ export async function startWalk3D(root: HTMLElement, options: WalkOptions = {}) 
   if (walktest) {
     (window as unknown as Record<string, unknown>).__walk = {
       dog, human, leash, level, goals, quest, scene, train: tr,
-      get offLeash() { return offLeash; }, cullUnseen, get nearBodies() { return nearBodies; }, get front() { return front; }, set front(f: Front) { front = f; }, ending, goHome, completeGoal, markDone,
+      get offLeash() { return offLeash; }, cullUnseen, get nearBodies() { return nearBodies; }, get outline() { return sightline.outline; }, ending, goHome, completeGoal, markDone,
       get humanId() { return humanId; },
       get humanModel() { return humanM; },
       i18nMisses: gameTextMisses,

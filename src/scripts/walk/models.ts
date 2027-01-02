@@ -690,7 +690,7 @@ export function makePerson(asked: PersonLook): PersonModel {
     const gx = group.position.x, gz = group.position.z;
     vMeas = Number.isFinite(px) ? sampleGaitSpeed(vMeas, Math.hypot(gx - px, gz - pz), rawDt) : 0;
     px = gx; pz = gz;
-    const v = gaitSpeed(s.speed, vMeas, s.pose) * (solid.pace ?? 1);
+    const v = gaitSpeed(s.speed, vMeas, s.pose);
     // Setting off and stopping take a step or so.
     vs = dtA > 0 ? vs + (v - vs) * (1 - Math.exp(-dtA * 7)) : v;
     const tt = t + seed * 3.1;

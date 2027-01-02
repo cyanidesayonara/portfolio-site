@@ -18,8 +18,6 @@ export interface Body {
   /** Steps round the pair instead of shoving them (someone on foot, not on wheels). */
   polite: boolean;
   off?: boolean;
-  /** How fast they really go next to what their own logic says (sightline.ts slows and hurries them). */
-  pace?: number;
 }
 
 export interface NearBody { b: Body; ax: number; az: number; bx: number; bz: number; r: number; y: number; top: number }
