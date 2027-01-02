@@ -10,13 +10,29 @@
   (`material.userData.canopy`) open a wider hole, so a crown never fills the picture.
 */
 import * as THREE from 'three';
+import { WHOLE, type Whole } from './sightline';
 
 export const fadeUniforms = {
   uFadeA: { value: new THREE.Vector3() }, // camera
   uFadeB: { value: new THREE.Vector3() }, // the thing to keep visible
   uFadeC: { value: new THREE.Vector3(0, -999, 0) }, // feet of someone who never fades (the human)
   uFadeCut: { value: new THREE.Vector3(0, 0, 0) }, // a house front the street camera is behind: its z, the ground there, and how far cut away (0-1)
+  uWho: { value: Array.from({ length: WHOLE }, () => new THREE.Vector4(0, 0, 0, 0)) }, // people who fade whole or not at all: x, feet, z, reach
+  uWhoKeep: { value: Array.from({ length: WHOLE }, () => new THREE.Vector2(1, 0)) }, // how much of each is left, and their height
 };
+
+/** The people the hole must not cut into (sightline.ts). */
+export function setWhole(people: readonly Whole[]) {
+  for (let i = 0; i < WHOLE; i++) {
+    const p = people[i];
+    if (p) { fadeUniforms.uWho.value[i].set(p.x, p.y, p.z, p.r); fadeUniforms.uWhoKeep.value[i].set(p.keep, p.top); }
+    else fadeUniforms.uWho.value[i].w = 0;
+  }
+}
+
+let wholePeople = false;
+/** Call before the first `applyNearFade`: the shaders then know whole people too. */
+export const knowWholePeople = () => { wholePeople = true; };
 
 const patched = new WeakSet<THREE.Material>();
 
@@ -39,6 +55,7 @@ export function applyNearFade(root: THREE.Object3D) {
         shader.uniforms.uFadeB = fadeUniforms.uFadeB;
         shader.uniforms.uFadeC = fadeUniforms.uFadeC;
         shader.uniforms.uFadeCut = fadeUniforms.uFadeCut;
+        if (wholePeople) { shader.uniforms.uWho = fadeUniforms.uWho; shader.uniforms.uWhoKeep = fadeUniforms.uWhoKeep; }
         shader.vertexShader = shader.vertexShader
           .replace('#include <common>', '#include <common>\nvarying vec3 vFadeW;')
           .replace(
@@ -51,7 +68,7 @@ export function applyNearFade(root: THREE.Object3D) {
             #endif`,
           );
         shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying vec3 vFadeW;\nuniform vec3 uFadeA;\nuniform vec3 uFadeB;\nuniform vec3 uFadeC;\nuniform vec3 uFadeCut;')
+          .replace('#include <common>', '#include <common>\nvarying vec3 vFadeW;\nuniform vec3 uFadeA;\nuniform vec3 uFadeB;\nuniform vec3 uFadeC;\nuniform vec3 uFadeCut;' + (wholePeople ? `\nuniform vec4 uWho[${WHOLE}];\nuniform vec2 uWhoKeep[${WHOLE}];` : ''))
           .replace(
             '#include <clipping_planes_fragment>',
             `#include <clipping_planes_fragment>
@@ -68,7 +85,16 @@ export function applyNearFade(root: THREE.Object3D) {
               float len2 = max(dot(ab, ab), 0.0001);
               float t = clamp(dot(vFadeW - uFadeA, ab) / len2, 0.0, 1.0);
               float tMax = 1.0 - 1.6 / sqrt(len2);
-              if (t < tMax && !isHuman) {
+              float whole = -1.0;
+              ${wholePeople ? `
+              float reach = 1.0;
+              for (int i = 0; i < ${WHOLE}; i++) {
+                vec4 w = uWho[i];
+                float up = vFadeW.y - w.y, d = w.w > 0.0 ? distance(vFadeW.xz, w.xz) / w.w : 2.0;
+                if (d < reach && up > -0.1 && up < uWhoKeep[i].y) { reach = d; whole = uWhoKeep[i].x; }
+              }` : ''}
+              if (whole >= 0.0) keep = min(keep, whole);
+              else if (t < tMax && !isHuman) {
                 float ds = distance(vFadeW, uFadeA + ab * t);
                 float radius = ${canopy ? '2.6 - t * 0.6' : '0.7 + t * 0.7'};
                 keep = min(keep, clamp((ds - radius * 0.55) / (radius * 0.45), 0.0, 1.0));
@@ -85,7 +111,7 @@ export function applyNearFade(root: THREE.Object3D) {
             }`,
           );
       };
-      m.customProgramCacheKey = () => `seethrough6${canopy ? 'c' : ''}|${prevKey()}`;
+      m.customProgramCacheKey = () => `seethrough6${canopy ? 'c' : ''}${wholePeople ? 'w' : ''}|${prevKey()}`;
       m.needsUpdate = true;
     }
   });
